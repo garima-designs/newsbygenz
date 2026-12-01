@@ -1,0 +1,153 @@
+{
+  "meta": {
+    "tagline": "तेज़, निडर, Gen Z-फर्स्ट समाचार और संस्कृति।",
+    "description": "भारतीय राजनीति, युवा संस्कृति, वित्त, स्टार्टअप्स, विरासत और खेलों पर केंद्रित तेज़ और निडर पत्रकारिता।"
+  },
+  "header": {
+    "skipToContent": "मुख्य सामग्री पर जाएं",
+    "homeAria": "खबर बाय GenZ होम",
+    "menuOpenAria": "नेविगेशन मेनू खोलें",
+    "menuCloseAria": "नेविगेशन मेनू बंद करें",
+    "drawerAria": "साइट नेविगेशन मेनू",
+    "sectionsHeading": "अनुभाग",
+    "primaryNavAria": "मुख्य समाचार श्रेणियां",
+    "drawerNavAria": "मेनू श्रेणियां",
+    "searchLabel": "खबरें और विषय खोजें",
+    "searchPlaceholder": "खबरें, विषय खोजें...",
+    "searchClearAria": "खोज साफ़ करें",
+    "subscribe": "सदस्यता लें"
+  },
+  "language": {
+    "selectAria": "भाषा चुनें",
+    "optionsAria": "भाषा विकल्प",
+    "english": "English",
+    "hindi": "हिन्दी"
+  },
+  "theme": {
+    "switchToDark": "डार्क थीम चुनें",
+    "switchToLight": "लाइट थीम चुनें",
+    "toggleGeneric": "थीम बदलें"
+  },
+  "weather": {
+    "locating": "मौसम की लोकेशन खोज रहे हैं...",
+    "loading": "मौसम लोड हो रहा है",
+    "unavailable": "मौसम उपलब्ध नहीं है",
+    "locationPrefix": "स्थान",
+    "feelsLike": "महसूस तापमान",
+    "devFallback": "डेव फ़ॉलबैक: open-meteo",
+    "yourArea": "आपका क्षेत्र"
+  },
+  "categories": {
+    "politiq": {
+      "label": "PolitiQ",
+      "description": "शासन, संसद, कूटनीति, चुनाव और कानूनी बहसों का सरल विश्लेषण।"
+    },
+    "genz": {
+      "label": "GenZ",
+      "description": "कैंपस आंदोलन, इंटरनेट संस्कृति, गेमिंग, लाइफस्टाइल और करियर।"
+    },
+    "samajik-vibe": {
+      "label": "सामाजिक वाइब",
+      "description": "समाज, बदलाव लाने वाले युवा, शिक्षा, मानसिक स्वास्थ्य और भारत की कहानियां।"
+    },
+    "hisaab-kitaab": {
+      "label": "हिसाब किताब",
+      "description": "बाज़ार, बजट, यूपीआई फाइनेंस, आर्थिक नीति और युवाओं के लिए नौकरियां।"
+    },
+    "hustle": {
+      "label": "हसल",
+      "description": "स्टार्टअप्स, क्रिएटर इकॉनमी, साइड-हसल, कौशल और वर्क कल्चर।"
+    },
+    "virasaat": {
+      "label": "विरासत",
+      "description": "धरोहर, वास्तुकला, शास्त्रीय कला, भाषा और जीवंत सांस्कृतिक जड़ें।"
+    },
+    "sports-zila": {
+      "label": "स्पोर्ट्स ज़िला",
+      "description": "क्रिकेट, ओलंपिक खेल, घरेलू लीग और उभरते खिलाड़ियों की कहानियां।"
+    }
+  },
+  "hero": {
+    "carouselAria": "प्रमुख समाचार कहानियां",
+    "sideAria": "प्रमुख अतिरिक्त कहानियां",
+    "selectorAria": "प्रमुख कहानी चुनें",
+    "next": "अगला",
+    "by": "द्वारा",
+    "minRead": "मिनट पढ़ें",
+    "slideAnnouncement": "स्लाइड {index} / {total}: {title}",
+    "showStoryAria": "प्रमुख कहानी {index} देखें: {title}",
+    "nextStoryAria": "अगली प्रमुख कहानी: {title}"
+  },
+  "sections": {
+    "shows": {
+      "title": "शोज़",
+      "subtitle": "ओरिजिनल शोज़, सच्ची बातचीत और नए दृष्टिकोण।"
+    },
+    "latest": {
+      "title": "ताज़ा खबरें",
+      "subtitle": "भारत और दुनिया भर की प्रमुख खबरें और ताज़ा अपडेट्स।"
+    },
+    "politiq": {
+      "title": "PoliticQ",
+      "subtitle": "राजनीति, नीति और सत्ता — नई पीढ़ी के लिए आसान भाषा में।"
+    },
+    "genz": {
+      "title": "GenZ",
+      "subtitle": "युवा, विचार, ट्रेंड्स और GenZ से जुड़ी खास कहानियां।"
+    },
+    "originals": {
+      "title": "ओरिजिनल्स",
+      "subtitle": "खबर बाय GenZ टीम के गहन वीडियो, एक्सप्लेनर्स और डॉक्यूमेंट्री।"
+    },
+    "samajik-vibe": {
+      "title": "सामाजिक वाइब",
+      "subtitle": "समाज, लोग, बदलाव के नायक और हमारी दुनिया को गढ़ने वाली कहानियां।"
+    },
+    "hisaab-kitaab": {
+      "title": "हिसाब किताब",
+      "subtitle": "बजट, नीतियां, बाज़ार और पैसे की बातें — GenZ के लिए आसान समझ।"
+    },
+    "hustle": {
+      "title": "हसल",
+      "subtitle": "स्टार्टअप्स, साइड-हसल, क्रिएटर्स और GenZ की मेहनत।"
+    }
+  },
+  "actions": {
+    "viewAll": "सभी देखें",
+    "watchOnYoutube": "YouTube पर देखें",
+    "prev": "पिछला",
+    "next": "अगला",
+    "goToItem": "आइटम {index} / {total} पर जाएं",
+    "goToVideo": "वीडियो {index} / {total} पर जाएं"
+  },
+  "article": {
+    "categoryBadge": "श्रेणी अनुभाग",
+    "comingSoonPrefix": "की विस्तृत कहानियां",
+    "comingSoonSuffix": "आगामी अपडेट में यहाँ उपलब्ध होंगी।"
+  },
+  "search": {
+    "pageTitle": "खोजें",
+    "heading": "खबरें और विषय खोजें",
+    "subtitle": "राजनीति, GenZ संस्कृति, वित्त, स्टार्टअप्स, विरासत और खेलों की कहानियां खोजें।",
+    "placeholder": "खबरें, विषय खोजें...",
+    "submit": "खोजें",
+    "resultsSummary": "\"{query}\" के लिए {count} परिणाम",
+    "singleResultSummary": "\"{query}\" के लिए 1 परिणाम",
+    "emptyQueryTitle": "कहानियां खोजने के लिए टाइप करें",
+    "emptyQueryHint": "प्राइवेसी, स्टार्टअप्स, यूपीआई, कोणार्क या चुनाव खोज कर देखें।",
+    "noResultsTitle": "कोई मिलती-जुलती कहानी नहीं मिली",
+    "noResultsHint": "कोई दूसरा शब्द खोजें या ऊपर किसी श्रेणी को चुनें।",
+    "suggestionsAria": "खोज सुझाव",
+    "viewAllResults": "\"{query}\" के सभी परिणाम देखें"
+  },
+  "footer": {
+    "tagline": "तेज़, निडर, Gen Z-फर्स्ट समाचार और संस्कृति।",
+    "socialAria": "सोशल चैनल",
+    "navAria": "फुटर अनुभाग",
+    "about": "हमारे बारे में",
+    "contact": "संपर्क",
+    "privacy": "गोपनीयता",
+    "terms": "नियम व शर्तें",
+    "rightsReserved": "सर्वाधिकार सुरक्षित।"
+  }
+}

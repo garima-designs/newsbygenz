@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { useLocale } from "@/i18n/context";
 import { cn, formatHeaderDate } from "@/lib/utils";
 
 const emptySubscribe = () => () => {};
@@ -10,9 +11,10 @@ interface LiveDateProps {
 }
 
 export function LiveDate({ className }: LiveDateProps) {
+  const { locale } = useLocale();
   const formatted = useSyncExternalStore(
     emptySubscribe,
-    () => formatHeaderDate(new Date()),
+    () => formatHeaderDate(new Date(), locale),
     () => ""
   );
 

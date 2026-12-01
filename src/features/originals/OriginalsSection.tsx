@@ -1,3 +1,5 @@
+import { getMessages } from "@/i18n/messages";
+import { getRequestLocale } from "@/i18n/server";
 import { articlesRepository } from "@/services/articles.repository";
 import { OriginalsCarousel } from "./OriginalsCarousel";
 
@@ -10,13 +12,23 @@ interface OriginalsSectionProps {
 
 export async function OriginalsSection({
   id = "originals",
-  title = "Originals",
-  subtitle = "In-depth videos, explainers and stories from the Khabar By GenZ team.",
+  title,
+  subtitle,
   tone = "elevated",
 }: OriginalsSectionProps) {
-  const videos = await articlesRepository.getOriginals();
+  const [videos, locale] = await Promise.all([
+    articlesRepository.getOriginals(),
+    getRequestLocale(),
+  ]);
+  const messages = getMessages(locale);
 
   return (
-    <OriginalsCarousel id={id} title={title} subtitle={subtitle} videos={videos} tone={tone} />
+    <OriginalsCarousel
+      id={id}
+      title={messages.sections.originals.title || title || "Originals"}
+      subtitle={messages.sections.originals.subtitle || subtitle || ""}
+      videos={videos}
+      tone={tone}
+    />
   );
 }

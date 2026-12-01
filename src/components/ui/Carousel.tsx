@@ -2,6 +2,8 @@
 
 import type { ReactNode } from "react";
 import { IconButton } from "@/components/ui/IconButton";
+import { useMessages } from "@/i18n/context";
+import { formatMessage } from "@/i18n/messages";
 import { cn } from "@/lib/utils";
 import { useCarousel } from "./useCarousel";
 
@@ -20,13 +22,14 @@ export function CarouselArrowButton({
   sectionLabel,
   className,
 }: CarouselArrowButtonProps) {
+  const messages = useMessages();
   const isPrev = direction === "prev";
   return (
     <IconButton
       shape="pill"
       disabled={disabled}
       onClick={onClick}
-      aria-label={`${isPrev ? "Previous" : "Next"} ${sectionLabel}`}
+      aria-label={`${isPrev ? messages.actions.prev : messages.actions.next} ${sectionLabel}`}
       className={cn(
         "h-11 w-11 border-border-strong bg-surface-glass disabled:cursor-not-allowed disabled:opacity-35 md:h-10 md:w-10",
         className
@@ -107,6 +110,7 @@ export function Carousel({
   trackClassName,
   className,
 }: CarouselProps) {
+  const messages = useMessages();
   const {
     trackRef,
     activeIndex,
@@ -164,7 +168,10 @@ export function Carousel({
                     type="button"
                     role="tab"
                     aria-selected={isActive}
-                    aria-label={`Go to item ${index + 1} of ${itemCount}`}
+                    aria-label={formatMessage(messages.actions.goToItem, {
+                      index: index + 1,
+                      total: itemCount,
+                    })}
                     onClick={() => scrollToIndex(index)}
                     className="inline-flex h-11 min-w-6 items-center justify-center rounded-pill px-1 md:h-8 md:min-w-4"
                   >

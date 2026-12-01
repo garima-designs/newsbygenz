@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useRef, type RefObject } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
 import { Logo } from "@/components/brand/Logo";
 import { IconButton } from "@/components/ui/IconButton";
 import { getPillClassName } from "@/components/ui/Pill";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { useMessages } from "@/i18n/context";
 import { CATEGORIES } from "@/lib/categories.config";
 import { cn } from "@/lib/utils";
 import { LanguageSwitcher } from "./LanguageSwitcher";
@@ -28,6 +29,9 @@ export function MobileDrawer({
   returnFocusRef,
 }: MobileDrawerProps) {
   const pathname = usePathname();
+  const router = useRouter();
+  const messages = useMessages();
+  const [searchValue, setSearchValue] = useState("");
   const drawerRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -98,7 +102,7 @@ export function MobileDrawer({
       className="fixed inset-0 z-50 flex h-[100dvh]"
       role="dialog"
       aria-modal="true"
-      aria-label="Site navigation menu"
+      aria-label={messages.header.drawerAria}
     >
       {/* Backdrop */}
       <div
@@ -118,12 +122,16 @@ export function MobileDrawer({
             <Link
               href="/"
               onClick={onClose}
-              aria-label="Khabar By GenZ home"
+              aria-label={messages.header.homeAria}
               className="inline-flex min-h-11 items-center rounded-[12px]"
             >
               <Logo variant="horizontal" width={144} darkSurface="glow" />
             </Link>
-            <IconButton ref={closeButtonRef} aria-label="Close navigation menu" onClick={onClose}>
+            <IconButton
+              ref={closeButtonRef}
+              aria-label={messages.header.menuCloseAria}
+              onClick={onClose}
+            >
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
@@ -142,11 +150,17 @@ export function MobileDrawer({
           {/* Search */}
           <form
             role="search"
-            onSubmit={(event) => event.preventDefault()}
+            onSubmit={(event: FormEvent) => {
+              event.preventDefault();
+              const trimmed = searchValue.trim();
+              if (!trimmed) return;
+              onClose();
+              router.push(`/search?q=${encodeURIComponent(trimmed)}`);
+            }}
             className="relative flex items-center"
           >
             <label htmlFor="drawer-search" className="sr-only">
-              Search news and topics
+              {messages.header.searchLabel}
             </label>
             <svg
               viewBox="0 0 24 24"
@@ -165,17 +179,20 @@ export function MobileDrawer({
               ref={searchInputRef}
               id="drawer-search"
               type="search"
-              placeholder="Search news, topics..."
+              value={searchValue}
+              onChange={(event) => setSearchValue(event.target.value)}
+              placeholder={messages.header.searchPlaceholder}
               className="min-h-11 w-full rounded-pill border border-border bg-surface-glass pr-4 pl-10 text-sm text-text placeholder:text-muted"
             />
           </form>
 
           {/* Categories */}
-          <nav aria-label="Drawer categories" className="space-y-1.5">
-            <p className="text-meta px-2 pb-1 text-muted">Sections</p>
+          <nav aria-label={messages.header.drawerNavAria} className="space-y-1.5">
+            <p className="text-meta px-2 pb-1 text-muted">{messages.header.sectionsHeading}</p>
             {CATEGORIES.map((category) => {
               const href = `/${category.slug}`;
               const isActive = pathname === href || pathname.startsWith(`${href}/`);
+              const label = messages.categories[category.id]?.label ?? category.label;
               return (
                 <Link
                   key={category.id}
@@ -189,7 +206,7 @@ export function MobileDrawer({
                       : "text-text hover:bg-surface-glass"
                   )}
                 >
-                  <span>{category.label}</span>
+                  <span>{label}</span>
                   <span className="text-xs opacity-70" aria-hidden="true">
                     →
                   </span>
@@ -210,7 +227,7 @@ export function MobileDrawer({
             type="button"
             className={getPillClassName("red", "md", "min-h-11 w-full font-bold")}
           >
-            Subscribe now
+            {messages.header.subscribe}
           </button>
         </div>
       </div>

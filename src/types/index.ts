@@ -26,4 +26,5 @@ export type {
   WeatherData,
   WeatherErrorCode,
   WeatherLocationSource,
+  WeatherProviderName,
 } from "./weather";

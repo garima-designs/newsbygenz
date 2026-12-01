@@ -1,6 +1,9 @@
 "use client";
 
 import { Container } from "@/components/ui/Container";
+import { useLocale, useMessages } from "@/i18n/context";
+import { localized } from "@/i18n/localized";
+import { formatMessage } from "@/i18n/messages";
 import type { Article } from "@/types";
 import { HeroBackground } from "./HeroBackground";
 import { HeroContent } from "./HeroContent";
@@ -15,6 +18,8 @@ interface HeroSliderProps {
 }
 
 export function HeroSlider({ slides, sideArticles }: HeroSliderProps) {
+  const { locale } = useLocale();
+  const messages = useMessages();
   const { activeIndex, nextIndex, goTo, goNext, containerProps } = useHeroSlider({
     totalSlides: slides.length,
   });
@@ -25,11 +30,12 @@ export function HeroSlider({ slides, sideArticles }: HeroSliderProps) {
 
   const activeSlide = slides[activeIndex];
   const nextSlide = slides.length > 1 ? slides[nextIndex] : undefined;
+  const activeLocalized = localized(activeSlide, locale);
 
   return (
     <section
       aria-roledescription="carousel"
-      aria-label="Featured news stories"
+      aria-label={messages.hero.carouselAria}
       tabIndex={0}
       {...containerProps}
       className="relative overflow-hidden bg-bg pb-10 focus:outline-none lg:-mt-[138px] lg:flex lg:min-h-[clamp(760px,100svh,880px)] lg:snap-start lg:flex-col lg:justify-between lg:pt-[152px] lg:pb-8"
@@ -52,7 +58,11 @@ export function HeroSlider({ slides, sideArticles }: HeroSliderProps) {
 
       {/* Screen-reader slide announcement */}
       <p className="sr-only" aria-live="polite">
-        Slide {activeIndex + 1} of {slides.length}: {activeSlide.title}
+        {formatMessage(messages.hero.slideAnnouncement, {
+          index: activeIndex + 1,
+          total: slides.length,
+          title: activeLocalized.title,
+        })}
       </p>
 
       {/* Main Hero Grid */}

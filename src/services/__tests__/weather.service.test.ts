@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  OpenMeteoProvider,
   OpenWeatherProvider,
   resolveLocationFromRequest,
   resolveWeatherForRequest,
@@ -171,6 +172,7 @@ describe("OpenWeatherProvider (mocked fetch)", () => {
 
     expect(result).toEqual({
       source: "browser",
+      provider: "openweather",
       data: {
         tempC: 24,
         feelsLikeC: 25,
@@ -181,6 +183,7 @@ describe("OpenWeatherProvider (mocked fetch)", () => {
         city: "Noida",
         state: "Uttar Pradesh",
         country: "IN",
+        provider: "openweather",
       },
     });
   });
@@ -202,5 +205,30 @@ describe("OpenWeatherProvider (mocked fetch)", () => {
     expect(result.source).toBe("default");
     expect(result.data.city).toBe("Mohali");
     expect(result.data.isDay).toBe(false);
+  });
+
+  it("falls back to OpenMeteoProvider in dev when OpenWeather returns 401", async () => {
+    const mockOwmFetch = vi.fn(async () => new Response("Unauthorized", { status: 401 }));
+    const mockMeteoFetch = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            current: { temperature_2m: 26.4, weather_code: 2, is_day: 1 },
+          }),
+          { status: 200 }
+        )
+    );
+
+    const result = await resolveWeatherForRequest({
+      coords: { lat: 28.57, lon: 77.32 },
+      weatherProvider: new OpenWeatherProvider("bad-key", mockOwmFetch),
+      fallbackWeatherProvider: new OpenMeteoProvider(mockMeteoFetch),
+      allowDevFallback: true,
+    });
+
+    expect(result.provider).toBe("open-meteo");
+    expect(result.data.tempC).toBe(26);
+    expect(result.data.iconCode).toBe("02d");
+    expect(result.data.city).toBe("Your area");
   });
 });

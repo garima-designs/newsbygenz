@@ -4,6 +4,8 @@ import { ScreenSection } from "@/components/layout/ScreenSection";
 import { CarouselArrowButton } from "@/components/ui/Carousel";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { useCarousel } from "@/components/ui/useCarousel";
+import { useMessages } from "@/i18n/context";
+import { formatMessage } from "@/i18n/messages";
 import { SITE_CONFIG } from "@/lib/site.config";
 import { cn } from "@/lib/utils";
 import type { Video } from "@/types";
@@ -17,7 +19,7 @@ interface OriginalsCarouselProps {
   tone?: "base" | "elevated";
 }
 
-function WatchOnYouTubeCta() {
+function WatchOnYouTubeCta({ label }: { label: string }) {
   return (
     <a
       href={SITE_CONFIG.youtubeChannelUrl}
@@ -28,7 +30,7 @@ function WatchOnYouTubeCta() {
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="h-4 w-4 shrink-0">
         <path d="M8 5.14v14l11-7-11-7Z" />
       </svg>
-      <span>Watch on YouTube</span>
+      <span>{label}</span>
       <svg
         viewBox="0 0 24 24"
         fill="none"
@@ -52,6 +54,7 @@ export function OriginalsCarousel({
   videos,
   tone = "elevated",
 }: OriginalsCarouselProps) {
+  const messages = useMessages();
   const {
     trackRef,
     activeIndex,
@@ -73,7 +76,7 @@ export function OriginalsCarousel({
         title={title}
         subtitle={subtitle}
         headingId={headingId}
-        rightSlot={<WatchOnYouTubeCta />}
+        rightSlot={<WatchOnYouTubeCta label={messages.actions.watchOnYoutube} />}
       />
 
       <div
@@ -133,7 +136,10 @@ export function OriginalsCarousel({
                   type="button"
                   role="tab"
                   aria-selected={isActive}
-                  aria-label={`Go to video ${index + 1} of ${videos.length}`}
+                  aria-label={formatMessage(messages.actions.goToVideo, {
+                    index: index + 1,
+                    total: videos.length,
+                  })}
                   onClick={() => scrollToIndex(index)}
                   className="inline-flex h-11 min-w-6 items-center justify-center rounded-pill px-1 md:h-8 md:min-w-4"
                 >

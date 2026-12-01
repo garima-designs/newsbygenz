@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mapOpenWeatherIcon } from "@/features/weather/weatherIcons";
+import { mapOpenWeatherIcon, mapWmoWeatherCode } from "@/features/weather/weatherIcons";
 
 describe("mapOpenWeatherIcon", () => {
   it("maps day and night clear sky codes", () => {
@@ -26,5 +26,30 @@ describe("mapOpenWeatherIcon", () => {
   it("falls back safely for unknown codes", () => {
     expect(mapOpenWeatherIcon("99d")).toBe("partly-cloudy-day");
     expect(mapOpenWeatherIcon("99n")).toBe("partly-cloudy-night");
+  });
+});
+
+describe("mapWmoWeatherCode", () => {
+  it("maps WMO codes to OpenWeather icon codes and conditions", () => {
+    expect(mapWmoWeatherCode(0, true)).toEqual({
+      condition: "Clear",
+      description: "clear sky",
+      iconCode: "01d",
+    });
+    expect(mapWmoWeatherCode(2, false)).toEqual({
+      condition: "Clouds",
+      description: "partly cloudy",
+      iconCode: "02n",
+    });
+    expect(mapWmoWeatherCode(63, true)).toEqual({
+      condition: "Rain",
+      description: "rain",
+      iconCode: "10d",
+    });
+    expect(mapWmoWeatherCode(95, true)).toEqual({
+      condition: "Thunderstorm",
+      description: "thunderstorm",
+      iconCode: "11d",
+    });
   });
 });

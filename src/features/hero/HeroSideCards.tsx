@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { SafeImage } from "@/components/ui/SafeImage";
+import { useLocale, useMessages } from "@/i18n/context";
+import { localized } from "@/i18n/localized";
 import { formatReadTime } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import type { Article } from "@/types";
@@ -11,6 +13,9 @@ interface HeroSideCardsProps {
 }
 
 function CompactSideCard({ article, className }: { article: Article; className?: string }) {
+  const { locale } = useLocale();
+  const localizedArticle = localized(article, locale);
+
   return (
     <Link
       href={`/article/${article.slug}`}
@@ -31,9 +36,11 @@ function CompactSideCard({ article, className }: { article: Article; className?:
       </span>
       <span aria-hidden="true" className="hidden h-11 w-px shrink-0 bg-border sm:block" />
       <span className="min-w-0 flex-1">
-        <span className="text-card-title line-clamp-2 block text-text">{article.title}</span>
+        <span className="text-card-title line-clamp-2 block text-text">
+          {localizedArticle.title}
+        </span>
         <span className="text-meta mt-1.5 block text-muted">
-          {formatReadTime(article.readTimeMinutes)}
+          {formatReadTime(article.readTimeMinutes, locale)}
         </span>
       </span>
     </Link>
@@ -41,12 +48,16 @@ function CompactSideCard({ article, className }: { article: Article; className?:
 }
 
 export function HeroSideCards({ articles }: HeroSideCardsProps) {
+  const { locale } = useLocale();
+  const messages = useMessages();
+
   if (articles.length === 0) return null;
 
   const [leadArticle, ...restArticles] = articles;
+  const localizedLead = leadArticle ? localized(leadArticle, locale) : null;
 
   return (
-    <aside aria-label="Featured side stories" className="w-full lg:w-[330px] xl:w-[384px]">
+    <aside aria-label={messages.hero.sideAria} className="w-full lg:w-[330px] xl:w-[384px]">
       {/* Mobile <768px: vertical list of compact horizontal cards */}
       <div className="flex flex-col gap-3 md:hidden">
         {articles.map((article) => (
@@ -56,7 +67,7 @@ export function HeroSideCards({ articles }: HeroSideCardsProps) {
 
       {/* Tablet 768-1023px (2-col grid) & Desktop >=1024px (vertical stack: 1 large + 2 compact) */}
       <div className="hidden gap-3.5 md:grid md:grid-cols-2 lg:flex lg:flex-col">
-        {leadArticle && (
+        {leadArticle && localizedLead && (
           <Link
             href={`/article/${leadArticle.slug}`}
             className="group block rounded-card border border-border bg-surface-glass p-3.5 shadow-glass backdrop-blur-glass transition-colors hover:border-border-strong hover:bg-surface-glass-strong motion-reduce:transition-none md:col-span-2 lg:col-span-1"
@@ -70,12 +81,14 @@ export function HeroSideCards({ articles }: HeroSideCardsProps) {
                 className="object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
               />
             </div>
-            <h2 className="text-card-title-lg mt-3 line-clamp-2 text-text">{leadArticle.title}</h2>
+            <h2 className="text-card-title-lg mt-3 line-clamp-2 text-text">
+              {localizedLead.title}
+            </h2>
             <p className="text-body mt-1.5 line-clamp-3 text-[13px] leading-snug text-muted">
-              {leadArticle.excerpt}
+              {localizedLead.excerpt}
             </p>
             <p className="text-meta mt-3 text-muted">
-              {formatReadTime(leadArticle.readTimeMinutes)}
+              {formatReadTime(leadArticle.readTimeMinutes, locale)}
             </p>
           </Link>
         )}

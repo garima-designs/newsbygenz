@@ -1,18 +1,22 @@
+"use client";
+
 import Link from "next/link";
 import { Logo } from "@/components/brand/Logo";
 import { Container } from "@/components/ui/Container";
+import { useMessages } from "@/i18n/context";
 import { CATEGORIES } from "@/lib/categories.config";
 import { SITE_CONFIG } from "@/lib/site.config";
 import { CurrentYear } from "./CurrentYear";
 
-const LEGAL_LINKS: ReadonlyArray<{ label: string; href: string }> = [
-  { label: "About", href: "#about" },
-  { label: "Contact", href: "#contact" },
-  { label: "Privacy", href: "#privacy" },
-  { label: "Terms", href: "#terms" },
-];
-
 export function Footer() {
+  const messages = useMessages();
+  const legalLinks: ReadonlyArray<{ label: string; href: string }> = [
+    { label: messages.footer.about, href: "#about" },
+    { label: messages.footer.contact, href: "#contact" },
+    { label: messages.footer.privacy, href: "#privacy" },
+    { label: messages.footer.terms, href: "#terms" },
+  ];
+
   return (
     <footer className="border-t border-border bg-surface py-10">
       <Container className="space-y-8">
@@ -21,16 +25,16 @@ export function Footer() {
           <div className="space-y-2.5">
             <Link
               href="/"
-              aria-label="Khabar By GenZ home"
+              aria-label={messages.header.homeAria}
               className="inline-flex min-h-11 items-center"
             >
               <Logo variant="horizontal" width={164} darkSurface="glow" />
             </Link>
-            <p className="text-body text-muted">{SITE_CONFIG.tagline}</p>
+            <p className="text-body text-muted">{messages.footer.tagline}</p>
           </div>
 
           {/* Social Placeholders */}
-          <div className="flex items-center gap-2.5" aria-label="Social channels">
+          <div className="flex items-center gap-2.5" aria-label={messages.footer.socialAria}>
             <a
               href="#instagram"
               aria-label="Khabar By GenZ on Instagram"
@@ -96,7 +100,7 @@ export function Footer() {
 
         {/* Category Links */}
         <nav
-          aria-label="Footer sections"
+          aria-label={messages.footer.navAria}
           className="grid grid-cols-2 gap-x-4 gap-y-1 border-t border-border pt-6 md:flex md:flex-wrap md:items-center md:gap-x-6 md:gap-y-2"
         >
           {CATEGORIES.map((category) => (
@@ -105,7 +109,7 @@ export function Footer() {
               href={`/${category.slug}`}
               className="inline-flex min-h-11 items-center font-heading text-sm font-semibold text-text transition-colors hover:text-brand-red md:min-h-8"
             >
-              {category.label}
+              {messages.categories[category.id]?.label ?? category.label}
             </Link>
           ))}
         </nav>
@@ -113,9 +117,9 @@ export function Footer() {
         {/* Legal & Copyright Row */}
         <div className="flex flex-col items-center gap-3 border-t border-border pt-6 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 sm:justify-start">
-            {LEGAL_LINKS.map((item) => (
+            {legalLinks.map((item) => (
               <a
-                key={item.label}
+                key={item.href}
                 href={item.href}
                 className="inline-flex min-h-11 items-center transition-colors hover:text-text sm:min-h-6"
               >
@@ -124,7 +128,7 @@ export function Footer() {
             ))}
           </div>
           <p className="text-center sm:text-left">
-            &copy; <CurrentYear /> {SITE_CONFIG.name}. All rights reserved.
+            &copy; <CurrentYear /> {SITE_CONFIG.name}. {messages.footer.rightsReserved}
           </p>
         </div>
       </Container>

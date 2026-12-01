@@ -1,6 +1,7 @@
 import rawArticles from "@/data/mock/articles.json";
 import rawShows from "@/data/mock/shows.json";
 import rawVideos from "@/data/mock/videos.json";
+import { filterArticlesByQuery, type SearchFilterOptions } from "@/features/search/search.utils";
 import { HERO_FEATURED_SLOTS, HERO_SIDE_CARD_COUNT, SECTION_CAROUSEL_LIMIT } from "@/lib/constants";
 import { parseArticlesData, parseShowsData, parseVideosData } from "@/lib/schemas/article.schema";
 import type { Article, CategorySlug, Show, Video } from "@/types";
@@ -20,6 +21,7 @@ export interface ArticleRepository {
   getRelated(article: Article, limit?: number): Promise<Article[]>;
   getShows(): Promise<Show[]>;
   getOriginals(limit?: number): Promise<Video[]>;
+  search(query: string, options?: SearchFilterOptions): Promise<Article[]>;
 }
 
 function compareByPublishedDesc(a: Article, b: Article): number {
@@ -122,6 +124,10 @@ export class MockArticleRepository implements ArticleRepository {
       return [...this.videos];
     }
     return this.videos.slice(0, Math.max(0, limit));
+  }
+
+  async search(query: string, options: SearchFilterOptions = {}): Promise<Article[]> {
+    return filterArticlesByQuery(this.getPublishedSorted(), query, options);
   }
 }
 

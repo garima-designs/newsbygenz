@@ -1,20 +1,25 @@
+import { DEFAULT_LOCALE, getLocaleTag, type Locale } from "@/i18n/config";
+
 export interface TitleSegment {
   text: string;
   isHighlight: boolean;
 }
 
-export function formatReadTime(minutes: number): string {
+export function formatReadTime(minutes: number, locale: Locale = DEFAULT_LOCALE): string {
   const safeMinutes = Math.max(1, Math.round(minutes));
+  if (locale === "hi") {
+    return `${safeMinutes} मिनट पढ़ें`;
+  }
   return `${safeMinutes} MIN READ`;
 }
 
-export function formatPublishedDate(isoString: string): string {
+export function formatPublishedDate(isoString: string, locale: Locale = DEFAULT_LOCALE): string {
   const date = new Date(isoString);
   if (Number.isNaN(date.getTime())) {
     return "";
   }
 
-  return new Intl.DateTimeFormat("en-IN", {
+  return new Intl.DateTimeFormat(getLocaleTag(locale), {
     month: "short",
     day: "numeric",
     year: "numeric",

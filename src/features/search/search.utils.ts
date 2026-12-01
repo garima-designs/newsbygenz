@@ -1,0 +1,87 @@
+import type { Locale } from "@/i18n/config";
+import type { Article } from "@/types";
+
+function scoreArticleMatch(article: Article, normalizedQuery: string, tokens: string[]): number {
+  const titleFields = [article.title, article.titleHi ?? ""].map((s) => s.toLowerCase());
+  const tagFields = [article.tag ?? "", article.tagHi ?? "", article.category].map((s) =>
+    s.toLowerCase()
+  );
+  const excerptFields = [article.excerpt, article.excerptHi ?? ""].map((s) => s.toLowerCase());
+  const authorFields = [article.author.name, article.authorHi ?? ""].map((s) => s.toLowerCase());
+
+  const allText = [...titleFields, ...tagFields, ...excerptFields, ...authorFields].join(" ");
+  if (!tokens.every((token) => allText.includes(token))) {
+    return 0;
+  }
+
+  let score = 1;
+  if (titleFields.some((f) => f.includes(normalizedQuery))) score += 100;
+  else if (tokens.every((t) => titleFields.some((f) => f.includes(t)))) score += 60;
+
+  if (tagFields.some((f) => f.includes(normalizedQuery))) score += 40;
+  else if (tokens.some((t) => tagFields.some((f) => f.includes(t)))) score += 20;
+
+  if (excerptFields.some((f) => f.includes(normalizedQuery))) score += 15;
+  else if (tokens.every((t) => excerptFields.some((f) => f.includes(t)))) score += 8;
+
+  if (authorFields.some((f) => f.includes(normalizedQuery))) score += 10;
+
+  return score;
+}
+
+export interface SearchFilterOptions {
+  locale?: Locale;
+  limit?: number;
+}
+
+/**
+ * Filters and ranks published articles against a query string across localized
+ * titles, excerpts, tags, categories, and author names.
+ */
+export function filterArticlesByQuery(
+  articles: readonly Article[],
+  rawQuery: string,
+  options: SearchFilterOptions = {}
+): Article[] {
+  const normalizedQuery = rawQuery.trim().toLowerCase();
+  if (!normalizedQuery) {
+    return [];
+  }
+
+  const tokens = normalizedQuery.split(/\s+/).filter(Boolean);
+  if (tokens.length === 0) {
+    return [];
+  }
+
+  // Favor locale preference lightly if identical scores ever need tie-breaking,
+  // while matching both English and Hindi fields so queries in either script succeed.
+  const scored = articles
+    .filter((article) => article.status === "published")
+    .map((article, index) => {
+      const baseScore = scoreArticleMatch(article, normalizedQuery, tokens);
+      const localeBoost =
+        baseScore > 0 &&
+        options.locale === "hi" &&
+        article.titleHi?.toLowerCase().includes(normalizedQuery)
+          ? 2
+          : 0;
+      return {
+        article,
+        index,
+        score: baseScore > 0 ? baseScore + localeBoost : 0,
+      };
+    })
+    .filter((entry) => entry.score > 0);
+
+  scored.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    return a.index - b.index;
+  });
+
+  const results = scored.map((entry) => entry.article);
+  if (options.limit !== undefined) {
+    return results.slice(0, Math.max(0, options.limit));
+  }
+
+  return results;
+}

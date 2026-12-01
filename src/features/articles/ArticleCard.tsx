@@ -1,5 +1,9 @@
+"use client";
+
 import Link from "next/link";
 import { SafeImage } from "@/components/ui/SafeImage";
+import { useLocale } from "@/i18n/context";
+import { localized } from "@/i18n/localized";
 import { formatReadTime } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import type { Article } from "@/types";
@@ -19,6 +23,9 @@ export function ArticleCard({
   pillVariant = "white-blue",
   className,
 }: ArticleCardProps) {
+  const { locale } = useLocale();
+  const localizedArticle = localized(article, locale);
+
   return (
     <Link
       href={`/article/${article.slug}`}
@@ -51,9 +58,11 @@ export function ArticleCard({
 
       <div className="flex flex-1 flex-col justify-between p-5 pt-3.5">
         <h3 className="line-clamp-3 font-heading text-[17px] leading-[1.25] font-bold text-text md:text-[18px]">
-          {article.title}
+          {localizedArticle.title}
         </h3>
-        <p className="text-meta mt-4 text-muted">{formatReadTime(article.readTimeMinutes)}</p>
+        <p className="text-meta mt-4 text-muted">
+          {formatReadTime(article.readTimeMinutes, locale)}
+        </p>
       </div>
     </Link>
   );

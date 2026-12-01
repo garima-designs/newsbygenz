@@ -1,9 +1,11 @@
+import { mapWmoWeatherCode } from "@/features/weather/weatherIcons";
 import { DEFAULT_WEATHER_LOCATION, WEATHER_CACHE_REVALIDATE_SECONDS } from "@/lib/constants";
 import type {
   WeatherCoordinates,
   WeatherData,
   WeatherErrorCode,
   WeatherLocationSource,
+  WeatherProviderName,
 } from "@/types";
 
 export class WeatherServiceError extends Error {
@@ -62,6 +64,14 @@ interface IpWhoIsPayload {
   latitude?: number;
   longitude?: number;
   city?: string;
+}
+
+interface OpenMeteoPayload {
+  current?: {
+    temperature_2m?: number;
+    weather_code?: number;
+    is_day?: number;
+  };
 }
 
 export type FetchLike = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
@@ -306,6 +316,63 @@ export class OpenWeatherProvider implements WeatherProvider {
       city,
       state: geoItem?.state?.trim() || undefined,
       country: geoItem?.country?.trim() || currentPayload.sys?.country?.trim() || undefined,
+      provider: "openweather",
+    };
+  }
+}
+
+export class OpenMeteoProvider implements WeatherProvider {
+  private readonly fetchImpl: FetchLike;
+  private readonly fallbackCity: string;
+
+  constructor(fetchImpl: FetchLike = fetch, fallbackCity = "") {
+    this.fetchImpl = fetchImpl;
+    this.fallbackCity = fallbackCity.trim();
+  }
+
+  async getCurrent(lat: number, lon: number): Promise<WeatherData> {
+    const roundedLat = roundCoordinate(lat);
+    const roundedLon = roundCoordinate(lon);
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${roundedLat}&longitude=${roundedLon}&current=temperature_2m,weather_code,is_day`;
+
+    const response = await this.fetchImpl(url, {
+      signal: AbortSignal.timeout(5000),
+      next: { revalidate: WEATHER_CACHE_REVALIDATE_SECONDS },
+    } as RequestInit);
+
+    if (!response.ok) {
+      throw new WeatherServiceError(
+        "WEATHER_UPSTREAM_ERROR",
+        "Failed to retrieve weather data from Open-Meteo.",
+        502
+      );
+    }
+
+    const payload = (await response.json()) as OpenMeteoPayload;
+    const temp = payload.current?.temperature_2m;
+
+    if (typeof temp !== "number") {
+      throw new WeatherServiceError(
+        "WEATHER_UPSTREAM_ERROR",
+        "Open-Meteo response did not include temperature data.",
+        502
+      );
+    }
+
+    const isDay = payload.current?.is_day !== 0;
+    const wmoCode =
+      typeof payload.current?.weather_code === "number" ? payload.current.weather_code : 0;
+    const mapped = mapWmoWeatherCode(wmoCode, isDay);
+
+    return {
+      tempC: Math.round(temp),
+      feelsLikeC: Math.round(temp),
+      condition: mapped.condition,
+      description: mapped.description,
+      iconCode: mapped.iconCode,
+      isDay,
+      city: this.fallbackCity,
+      provider: "open-meteo",
     };
   }
 }
@@ -314,12 +381,15 @@ export interface ResolveWeatherOptions {
   coords?: WeatherCoordinates;
   headers?: Headers;
   weatherProvider?: WeatherProvider;
+  fallbackWeatherProvider?: WeatherProvider;
   ipGeoProvider?: IpGeoProvider;
+  allowDevFallback?: boolean;
 }
 
 export interface ResolvedWeatherResult {
   data: WeatherData;
   source: WeatherLocationSource;
+  provider?: WeatherProviderName;
 }
 
 function getHeader(headers: Headers | undefined, name: string): string | null {
@@ -389,13 +459,43 @@ export async function resolveWeatherForRequest(
 ): Promise<ResolvedWeatherResult> {
   const location = await resolveLocationFromRequest(options);
   const weatherProvider = options.weatherProvider ?? new OpenWeatherProvider();
-  const weather = await weatherProvider.getCurrent(location.lat, location.lon);
+  const canUseDevFallback = options.allowDevFallback ?? process.env.NODE_ENV === "development";
 
-  return {
-    data: {
-      ...weather,
-      city: weather.city || location.fallbackCity,
-    },
-    source: location.source,
-  };
+  try {
+    const weather = await weatherProvider.getCurrent(location.lat, location.lon);
+    const provider = weather.provider ?? "openweather";
+
+    return {
+      data: {
+        ...weather,
+        provider,
+        city: weather.city || location.fallbackCity,
+      },
+      source: location.source,
+      provider,
+    };
+  } catch (error) {
+    const isInvalidKey =
+      error instanceof WeatherServiceError && error.code === "WEATHER_KEY_INVALID";
+
+    if (!isInvalidKey || !canUseDevFallback) {
+      throw error;
+    }
+
+    const fallbackProvider = options.fallbackWeatherProvider ?? new OpenMeteoProvider();
+    const weather = await fallbackProvider.getCurrent(location.lat, location.lon);
+    const headerCity = getHeader(options.headers, "x-vercel-ip-city")?.trim();
+    const resolvedFallbackCity =
+      location.source === "browser" ? headerCity || "Your area" : location.fallbackCity;
+
+    return {
+      data: {
+        ...weather,
+        provider: "open-meteo",
+        city: weather.city || resolvedFallbackCity,
+      },
+      source: location.source,
+      provider: "open-meteo",
+    };
+  }
 }

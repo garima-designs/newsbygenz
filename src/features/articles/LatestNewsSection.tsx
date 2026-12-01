@@ -1,3 +1,5 @@
+import { getMessages } from "@/i18n/messages";
+import { getRequestLocale } from "@/i18n/server";
 import { articlesRepository } from "@/services/articles.repository";
 import { ArticleCarouselSection } from "./ArticleCarouselSection";
 
@@ -11,18 +13,22 @@ interface LatestNewsSectionProps {
 
 export async function LatestNewsSection({
   id = "latest",
-  title = "Latest News",
-  subtitle = "Top stories and fresh updates from India and around the world.",
+  title,
+  subtitle,
   limit = 8,
   tone = "base",
 }: LatestNewsSectionProps) {
-  const articles = await articlesRepository.getLatest(limit);
+  const [articles, locale] = await Promise.all([
+    articlesRepository.getLatest(limit),
+    getRequestLocale(),
+  ]);
+  const messages = getMessages(locale);
 
   return (
     <ArticleCarouselSection
       id={id}
-      title={title}
-      subtitle={subtitle}
+      title={messages.sections.latest.title || title || "Latest News"}
+      subtitle={messages.sections.latest.subtitle || subtitle || ""}
       articles={articles}
       pillMode="category"
       pillVariant="white-blue"

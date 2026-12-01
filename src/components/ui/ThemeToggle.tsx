@@ -3,6 +3,7 @@
 import { useTheme } from "next-themes";
 import { useSyncExternalStore } from "react";
 import { IconButton } from "@/components/ui/IconButton";
+import { useMessages } from "@/i18n/context";
 import { cn } from "@/lib/utils";
 
 const emptySubscribe = () => () => {};
@@ -56,11 +57,16 @@ interface ThemeToggleProps {
 
 export function ThemeToggle({ className }: ThemeToggleProps) {
   const { resolvedTheme, setTheme } = useTheme();
+  const messages = useMessages();
   const mounted = useIsMounted();
 
   const isDark = mounted && resolvedTheme === "dark";
   const nextTheme = isDark ? "light" : "dark";
-  const ariaLabel = mounted ? `Switch to ${nextTheme} theme` : "Toggle color theme";
+  const ariaLabel = !mounted
+    ? messages.theme.toggleGeneric
+    : isDark
+      ? messages.theme.switchToLight
+      : messages.theme.switchToDark;
 
   return (
     <IconButton

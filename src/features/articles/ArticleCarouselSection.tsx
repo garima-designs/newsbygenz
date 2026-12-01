@@ -4,6 +4,7 @@ import { ScreenSection } from "@/components/layout/ScreenSection";
 import { CarouselArrows } from "@/components/ui/Carousel";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { useCarousel } from "@/components/ui/useCarousel";
+import { useMessages } from "@/i18n/context";
 import { getCategoryBySlug } from "@/lib/categories.config";
 import type { Article } from "@/types";
 import { ArticleCard, type ArticlePillVariant } from "./ArticleCard";
@@ -31,6 +32,7 @@ export function ArticleCarouselSection({
   actionHref,
   actionLabel,
 }: ArticleCarouselSectionProps) {
+  const messages = useMessages();
   const { trackRef, canScrollPrev, canScrollNext, scrollPrev, scrollNext, trackProps } =
     useCarousel({ itemCount: articles.length });
 
@@ -73,7 +75,10 @@ export function ArticleCarouselSection({
           className="no-scrollbar flex snap-x snap-mandatory scroll-px-0 gap-4 overflow-x-auto px-0 py-2 focus:outline-none md:gap-6"
         >
           {articles.map((article) => {
-            const categoryLabel = getCategoryBySlug(article.category)?.label ?? article.category;
+            const categoryLabel =
+              messages.categories[article.category]?.label ??
+              getCategoryBySlug(article.category)?.label ??
+              article.category;
             const badgeLabel = pillMode === "tag" ? (article.tag ?? categoryLabel) : categoryLabel;
 
             return (

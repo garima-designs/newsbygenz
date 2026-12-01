@@ -1,3 +1,5 @@
+import { DEFAULT_LOCALE, getLocaleTag, type Locale } from "@/i18n/config";
+
 export { formatReadTime } from "./formatters";
 
 const BASE_DISPLAY_REGEX =
@@ -19,8 +21,8 @@ export function withDefaultDisplay(defaultDisplay: string, className?: string): 
   return cn(defaultDisplay, className);
 }
 
-export function formatHeaderDate(date: Date = new Date()): string {
-  const parts = new Intl.DateTimeFormat("en-IN", {
+export function formatHeaderDate(date: Date = new Date(), locale: Locale = DEFAULT_LOCALE): string {
+  const parts = new Intl.DateTimeFormat(getLocaleTag(locale), {
     weekday: "short",
     month: "short",
     day: "numeric",
@@ -30,6 +32,10 @@ export function formatHeaderDate(date: Date = new Date()): string {
   const weekday = parts.find((p) => p.type === "weekday")?.value ?? "";
   const month = parts.find((p) => p.type === "month")?.value ?? "";
   const day = parts.find((p) => p.type === "day")?.value ?? "";
+
+  if (locale === "hi") {
+    return `${weekday}, ${day} ${month}`.replace(/\s+/g, " ").trim();
+  }
 
   return `${weekday}, ${month} ${day}`.trim();
 }

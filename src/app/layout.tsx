@@ -1,11 +1,39 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense, type ReactNode } from "react";
 import { CategoryNav } from "@/components/layout/CategoryNav";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
+import { LocaleProvider } from "@/i18n/context";
+import { getMessages } from "@/i18n/messages";
+import { getRequestLocale } from "@/i18n/server";
 import { fontVariablesClassName } from "@/lib/fonts";
 import { SITE_CONFIG } from "@/lib/site.config";
 import "@/styles/globals.css";
+
+const LOCALE_INIT_SCRIPT = `(function(){try{var m=document.cookie.match(/(?:^|; )kbg-locale=([^;]+)/);if(m&&decodeURIComponent(m[1]).toLowerCase().indexOf('hi')===0){document.documentElement.lang='hi';}else{document.documentElement.lang='en';}}catch(e){}})();`;
+
+async function LocaleShell({ children }: { children: ReactNode }) {
+  const locale = await getRequestLocale();
+  const messages = getMessages(locale);
+
+  return (
+    <LocaleProvider initialLocale={locale}>
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-pill focus:bg-brand-blue focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-on-brand focus:shadow-glass"
+      >
+        {messages.header.skipToContent}
+      </a>
+      <Header />
+      <CategoryNav />
+      <main id="main" className="flex-1 overflow-x-clip">
+        {children}
+      </main>
+      <Footer />
+    </LocaleProvider>
+  );
+}
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_CONFIG.url),
@@ -42,23 +70,17 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" suppressHydrationWarning className={fontVariablesClassName}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: LOCALE_INIT_SCRIPT }} />
+      </head>
       <body
         suppressHydrationWarning
         className="flex min-h-screen flex-col bg-bg font-sans text-text antialiased"
       >
         <ThemeProvider>
-          <a
-            href="#main"
-            className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-pill focus:bg-brand-blue focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-on-brand focus:shadow-glass"
-          >
-            Skip to content
-          </a>
-          <Header />
-          <CategoryNav />
-          <main id="main" className="flex-1 overflow-x-clip">
-            {children}
-          </main>
-          <Footer />
+          <Suspense fallback={<div className="min-h-screen bg-bg" />}>
+            <LocaleShell>{children}</LocaleShell>
+          </Suspense>
         </ThemeProvider>
       </body>
     </html>

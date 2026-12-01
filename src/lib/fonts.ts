@@ -1,4 +1,4 @@
-import { Anton, Bebas_Neue, DM_Sans, League_Spartan } from "next/font/google";
+import { Anton, Bebas_Neue, DM_Sans, League_Spartan, Noto_Sans_Devanagari } from "next/font/google";
 
 export const anton = Anton({
   weight: "400",
@@ -27,4 +27,11 @@ export const dmSans = DM_Sans({
   display: "swap",
 });
 
-export const fontVariablesClassName = `${anton.variable} ${bebasNeue.variable} ${leagueSpartan.variable} ${dmSans.variable}`;
+export const notoSansDevanagari = Noto_Sans_Devanagari({
+  weight: ["400", "500", "600", "700", "800"],
+  subsets: ["devanagari", "latin"],
+  variable: "--font-devanagari",
+  display: "swap",
+});
+
+export const fontVariablesClassName = `${anton.variable} ${bebasNeue.variable} ${leagueSpartan.variable} ${dmSans.variable} ${notoSansDevanagari.variable}`;

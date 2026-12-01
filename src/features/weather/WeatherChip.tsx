@@ -1,5 +1,6 @@
 "use client";
 
+import { useMessages } from "@/i18n/context";
 import { cn } from "@/lib/utils";
 import { useWeather } from "./useWeather";
 import { WeatherIcon } from "./WeatherIcon";
@@ -10,11 +11,12 @@ interface WeatherChipProps {
 
 export function WeatherChip({ className }: WeatherChipProps) {
   const { status, data, fallbackCity, errorCode } = useWeather();
+  const messages = useMessages();
 
   const isLoading = status === "idle" || status === "locating" || status === "loading";
 
   if (isLoading && !data) {
-    const label = status === "locating" ? "Locating weather..." : "Loading weather";
+    const label = status === "locating" ? messages.weather.locating : messages.weather.loading;
     return (
       <div
         role="status"
@@ -51,13 +53,13 @@ export function WeatherChip({ className }: WeatherChipProps) {
     const isDev = process.env.NODE_ENV === "development";
     const errorTooltip =
       isDev && errorCode
-        ? `Weather unavailable (${errorCode}) — ${fallbackCity}`
-        : `Weather unavailable — ${fallbackCity}`;
+        ? `${messages.weather.unavailable} (${errorCode}) — ${fallbackCity}`
+        : `${messages.weather.unavailable} — ${fallbackCity}`;
 
     return (
       <div
         title={errorTooltip}
-        aria-label={`Location: ${fallbackCity}`}
+        aria-label={`${messages.weather.locationPrefix}: ${fallbackCity}`}
         className={cn(
           "inline-flex max-w-[168px] min-w-0 items-center gap-1.5 text-sm font-medium whitespace-nowrap text-muted md:min-w-[104px]",
           className
@@ -71,7 +73,9 @@ export function WeatherChip({ className }: WeatherChipProps) {
 
   const roundedTemp = Math.round(data.tempC);
   const roundedFeelsLike = Math.round(data.feelsLikeC);
-  const detailText = `${roundedTemp}°C in ${data.city}, ${data.description}, feels like ${roundedFeelsLike}°C`;
+  const isDevFallback = process.env.NODE_ENV === "development" && data.provider === "open-meteo";
+  const displayCity = data.city === "Your area" ? messages.weather.yourArea : data.city;
+  const detailText = `${roundedTemp}°C · ${displayCity}, ${data.description}, ${messages.weather.feelsLike} ${roundedFeelsLike}°C${isDevFallback ? ` (${messages.weather.devFallback})` : ""}`;
 
   return (
     <div
@@ -84,7 +88,7 @@ export function WeatherChip({ className }: WeatherChipProps) {
     >
       <WeatherIcon iconCode={data.iconCode} isDay={data.isDay} className="shrink-0" />
       <span className="shrink-0 font-semibold tabular-nums">{roundedTemp}°C</span>
-      <span className="min-w-0 truncate text-muted">{data.city}</span>
+      <span className="min-w-0 truncate text-muted">{displayCity}</span>
     </div>
   );
 }

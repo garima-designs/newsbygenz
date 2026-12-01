@@ -1,0 +1,153 @@
+{
+  "meta": {
+    "tagline": "Fast, fearless, Gen Z-first news & culture.",
+    "description": "Fast, fearless, Gen Z-first journalism covering Indian politics, youth culture, finance, startups, heritage, and sport."
+  },
+  "header": {
+    "skipToContent": "Skip to content",
+    "homeAria": "Khabar By GenZ home",
+    "menuOpenAria": "Open navigation menu",
+    "menuCloseAria": "Close navigation menu",
+    "drawerAria": "Site navigation menu",
+    "sectionsHeading": "Sections",
+    "primaryNavAria": "Primary news categories",
+    "drawerNavAria": "Drawer categories",
+    "searchLabel": "Search news and topics",
+    "searchPlaceholder": "Search news, topics...",
+    "searchClearAria": "Clear search",
+    "subscribe": "Subscribe now"
+  },
+  "language": {
+    "selectAria": "Select language",
+    "optionsAria": "Language options",
+    "english": "English",
+    "hindi": "हिन्दी"
+  },
+  "theme": {
+    "switchToDark": "Switch to dark theme",
+    "switchToLight": "Switch to light theme",
+    "toggleGeneric": "Toggle color theme"
+  },
+  "weather": {
+    "locating": "Locating weather...",
+    "loading": "Loading weather",
+    "unavailable": "Weather unavailable",
+    "locationPrefix": "Location",
+    "feelsLike": "feels like",
+    "devFallback": "dev fallback: open-meteo",
+    "yourArea": "Your area"
+  },
+  "categories": {
+    "politiq": {
+      "label": "PolitiQ",
+      "description": "Governance, Parliament, diplomacy, elections, and legal debates decoded."
+    },
+    "genz": {
+      "label": "GenZ",
+      "description": "Campus movements, internet culture, gaming, lifestyle, and careers."
+    },
+    "samajik-vibe": {
+      "label": "Samajik Vibe",
+      "description": "Society, changemakers, education, mental health, and lived India."
+    },
+    "hisaab-kitaab": {
+      "label": "Hisaab Kitaab",
+      "description": "Markets, budgets, UPI finance, economic policy, and youth jobs."
+    },
+    "hustle": {
+      "label": "Hustle",
+      "description": "Founders, creator economy, side-hustles, skills, and work culture."
+    },
+    "virasaat": {
+      "label": "Virasaat",
+      "description": "Heritage, architecture, classical arts, language, and living roots."
+    },
+    "sports-zila": {
+      "label": "Sports Zila",
+      "description": "Cricket, Olympic sports, domestic leagues, and breakthrough athletes."
+    }
+  },
+  "hero": {
+    "carouselAria": "Featured news stories",
+    "sideAria": "Featured side stories",
+    "selectorAria": "Featured story selector",
+    "next": "NEXT",
+    "by": "BY",
+    "minRead": "MIN READ",
+    "slideAnnouncement": "Slide {index} of {total}: {title}",
+    "showStoryAria": "Show featured story {index}: {title}",
+    "nextStoryAria": "Next featured story: {title}"
+  },
+  "sections": {
+    "shows": {
+      "title": "SHOWS",
+      "subtitle": "Original shows, real conversations, and new perspectives."
+    },
+    "latest": {
+      "title": "Latest News",
+      "subtitle": "Top stories and fresh updates from India and around the world."
+    },
+    "politiq": {
+      "title": "PoliticQ",
+      "subtitle": "Politics, policy, and power - simplified for a new generation."
+    },
+    "genz": {
+      "title": "GenZ",
+      "subtitle": "Youth, ideas, trends and stories that matter to Gen Z."
+    },
+    "originals": {
+      "title": "Originals",
+      "subtitle": "In-depth videos, explainers and stories from the Khabar By GenZ team."
+    },
+    "samajik-vibe": {
+      "title": "Samajik Vibe",
+      "subtitle": "Society, people, changemakers and stories that shape our world."
+    },
+    "hisaab-kitaab": {
+      "title": "Hisaab Kitaab",
+      "subtitle": "Budgets, policies, markets and money matters — explained for GenZ."
+    },
+    "hustle": {
+      "title": "Hustle",
+      "subtitle": "Startups, side-hustles, creators and the GenZ grind."
+    }
+  },
+  "actions": {
+    "viewAll": "View all",
+    "watchOnYoutube": "Watch on YouTube",
+    "prev": "Previous",
+    "next": "Next",
+    "goToItem": "Go to item {index} of {total}",
+    "goToVideo": "Go to video {index} of {total}"
+  },
+  "article": {
+    "categoryBadge": "Category Section",
+    "comingSoonPrefix": "Stories for",
+    "comingSoonSuffix": "will appear in full in the upcoming section build."
+  },
+  "search": {
+    "pageTitle": "Search",
+    "heading": "Search News & Topics",
+    "subtitle": "Find stories across politics, GenZ culture, finance, startups, heritage, and sport.",
+    "placeholder": "Search news, topics...",
+    "submit": "Search",
+    "resultsSummary": "{count} results for \"{query}\"",
+    "singleResultSummary": "1 result for \"{query}\"",
+    "emptyQueryTitle": "Start typing to explore stories",
+    "emptyQueryHint": "Try searching for privacy, startups, UPI, Konark, or elections.",
+    "noResultsTitle": "No matching stories found",
+    "noResultsHint": "Try a different keyword or browse a category above.",
+    "suggestionsAria": "Search suggestions",
+    "viewAllResults": "See all results for \"{query}\""
+  },
+  "footer": {
+    "tagline": "Fast, fearless, Gen Z-first news & culture.",
+    "socialAria": "Social channels",
+    "navAria": "Footer sections",
+    "about": "About",
+    "contact": "Contact",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "rightsReserved": "All rights reserved."
+  }
+}

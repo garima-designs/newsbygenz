@@ -1,5 +1,7 @@
 export type WeatherLocationSource = "browser" | "ip" | "default";
 
+export type WeatherProviderName = "openweather" | "open-meteo";
+
 export type WeatherErrorCode =
   "WEATHER_KEY_MISSING" | "WEATHER_KEY_INVALID" | "INVALID_COORDINATES" | "WEATHER_UPSTREAM_ERROR";
 
@@ -18,11 +20,13 @@ export interface WeatherData {
   city: string;
   state?: string;
   country?: string;
+  provider?: WeatherProviderName;
 }
 
 export interface WeatherApiSuccess {
   data: WeatherData;
   source: WeatherLocationSource;
+  provider?: WeatherProviderName;
 }
 
 export interface WeatherApiError {

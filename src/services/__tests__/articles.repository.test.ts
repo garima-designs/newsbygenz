@@ -251,4 +251,14 @@ describe("Default articlesRepository mock dataset", () => {
       }
     }
   });
+
+  it("searches published articles across localized titles, excerpts, and tags", async () => {
+    const matches = await articlesRepository.search("privacy");
+    expect(matches.length).toBeGreaterThan(0);
+    expect(matches[0]?.slug).toBe("youth-push-digital-privacy-bill");
+
+    const hiMatches = await articlesRepository.search("प्राइवेसी", { locale: "hi" });
+    expect(hiMatches.length).toBeGreaterThan(0);
+    expect(hiMatches[0]?.slug).toBe("youth-push-digital-privacy-bill");
+  });
 });

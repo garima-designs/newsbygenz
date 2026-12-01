@@ -1,13 +1,19 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { Locale } from "@/i18n/config";
+import { useLocale, useMessages } from "@/i18n/context";
 import { cn, withDefaultDisplay } from "@/lib/utils";
 
 type LanguageCode = "EN" | "HI";
 
-const LANGUAGES: ReadonlyArray<{ code: LanguageCode; label: string }> = [
-  { code: "EN", label: "English" },
-  { code: "HI", label: "हिन्दी" },
+const LANGUAGES: ReadonlyArray<{
+  code: LanguageCode;
+  locale: Locale;
+  labelKey: "english" | "hindi";
+}> = [
+  { code: "EN", locale: "en", labelKey: "english" },
+  { code: "HI", locale: "hi", labelKey: "hindi" },
 ];
 
 interface LanguageSwitcherProps {
@@ -16,9 +22,11 @@ interface LanguageSwitcherProps {
 }
 
 export function LanguageSwitcher({ className, compact = false }: LanguageSwitcherProps) {
-  const [language, setLanguage] = useState<LanguageCode>("EN");
+  const { locale, setLocale } = useLocale();
+  const messages = useMessages();
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const currentCode: LanguageCode = locale === "hi" ? "HI" : "EN";
 
   useEffect(() => {
     if (!open) return;
@@ -51,7 +59,7 @@ export function LanguageSwitcher({ className, compact = false }: LanguageSwitche
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        aria-label={`Select language (current: ${language})`}
+        aria-label={`${messages.language.selectAria} (${currentCode})`}
         aria-haspopup="menu"
         aria-expanded={open}
         className={cn(
@@ -73,7 +81,7 @@ export function LanguageSwitcher({ className, compact = false }: LanguageSwitche
             <circle cx="12" cy="12" r="10" />
             <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20" />
           </svg>
-          <span>{language}</span>
+          <span>{currentCode}</span>
         </span>
         <svg
           viewBox="0 0 24 24"
@@ -95,11 +103,11 @@ export function LanguageSwitcher({ className, compact = false }: LanguageSwitche
       {open && (
         <div
           role="menu"
-          aria-label="Language options"
+          aria-label={messages.language.optionsAria}
           className="absolute right-0 z-50 mt-2 w-36 rounded-card-sm border border-border bg-surface-glass-strong p-1.5 shadow-glass backdrop-blur-glass"
         >
           {LANGUAGES.map((item) => {
-            const isSelected = item.code === language;
+            const isSelected = item.locale === locale;
             return (
               <button
                 key={item.code}
@@ -107,7 +115,7 @@ export function LanguageSwitcher({ className, compact = false }: LanguageSwitche
                 role="menuitemradio"
                 aria-checked={isSelected}
                 onClick={() => {
-                  setLanguage(item.code);
+                  setLocale(item.locale);
                   setOpen(false);
                 }}
                 className={cn(
@@ -115,7 +123,7 @@ export function LanguageSwitcher({ className, compact = false }: LanguageSwitche
                   isSelected ? "bg-brand-blue text-on-brand" : "text-text hover:bg-surface-glass"
                 )}
               >
-                <span>{item.label}</span>
+                <span>{messages.language[item.labelKey]}</span>
                 <span className="text-xs opacity-80">{item.code}</span>
               </button>
             );

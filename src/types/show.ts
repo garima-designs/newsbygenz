@@ -9,6 +9,7 @@ export interface Show {
   id: string;
   slug: string;
   title: string;
+  titleHi?: string;
   coverImage: string;
   gradient: ShowGradientToken;
   order: number;

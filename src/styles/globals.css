@@ -83,6 +83,39 @@
       scroll-snap-type: none;
     }
   }
+
+  /* Hindi (Devanagari) typographic adjustments: fallback display/body fonts + taller leading */
+  :lang(hi) {
+    --font-display: var(--font-devanagari), system-ui, sans-serif;
+    --font-display-alt: var(--font-devanagari), system-ui, sans-serif;
+    --font-heading: var(--font-devanagari), system-ui, sans-serif;
+    --font-sans: var(--font-devanagari), system-ui, sans-serif;
+  }
+
+  :lang(hi) .font-display,
+  :lang(hi) .text-hero,
+  :lang(hi) .text-section-title {
+    font-family: var(--font-devanagari), system-ui, sans-serif;
+    font-weight: 800;
+    line-height: 1.25;
+    letter-spacing: 0;
+  }
+
+  :lang(hi) body,
+  :lang(hi) .font-heading,
+  :lang(hi) .font-sans,
+  :lang(hi) .text-card-title,
+  :lang(hi) .text-card-title-lg,
+  :lang(hi) .text-body {
+    font-family: var(--font-devanagari), system-ui, sans-serif;
+    line-height: 1.45;
+  }
+
+  :lang(hi) .text-meta {
+    font-family: var(--font-devanagari), system-ui, sans-serif;
+    line-height: 1.35;
+    letter-spacing: 0.02em;
+  }
 }
 
 @layer utilities {

@@ -5,11 +5,13 @@ import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useRef } from "react";
 import { Container } from "@/components/ui/Container";
 import { getPillClassName } from "@/components/ui/Pill";
+import { useMessages } from "@/i18n/context";
 import { CATEGORIES } from "@/lib/categories.config";
 import { cn } from "@/lib/utils";
 
 export function CategoryNav() {
   const pathname = usePathname();
+  const messages = useMessages();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -31,7 +33,11 @@ export function CategoryNav() {
   }, [pathname]);
 
   return (
-    <Container as="nav" aria-label="Primary news categories" className="relative z-30 mt-2 mb-4">
+    <Container
+      as="nav"
+      aria-label={messages.header.primaryNavAria}
+      className="relative z-30 mt-2 mb-4"
+    >
       <div className="rounded-pill border border-border bg-surface-glass shadow-glass backdrop-blur-glass md:p-1.5">
         <div
           ref={scrollContainerRef}
@@ -40,6 +46,7 @@ export function CategoryNav() {
           {CATEGORIES.map((category, index) => {
             const href = `/${category.slug}`;
             const isActive = pathname === href || pathname.startsWith(`${href}/`);
+            const label = messages.categories[category.id]?.label ?? category.label;
 
             return (
               <Fragment key={category.id}>
@@ -58,7 +65,7 @@ export function CategoryNav() {
                     !isActive && "border-transparent bg-transparent shadow-none backdrop-blur-none"
                   )}
                 >
-                  {category.label}
+                  {label}
                 </Link>
               </Fragment>
             );
