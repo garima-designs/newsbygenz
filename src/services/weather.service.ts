@@ -1,4 +1,4 @@
-import { mapWmoWeatherCode } from "@/features/weather/weatherIcons";
+import { mapOpenWeatherConditionId, mapWmoWeatherCode } from "@/features/weather/weatherIcons";
 import { DEFAULT_WEATHER_LOCATION, WEATHER_CACHE_REVALIDATE_SECONDS } from "@/lib/constants";
 import type {
   WeatherCoordinates,
@@ -37,6 +37,7 @@ export interface IpGeoProvider {
 interface OpenWeatherCurrentPayload {
   name?: string;
   weather?: Array<{
+    id?: number;
     main?: string;
     description?: string;
     icon?: string;
@@ -44,6 +45,10 @@ interface OpenWeatherCurrentPayload {
   main?: {
     temp?: number;
     feels_like?: number;
+    humidity?: number;
+  };
+  wind?: {
+    speed?: number;
   };
   sys?: {
     country?: string;
@@ -69,8 +74,12 @@ interface IpWhoIsPayload {
 interface OpenMeteoPayload {
   current?: {
     temperature_2m?: number;
+    apparent_temperature?: number;
+    relative_humidity_2m?: number;
     weather_code?: number;
     is_day?: number;
+    precipitation?: number;
+    wind_speed_10m?: number;
   };
 }
 
@@ -306,13 +315,36 @@ export class OpenWeatherProvider implements WeatherProvider {
     const city =
       geoItem?.name?.trim() || currentPayload.name?.trim() || getDefaultWeatherLocation().city;
 
+    const mapped =
+      typeof weatherEntry?.id === "number"
+        ? mapOpenWeatherConditionId(
+            weatherEntry.id,
+            isDay,
+            weatherEntry.main,
+            weatherEntry.description
+          )
+        : undefined;
+
+    const humidity =
+      typeof currentPayload.main?.humidity === "number"
+        ? Math.round(currentPayload.main.humidity)
+        : undefined;
+    const windSpeedMs = currentPayload.wind?.speed;
+    const windKph =
+      typeof windSpeedMs === "number" && Number.isFinite(windSpeedMs)
+        ? Math.round(windSpeedMs * 3.6)
+        : undefined;
+
     return {
       tempC: Math.round(temp),
       feelsLikeC: Math.round(typeof feelsLike === "number" ? feelsLike : temp),
-      condition: weatherEntry?.main || "Clear",
-      description: weatherEntry?.description || "Clear sky",
+      conditionKey: mapped?.conditionKey,
+      condition: mapped?.condition ?? (weatherEntry?.main || "Clear"),
+      description: mapped?.description ?? (weatherEntry?.description || "Clear sky"),
       iconCode,
       isDay,
+      humidity,
+      windKph,
       city,
       state: geoItem?.state?.trim() || undefined,
       country: geoItem?.country?.trim() || currentPayload.sys?.country?.trim() || undefined,
@@ -333,7 +365,7 @@ export class OpenMeteoProvider implements WeatherProvider {
   async getCurrent(lat: number, lon: number): Promise<WeatherData> {
     const roundedLat = roundCoordinate(lat);
     const roundedLon = roundCoordinate(lon);
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${roundedLat}&longitude=${roundedLon}&current=temperature_2m,weather_code,is_day`;
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${roundedLat}&longitude=${roundedLon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day,precipitation,wind_speed_10m`;
 
     const response = await this.fetchImpl(url, {
       signal: AbortSignal.timeout(5000),
@@ -359,18 +391,25 @@ export class OpenMeteoProvider implements WeatherProvider {
       );
     }
 
+    const apparentTemp = payload.current?.apparent_temperature;
+    const humidityRaw = payload.current?.relative_humidity_2m;
+    const windSpeedRaw = payload.current?.wind_speed_10m;
+    const precipitationRaw = payload.current?.precipitation;
     const isDay = payload.current?.is_day !== 0;
     const wmoCode =
       typeof payload.current?.weather_code === "number" ? payload.current.weather_code : 0;
-    const mapped = mapWmoWeatherCode(wmoCode, isDay);
+    const mapped = mapWmoWeatherCode(wmoCode, isDay, precipitationRaw);
 
     return {
       tempC: Math.round(temp),
-      feelsLikeC: Math.round(temp),
+      feelsLikeC: Math.round(typeof apparentTemp === "number" ? apparentTemp : temp),
+      conditionKey: mapped.conditionKey,
       condition: mapped.condition,
       description: mapped.description,
       iconCode: mapped.iconCode,
       isDay,
+      humidity: typeof humidityRaw === "number" ? Math.round(humidityRaw) : undefined,
+      windKph: typeof windSpeedRaw === "number" ? Math.round(windSpeedRaw) : undefined,
       city: this.fallbackCity,
       provider: "open-meteo",
     };
@@ -454,12 +493,36 @@ export async function resolveLocationFromRequest(
   };
 }
 
+async function tryOpenWeatherReverseGeoCity(
+  lat: number,
+  lon: number,
+  apiKey: string | undefined = process.env.OPENWEATHER_API_KEY
+): Promise<string | undefined> {
+  const trimmedKey = apiKey?.trim();
+  if (!trimmedKey) return undefined;
+
+  try {
+    const roundedLat = roundCoordinate(lat);
+    const roundedLon = roundCoordinate(lon);
+    const reverseGeoUrl = `https://api.openweathermap.org/geo/1.0/reverse?lat=${roundedLat}&lon=${roundedLon}&limit=1&appid=${encodeURIComponent(trimmedKey)}`;
+    const res = await fetch(reverseGeoUrl, {
+      signal: AbortSignal.timeout(3000),
+      next: { revalidate: WEATHER_CACHE_REVALIDATE_SECONDS },
+    } as RequestInit);
+    if (!res.ok) return undefined;
+    const list = (await res.json()) as OpenWeatherReverseGeoItem[];
+    return Array.isArray(list) && list[0]?.name ? list[0].name.trim() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function resolveWeatherForRequest(
   options: ResolveWeatherOptions = {}
 ): Promise<ResolvedWeatherResult> {
   const location = await resolveLocationFromRequest(options);
   const weatherProvider = options.weatherProvider ?? new OpenWeatherProvider();
-  const canUseDevFallback = options.allowDevFallback ?? process.env.NODE_ENV === "development";
+  const canUseFallback = options.allowDevFallback ?? true;
 
   try {
     const weather = await weatherProvider.getCurrent(location.lat, location.lon);
@@ -475,18 +538,27 @@ export async function resolveWeatherForRequest(
       provider,
     };
   } catch (error) {
-    const isInvalidKey =
-      error instanceof WeatherServiceError && error.code === "WEATHER_KEY_INVALID";
-
-    if (!isInvalidKey || !canUseDevFallback) {
+    if (!canUseFallback) {
       throw error;
     }
+
+    const isKeyError =
+      error instanceof WeatherServiceError &&
+      (error.code === "WEATHER_KEY_MISSING" || error.code === "WEATHER_KEY_INVALID");
 
     const fallbackProvider = options.fallbackWeatherProvider ?? new OpenMeteoProvider();
     const weather = await fallbackProvider.getCurrent(location.lat, location.lon);
     const headerCity = getHeader(options.headers, "x-vercel-ip-city")?.trim();
-    const resolvedFallbackCity =
-      location.source === "browser" ? headerCity || "Your area" : location.fallbackCity;
+
+    let resolvedFallbackCity = location.fallbackCity;
+    if (location.source === "browser") {
+      resolvedFallbackCity =
+        headerCity ||
+        (!isKeyError
+          ? await tryOpenWeatherReverseGeoCity(location.lat, location.lon)
+          : undefined) ||
+        "Your area";
+    }
 
     return {
       data: {

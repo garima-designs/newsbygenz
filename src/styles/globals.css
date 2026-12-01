@@ -204,8 +204,77 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .animate-hero-slide-up {
+    .animate-hero-slide-up,
+    .weather-spin-slow,
+    .weather-rain-drop,
+    .weather-lightning,
+    .weather-fog-line {
       animation: none;
     }
+  }
+
+  @keyframes weather-spin-slow {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes weather-rain-fall {
+    0% {
+      transform: translate(0, -1.5px);
+      opacity: 0.25;
+    }
+    50% {
+      opacity: 1;
+    }
+    100% {
+      transform: translate(-1.5px, 2.5px);
+      opacity: 0.2;
+    }
+  }
+
+  @keyframes weather-lightning {
+    0%,
+    72%,
+    100% {
+      opacity: 1;
+    }
+    76%,
+    84% {
+      opacity: 0.35;
+    }
+    80% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes weather-fog-drift {
+    0%,
+    100% {
+      transform: translateX(0);
+    }
+    50% {
+      transform: translateX(1.5px);
+    }
+  }
+
+  .weather-spin-slow {
+    transform-origin: center;
+    animation: weather-spin-slow 18s linear infinite;
+  }
+
+  .weather-rain-drop {
+    animation: weather-rain-fall 1.15s ease-in-out infinite;
+  }
+
+  .weather-lightning {
+    animation: weather-lightning 2.8s ease-in-out infinite;
+  }
+
+  .weather-fog-line {
+    animation: weather-fog-drift 3.4s ease-in-out infinite;
   }
 }

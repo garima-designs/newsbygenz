@@ -34,8 +34,25 @@
     "unavailable": "मौसम उपलब्ध नहीं है",
     "locationPrefix": "स्थान",
     "feelsLike": "महसूस तापमान",
-    "devFallback": "डेव फ़ॉलबैक: open-meteo",
-    "yourArea": "आपका क्षेत्र"
+    "humidity": "नमी",
+    "wind": "हवा",
+    "kph": "किमी/घंटा",
+    "sourceLabel": "स्रोत",
+    "devFallback": "फ़ॉलबैक: open-meteo",
+    "yourArea": "आपका क्षेत्र",
+    "conditions": {
+      "clear": "साफ़ आसमान",
+      "partly-cloudy": "आंशिक बादल",
+      "cloudy": "घने बादल",
+      "fog": "कोहरा",
+      "drizzle": "बूंदाबांदी",
+      "rain": "बारिश",
+      "heavy-rain": "तेज़ बारिश",
+      "thunderstorm": "आंधी-तूफ़ान",
+      "snow": "बर्फ़बारी",
+      "mist": "धुंध",
+      "haze": "धुंधलका"
+    }
   },
   "categories": {
     "politiq": {

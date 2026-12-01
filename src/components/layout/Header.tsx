@@ -155,7 +155,8 @@ export function Header() {
               <div
                 className={cn(
                   "flex items-center gap-2.5 transition-opacity duration-200 motion-reduce:transition-none",
-                  searchExpanded && "md:pointer-events-none md:opacity-0 xl:pointer-events-auto xl:opacity-100"
+                  searchExpanded &&
+                    "md:pointer-events-none md:opacity-0 xl:pointer-events-auto xl:opacity-100"
                 )}
               >
                 <LiveDate />

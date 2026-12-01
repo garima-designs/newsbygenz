@@ -33,9 +33,26 @@
     "loading": "Loading weather",
     "unavailable": "Weather unavailable",
     "locationPrefix": "Location",
-    "feelsLike": "feels like",
-    "devFallback": "dev fallback: open-meteo",
-    "yourArea": "Your area"
+    "feelsLike": "Feels like",
+    "humidity": "Humidity",
+    "wind": "Wind",
+    "kph": "km/h",
+    "sourceLabel": "Source",
+    "devFallback": "fallback: open-meteo",
+    "yourArea": "Your area",
+    "conditions": {
+      "clear": "Clear",
+      "partly-cloudy": "Partly cloudy",
+      "cloudy": "Cloudy",
+      "fog": "Fog",
+      "drizzle": "Drizzle",
+      "rain": "Rain",
+      "heavy-rain": "Heavy rain",
+      "thunderstorm": "Thunderstorm",
+      "snow": "Snow",
+      "mist": "Mist",
+      "haze": "Haze"
+    }
   },
   "categories": {
     "politiq": {

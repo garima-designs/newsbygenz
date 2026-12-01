@@ -149,8 +149,9 @@ describe("OpenWeatherProvider (mocked fetch)", () => {
         return new Response(
           JSON.stringify({
             name: "Sector 62",
-            weather: [{ main: "Haze", description: "haze", icon: "50d" }],
-            main: { temp: 24.4, feels_like: 25.1 },
+            weather: [{ id: 721, main: "Haze", description: "haze", icon: "50d" }],
+            main: { temp: 24.4, feels_like: 25.1, humidity: 58 },
+            wind: { speed: 3.5 },
             sys: { country: "IN", sunrise: 100, sunset: 500 },
             dt: 300,
           }),
@@ -176,10 +177,13 @@ describe("OpenWeatherProvider (mocked fetch)", () => {
       data: {
         tempC: 24,
         feelsLikeC: 25,
+        conditionKey: "haze",
         condition: "Haze",
         description: "haze",
         iconCode: "50d",
         isDay: true,
+        humidity: 58,
+        windKph: 13,
         city: "Noida",
         state: "Uttar Pradesh",
         country: "IN",
@@ -207,28 +211,51 @@ describe("OpenWeatherProvider (mocked fetch)", () => {
     expect(result.data.isDay).toBe(false);
   });
 
-  it("falls back to OpenMeteoProvider in dev when OpenWeather returns 401", async () => {
+  it("falls back automatically to OpenMeteoProvider when OpenWeather fails", async () => {
     const mockOwmFetch = vi.fn(async () => new Response("Unauthorized", { status: 401 }));
     const mockMeteoFetch = vi.fn(
       async () =>
         new Response(
           JSON.stringify({
-            current: { temperature_2m: 26.4, weather_code: 2, is_day: 1 },
+            current: {
+              temperature_2m: 26.4,
+              apparent_temperature: 27.9,
+              relative_humidity_2m: 62,
+              weather_code: 2,
+              is_day: 1,
+              precipitation: 0,
+              wind_speed_10m: 14.2,
+            },
           }),
           { status: 200 }
         )
     );
 
     const result = await resolveWeatherForRequest({
-      coords: { lat: 28.57, lon: 77.32 },
+      coords: { lat: 30.7, lon: 76.72 },
       weatherProvider: new OpenWeatherProvider("bad-key", mockOwmFetch),
       fallbackWeatherProvider: new OpenMeteoProvider(mockMeteoFetch),
-      allowDevFallback: true,
     });
 
     expect(result.provider).toBe("open-meteo");
-    expect(result.data.tempC).toBe(26);
-    expect(result.data.iconCode).toBe("02d");
-    expect(result.data.city).toBe("Your area");
+    expect(result.data).toMatchObject({
+      tempC: 26,
+      feelsLikeC: 28,
+      conditionKey: "partly-cloudy",
+      iconCode: "02d",
+      humidity: 62,
+      windKph: 14,
+      city: "Your area",
+      provider: "open-meteo",
+    });
+
+    // Keeps Mohali default city when visitor coordinates omit browser/IP headers
+    const defaultResult = await resolveWeatherForRequest({
+      weatherProvider: new OpenWeatherProvider("", mockOwmFetch),
+      fallbackWeatherProvider: new OpenMeteoProvider(mockMeteoFetch),
+    });
+    expect(defaultResult.provider).toBe("open-meteo");
+    expect(defaultResult.source).toBe("default");
+    expect(defaultResult.data.city).toBe("Mohali");
   });
 });

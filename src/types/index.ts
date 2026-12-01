@@ -22,6 +22,7 @@ export type {
   WeatherApiError,
   WeatherApiResponse,
   WeatherApiSuccess,
+  WeatherConditionKey,
   WeatherCoordinates,
   WeatherData,
   WeatherErrorCode,
