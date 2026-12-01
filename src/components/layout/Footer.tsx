@@ -1,14 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Logo } from "@/components/brand/Logo";
 import { Container } from "@/components/ui/Container";
 import { useMessages } from "@/i18n/context";
 import { CATEGORIES } from "@/lib/categories.config";
+import { triggerHomeReset } from "@/lib/navigation";
 import { SITE_CONFIG } from "@/lib/site.config";
 import { CurrentYear } from "./CurrentYear";
 
 export function Footer() {
+  const pathname = usePathname();
   const messages = useMessages();
   const legalLinks: ReadonlyArray<{ label: string; href: string }> = [
     { label: messages.footer.about, href: "#about" },
@@ -18,13 +21,14 @@ export function Footer() {
   ];
 
   return (
-    <footer className="border-t border-border bg-surface py-10">
+    <footer className="border-t border-border bg-surface pt-10 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-10">
       <Container className="space-y-8">
         <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
           {/* Brand + Tagline */}
           <div className="space-y-2.5">
             <Link
               href="/"
+              onClick={(event) => triggerHomeReset(pathname, event)}
               aria-label={messages.header.homeAria}
               className="inline-flex min-h-11 items-center"
             >

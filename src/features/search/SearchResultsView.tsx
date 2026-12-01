@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Container } from "@/components/ui/Container";
 import { getPillClassName } from "@/components/ui/Pill";
 import { ArticleCard } from "@/features/articles/ArticleCard";
@@ -39,6 +40,7 @@ export function SearchResultsView({ initialQuery, articles }: SearchResultsViewP
   return (
     <Container as="section" className="py-10 md:py-14">
       <div className="mx-auto max-w-5xl space-y-8">
+        <Breadcrumbs items={[{ label: messages.search.pageTitle }]} />
         <div className="space-y-3">
           <h1 className="text-section-title text-text">{messages.search.heading}</h1>
           <div className="h-1 w-14 bg-brand-red" />

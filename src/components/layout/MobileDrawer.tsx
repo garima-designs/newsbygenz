@@ -4,12 +4,15 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
 import { Logo } from "@/components/brand/Logo";
+import { HomeIcon } from "@/components/ui/HomeIcon";
 import { IconButton } from "@/components/ui/IconButton";
 import { getPillClassName } from "@/components/ui/Pill";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { useMessages } from "@/i18n/context";
 import { CATEGORIES } from "@/lib/categories.config";
+import { getPrimaryNavItems, isNavItemActive, triggerHomeReset } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
+import type { CategorySlug } from "@/types";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 
 interface MobileDrawerProps {
@@ -99,7 +102,7 @@ export function MobileDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex h-[100dvh]"
+      className="fixed inset-0 z-[var(--z-drawer)] flex h-[100dvh]"
       role="dialog"
       aria-modal="true"
       aria-label={messages.header.drawerAria}
@@ -121,7 +124,10 @@ export function MobileDrawer({
           <div className="flex items-center justify-between gap-3 border-b border-border pb-4">
             <Link
               href="/"
-              onClick={onClose}
+              onClick={(event) => {
+                triggerHomeReset(pathname, event);
+                onClose();
+              }}
               aria-label={messages.header.homeAria}
               className="inline-flex min-h-11 items-center rounded-[12px]"
             >
@@ -189,15 +195,26 @@ export function MobileDrawer({
           {/* Categories */}
           <nav aria-label={messages.header.drawerNavAria} className="space-y-1.5">
             <p className="text-meta px-2 pb-1 text-muted">{messages.header.sectionsHeading}</p>
-            {CATEGORIES.map((category) => {
-              const href = `/${category.slug}`;
-              const isActive = pathname === href || pathname.startsWith(`${href}/`);
-              const label = messages.categories[category.id]?.label ?? category.label;
+            {getPrimaryNavItems(
+              messages.nav.home,
+              Object.fromEntries(
+                CATEGORIES.map((category) => [
+                  category.slug,
+                  messages.categories[category.id]?.label ?? category.label,
+                ])
+              ) as Partial<Record<CategorySlug, string>>
+            ).map((item) => {
+              const isActive = isNavItemActive(pathname, item.href);
               return (
                 <Link
-                  key={category.id}
-                  href={href}
-                  onClick={onClose}
+                  key={item.id}
+                  href={item.href}
+                  onClick={(event) => {
+                    if (item.isHome) {
+                      triggerHomeReset(pathname, event);
+                    }
+                    onClose();
+                  }}
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
                     "flex min-h-11 items-center justify-between rounded-pill px-4 py-2 font-heading text-base font-semibold transition-colors motion-reduce:transition-none",
@@ -206,7 +223,10 @@ export function MobileDrawer({
                       : "text-text hover:bg-surface-glass"
                   )}
                 >
-                  <span>{label}</span>
+                  <span className="inline-flex items-center gap-2.5">
+                    {item.isHome && <HomeIcon className="h-4 w-4 shrink-0" />}
+                    <span>{item.label}</span>
+                  </span>
                   <span className="text-xs opacity-70" aria-hidden="true">
                     →
                   </span>

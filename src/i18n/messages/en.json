@@ -5,7 +5,7 @@
   },
   "header": {
     "skipToContent": "Skip to content",
-    "homeAria": "Khabar By GenZ home",
+    "homeAria": "Khabar By GenZ - Home",
     "menuOpenAria": "Open navigation menu",
     "menuCloseAria": "Close navigation menu",
     "drawerAria": "Site navigation menu",
@@ -38,6 +38,11 @@
     "wind": "Wind",
     "kph": "km/h",
     "sourceLabel": "Source",
+    "skyLabel": "Daylight",
+    "daytime": "Daytime",
+    "nighttime": "Night",
+    "dataCaption": "Data: {provider}",
+    "closePopoverAria": "Close weather details",
     "devFallback": "fallback: open-meteo",
     "yourArea": "Your area",
     "conditions": {
@@ -166,5 +171,25 @@
     "privacy": "Privacy",
     "terms": "Terms",
     "rightsReserved": "All rights reserved."
+  },
+  "nav": {
+    "home": "Home",
+    "sections": "Sections",
+    "search": "Search",
+    "theme": "Theme",
+    "backToHome": "Back to home",
+    "backToTop": "Back to top",
+    "breadcrumbAria": "Breadcrumb",
+    "bottomNavAria": "Mobile quick navigation"
+  },
+  "errors": {
+    "notFoundCode": "404",
+    "notFoundTitle": "Story or page not found",
+    "notFoundMessage": "This page may have moved or the URL might be misspelled. Explore top stories back on the home feed or pick a section below.",
+    "goToHome": "Go to Home",
+    "errorTitle": "Something went wrong",
+    "errorMessage": "We hit an unexpected snag loading this page. Try reloading or head back home.",
+    "tryAgain": "Try again",
+    "goHome": "Go home"
   }
 }

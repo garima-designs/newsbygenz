@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/brand/Logo";
 import { Container } from "@/components/ui/Container";
@@ -9,14 +10,17 @@ import { getPillClassName } from "@/components/ui/Pill";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { WeatherChip } from "@/features/weather/WeatherChip";
 import { useMessages } from "@/i18n/context";
+import { triggerHomeReset } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { ExpandableSearch } from "./ExpandableSearch";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { LiveDate } from "./LiveDate";
+import { MobileBottomNav } from "./MobileBottomNav";
 import { MobileDrawer } from "./MobileDrawer";
 import { MobileSearchSheet } from "./MobileSearchSheet";
 
 export function Header() {
+  const pathname = usePathname();
   const messages = useMessages();
   const [scrolled, setScrolled] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -55,7 +59,7 @@ export function Header() {
     <>
       <header
         className={cn(
-          "sticky top-0 z-40 border-b transition-colors duration-200 motion-reduce:transition-none",
+          "sticky top-0 z-[var(--z-header)] border-b transition-colors duration-200 motion-reduce:transition-none",
           scrolled
             ? "border-border bg-surface-glass shadow-glass backdrop-blur-glass"
             : "border-transparent bg-transparent"
@@ -89,6 +93,7 @@ export function Header() {
 
               <Link
                 href="/"
+                onClick={(event) => triggerHomeReset(pathname, event)}
                 aria-label={messages.header.homeAria}
                 className="inline-flex min-h-11 max-w-[60vw] items-center justify-center justify-self-center rounded-[12px]"
               >
@@ -174,6 +179,7 @@ export function Header() {
             >
               <Link
                 href="/"
+                onClick={(event) => triggerHomeReset(pathname, event)}
                 aria-label={messages.header.homeAria}
                 className="inline-flex min-h-10 items-center rounded-[12px]"
               >
@@ -219,6 +225,13 @@ export function Header() {
         open={mobileSearchOpen}
         onClose={() => setMobileSearchOpen(false)}
         returnFocusRef={mobileSearchTriggerRef}
+      />
+
+      <MobileBottomNav
+        drawerOpen={drawerOpen}
+        searchOpen={mobileSearchOpen}
+        onOpenDrawer={(triggerEl) => openDrawer(false, triggerEl)}
+        onOpenSearch={openMobileSearch}
       />
     </>
   );

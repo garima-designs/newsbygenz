@@ -102,7 +102,7 @@ export function MobileSearchSheet({ open, onClose, returnFocusRef }: MobileSearc
       role="dialog"
       aria-modal="true"
       aria-label={messages.header.searchLabel}
-      className="fixed inset-0 z-50 flex h-[100dvh] flex-col bg-bg/95 pt-[max(1rem,env(safe-area-inset-top))] pr-4 pb-[max(1rem,env(safe-area-inset-bottom))] pl-4 backdrop-blur-glass md:hidden"
+      className="fixed inset-0 z-[var(--z-drawer)] flex h-[100dvh] flex-col bg-bg/95 pt-[max(1rem,env(safe-area-inset-top))] pr-4 pb-[max(1rem,env(safe-area-inset-bottom))] pl-4 backdrop-blur-glass md:hidden"
     >
       <div className="flex items-center gap-2 border-b border-border pb-3">
         <form role="search" onSubmit={handleSubmit} className="relative flex flex-1 items-center">

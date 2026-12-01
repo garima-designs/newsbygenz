@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense, type ReactNode } from "react";
+import { BackToTopButton } from "@/components/layout/BackToTopButton";
 import { CategoryNav } from "@/components/layout/CategoryNav";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
@@ -31,6 +32,7 @@ async function LocaleShell({ children }: { children: ReactNode }) {
         {children}
       </main>
       <Footer />
+      <BackToTopButton />
     </LocaleProvider>
   );
 }

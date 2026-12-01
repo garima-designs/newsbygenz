@@ -5,7 +5,7 @@
   },
   "header": {
     "skipToContent": "मुख्य सामग्री पर जाएं",
-    "homeAria": "खबर बाय GenZ होम",
+    "homeAria": "खबर बाय GenZ - होम",
     "menuOpenAria": "नेविगेशन मेनू खोलें",
     "menuCloseAria": "नेविगेशन मेनू बंद करें",
     "drawerAria": "साइट नेविगेशन मेनू",
@@ -38,6 +38,11 @@
     "wind": "हवा",
     "kph": "किमी/घंटा",
     "sourceLabel": "स्रोत",
+    "skyLabel": "समय",
+    "daytime": "दिन",
+    "nighttime": "रात",
+    "dataCaption": "डेटा: {provider}",
+    "closePopoverAria": "मौसम विवरण बंद करें",
     "devFallback": "फ़ॉलबैक: open-meteo",
     "yourArea": "आपका क्षेत्र",
     "conditions": {
@@ -166,5 +171,25 @@
     "privacy": "गोपनीयता",
     "terms": "नियम व शर्तें",
     "rightsReserved": "सर्वाधिकार सुरक्षित।"
+  },
+  "nav": {
+    "home": "होम",
+    "sections": "अनुभाग",
+    "search": "खोजें",
+    "theme": "थीम",
+    "backToHome": "होम पर वापस जाएं",
+    "backToTop": "ऊपर जाएं",
+    "breadcrumbAria": "ब्रेडक्रंब नेविगेशन",
+    "bottomNavAria": "मोबाइल त्वरित नेविगेशन"
+  },
+  "errors": {
+    "notFoundCode": "404",
+    "notFoundTitle": "पृष्ठ या कहानी नहीं मिली",
+    "notFoundMessage": "यह पेज हटाया जा सकता है या लिंक गलत हो सकता है। होम पेज पर जाएं या नीचे से कोई अनुभाग चुनें।",
+    "goToHome": "होम पर जाएं",
+    "errorTitle": "कुछ गड़बड़ हो गई",
+    "errorMessage": "इस पेज को लोड करने में तकनीकी समस्या आई। कृपया फिर से प्रयास करें या होम पेज पर जाएं।",
+    "tryAgain": "फिर प्रयास करें",
+    "goHome": "होम जाएं"
   }
 }

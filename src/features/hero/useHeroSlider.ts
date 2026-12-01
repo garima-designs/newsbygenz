@@ -37,6 +37,12 @@ export function useHeroSlider({ totalSlides, autoPlayIntervalMs = 6000 }: UseHer
     return () => document.removeEventListener("visibilitychange", handleVisibility);
   }, []);
 
+  useEffect(() => {
+    const handleResetHero = () => setRawIndex(0);
+    window.addEventListener("kbg:reset-hero", handleResetHero);
+    return () => window.removeEventListener("kbg:reset-hero", handleResetHero);
+  }, []);
+
   const goTo = useCallback(
     (index: number) => {
       setRawIndex(clampSlideIndex(index, totalSlides));

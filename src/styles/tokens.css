@@ -79,6 +79,12 @@
   --radius-card: 20px;
   --radius-card-sm: 16px;
   --radius-thumb: 10px;
+
+  /* Z-index Scale */
+  --z-nav: 30;
+  --z-header: 40;
+  --z-drawer: 50;
+  --z-popover: 60;
 }
 
 .dark {

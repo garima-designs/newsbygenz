@@ -1,5 +1,6 @@
 "use client";
 
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Container } from "@/components/ui/Container";
 import { useMessages } from "@/i18n/context";
 import type { CategoryConfig } from "@/types";
@@ -16,6 +17,7 @@ export function CategoryPageView({ category }: CategoryPageViewProps) {
 
   return (
     <Container as="section" className="py-10">
+      <Breadcrumbs items={[{ label }]} />
       <div className="rounded-card border border-border bg-surface p-6 shadow-card md:p-10">
         <span className="text-meta text-muted">{messages.article.categoryBadge}</span>
         <h1 className="text-section-title mt-2 text-text">{label}</h1>

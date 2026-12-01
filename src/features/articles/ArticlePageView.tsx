@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Container } from "@/components/ui/Container";
 import { getPillClassName } from "@/components/ui/Pill";
 import { useLocale, useMessages } from "@/i18n/context";
@@ -24,6 +25,14 @@ export function ArticlePageView({ article }: ArticlePageViewProps) {
 
   return (
     <Container as="article" className="py-10">
+      <div className="mx-auto max-w-3xl">
+        <Breadcrumbs
+          items={[
+            { label: categoryLabel, href: `/${article.category}` },
+            { label: localizedArticle.title },
+          ]}
+        />
+      </div>
       <div className="mx-auto max-w-3xl space-y-5 rounded-card border border-border bg-surface p-6 shadow-card md:p-10">
         <div className="flex flex-wrap items-center gap-3">
           <Link href={`/${article.category}`} className={getPillClassName("blue", "sm")}>
