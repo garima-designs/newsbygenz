@@ -1,0 +1,89 @@
+"use client";
+
+import Link from "next/link";
+import { SafeImage } from "@/components/ui/SafeImage";
+import { formatReadTime } from "@/lib/formatters";
+import { cn } from "@/lib/utils";
+import type { Article } from "@/types";
+
+interface HeroSideCardsProps {
+  articles: readonly Article[];
+}
+
+function CompactSideCard({ article, className }: { article: Article; className?: string }) {
+  return (
+    <Link
+      href={`/article/${article.slug}`}
+      className={cn(
+        "group flex min-h-11 items-center gap-3 rounded-card border border-border bg-surface-glass p-3 shadow-glass backdrop-blur-glass transition-colors hover:border-border-strong hover:bg-surface-glass-strong motion-reduce:transition-none",
+        className
+      )}
+    >
+      <span className="relative h-[68px] w-[108px] shrink-0 overflow-hidden rounded-thumb bg-surface">
+        <SafeImage
+          src={article.thumbnail.src}
+          alt={article.thumbnail.alt}
+          width={108}
+          height={68}
+          sizes="108px"
+          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+        />
+      </span>
+      <span aria-hidden="true" className="hidden h-11 w-px shrink-0 bg-border sm:block" />
+      <span className="min-w-0 flex-1">
+        <span className="text-card-title line-clamp-2 block text-text">{article.title}</span>
+        <span className="text-meta mt-1.5 block text-muted">
+          {formatReadTime(article.readTimeMinutes)}
+        </span>
+      </span>
+    </Link>
+  );
+}
+
+export function HeroSideCards({ articles }: HeroSideCardsProps) {
+  if (articles.length === 0) return null;
+
+  const [leadArticle, ...restArticles] = articles;
+
+  return (
+    <aside aria-label="Featured side stories" className="w-full lg:w-[330px] xl:w-[384px]">
+      {/* Mobile <768px: vertical list of compact horizontal cards */}
+      <div className="flex flex-col gap-3 md:hidden">
+        {articles.map((article) => (
+          <CompactSideCard key={article.id} article={article} />
+        ))}
+      </div>
+
+      {/* Tablet 768-1023px (2-col grid) & Desktop >=1024px (vertical stack: 1 large + 2 compact) */}
+      <div className="hidden gap-3.5 md:grid md:grid-cols-2 lg:flex lg:flex-col">
+        {leadArticle && (
+          <Link
+            href={`/article/${leadArticle.slug}`}
+            className="group block rounded-card border border-border bg-surface-glass p-3.5 shadow-glass backdrop-blur-glass transition-colors hover:border-border-strong hover:bg-surface-glass-strong motion-reduce:transition-none md:col-span-2 lg:col-span-1"
+          >
+            <div className="relative aspect-video w-full overflow-hidden rounded-[12px] bg-surface">
+              <SafeImage
+                src={leadArticle.thumbnail.src}
+                alt={leadArticle.thumbnail.alt}
+                fill
+                sizes="(max-width: 1024px) 92vw, 384px"
+                className="object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+              />
+            </div>
+            <h2 className="text-card-title-lg mt-3 line-clamp-2 text-text">{leadArticle.title}</h2>
+            <p className="text-body mt-1.5 line-clamp-3 text-[13px] leading-snug text-muted">
+              {leadArticle.excerpt}
+            </p>
+            <p className="text-meta mt-3 text-muted">
+              {formatReadTime(leadArticle.readTimeMinutes)}
+            </p>
+          </Link>
+        )}
+
+        {restArticles.map((article) => (
+          <CompactSideCard key={article.id} article={article} />
+        ))}
+      </div>
+    </aside>
+  );
+}

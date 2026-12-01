@@ -1,0 +1,171 @@
+/*
+ * Khabar By GenZ — Design Tokens
+ * Semantic CSS variables for Light (:root) and Dark (.dark) themes.
+ * All UI components must consume these tokens rather than raw hex values.
+ */
+
+:root {
+  /* Core Brand Palette (invariant across themes) */
+  --brand-blue: #294b9f;
+  --brand-red: #e6242d;
+  --brand-yellow: #ffd21f;
+  --brand-white: #ffffff;
+
+  /* Surfaces (clear step hierarchy: gray page -> elevated -> crisp card -> translucent glass) */
+  --bg: #eef2f8;
+  --bg-elevated: #f8fafd;
+  --surface: #ffffff;
+  --surface-glass: rgba(255, 255, 255, 0.58);
+  --surface-glass-strong: rgba(255, 255, 255, 0.84);
+
+  /* Text (WCAG AA >= 4.5:1 on all paired surfaces) */
+  --text: #0b1220;
+  --text-muted: #475569;
+  --text-on-brand: #ffffff;
+
+  /* Category / Tag Pills */
+  --pill-white-bg: #ffffff;
+  --pill-white-text: #294b9f;
+  --pill-red-bg: #e6242d;
+  --pill-red-text: #ffffff;
+
+  /* Lines & Focus */
+  --border: rgba(15, 23, 42, 0.12);
+  --border-strong: rgba(15, 23, 42, 0.24);
+  --ring: #294b9f;
+  --dot-inactive: rgba(15, 23, 42, 0.26);
+
+  /* Show Poster Gradients & Overlays */
+  --show-gradient-purple: linear-gradient(180deg, #6d28d9 0%, #2e1065 100%);
+  --show-gradient-crimson: linear-gradient(180deg, #b91c1c 0%, #450a0a 100%);
+  --show-gradient-amber: linear-gradient(180deg, #f59e0b 0%, #78350f 100%);
+  --show-gradient-sunset: linear-gradient(180deg, #e6242d 0%, #431407 100%);
+  --show-gradient-violet: linear-gradient(180deg, #7c3aed 0%, #1e1b4b 100%);
+  --show-overlay-bottom: linear-gradient(
+    180deg,
+    rgba(6, 11, 23, 0) 42%,
+    rgba(6, 11, 23, 0.88) 100%
+  );
+  --video-overlay-bottom: linear-gradient(
+    180deg,
+    rgba(6, 11, 23, 0) 35%,
+    rgba(6, 11, 23, 0.9) 100%
+  );
+
+  /* Effects */
+  --shadow-card: 0 8px 24px rgba(15, 23, 42, 0.07);
+  --shadow-glass: 0 12px 32px rgba(15, 23, 42, 0.1);
+  --filter-logo-dark: none;
+  --blur-glass: 16px;
+
+  /* Hero Photo Overlays */
+  --hero-fade-left: linear-gradient(
+    90deg,
+    rgba(238, 242, 248, 0.94) 0%,
+    rgba(238, 242, 248, 0.72) 38%,
+    rgba(238, 242, 248, 0.12) 68%,
+    rgba(238, 242, 248, 0.65) 100%
+  );
+  --hero-fade-bottom: linear-gradient(
+    180deg,
+    rgba(238, 242, 248, 0) 60%,
+    rgba(238, 242, 248, 0.92) 92%,
+    #eef2f8 100%
+  );
+
+  /* Radii */
+  --radius-pill: 9999px;
+  --radius-video: 24px;
+  --radius-card: 20px;
+  --radius-card-sm: 16px;
+  --radius-thumb: 10px;
+}
+
+.dark {
+  /* Surfaces (clear step hierarchy: darkest navy -> elevated -> surface -> translucent glass) */
+  --bg: #060b17;
+  --bg-elevated: #0d162b;
+  --surface: #15223d;
+  --surface-glass: rgba(16, 28, 52, 0.56);
+  --surface-glass-strong: rgba(20, 34, 62, 0.84);
+
+  /* Text (WCAG AA >= 4.5:1 on all paired surfaces) */
+  --text: #f8fafc;
+  --text-muted: #94a3b8;
+  --text-on-brand: #ffffff;
+
+  /* Category / Tag Pills */
+  --pill-white-bg: #ffffff;
+  --pill-white-text: #294b9f;
+  --pill-red-bg: #e6242d;
+  --pill-red-text: #ffffff;
+
+  /* Lines & Focus */
+  --border: rgba(255, 255, 255, 0.14);
+  --border-strong: rgba(255, 255, 255, 0.28);
+  --ring: #5b82e5;
+  --dot-inactive: rgba(255, 255, 255, 0.34);
+
+  /* Effects */
+  --shadow-card: 0 12px 28px rgba(0, 0, 0, 0.36);
+  --shadow-glass: 0 16px 40px rgba(0, 0, 0, 0.48);
+  --filter-logo-dark: drop-shadow(0 0 1px rgba(255, 255, 255, 0.9))
+    drop-shadow(0 0 6px rgba(255, 255, 255, 0.25));
+  --blur-glass: 16px;
+
+  /* Hero Photo Overlays */
+  --hero-fade-left: linear-gradient(
+    90deg,
+    rgba(6, 11, 23, 0.94) 0%,
+    rgba(6, 11, 23, 0.72) 38%,
+    rgba(6, 11, 23, 0.18) 68%,
+    rgba(6, 11, 23, 0.78) 100%
+  );
+  --hero-fade-bottom: linear-gradient(
+    180deg,
+    rgba(6, 11, 23, 0) 58%,
+    rgba(6, 11, 23, 0.9) 90%,
+    #060b17 100%
+  );
+}
+
+/*
+ * Inverted-section pattern:
+ * Applying `.section-inverted` swaps semantic surface, text, border, shadow,
+ * and indicator dot tokens to the opposite polarity of the active site theme:
+ * - Site in Light (:root) -> dark navy section with light text
+ * - Site in Dark (.dark) -> crisp white/light section with dark text
+ * Components inside consume standard tokens (bg-bg, text-text, etc.) without
+ * duplicating markup or hardcoding theme branches.
+ */
+.section-inverted {
+  --bg: #060b17;
+  --bg-elevated: #0d162b;
+  --surface: #15223d;
+  --surface-glass: rgba(16, 28, 52, 0.78);
+  --surface-glass-strong: rgba(20, 34, 62, 0.92);
+  --text: #f8fafc;
+  --text-muted: #94a3b8;
+  --border: rgba(255, 255, 255, 0.14);
+  --border-strong: rgba(255, 255, 255, 0.28);
+  --ring: #5b82e5;
+  --dot-inactive: rgba(255, 255, 255, 0.34);
+  --shadow-card: 0 12px 28px rgba(0, 0, 0, 0.36);
+  --shadow-glass: 0 16px 40px rgba(0, 0, 0, 0.48);
+}
+
+.dark .section-inverted {
+  --bg: #ffffff;
+  --bg-elevated: #ffffff;
+  --surface: #ffffff;
+  --surface-glass: rgba(255, 255, 255, 0.92);
+  --surface-glass-strong: #ffffff;
+  --text: #0b1220;
+  --text-muted: #475569;
+  --border: rgba(15, 23, 42, 0.12);
+  --border-strong: rgba(15, 23, 42, 0.22);
+  --ring: #294b9f;
+  --dot-inactive: rgba(15, 23, 42, 0.22);
+  --shadow-card: 0 10px 28px rgba(15, 23, 42, 0.12);
+  --shadow-glass: 0 12px 32px rgba(15, 23, 42, 0.14);
+}

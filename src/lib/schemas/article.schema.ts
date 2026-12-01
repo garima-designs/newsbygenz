@@ -1,0 +1,105 @@
+import { z } from "zod";
+import { CATEGORY_SLUGS, isValidTagForCategory } from "@/lib/categories.config";
+import type { Article, Show, Video } from "@/types";
+
+export const categorySlugSchema = z.enum(CATEGORY_SLUGS);
+export const articleStatusSchema = z.enum(["draft", "published"]);
+
+export const focalPointSchema = z.object({
+  x: z.number().min(0).max(100),
+  y: z.number().min(0).max(100),
+});
+
+export const articleSchema: z.ZodType<Article> = z
+  .object({
+    id: z.string().min(1),
+    slug: z.string().min(1),
+    title: z.string().min(1),
+    titleHighlight: z.string().min(1).optional(),
+    excerpt: z.string().min(1),
+    body: z.array(z.string().min(1)).min(1),
+    category: categorySlugSchema,
+    tag: z.string().min(1).optional(),
+    author: z.object({
+      name: z.string().min(1),
+      avatar: z.string().min(1),
+    }),
+    readTimeMinutes: z.number().int().positive(),
+    publishedAt: z.string().datetime({ offset: true }),
+    heroImage: z.object({
+      src: z.string().min(1),
+      alt: z.string().min(1),
+      focalPoint: focalPointSchema,
+    }),
+    thumbnail: z.object({
+      src: z.string().min(1),
+      alt: z.string().min(1),
+    }),
+    isFeatured: z.boolean(),
+    featuredOrder: z.number().int().min(0),
+    status: articleStatusSchema,
+  })
+  .superRefine((article, ctx) => {
+    if (article.tag !== undefined && !isValidTagForCategory(article.category, article.tag)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["tag"],
+        message: `Tag "${article.tag}" is not valid for category "${article.category}".`,
+      });
+    }
+  });
+
+export const articlesCollectionSchema = z.array(articleSchema);
+
+export const showGradientTokenSchema = z.enum([
+  "show-gradient-purple",
+  "show-gradient-crimson",
+  "show-gradient-amber",
+  "show-gradient-sunset",
+  "show-gradient-violet",
+]);
+
+export const showSchema: z.ZodType<Show> = z.object({
+  id: z.string().min(1),
+  slug: z.string().min(1),
+  title: z.string().min(1),
+  coverImage: z.string().min(1),
+  gradient: showGradientTokenSchema,
+  order: z.number().int().min(1),
+});
+
+export const showsCollectionSchema = z.array(showSchema);
+
+export const videoSchema: z.ZodType<Video> = z.object({
+  id: z.string().min(1),
+  slug: z.string().min(1),
+  title: z.string().min(1),
+  tag: z.string().min(1),
+  thumbnail: z.string().min(1),
+  youtubeUrl: z.string().url(),
+  durationLabel: z.string().min(1).optional(),
+});
+
+export const videosCollectionSchema = z.array(videoSchema);
+
+/**
+ * Validates raw mock/CMS article payloads at load time so invalid content
+ * fails loudly during development and tests.
+ */
+export function parseArticlesData(raw: unknown): Article[] {
+  return articlesCollectionSchema.parse(raw);
+}
+
+/**
+ * Validates raw mock/CMS show payloads at load time.
+ */
+export function parseShowsData(raw: unknown): Show[] {
+  return showsCollectionSchema.parse(raw);
+}
+
+/**
+ * Validates raw mock/CMS Originals video payloads at load time.
+ */
+export function parseVideosData(raw: unknown): Video[] {
+  return videosCollectionSchema.parse(raw);
+}

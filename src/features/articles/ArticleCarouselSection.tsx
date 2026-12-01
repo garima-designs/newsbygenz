@@ -1,0 +1,92 @@
+"use client";
+
+import { ScreenSection } from "@/components/layout/ScreenSection";
+import { CarouselArrows } from "@/components/ui/Carousel";
+import { SectionHeader } from "@/components/ui/SectionHeader";
+import { useCarousel } from "@/components/ui/useCarousel";
+import { getCategoryBySlug } from "@/lib/categories.config";
+import type { Article } from "@/types";
+import { ArticleCard, type ArticlePillVariant } from "./ArticleCard";
+
+interface ArticleCarouselSectionProps {
+  id: string;
+  title: string;
+  subtitle: string;
+  articles: readonly Article[];
+  pillMode: "category" | "tag";
+  pillVariant?: ArticlePillVariant;
+  tone?: "base" | "elevated";
+  actionHref?: string;
+  actionLabel?: string;
+}
+
+export function ArticleCarouselSection({
+  id,
+  title,
+  subtitle,
+  articles,
+  pillMode,
+  pillVariant = "white-blue",
+  tone = "base",
+  actionHref,
+  actionLabel,
+}: ArticleCarouselSectionProps) {
+  const { trackRef, canScrollPrev, canScrollNext, scrollPrev, scrollNext, trackProps } =
+    useCarousel({ itemCount: articles.length });
+
+  if (articles.length === 0) return null;
+
+  const headingId = `${id}-heading`;
+
+  return (
+    <ScreenSection id={id} ariaLabelledBy={headingId} tone={tone}>
+      <SectionHeader
+        title={title}
+        subtitle={subtitle}
+        headingId={headingId}
+        actionHref={actionHref}
+        actionLabel={actionLabel}
+        rightSlot={
+          articles.length > 1 ? (
+            <CarouselArrows
+              canScrollPrev={canScrollPrev}
+              canScrollNext={canScrollNext}
+              onPrev={scrollPrev}
+              onNext={scrollNext}
+              sectionLabel={title}
+            />
+          ) : undefined
+        }
+      />
+
+      <div
+        role="region"
+        aria-roledescription="carousel"
+        aria-label={title}
+        className="mt-7 w-full min-w-0 md:mt-10"
+      >
+        <div
+          ref={trackRef}
+          tabIndex={0}
+          aria-label={`${title} stories`}
+          {...trackProps}
+          className="no-scrollbar flex snap-x snap-mandatory scroll-px-0 gap-4 overflow-x-auto px-0 py-2 focus:outline-none md:gap-6"
+        >
+          {articles.map((article) => {
+            const categoryLabel = getCategoryBySlug(article.category)?.label ?? article.category;
+            const badgeLabel = pillMode === "tag" ? (article.tag ?? categoryLabel) : categoryLabel;
+
+            return (
+              <ArticleCard
+                key={article.id}
+                article={article}
+                badgeLabel={badgeLabel}
+                pillVariant={pillVariant}
+              />
+            );
+          })}
+        </div>
+      </div>
+    </ScreenSection>
+  );
+}

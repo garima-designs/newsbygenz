@@ -1,0 +1,56 @@
+[
+  {
+    "id": "vid-01",
+    "slug": "is-college-still-worth-it-genz-degrees-jobs",
+    "title": "Is College Still Worth It? GenZ on Degrees, Debt and Real Jobs",
+    "tag": "KHABAR ORIGINALS",
+    "thumbnail": "/mock/videos/is-college-still-worth-it-genz-degrees-jobs.svg",
+    "youtubeUrl": "https://www.youtube.com/watch?v=kbg-orig-01",
+    "durationLabel": "12:40"
+  },
+  {
+    "id": "vid-02",
+    "slug": "inside-du-elections-genz-campus-power-game",
+    "title": "Inside DU Elections: GenZ, Politics and the Campus Power Game",
+    "tag": "CAMPUS BEAT",
+    "thumbnail": "/mock/videos/inside-du-elections-genz-campus-power-game.svg",
+    "youtubeUrl": "https://www.youtube.com/watch?v=kbg-orig-02",
+    "durationLabel": "14:15"
+  },
+  {
+    "id": "vid-03",
+    "slug": "tier-2-startup-boom-founders-leaving-metros",
+    "title": "Tier-2 Startup Boom: Why Young Founders Are Leaving Metros Behind",
+    "tag": "HUSTLE DOC",
+    "thumbnail": "/mock/videos/tier-2-startup-boom-founders-leaving-metros.svg",
+    "youtubeUrl": "https://www.youtube.com/watch?v=kbg-orig-03",
+    "durationLabel": "11:05"
+  },
+  {
+    "id": "vid-04",
+    "slug": "silent-mental-health-talks-indian-campuses",
+    "title": "The Unspoken Burnout: Inside Student Mental Health on Indian Campuses",
+    "tag": "DEEP DIVE",
+    "thumbnail": "/mock/videos/silent-mental-health-talks-indian-campuses.svg",
+    "youtubeUrl": "https://www.youtube.com/watch?v=kbg-orig-04",
+    "durationLabel": "16:20"
+  },
+  {
+    "id": "vid-05",
+    "slug": "upi-credit-lines-how-bnpl-shapes-youth-spending",
+    "title": "UPI Credit Lines: How Instant Loans Are Reshaping Youth Spending",
+    "tag": "HISAAB KITAAB",
+    "thumbnail": "/mock/videos/upi-credit-lines-how-bnpl-shapes-youth-spending.svg",
+    "youtubeUrl": "https://www.youtube.com/watch?v=kbg-orig-05",
+    "durationLabel": "09:50"
+  },
+  {
+    "id": "vid-06",
+    "slug": "inside-indias-college-esports-arenas",
+    "title": "Inside India's College Esports Arenas and Pro Gaming Bootcamps",
+    "tag": "CULTURE LAB",
+    "thumbnail": "/mock/videos/inside-indias-college-esports-arenas.svg",
+    "youtubeUrl": "https://www.youtube.com/watch?v=kbg-orig-06",
+    "durationLabel": "10:35"
+  }
+]

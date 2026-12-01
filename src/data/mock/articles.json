@@ -1,0 +1,1257 @@
+[
+  {
+    "id": "art-01",
+    "slug": "youth-push-digital-privacy-bill",
+    "title": "Youth Push for Strong Privacy Law",
+    "titleHighlight": "Privacy",
+    "excerpt": "Student coalitions and digital rights advocates urged Parliament to strengthen consent rules in the updated data bill. Lawmakers agreed to review age-verification clauses before the winter vote.",
+    "body": [
+      "Young activists and legal researchers gathered outside Parliament ahead of the winter session debate on India's updated digital privacy framework. Their core demand centers on plain-language consent notices and strict limits on behavioral tracking for teenagers.",
+      "Coalition representatives presented a joint memo signed by 40,000 university students across Delhi, Bengaluru, Pune, and Chandigarh. Several MPs on the standing committee acknowledged that current fine-print agreements are practically unreadable.",
+      "Industry groups welcomed clearer national rules while asking for a phased compliance window for early-stage startups. A revised draft is expected to be tabled in the Lok Sabha next week."
+    ],
+    "category": "politiq",
+    "tag": "Parliament",
+    "author": {
+      "name": "Aanya Sharma",
+      "avatar": "/mock/authors/aanya-sharma.svg"
+    },
+    "readTimeMinutes": 6,
+    "publishedAt": "2026-11-30T08:30:00+05:30",
+    "heroImage": {
+      "src": "/mock/articles/youth-push-digital-privacy-bill-hero.svg",
+      "alt": "Young civic advocates speaking outside Parliament in New Delhi",
+      "focalPoint": {
+        "x": 52,
+        "y": 32
+      }
+    },
+    "thumbnail": {
+      "src": "/mock/articles/youth-push-digital-privacy-bill-thumb.svg",
+      "alt": "Parliament House dome under morning light"
+    },
+    "isFeatured": true,
+    "featuredOrder": 1,
+    "status": "published"
+  },
+  {
+    "id": "art-02",
+    "slug": "indian-startups-ai-funding-surge",
+    "title": "Indian Startups Hit Record AI Surge",
+    "titleHighlight": "Record",
+    "excerpt": "Domestic venture funding crossed $3.2 billion in 2026 as applied AI and deep-tech founders led late-stage rounds. Tier-2 engineering hubs accounted for nearly a third of new seed deals.",
+    "body": [
+      "Venture capital inflows into Indian technology startups rebounded sharply this year, crossing $3.2 billion across enterprise AI, climate hardware, and vernacular voice tools. Founders focused on unit economics and global SaaS contracts drove investor confidence.",
+      "Ecosystem trackers report a notable shift beyond Bengaluru and Gurugram, with Mohali, Jaipur, Kochi, and Indore producing breakout seed-stage teams. Lower operating costs and returning senior engineers have helped smaller cities scale faster.",
+      "Analysts caution that talent retention in specialized model engineering remains tight, prompting universities to expand industry-backed AI labs."
+    ],
+    "category": "hustle",
+    "author": {
+      "name": "Rohan Kulkarni",
+      "avatar": "/mock/authors/rohan-kulkarni.svg"
+    },
+    "readTimeMinutes": 7,
+    "publishedAt": "2026-11-29T18:15:00+05:30",
+    "heroImage": {
+      "src": "/mock/articles/indian-startups-ai-funding-surge-hero.svg",
+      "alt": "Young startup founders collaborating in a bright workspace",
+      "focalPoint": {
+        "x": 50,
+        "y": 35
+      }
+    },
+    "thumbnail": {
+      "src": "/mock/articles/indian-startups-ai-funding-surge-thumb.svg",
+      "alt": "Startup founder working on laptop in modern office"
+    },
+    "isFeatured": true,
+    "featuredOrder": 2,
+    "status": "published",
+    "tag": "Startups"
+  },
+  {
+    "id": "art-03",
+    "slug": "india-clinch-thrilling-t20-series",
+    "title": "India Clinch Thrilling T20 Win",
+    "titleHighlight": "Thrilling",
+    "excerpt": "A fearless final-over chase sealed a dramatic 3-2 T20 series victory in front of a roaring Mohali crowd. Young pace bowlers defended tight lines before the finishers took over.",
+    "body": [
+      "Under floodlights in Mohali, India pulled off a nerve-wracking final-over chase to clinch the T20 series 3-2. Needing 14 runs from the last six deliveries, the middle order stayed calm against yorkers.",
+      "Earlier in the evening, disciplined death bowling kept the visitors under 175 despite a rapid powerplay start. Variations in pace and sharp boundary fielding swung momentum back to the hosts.",
+      "Team management praised the composure of three debutants who held key roles under pressure ahead of next year's global tournament cycle."
+    ],
+    "category": "sports-zila",
+    "author": {
+      "name": "Kabir Gill",
+      "avatar": "/mock/authors/kabir-gill.svg"
+    },
+    "readTimeMinutes": 5,
+    "publishedAt": "2026-11-29T11:40:00+05:30",
+    "heroImage": {
+      "src": "/mock/articles/india-clinch-thrilling-t20-series-hero.svg",
+      "alt": "Indian cricketer celebrating a clutch T20 boundary",
+      "focalPoint": {
+        "x": 55,
+        "y": 30
+      }
+    },
+    "thumbnail": {
+      "src": "/mock/articles/india-clinch-thrilling-t20-series-thumb.svg",
+      "alt": "Cricket stadium packed under floodlights"
+    },
+    "isFeatured": true,
+    "featuredOrder": 3,
+    "status": "published"
+  },
+  {
+    "id": "art-04",
+    "slug": "konark-heritage-protection-upgrade",
+    "title": "Konark Enters Global Heritage Tier",
+    "titleHighlight": "Global",
+    "excerpt": "Conservation teams unveiled non-invasive laser restoration plans for the 13th-century Konark Sun Temple after UNESCO elevated its protection status. Digital twin archives will open for students worldwide.",
+    "body": [
+      "Archaeologists in Odisha have launched a multi-year conservation upgrade at the Konark Sun Temple following its inclusion in UNESCO's enhanced protection registry. High-resolution 3D LiDAR scans now map every sandstone carving.",
+      "Engineers are replacing older moisture barriers with breathable mineral coatings designed to shield reliefs from coastal salinity. Visitors will still have full access to the outer courtyard during phased restoration.",
+      "Cultural educators also announced an open virtual museum so school and college learners across India can explore Konark's astronomical sundials up close."
+    ],
+    "category": "virasaat",
+    "author": {
+      "name": "Meera Nair",
+      "avatar": "/mock/authors/meera-nair.svg"
+    },
+    "readTimeMinutes": 8,
+    "publishedAt": "2026-11-28T16:20:00+05:30",
+    "heroImage": {
+      "src": "/mock/articles/konark-heritage-protection-upgrade-hero.svg",
+      "alt": "Konark Sun Temple stone architecture glowing at sunset",
+      "focalPoint": {
+        "x": 50,
+        "y": 42
+      }
+    },
+    "thumbnail": {
+      "src": "/mock/articles/konark-heritage-protection-upgrade-thumb.svg",
+      "alt": "Konark Sun Temple carved stone wheel"
+    },
+    "isFeatured": true,
+    "featuredOrder": 4,
+    "status": "published"
+  },
+  {
+    "id": "art-05",
+    "slug": "g20-climate-compact-india-proposal",
+    "title": "India Proposes Clean Grid Compact at G20 Climate Summit",
+    "excerpt": "New Delhi outlined a shared financing pool to help developing nations scale solar storage and grid modernization. Partner countries pledged technical working groups by early 2027.",
+    "body": [
+      "Addressing leaders at the G20 Climate Summit, India's delegation pitched a blended-finance compact aimed at lowering borrowing costs for renewable grid upgrades across the Global South.",
+      "Officials highlighted domestic solar-plus-battery parks in Rajasthan and Gujarat as proof that dispatchable clean power can compete on price with imported coal.",
+      "Multilateral banks signaled readiness to co-guarantee transmission corridors, with formal terms scheduled for review in March."
+    ],
+    "category": "politiq",
+    "tag": "Governance",
+    "author": {
+      "name": "Aanya Sharma",
+      "avatar": "/mock/authors/aanya-sharma.svg"
+    },
+    "readTimeMinutes": 8,
+    "publishedAt": "2026-11-30T07:00:00+05:30",
+    "heroImage": {
+      "src": "/mock/articles/g20-climate-compact-india-proposal-hero.svg",
+      "alt": "Indian delegation podium at the G20 summit",
+      "focalPoint": {
+        "x": 50,
+        "y": 35
+      }
+    },
+    "thumbnail": {
+      "src": "/mock/articles/g20-climate-compact-india-proposal-thumb.svg",
+      "alt": "G20 summit flags and podium"
+    },
+    "isFeatured": false,
+    "featuredOrder": 0,
+    "status": "published"
+  },
+  {
+    "id": "art-06",
+    "slug": "india-us-strategic-tech-corridor",
+    "title": "India and US Expand Semiconductor and Clean Tech Pact",
+    "excerpt": "Bilateral working groups signed fresh supply-chain agreements covering chip packaging, critical minerals, and university research fellowships. Joint pilot fabs will recruit 2,500 young engineers.",
+    "body": [
+      "Foreign policy and commerce teams from New Delhi and Washington finalized an expanded technology corridor focused on resilient semiconductor packaging and AI compute access.",
+      "Under the fellowship track, Indian and American engineering institutes will co-fund 40 applied research fellowships in photonics and battery chemistry.",
+      "Diplomatic observers say the pact moves bilateral ties from policy statements to measurable industrial milestones."
+    ],
+    "category": "politiq",
+    "tag": "Diplomacy",
+    "author": {
+      "name": "Devansh Mehta",
+      "avatar": "/mock/authors/devansh-mehta.svg"
+    },
+    "readTimeMinutes": 7,
+    "publishedAt": "2026-11-29T14:10:00+05:30",
+    "heroImage": {
+      "src": "/mock/articles/india-us-strategic-tech-corridor-hero.svg",
+      "alt": "Indian and US flags flying side by side",
+      "focalPoint": {
+        "x": 50,
+        "y": 40
+      }
+    },
+    "thumbnail": {
+      "src": "/mock/articles/india-us-strategic-tech-corridor-thumb.svg",
+      "alt": "India and US bilateral tech partnership graphic"
+    },
+    "isFeatured": false,
+    "featuredOrder": 0,
+    "status": "published"
+  },
+  {
+    "id": "art-07",
+    "slug": "five-states-gear-up-assembly-polls",
+    "title": "Five States Gear Up for Crucial Assembly Elections as Youth Roll Surges",
+    "excerpt": "Election officials reported record first-time voter registrations across five poll-bound states ahead of spring voting. Youth jobs, metro transit, and exam transparency top early manifesto debates.",
+    "body": [
+      "Updated electoral rolls published this week show more than 4.8 million first-time voters aged 18 to 21 registered across five states heading to assembly elections.",
+      "Campus outreach drives and simplified mobile voter-ID corrections boosted turnout in urban hostels and semi-urban districts alike.",
+      "Political parties have already begun testing digital-first town halls aimed directly at college and early-career voters."
+    ],
+    "category": "politiq",
+    "tag": "Elections",
+    "author": {
+      "name": "Devansh Mehta",
+      "avatar": "/mock/authors/devansh-mehta.svg"
+    },
+    "readTimeMinutes": 5,
+    "publishedAt": "2026-11-28T19:00:00+05:30",
+    "heroImage": {
+      "src": "/mock/articles/five-states-gear-up-assembly-polls-hero.svg",
+      "alt": "Voter casting ballot at an Indian polling station",
+      "focalPoint": {
+        "x": 50,
+        "y": 45
+      }
+    },
+    "thumbnail": {
+      "src": "/mock/articles/five-states-gear-up-assembly-polls-thumb.svg",
+      "alt": "Ballot box during assembly elections"
+    },
+    "isFeatured": false,
+    "featuredOrder": 0,
+    "status": "published"
+  },
+  {
+    "id": "art-08",
+    "slug": "supreme-court-electoral-transparency-notice",
+    "title": "Supreme Court Seeks Centre Response on Campaign Finance Transparency",
+    "excerpt": "A constitutional bench asked the Union government and Election Commission for timelines on real-time campaign disclosure portals. Petitioners argued voters deserve instant clarity before polling day.",
+    "body": [
+      "Hearing a batch of public interest petitions, the Supreme Court directed the Centre to submit a roadmap for machine-readable campaign finance disclosures.",
+      "Justices noted that delayed post-election filings limit voters' ability to evaluate funding patterns while casting their ballots.",
+      "The next hearing is scheduled in January, with independent civic monitors invited to submit technical recommendations."
+    ],
+    "category": "politiq",
+    "tag": "Legal",
+    "author": {
+      "name": "Aanya Sharma",
+      "avatar": "/mock/authors/aanya-sharma.svg"
+    },
+    "readTimeMinutes": 6,
+    "publishedAt": "2026-11-27T17:30:00+05:30",
+    "heroImage": {
+      "src": "/mock/articles/supreme-court-electoral-transparency-notice-hero.svg",
+      "alt": "Supreme Court of India central dome in New Delhi",
+      "focalPoint": {
+        "x": 50,
+        "y": 40
+      }
+    },
+    "thumbnail": {
+      "src": "/mock/articles/supreme-court-electoral-transparency-notice-thumb.svg",
+      "alt": "Supreme Court of India facade"
+    },
+    "isFeatured": false,
+    "featuredOrder": 0,
+    "status": "published"
+  },
+  {
+    "id": "art-09",
+    "slug": "youth-policy-council-urban-mobility",
+    "title": "Youth Policy Fellows Push for Late-Night Metro and Safe Cycling Lanes",
+    "excerpt": "City transport boards in Chandigarh, Pune, and Bengaluru are reviewing youth advisory briefs on 24-hour bus corridors. Young commuters say safer last-mile links matter more than highway flyovers.",
+    "body": [
+      "A cross-city fellowship of urban planners under 26 submitted a blueprint to municipal transport authorities calling for connected bike lanes and reliable night buses.",
+      "Commuter surveys across 12 colleges showed that poorly lit last-mile stretches force students to spend up to a fifth of monthly stipends on cab rides.",
+      "Pilot protected lanes along three university corridors will begin trials in early 2027."
+    ],
+    "category": "politiq",
+    "tag": "Policy",
+    "author": {
+      "name": "Sana Qureshi",
+      "avatar": "/mock/authors/sana-qureshi.svg"
+    },
+    "readTimeMinutes": 5,
+    "publishedAt": "2026-11-26T15:20:00+05:30",
+    "heroImage": {
+      "src": "/mock/articles/youth-policy-council-urban-mobility-hero.svg",
+      "alt": "Young commuters gathered at a city transit plaza at dusk",
+      "focalPoint": {
+        "x": 50,
+        "y": 45
+      }
+    },
+    "thumbnail": {
+      "src": "/mock/articles/youth-policy-council-urban-mobility-thumb.svg",
+      "alt": "Students advocating for better urban transit"
+    },
+    "isFeatured": false,
+    "featuredOrder": 0,
+    "status": "published"
+  },
+  {
+    "id": "art-10",
+    "slug": "genz-campus-sustainability-movement",
+    "title": "GenZ Drives Zero-Waste Change Across 120 Indian Campuses",
+    "excerpt": "Student-led repair cafes, solar hostels, and plastic-free canteens are cutting campus landfill waste by nearly half. Universities say peer-run green audits work faster than top-down mandates.",
+    "body": [
+      "From Mohali to Manipal, student sustainability clubs are transforming university campuses into living testbeds for circular waste systems.",
+      "Instead of symbolic tree-planting days, student treasurers now track weekly canteen compost output, e-waste recycling, and hostel water reuse.",
+      "Several state education boards plan to adopt the student-authored audit toolkit across public colleges next semester."
+    ],
+    "category": "genz",
+    "author": {
+      "name": "Sana Qureshi",
+      "avatar": "/mock/authors/sana-qureshi.svg"
+    },
+    "readTimeMinutes": 5,
+    "publishedAt": "2026-11-29T09:15:00+05:30",
+    "heroImage": {
+      "src": "/mock/articles/genz-campus-sustainability-movement-hero.svg",
+      "alt": "College students reviewing campus sustainability data on tablet",
+      "focalPoint": {
+        "x": 50,
+        "y": 35
+      }
+    },
+    "thumbnail": {
+      "src": "/mock/articles/genz-campus-sustainability-movement-thumb.svg",
+      "alt": "Students smiling outdoors on green campus"
+    },
+    "isFeatured": false,
+    "featuredOrder": 0,
+    "status": "published",
+    "tag": "Campus"
+  },
+  {
+    "id": "art-11",
+    "slug": "how-social-algorithms-shape-creator-burnout",
+    "title": "Inside the Short-Video Algorithm Reset and Why Young Creators Are Slowing Down",
+    "excerpt": "Frequent feed ranking shifts have pushed Indian college creators toward newsletter communities and long-form podcasts. Consistency without daily burnout is emerging as the new creator playbook.",
+    "body": [
+      "After a year of chasing 30-second viral hooks, many young Indian creators are rebuilding around slower weekly essays, YouTube deep dives, and subscriber-only chats.",
+      "Data from creator collectives shows watch-time retention now outperforms raw view spikes when brands negotiate annual sponsorships.",
+      "Mental health counselors working with media campuses report fewer burnout cases among creators who batch-produce twice a month."
+    ],
+    "category": "genz",
+    "author": {
+      "name": "Tanya Verma",
+      "avatar": "/mock/authors/tanya-verma.svg"
+    },
+    "readTimeMinutes": 6,
+    "publishedAt": "2026-11-27T12:00:00+05:30",
+    "heroImage": {
+      "src": "/mock/articles/how-social-algorithms-shape-creator-burnout-hero.svg",
+      "alt": "Young creator editing video in a cozy studio",
+      "focalPoint": {
+        "x": 50,
+        "y": 40
+      }
+    },
+    "thumbnail": {
+      "src": "/mock/articles/how-social-algorithms-shape-creator-burnout-thumb.svg",
+      "alt": "Smartphone displaying social feed metrics"
+    },
+    "isFeatured": false,
+    "featuredOrder": 0,
+    "status": "published",
+    "tag": "Trends"
+  },
+  {
+    "id": "art-12",
+    "slug": "dumbphones-and-offline-clubs-trend",
+    "title": "Why Screen-Free Sunday Reading Clubs Are Selling Out in Metro Cities",
+    "excerpt": "From Cubbon Park to Sukhna Lake, hundreds of GenZ professionals are locking their phones in pouches every Sunday morning. Organizers say quiet shared spaces beat another night of doomscrolling.",
+    "body": [
+      "Every Sunday at 7 AM, hundreds of young readers spread mats across city parks with a single rule: phones stay zipped inside bags for two uninterrupted hours.",
+      "What began as an informal Bengaluru book circle has expanded to over 25 Indian cities, adding sketching, board games, and acoustic jam circles.",
+      "Participants say the appeal lies in low-pressure offline friendships without networking pitches or camera reels."
+    ],
+    "category": "genz",
+    "author": {
+      "name": "Tanya Verma",
+      "avatar": "/mock/authors/tanya-verma.svg"
+    },
+    "readTimeMinutes": 4,
+    "publishedAt": "2026-11-24T10:30:00+05:30",
+    "heroImage": {
+      "src": "/mock/articles/dumbphones-and-offline-clubs-trend-hero.svg",
+      "alt": "Young readers sitting on grass in a sunlit park",
+      "focalPoint": {
+        "x": 50,
+        "y": 45
+      }
+    },
+    "thumbnail": {
+      "src": "/mock/articles/dumbphones-and-offline-clubs-trend-thumb.svg",
+      "alt": "Open paperback book on park mat"
+    },
+    "isFeatured": false,
+    "featuredOrder": 0,
+    "status": "published",
+    "tag": "Lifestyle"
+  },
+  {
+    "id": "art-13",
+    "slug": "northern-states-flood-rescue-response",
+    "title": "Heavy Rains Hit Northern States as Youth Volunteers Join Rapid Rescue Teams",
+    "excerpt": "State disaster units and local volunteer networks coordinated boat evacuations and medical camps across waterlogged districts. Community kitchens kept relief supplies moving despite highway closures.",
+    "body": [
+      "Unseasonal heavy rainfall across parts of Punjab, Himachal Pradesh, and Uttarakhand prompted round-the-clock rescue operations along swollen river basins.",
+      "Alongside NDRF boats, local youth volunteers organized solar charging hubs, dry ration kits, and real-time helpline maps for stranded families.",
+      "Meteorologists forecast clearer skies over the next 48 hours while district teams continue drainage and road restoration."
+    ],
+    "category": "samajik-vibe",
+    "author": {
+      "name": "Sana Qureshi",
+      "avatar": "/mock/authors/sana-qureshi.svg"
+    },
+    "readTimeMinutes": 7,
+    "publishedAt": "2026-11-28T13:10:00+05:30",
+    "heroImage": {
+      "src": "/mock/articles/northern-states-flood-rescue-response-hero.svg",
+      "alt": "Rescue teams navigating flooded street in orange life vests",
+      "focalPoint": {
+        "x": 50,
+        "y": 50
+      }
+    },
+    "thumbnail": {
+      "src": "/mock/articles/northern-states-flood-rescue-response-thumb.svg",
+      "alt": "Emergency rescue raft in northern India"
+    },
+    "isFeatured": false,
+    "featuredOrder": 0,
+    "status": "published",
+    "tag": "Civic Life"
+  },
+  {
+    "id": "art-14",
+    "slug": "community-libraries-rural-punjab-haryana",
+    "title": "How Village Youth Turned Unused Panchayat Halls Into Modern Study Libraries",
+    "excerpt": "More than 90 villages across Punjab and Haryana now run crowdfunded digital libraries powered by solar inverters and alumni mentors. Students preparing for state exams no longer commute two hours daily.",
+    "body": [
+      "Inside renovated panchayat buildings across rural Punjab, quiet rows of desks, high-speed fiber, and competitive-exam shelves serve hundreds of local students.",
+      "Started by young graduates working in cities, each library runs on transparent micro-donations and local volunteer caretakers.",
+      "Female enrollment surged once safe, well-lit study rooms opened within walking distance of village homes."
+    ],
+    "category": "samajik-vibe",
+    "author": {
+      "name": "Kabir Gill",
+      "avatar": "/mock/authors/kabir-gill.svg"
+    },
+    "readTimeMinutes": 6,
+    "publishedAt": "2026-11-25T16:45:00+05:30",
+    "heroImage": {
+      "src": "/mock/articles/community-libraries-rural-punjab-haryana-hero.svg",
+      "alt": "Students studying inside a bright village community library",
+      "focalPoint": {
+        "x": 50,
+        "y": 40
+      }
+    },
+    "thumbnail": {
+      "src": "/mock/articles/community-libraries-rural-punjab-haryana-thumb.svg",
+      "alt": "Rows of study books in community hall"
+    },
+    "isFeatured": false,
+    "featuredOrder": 0,
+    "status": "published",
+    "tag": "Education"
+  },
+  {
+    "id": "art-15",
+    "slug": "mental-health-helplines-regional-languages",
+    "title": "Regional-Language Mental Health Clinics See Double Turnout Among First-Jobbers",
+    "excerpt": "Affordable tele-counseling platforms offering sessions in Punjabi, Marathi, Tamil, and Hindi report rising adoption among 22-to-27-year-olds. Culturally grounded therapy helps normalize tough family talks.",
+    "body": [
+      "Young professionals navigating relocation, layoffs, and family expectations are driving record demand for therapy in regional Indian languages.",
+      "Clinicians note that speaking in one's mother tongue removes an emotional barrier that often slows early counseling sessions.",
+      "Several mid-sized companies have begun adding multilingual mental wellness stipends to entry-level benefits."
+    ],
+    "category": "samajik-vibe",
+    "author": {
+      "name": "Meera Nair",
+      "avatar": "/mock/authors/meera-nair.svg"
+    },
+    "readTimeMinutes": 5,
+    "publishedAt": "2026-11-22T11:20:00+05:30",
+    "heroImage": {
+      "src": "/mock/articles/mental-health-helplines-regional-languages-hero.svg",
+      "alt": "Young professional speaking calmly on a video therapy call",
+      "focalPoint": {
+        "x": 50,
+        "y": 35
+      }
+    },
+    "thumbnail": {
+      "src": "/mock/articles/mental-health-helplines-regional-languages-thumb.svg",
+      "alt": "Warm counseling workspace illustration"
+    },
+    "isFeatured": false,
+    "featuredOrder": 0,
+    "status": "published",
+    "tag": "Mental Health"
+  },
+  {
+    "id": "art-16",
+    "slug": "budget-takeaways-young-taxpayers",
+    "title": "Tax Slabs, Skill Credits, and Rent Relief: What Young Earners Actually Gain",
+    "excerpt": "We broke down the latest fiscal updates into plain math for fresh graduates, freelancers, and salaried earners under 30. Standard deduction tweaks and internship stipends stand out most.",
+    "body": [
+      "Strip away the televised speeches and the real question for young earners is simple: how much lands in your bank account each month?",
+      "Updated standard deduction thresholds slightly lower tax outgo for entry-level salaried brackets, while new digital invoice tools simplify presumptive filing for freelance designers and developers.",
+      "Financial planners still advise building a three-month emergency liquid fund before chasing high-risk equity themes."
+    ],
+    "category": "hisaab-kitaab",
+    "author": {
+      "name": "Rohan Kulkarni",
+      "avatar": "/mock/authors/rohan-kulkarni.svg"
+    },
+    "readTimeMinutes": 7,
+    "publishedAt": "2026-11-28T09:50:00+05:30",
+    "heroImage": {
+      "src": "/mock/articles/budget-takeaways-young-taxpayers-hero.svg",
+      "alt": "Indian Rupee symbol beside stacked coins and notebook",
+      "focalPoint": {
+        "x": 50,
+        "y": 45
+      }
+    },
+    "thumbnail": {
+      "src": "/mock/articles/budget-takeaways-young-taxpayers-thumb.svg",
+      "alt": "Rupee coins and calculator"
+    },
+    "isFeatured": false,
+    "featuredOrder": 0,
+    "status": "published",
+    "tag": "Budget"
+  },
+  {
+    "id": "art-17",
+    "slug": "upi-credit-lines-genz-spending-habits",
+    "title": "UPI Credit Lines Boom Among Under-25 Shoppers, Raising Quiet Debt Flags",
+    "excerpt": "Instant small-ticket credit linked directly to UPI apps now powers millions of weekend food and gadget orders. Fintech counselors urge beginners to watch billing cycles before scores dip.",
+    "body": [
+      "Pre-approved credit lines inside everyday UPI apps have turned 500-rupee snacks and concert tickets into split-pay transactions for college and early-career users.",
+      "While convenience is unmatched, credit bureaus report a subtle uptick in missed small-ticket due dates among first-time borrowers.",
+      "Personal finance educators recommend enabling auto-pay alerts and capping credit utilization under 20 percent."
+    ],
+    "category": "hisaab-kitaab",
+    "author": {
+      "name": "Rohan Kulkarni",
+      "avatar": "/mock/authors/rohan-kulkarni.svg"
+    },
+    "readTimeMinutes": 6,
+    "publishedAt": "2026-11-26T10:15:00+05:30",
+    "heroImage": {
+      "src": "/mock/articles/upi-credit-lines-genz-spending-habits-hero.svg",
+      "alt": "Person paying via smartphone QR code at a cafe",
+      "focalPoint": {
+        "x": 50,
+        "y": 45
+      }
+    },
+    "thumbnail": {
+      "src": "/mock/articles/upi-credit-lines-genz-spending-habits-thumb.svg",
+      "alt": "Digital payments and UPI wallet card"
+    },
+    "isFeatured": false,
+    "featuredOrder": 0,
+    "status": "published",
+    "tag": "Finance"
+  },
+  {
+    "id": "art-18",
+    "slug": "index-funds-sip-wave-tier-2-cities",
+    "title": "First-Time SIP Accounts From Tier-2 Towns Outpace Metro Signups",
+    "excerpt": "Low-cost index funds and ₹500 monthly SIPs are drawing young savers from Surat, Lucknow, and Coimbatore into long-term investing. Simple mobile KYC has narrowed the metro wealth gap.",
+    "body": [
+      "Mutual fund industry disclosures show more than half of new systematic investment plan accounts opened this quarter came from outside India's top eight metros.",
+      "Young earners aged 21 to 28 overwhelmingly favor low-fee broad market index funds over day-trading options.",
+      "Market regulators continue expanding regional investor workshops to curb finfluencer misinformation."
+    ],
+    "category": "hisaab-kitaab",
+    "author": {
+      "name": "Devansh Mehta",
+      "avatar": "/mock/authors/devansh-mehta.svg"
+    },
+    "readTimeMinutes": 5,
+    "publishedAt": "2026-11-23T14:00:00+05:30",
+    "heroImage": {
+      "src": "/mock/articles/index-funds-sip-wave-tier-2-cities-hero.svg",
+      "alt": "Young investor reviewing long-term savings chart",
+      "focalPoint": {
+        "x": 50,
+        "y": 40
+      }
+    },
+    "thumbnail": {
+      "src": "/mock/articles/index-funds-sip-wave-tier-2-cities-thumb.svg",
+      "alt": "Rising SIP investment growth visual"
+    },
+    "isFeatured": false,
+    "featuredOrder": 0,
+    "status": "published",
+    "tag": "Markets"
+  },
+  {
+    "id": "art-19",
+    "slug": "mohali-chandigarh-tech-corridor-jobs",
+    "title": "Why Mohali and Chandigarh Are Quietly Becoming North India's New SaaS Magnet",
+    "excerpt": "Lower rents, clean commute times, and proximity to top engineering colleges are pulling product teams away from congested metros. Over 60 new B2B software offices opened across the Tricity this year.",
+    "body": [
+      "Once seen largely as an outsourcing satellite, the Mohali-Chandigarh Tricity is now home to fast-growing developer tools, health-tech, and climate analytics startups.",
+      "Founders cite high engineering retention and affordable housing as decisive advantages when hiring senior product builders.",
+      "Local co-working hubs now host weekly demo nights drawing angel investors from Delhi and Bengaluru."
+    ],
+    "category": "hustle",
+    "author": {
+      "name": "Kabir Gill",
+      "avatar": "/mock/authors/kabir-gill.svg"
+    },
+    "readTimeMinutes": 6,
+    "publishedAt": "2026-11-27T09:00:00+05:30",
+    "heroImage": {
+      "src": "/mock/articles/mohali-chandigarh-tech-corridor-jobs-hero.svg",
+      "alt": "Modern glass tech campus in Mohali at sunrise",
+      "focalPoint": {
+        "x": 50,
+        "y": 45
+      }
+    },
+    "thumbnail": {
+      "src": "/mock/articles/mohali-chandigarh-tech-corridor-jobs-thumb.svg",
+      "alt": "Software engineers collaborating in Mohali"
+    },
+    "isFeatured": false,
+    "featuredOrder": 0,
+    "status": "published",
+    "tag": "Work Culture"
+  },
+  {
+    "id": "art-20",
+    "slug": "solo-founders-micro-saas-india",
+    "title": "How Solo Indian Developers Are Building Profitable Micro-SaaS Tools From Dorm Rooms",
+    "excerpt": "Armed with modern cloud tooling and global payment rails, student programmers are shipping niche workflow apps to overseas customers. Many reach sustainable monthly revenue before graduation.",
+    "body": [
+      "A quiet wave of indie hackers across Indian engineering hostels is skipping traditional campus placements to build lean software businesses.",
+      "Focusing on narrow B2B pain points—like GST reconciliation plugins or Shopify accessibility checkers—helps one-person teams stay profitable from day one.",
+      "Payment gateways and open-source frameworks mean global distribution now costs less than a semester textbook budget."
+    ],
+    "category": "hustle",
+    "author": {
+      "name": "Rohan Kulkarni",
+      "avatar": "/mock/authors/rohan-kulkarni.svg"
+    },
+    "readTimeMinutes": 5,
+    "publishedAt": "2026-11-21T17:15:00+05:30",
+    "heroImage": {
+      "src": "/mock/articles/solo-founders-micro-saas-india-hero.svg",
+      "alt": "Student developer coding on dual monitors in hostel room",
+      "focalPoint": {
+        "x": 50,
+        "y": 40
+      }
+    },
+    "thumbnail": {
+      "src": "/mock/articles/solo-founders-micro-saas-india-thumb.svg",
+      "alt": "Indie hacker laptop setup"
+    },
+    "isFeatured": false,
+    "featuredOrder": 0,
+    "status": "published",
+    "tag": "Side-Hustle"
+  },
+  {
+    "id": "art-21",
+    "slug": "jaipur-stepwells-night-cultural-walks",
+    "title": "Restored Stepwells in Jaipur and Jodhpur Draw Midnight Heritage Walks",
+    "excerpt": "Acoustic storytelling and warm architectural lighting have revived 17th-century baoris as vibrant evening gathering spots. Young historians lead sold-out tours connecting water engineering to climate resilience.",
+    "body": [
+      "For centuries, Rajasthan's ornate stepwells stored monsoon rainwater beneath desert towns. Today, careful municipal restoration is bringing them back into civic life.",
+      "Evening heritage walks blend architectural history with lessons on passive cooling and community water harvesting.",
+      "Local artisans run pop-up craft stalls along upper plazas, giving neighborhood families steady tourism income."
+    ],
+    "category": "virasaat",
+    "author": {
+      "name": "Meera Nair",
+      "avatar": "/mock/authors/meera-nair.svg"
+    },
+    "readTimeMinutes": 6,
+    "publishedAt": "2026-11-26T19:30:00+05:30",
+    "heroImage": {
+      "src": "/mock/articles/jaipur-stepwells-night-cultural-walks-hero.svg",
+      "alt": "Illuminated historic stepwell geometry at twilight",
+      "focalPoint": {
+        "x": 50,
+        "y": 50
+      }
+    },
+    "thumbnail": {
+      "src": "/mock/articles/jaipur-stepwells-night-cultural-walks-thumb.svg",
+      "alt": "Restored baori stone steps"
+    },
+    "isFeatured": false,
+    "featuredOrder": 0,
+    "status": "published"
+  },
+  {
+    "id": "art-22",
+    "slug": "indie-classical-fusion-vinyl-revival",
+    "title": "Why Young Listeners Are Pressing Folk-Electronic Fusion onto Vinyl Again",
+    "excerpt": "Independent labels in Mumbai, Kolkata, and Shillong are pairing regional folk instruments with analog synths for limited vinyl runs. Listening bars give albums the unhurried attention streaming skips.",
+    "body": [
+      "A new generation of Indian music producers is digging into family cassette archives—sampling sarangi, dholak, and Khasi folk melodies alongside electronic beats.",
+      "Small listening rooms in metro neighborhoods now host full-album vinyl nights where phones stay pocketed.",
+      "Independent record plants report six-month waiting lists as collectors snap up numbered local pressings."
+    ],
+    "category": "virasaat",
+    "author": {
+      "name": "Tanya Verma",
+      "avatar": "/mock/authors/tanya-verma.svg"
+    },
+    "readTimeMinutes": 5,
+    "publishedAt": "2026-11-20T20:00:00+05:30",
+    "heroImage": {
+      "src": "/mock/articles/indie-classical-fusion-vinyl-revival-hero.svg",
+      "alt": "Turntable spinning vinyl record beside acoustic instrument",
+      "focalPoint": {
+        "x": 50,
+        "y": 45
+      }
+    },
+    "thumbnail": {
+      "src": "/mock/articles/indie-classical-fusion-vinyl-revival-thumb.svg",
+      "alt": "Vinyl listening bar setup"
+    },
+    "isFeatured": false,
+    "featuredOrder": 0,
+    "status": "published"
+  },
+  {
+    "id": "art-23",
+    "slug": "ipl-mega-auction-young-uncapped-stars",
+    "title": "IPL Mega Auction Watch: Five Uncapped Domestic Stars Every Franchise Wants",
+    "excerpt": "Explosive Syed Mushtaq Ali strike rates and wrist-spin control have pushed five under-23 domestic cricketers to the top of franchise wishlists. Scouts expect fierce bidding wars.",
+    "body": [
+      "Ahead of the upcoming mega auction, franchise analytics rooms are poring over Syed Mushtaq Ali Trophy matchups and boundary-hitting percentages.",
+      "All-rounders who can clear ropes in the middle overs while delivering two economical spin overs are commanding the steepest valuation premiums.",
+      "Former selectors say deeper domestic scouting means small-town players are no longer overlooked."
+    ],
+    "category": "sports-zila",
+    "author": {
+      "name": "Kabir Gill",
+      "avatar": "/mock/authors/kabir-gill.svg"
+    },
+    "readTimeMinutes": 6,
+    "publishedAt": "2026-11-27T14:20:00+05:30",
+    "heroImage": {
+      "src": "/mock/articles/ipl-mega-auction-young-uncapped-stars-hero.svg",
+      "alt": "Young Indian batter playing a lofted drive in domestic T20",
+      "focalPoint": {
+        "x": 50,
+        "y": 35
+      }
+    },
+    "thumbnail": {
+      "src": "/mock/articles/ipl-mega-auction-young-uncapped-stars-thumb.svg",
+      "alt": "Cricket auction gavel and stadium"
+    },
+    "isFeatured": false,
+    "featuredOrder": 0,
+    "status": "published"
+  },
+  {
+    "id": "art-24",
+    "slug": "indian-womens-athletics-track-breakthrough",
+    "title": "Indian Women Sprinters Shatter National Relay Mark at Asian Grand Prix",
+    "excerpt": "A razor-sharp final baton exchange helped the 4x100m quartet clock a new national record in Bangkok. Coaches credit biomechanics labs and year-round European track exposure.",
+    "body": [
+      "India's women's 4x100m relay squad delivered a statement run at the Asian Grand Prix, trimming 0.28 seconds off the previous national mark.",
+      "Smooth handover zones—long considered the team's weakest link—became their decisive edge after six months of synchronized sprint camps.",
+      "Athletics officials confirmed full funding through the next Asian Games and Olympic qualification cycle."
+    ],
+    "category": "sports-zila",
+    "author": {
+      "name": "Meera Nair",
+      "avatar": "/mock/authors/meera-nair.svg"
+    },
+    "readTimeMinutes": 4,
+    "publishedAt": "2026-11-24T19:10:00+05:30",
+    "heroImage": {
+      "src": "/mock/articles/indian-womens-athletics-track-breakthrough-hero.svg",
+      "alt": "Indian women sprinters celebrating on athletics track",
+      "focalPoint": {
+        "x": 50,
+        "y": 35
+      }
+    },
+    "thumbnail": {
+      "src": "/mock/articles/indian-womens-athletics-track-breakthrough-thumb.svg",
+      "alt": "Athletics track lane lines at stadium"
+    },
+    "isFeatured": false,
+    "featuredOrder": 0,
+    "status": "published"
+  },
+  {
+    "id": "art-25",
+    "slug": "blockcore-to-boho-indian-streetwear-2027",
+    "title": "From Vintage Jerseys to Handloom Jackets: Indian Streetwear's Next Big Shift",
+    "excerpt": "College thrift pop-ups are pairing retro football kits with block-printed kurtas and raw denim. Young designers say comfort and craft now beat loud luxury logos.",
+    "body": [
+      "Walk across any major Indian design or arts campus this winter and one styling shift stands out: oversized sports jerseys layered effortlessly with handloom weaves.",
+      "Homegrown streetwear labels are partnering directly with weaver clusters in Kutch and Chanderi for small-batch drops.",
+      "Shoppers say durable fabrics and repairable stitching matter more than chasing weekly micro-trends."
+    ],
+    "category": "genz",
+    "author": {
+      "name": "Tanya Verma",
+      "avatar": "/mock/authors/tanya-verma.svg"
+    },
+    "readTimeMinutes": 4,
+    "publishedAt": "2026-11-21T12:45:00+05:30",
+    "heroImage": {
+      "src": "/mock/articles/blockcore-to-boho-indian-streetwear-2027-hero.svg",
+      "alt": "Young Indian model wearing contemporary streetwear jacket",
+      "focalPoint": {
+        "x": 50,
+        "y": 30
+      }
+    },
+    "thumbnail": {
+      "src": "/mock/articles/blockcore-to-boho-indian-streetwear-2027-thumb.svg",
+      "alt": "Streetwear fashion editorial portrait"
+    },
+    "isFeatured": false,
+    "featuredOrder": 0,
+    "status": "published",
+    "tag": "Voices"
+  },
+  {
+    "id": "art-26",
+    "slug": "draft-winter-session-ai-deepfake-bill",
+    "title": "Draft Explainer: How Proposed Watermarking Rules Target Election Deepfakes",
+    "excerpt": "An upcoming parliamentary brief outlines mandatory provenance tags for synthetic political audio and video. Civil society groups are reviewing enforcement safeguards before publication.",
+    "body": [
+      "Editors are finalizing legal fact-checks on proposed synthetic media watermarking rules ahead of the next parliamentary committee hearing.",
+      "This draft article remains unpublished pending official committee annexures."
+    ],
+    "category": "politiq",
+    "tag": "Policy",
+    "author": {
+      "name": "Aanya Sharma",
+      "avatar": "/mock/authors/aanya-sharma.svg"
+    },
+    "readTimeMinutes": 6,
+    "publishedAt": "2026-11-30T10:00:00+05:30",
+    "heroImage": {
+      "src": "/mock/articles/draft-winter-session-ai-deepfake-bill-hero.svg",
+      "alt": "Digital media verification desk",
+      "focalPoint": {
+        "x": 50,
+        "y": 50
+      }
+    },
+    "thumbnail": {
+      "src": "/mock/articles/draft-winter-session-ai-deepfake-bill-thumb.svg",
+      "alt": "Draft policy briefing graphic"
+    },
+    "isFeatured": true,
+    "featuredOrder": 1,
+    "status": "draft"
+  },
+  {
+    "id": "art-27",
+    "slug": "indian-genz-gamers-global-esports-map",
+    "title": "Indian GenZ Gamers Put Country on Global Esports Map",
+    "excerpt": "University esports rosters from Pune, Bengaluru, and Shillong qualified for major international finals this season. Prize pools and campus leagues are turning gaming into a structured career track.",
+    "body": [
+      "Indian collegiate gaming teams posted breakthrough international finishes this quarter, signaling how quickly structured coaching and low-latency fiber have elevated local rosters.",
+      "Sponsors from hardware makers and fintech apps are now backing university tournament circuits across 40 cities.",
+      "Players emphasize strict scrim schedules, physical conditioning, and sports psychology alongside mechanical aim."
+    ],
+    "category": "genz",
+    "tag": "Gaming",
+    "author": {
+      "name": "Kabir Gill",
+      "avatar": "/mock/authors/kabir-gill.svg"
+    },
+    "readTimeMinutes": 6,
+    "publishedAt": "2026-11-28T15:00:00+05:30",
+    "heroImage": {
+      "src": "/mock/articles/indian-genz-gamers-global-esports-map-hero.svg",
+      "alt": "Indian esports player wearing headset under studio lights",
+      "focalPoint": {
+        "x": 50,
+        "y": 35
+      }
+    },
+    "thumbnail": {
+      "src": "/mock/articles/indian-genz-gamers-global-esports-map-thumb.svg",
+      "alt": "Esports arena gaming setup"
+    },
+    "isFeatured": false,
+    "featuredOrder": 0,
+    "status": "published"
+  },
+  {
+    "id": "art-28",
+    "slug": "beyond-nine-to-five-genz-career-terms",
+    "title": "Beyond the 9-to-5: GenZ Is Redefining Success on Its Own Terms",
+    "excerpt": "Portfolio careers blending product design, community workshops, and remote consulting are gaining popularity among recent graduates. Young workers prioritize skill autonomy and geographic flexibility.",
+    "body": [
+      "Instead of chasing a single multi-decade corporate ladder, thousands of young Indian graduates are assembling multi-stream careers around specialized digital skills.",
+      "Employers adapting with four-day focus sprints and transparent growth bands report sharper retention among under-26 hires.",
+      "Career mentors advise pairing creative independence with disciplined savings and written client contracts."
+    ],
+    "category": "genz",
+    "tag": "Career",
+    "author": {
+      "name": "Aanya Sharma",
+      "avatar": "/mock/authors/aanya-sharma.svg"
+    },
+    "readTimeMinutes": 5,
+    "publishedAt": "2026-11-23T09:40:00+05:30",
+    "heroImage": {
+      "src": "/mock/articles/beyond-nine-to-five-genz-career-terms-hero.svg",
+      "alt": "Young woman looking toward city skyline with backpack",
+      "focalPoint": {
+        "x": 50,
+        "y": 30
+      }
+    },
+    "thumbnail": {
+      "src": "/mock/articles/beyond-nine-to-five-genz-career-terms-thumb.svg",
+      "alt": "Graduate walking at sunrise"
+    },
+    "isFeatured": false,
+    "featuredOrder": 0,
+    "status": "published"
+  },
+  {
+    "id": "art-29",
+    "slug": "young-changemakers-solving-urban-problems",
+    "title": "Meet the Young Changemakers Solving Real Neighborhood Problems",
+    "excerpt": "From hyperlocal heatwave shelters to accessible transit maps for wheelchair users, youth collectives are turning civic frustration into practical fixes. Municipal bodies are starting to adopt their blueprints.",
+    "body": [
+      "Across Indian cities, small volunteer teams in their early twenties are mapping broken streetlights, shaded bus stops, and clean drinking water kiosks.",
+      "By publishing open data alongside photographic audits, these groups make it easy for local ward engineers to act quickly.",
+      "Several city corporations have invited student civic fellows onto smart-city review panels."
+    ],
+    "category": "samajik-vibe",
+    "tag": "People",
+    "author": {
+      "name": "Sana Qureshi",
+      "avatar": "/mock/authors/sana-qureshi.svg"
+    },
+    "readTimeMinutes": 5,
+    "publishedAt": "2026-11-27T18:10:00+05:30",
+    "heroImage": {
+      "src": "/mock/articles/young-changemakers-solving-urban-problems-hero.svg",
+      "alt": "Group of young Indian volunteers discussing community project",
+      "focalPoint": {
+        "x": 50,
+        "y": 35
+      }
+    },
+    "thumbnail": {
+      "src": "/mock/articles/young-changemakers-solving-urban-problems-thumb.svg",
+      "alt": "Community organizers smiling together"
+    },
+    "isFeatured": false,
+    "featuredOrder": 0,
+    "status": "published"
+  },
+  {
+    "id": "art-30",
+    "slug": "how-genz-revives-indias-living-culture",
+    "title": "How GenZ Is Bringing New Life to India's Living Culture",
+    "excerpt": "Youth-curated heritage festivals, regional poetry slams, and regional-craft pop-ups are drawing packed weekend crowds. Young audiences want cultural traditions to feel participatory rather than museum-locked.",
+    "body": [
+      "Weekend cultural calendars in Jaipur, Kochi, Lucknow, and Chandigarh are buzzing with young attendees pairing traditional arts with contemporary storytelling.",
+      "Instead of passive lectures, organizers host live textile workshops, folk-music sessions, and neighborhood food trails.",
+      "Artisans say direct social discovery helps third-generation crafts earn fair prices without middlemen."
+    ],
+    "category": "samajik-vibe",
+    "tag": "Culture",
+    "author": {
+      "name": "Meera Nair",
+      "avatar": "/mock/authors/meera-nair.svg"
+    },
+    "readTimeMinutes": 6,
+    "publishedAt": "2026-11-24T15:30:00+05:30",
+    "heroImage": {
+      "src": "/mock/articles/how-genz-revives-indias-living-culture-hero.svg",
+      "alt": "Vibrant Indian heritage market street at golden hour",
+      "focalPoint": {
+        "x": 50,
+        "y": 45
+      }
+    },
+    "thumbnail": {
+      "src": "/mock/articles/how-genz-revives-indias-living-culture-thumb.svg",
+      "alt": "Historic market gateway and crowd"
+    },
+    "isFeatured": false,
+    "featuredOrder": 0,
+    "status": "published"
+  },
+  {
+    "id": "art-31",
+    "slug": "small-town-vibes-slow-travel-india",
+    "title": "Small-Town Vibes, Big Experiences: GenZ Discovers Slow Travel",
+    "excerpt": "Backpackers in their twenties are skipping overcrowded hill stations for homestays in Spiti, Ziro, Chettinad, and Munsiyari. Local hosts say mindful travelers stay longer and respect ecology.",
+    "body": [
+      "A clear shift toward slow, rail-and-bus travel is reshaping India's domestic tourism map among young solo and group travelers.",
+      "Rather than rushing through five checklists in two days, visitors book week-long community homestays and volunteer on trail cleanups.",
+      "State tourism boards are training village youth in sustainable hospitality and digital bookings."
+    ],
+    "category": "samajik-vibe",
+    "tag": "Travel",
+    "author": {
+      "name": "Tanya Verma",
+      "avatar": "/mock/authors/tanya-verma.svg"
+    },
+    "readTimeMinutes": 5,
+    "publishedAt": "2026-11-21T08:45:00+05:30",
+    "heroImage": {
+      "src": "/mock/articles/small-town-vibes-slow-travel-india-hero.svg",
+      "alt": "Young traveler overlooking misty Himalayan valley",
+      "focalPoint": {
+        "x": 50,
+        "y": 35
+      }
+    },
+    "thumbnail": {
+      "src": "/mock/articles/small-town-vibes-slow-travel-india-thumb.svg",
+      "alt": "Mountain ridge at sunrise"
+    },
+    "isFeatured": false,
+    "featuredOrder": 0,
+    "status": "published"
+  },
+  {
+    "id": "art-32",
+    "slug": "green-growth-india-sustainable-economy",
+    "title": "Green Growth: Can India's Economy Be Both Big and Sustainable?",
+    "excerpt": "Clean manufacturing incentives and falling battery costs are reshaping industrial investment across western and southern states. Economists weigh grid storage bottlenecks against rapid job creation.",
+    "body": [
+      "India's energy transition is fast becoming an industrial growth story, attracting domestic and global capital into solar modules, EV components, and green hydrogen pilots.",
+      "Policy analysts note that scaling grid transmission and recycling critical minerals will determine whether clean growth reaches every region.",
+      "Technical institutes are updating diploma tracks to train thousands of solar and EV diagnostics technicians."
+    ],
+    "category": "hisaab-kitaab",
+    "tag": "Economy",
+    "author": {
+      "name": "Rohan Kulkarni",
+      "avatar": "/mock/authors/rohan-kulkarni.svg"
+    },
+    "readTimeMinutes": 7,
+    "publishedAt": "2026-11-27T11:15:00+05:30",
+    "heroImage": {
+      "src": "/mock/articles/green-growth-india-sustainable-economy-hero.svg",
+      "alt": "Solar panels and wind turbines at sunset",
+      "focalPoint": {
+        "x": 50,
+        "y": 45
+      }
+    },
+    "thumbnail": {
+      "src": "/mock/articles/green-growth-india-sustainable-economy-thumb.svg",
+      "alt": "Renewable power farm"
+    },
+    "isFeatured": false,
+    "featuredOrder": 0,
+    "status": "published"
+  },
+  {
+    "id": "art-33",
+    "slug": "how-rbi-policy-affects-daily-expenses",
+    "title": "How Interest Rate and Tax Policies Affect Your Daily Budget",
+    "excerpt": "Repo rate pauses, food inflation shifts, and GST slab tweaks quietly shape everything from education loans to hostel rents. Here is a clear guide to tracking macro headlines without jargon.",
+    "body": [
+      "Monetary policy announcements often sound distant, yet a quarter-point rate shift quickly ripples into education EMIs, car loans, and fixed-deposit yields.",
+      "Understanding core inflation versus seasonal vegetable spikes helps young savers plan annual rent renewals and emergency buffers.",
+      "Economists recommend watching real post-tax returns rather than headline deposit rates."
+    ],
+    "category": "hisaab-kitaab",
+    "tag": "Policy",
+    "author": {
+      "name": "Devansh Mehta",
+      "avatar": "/mock/authors/devansh-mehta.svg"
+    },
+    "readTimeMinutes": 6,
+    "publishedAt": "2026-11-25T13:25:00+05:30",
+    "heroImage": {
+      "src": "/mock/articles/how-rbi-policy-affects-daily-expenses-hero.svg",
+      "alt": "Percentage sign beside stacked coins and rising arrow",
+      "focalPoint": {
+        "x": 50,
+        "y": 45
+      }
+    },
+    "thumbnail": {
+      "src": "/mock/articles/how-rbi-policy-affects-daily-expenses-thumb.svg",
+      "alt": "Financial interest chart"
+    },
+    "isFeatured": false,
+    "featuredOrder": 0,
+    "status": "published"
+  },
+  {
+    "id": "art-34",
+    "slug": "new-job-market-skills-that-matter-genz",
+    "title": "The New Job Market: Skills That Actually Matter for GenZ in 2027",
+    "excerpt": "Recruiters across fintech, climate tech, and GCCs are replacing pedigree filters with live portfolio challenges. Applied data literacy, product thinking, and clear writing lead hiring scorecards.",
+    "body": [
+      "Hiring managers across India's fastest-growing capability centers say degree brand names carry less weight than verified project work.",
+      "Candidates who can pair domain knowledge with AI workflow automation and crisp stakeholder communication move through interview loops twice as fast.",
+      "Placement cells are shifting mock interviews toward real-world case sprints."
+    ],
+    "category": "hisaab-kitaab",
+    "tag": "Jobs",
+    "author": {
+      "name": "Aanya Sharma",
+      "avatar": "/mock/authors/aanya-sharma.svg"
+    },
+    "readTimeMinutes": 5,
+    "publishedAt": "2026-11-22T15:50:00+05:30",
+    "heroImage": {
+      "src": "/mock/articles/new-job-market-skills-that-matter-genz-hero.svg",
+      "alt": "Young professional overlooking modern business skyline",
+      "focalPoint": {
+        "x": 50,
+        "y": 35
+      }
+    },
+    "thumbnail": {
+      "src": "/mock/articles/new-job-market-skills-that-matter-genz-thumb.svg",
+      "alt": "Urban business district at morning"
+    },
+    "isFeatured": false,
+    "featuredOrder": 0,
+    "status": "published"
+  },
+  {
+    "id": "art-35",
+    "slug": "from-reels-to-real-business-creator-hustle",
+    "title": "From Reels to Real Business: Inside the GenZ Creator Hustle",
+    "excerpt": "Young regional educators and tech reviewers are turning short-form audiences into sustainable D2C brands and paid cohorts. Diversified revenue shields creators from sudden ad-rate swings.",
+    "body": [
+      "Indian creators under 25 are treating social channels as distribution rather than the entire business.",
+      "Top campus and niche voices now launch physical stationery, coffee blends, and cohort workshops backed by loyal community newsletters.",
+      "Accountants working with digital talent highlight early GST registration and clean IP contracts as must-haves."
+    ],
+    "category": "hustle",
+    "tag": "Creators",
+    "author": {
+      "name": "Tanya Verma",
+      "avatar": "/mock/authors/tanya-verma.svg"
+    },
+    "readTimeMinutes": 6,
+    "publishedAt": "2026-11-28T10:20:00+05:30",
+    "heroImage": {
+      "src": "/mock/articles/from-reels-to-real-business-creator-hustle-hero.svg",
+      "alt": "Creator filming inside studio ring light",
+      "focalPoint": {
+        "x": 50,
+        "y": 35
+      }
+    },
+    "thumbnail": {
+      "src": "/mock/articles/from-reels-to-real-business-creator-hustle-thumb.svg",
+      "alt": "Smartphone studio recording rig"
+    },
+    "isFeatured": false,
+    "featuredOrder": 0,
+    "status": "published"
+  },
+  {
+    "id": "art-36",
+    "slug": "new-age-hustle-indias-gig-work-boom",
+    "title": "The New-Age Hustle: Inside India's Urban Gig Work Boom",
+    "excerpt": "Quick-commerce fleets and freelance logistics platforms employ millions of young earners seeking flexible shifts. Welfare boards and worker collectives are pushing for portable social security.",
+    "body": [
+      "Rapid 10-minute delivery networks have created massive flexible employment across Indian metros and Tier-2 towns.",
+      "At the same time, student and full-time riders are calling for transparent algorithmic payouts, weather bonuses, and accident insurance.",
+      "Several states are rolling out digital gig-worker welfare cards to bridge coverage gaps."
+    ],
+    "category": "hustle",
+    "tag": "Gig Economy",
+    "author": {
+      "name": "Kabir Gill",
+      "avatar": "/mock/authors/kabir-gill.svg"
+    },
+    "readTimeMinutes": 7,
+    "publishedAt": "2026-11-25T09:10:00+05:30",
+    "heroImage": {
+      "src": "/mock/articles/new-age-hustle-indias-gig-work-boom-hero.svg",
+      "alt": "Delivery rider navigating busy urban street",
+      "focalPoint": {
+        "x": 50,
+        "y": 45
+      }
+    },
+    "thumbnail": {
+      "src": "/mock/articles/new-age-hustle-indias-gig-work-boom-thumb.svg",
+      "alt": "Urban quick-commerce rider"
+    },
+    "isFeatured": false,
+    "featuredOrder": 0,
+    "status": "published"
+  },
+  {
+    "id": "art-37",
+    "slug": "high-income-skills-every-genz-should-learn",
+    "title": "High-Income Digital Skills Every GenZ Builder Should Learn Next",
+    "excerpt": "From AI workflow design and full-stack TypeScript to motion editing and B2B storytelling, practical skills compound faster than passive certificates. Here is how top learners build proof of work.",
+    "body": [
+      "The shortest path into high-leverage tech and creative roles today is shipping public proof-of-work projects every month.",
+      "Pairing foundational engineering or design judgment with modern automation tools lets junior builders deliver senior-grade output.",
+      "Open-source contributions and tear-down case studies continue outperforming generic resume bullets."
+    ],
+    "category": "hustle",
+    "tag": "Skills",
+    "author": {
+      "name": "Rohan Kulkarni",
+      "avatar": "/mock/authors/rohan-kulkarni.svg"
+    },
+    "readTimeMinutes": 6,
+    "publishedAt": "2026-11-23T17:40:00+05:30",
+    "heroImage": {
+      "src": "/mock/articles/high-income-skills-every-genz-should-learn-hero.svg",
+      "alt": "Young builder studying coding workflow on laptop with headphones",
+      "focalPoint": {
+        "x": 50,
+        "y": 35
+      }
+    },
+    "thumbnail": {
+      "src": "/mock/articles/high-income-skills-every-genz-should-learn-thumb.svg",
+      "alt": "Developer working at desk lamp"
+    },
+    "isFeatured": false,
+    "featuredOrder": 0,
+    "status": "published"
+  }
+]

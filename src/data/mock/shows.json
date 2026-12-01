@@ -1,0 +1,42 @@
+[
+  {
+    "id": "show-1",
+    "slug": "bro-simple-bol",
+    "title": "Bro, Simple Bol",
+    "coverImage": "/mock/shows/bro-simple-bol.svg",
+    "gradient": "show-gradient-purple",
+    "order": 1
+  },
+  {
+    "id": "show-2",
+    "slug": "netaji-just-listen",
+    "title": "Netaji, Just Listen",
+    "coverImage": "/mock/shows/netaji-just-listen.svg",
+    "gradient": "show-gradient-crimson",
+    "order": 2
+  },
+  {
+    "id": "show-3",
+    "slug": "virasat-flashback",
+    "title": "Virasat Flashback",
+    "coverImage": "/mock/shows/virasat-flashback.svg",
+    "gradient": "show-gradient-amber",
+    "order": 3
+  },
+  {
+    "id": "show-4",
+    "slug": "aaj-ka-main-character",
+    "title": "Aaj Ka Main Character",
+    "coverImage": "/mock/shows/aaj-ka-main-character.svg",
+    "gradient": "show-gradient-sunset",
+    "order": 4
+  },
+  {
+    "id": "show-5",
+    "slug": "lowkey-awaaz",
+    "title": "Lowkey Awaaz",
+    "coverImage": "/mock/shows/lowkey-awaaz.svg",
+    "gradient": "show-gradient-violet",
+    "order": 5
+  }
+]

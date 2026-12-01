@@ -1,0 +1,219 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, type RefObject } from "react";
+import { Logo } from "@/components/brand/Logo";
+import { IconButton } from "@/components/ui/IconButton";
+import { getPillClassName } from "@/components/ui/Pill";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { CATEGORIES } from "@/lib/categories.config";
+import { cn } from "@/lib/utils";
+import { LanguageSwitcher } from "./LanguageSwitcher";
+
+interface MobileDrawerProps {
+  open: boolean;
+  onClose: () => void;
+  focusSearchOnOpen?: boolean;
+  returnFocusRef: RefObject<HTMLButtonElement | null>;
+}
+
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+export function MobileDrawer({
+  open,
+  onClose,
+  focusSearchOnOpen = false,
+  returnFocusRef,
+}: MobileDrawerProps) {
+  const pathname = usePathname();
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const wasOpenRef = useRef(false);
+
+  // Body scroll lock + focus initialization/restoration
+  useEffect(() => {
+    if (open) {
+      wasOpenRef.current = true;
+      const previousOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+
+      const target = focusSearchOnOpen ? searchInputRef.current : closeButtonRef.current;
+      requestAnimationFrame(() => {
+        target?.focus();
+      });
+
+      return () => {
+        document.body.style.overflow = previousOverflow;
+      };
+    }
+
+    if (wasOpenRef.current) {
+      wasOpenRef.current = false;
+      returnFocusRef.current?.focus();
+    }
+  }, [open, focusSearchOnOpen, returnFocusRef]);
+
+  // ESC to close + Tab focus trap inside drawer
+  useEffect(() => {
+    if (!open) return;
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+
+      if (event.key !== "Tab" || !drawerRef.current) return;
+
+      const focusables = Array.from(
+        drawerRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+      ).filter((el) => el.offsetParent !== null);
+
+      if (focusables.length === 0) return;
+
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex h-[100dvh]"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Site navigation menu"
+    >
+      {/* Backdrop */}
+      <div
+        aria-hidden="true"
+        onClick={onClose}
+        className="fixed inset-0 bg-bg/70 backdrop-blur-sm transition-opacity motion-reduce:transition-none"
+      />
+
+      {/* Slide-in Panel */}
+      <div
+        ref={drawerRef}
+        className="relative z-10 flex h-full w-full max-w-[340px] flex-col justify-between overflow-y-auto border-r border-border bg-surface-glass-strong pt-[max(1.25rem,env(safe-area-inset-top))] pr-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pl-[max(1.25rem,env(safe-area-inset-left))] shadow-glass backdrop-blur-glass transition-transform motion-reduce:transition-none"
+      >
+        <div className="space-y-6">
+          {/* Top bar */}
+          <div className="flex items-center justify-between gap-3 border-b border-border pb-4">
+            <Link
+              href="/"
+              onClick={onClose}
+              aria-label="Khabar By GenZ home"
+              className="inline-flex min-h-11 items-center rounded-[12px]"
+            >
+              <Logo variant="horizontal" width={144} darkSurface="glow" />
+            </Link>
+            <IconButton ref={closeButtonRef} aria-label="Close navigation menu" onClick={onClose}>
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                className="h-5 w-5"
+              >
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </IconButton>
+          </div>
+
+          {/* Search */}
+          <form
+            role="search"
+            onSubmit={(event) => event.preventDefault()}
+            className="relative flex items-center"
+          >
+            <label htmlFor="drawer-search" className="sr-only">
+              Search news and topics
+            </label>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3.5 h-4 w-4 text-muted"
+            >
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+            <input
+              ref={searchInputRef}
+              id="drawer-search"
+              type="search"
+              placeholder="Search news, topics..."
+              className="min-h-11 w-full rounded-pill border border-border bg-surface-glass pr-4 pl-10 text-sm text-text placeholder:text-muted"
+            />
+          </form>
+
+          {/* Categories */}
+          <nav aria-label="Drawer categories" className="space-y-1.5">
+            <p className="text-meta px-2 pb-1 text-muted">Sections</p>
+            {CATEGORIES.map((category) => {
+              const href = `/${category.slug}`;
+              const isActive = pathname === href || pathname.startsWith(`${href}/`);
+              return (
+                <Link
+                  key={category.id}
+                  href={href}
+                  onClick={onClose}
+                  aria-current={isActive ? "page" : undefined}
+                  className={cn(
+                    "flex min-h-11 items-center justify-between rounded-pill px-4 py-2 font-heading text-base font-semibold transition-colors motion-reduce:transition-none",
+                    isActive
+                      ? "bg-brand-blue text-on-brand shadow-card"
+                      : "text-text hover:bg-surface-glass"
+                  )}
+                >
+                  <span>{category.label}</span>
+                  <span className="text-xs opacity-70" aria-hidden="true">
+                    →
+                  </span>
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Bottom utilities */}
+        <div className="mt-6 space-y-4 border-t border-border pt-5">
+          <div className="flex items-center justify-between gap-3">
+            <LanguageSwitcher compact className="flex-1" />
+            <ThemeToggle />
+          </div>
+
+          <button
+            type="button"
+            className={getPillClassName("red", "md", "min-h-11 w-full font-bold")}
+          >
+            Subscribe now
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

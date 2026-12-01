@@ -1,0 +1,75 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
+
+interface SectionHeaderProps {
+  title: string;
+  subtitle?: string;
+  headingId?: string;
+  actionHref?: string;
+  actionLabel?: string;
+  layout?: "inline" | "stacked";
+  rightSlot?: ReactNode;
+  className?: string;
+}
+
+export function SectionHeader({
+  title,
+  subtitle,
+  headingId,
+  actionHref,
+  actionLabel = "View all",
+  layout = "inline",
+  rightSlot,
+  className,
+}: SectionHeaderProps) {
+  const isStacked = layout === "stacked";
+
+  return (
+    <div
+      className={cn(
+        "flex flex-col gap-4 md:flex-row md:items-center md:justify-between",
+        isStacked && "md:flex-col md:items-start",
+        className
+      )}
+    >
+      <div
+        className={cn("flex flex-col gap-3", !isStacked && "md:flex-row md:items-center md:gap-5")}
+      >
+        <div className="shrink-0">
+          <h2 id={headingId} className="text-section-title text-text">
+            {title}
+          </h2>
+          <span aria-hidden="true" className="mt-1.5 block h-1 w-14 bg-brand-red" />
+        </div>
+
+        {subtitle && (
+          <>
+            {!isStacked && (
+              <span
+                aria-hidden="true"
+                className="hidden h-7 w-px shrink-0 bg-border-strong md:block"
+              />
+            )}
+            <p className="text-body max-w-xl text-muted">{subtitle}</p>
+          </>
+        )}
+      </div>
+
+      {(actionHref || rightSlot) && (
+        <div className="flex w-full flex-wrap items-center gap-3 md:w-auto md:shrink-0">
+          {actionHref && (
+            <Link
+              href={actionHref}
+              className="inline-flex min-h-11 items-center gap-1.5 font-heading text-sm font-bold text-brand-red transition-opacity hover:opacity-80 md:min-h-8"
+            >
+              <span>{actionLabel}</span>
+              <span aria-hidden="true">→</span>
+            </Link>
+          )}
+          {rightSlot}
+        </div>
+      )}
+    </div>
+  );
+}
