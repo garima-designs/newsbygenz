@@ -192,6 +192,7 @@
     "banner": {
       "title": "About Us",
       "tagline": "Fresh facts. Real voices. Youth-first journalism.",
+      "stripAlt": "Illustrated newsroom collage featuring megaphone, NEWS newspaper stack, camera, and laptop",
       "megaphoneAlt": "Megaphone amplifying youth voices",
       "newspaperAlt": "Stack of printed NEWS newspapers",
       "cameraAlt": "DSLR photojournalism camera",
@@ -248,6 +249,101 @@
           "description": "Straight-up, honest, and real."
         }
       ]
+    },
+    "numbers": {
+      "heading": "Khabar in Numbers",
+      "subheading": "Growing receipts, ground stories, and youth voices across India.",
+      "items": {
+        "stories": {
+          "label": "Stories Published",
+          "hint": "Deep explainers & daily briefs"
+        },
+        "categories": {
+          "label": "Categories",
+          "hint": "Politics, money, culture & sport"
+        },
+        "videos": {
+          "label": "Original Videos",
+          "hint": "Campus beats & ground debates"
+        },
+        "readers": {
+          "label": "Monthly Readers",
+          "hint": "Young minds tuning in every week"
+        }
+      }
+    },
+    "cover": {
+      "title": "What We Cover",
+      "subtitle": "Seven beats built for what actually shapes your week.",
+      "categories": {
+        "politiq": {
+          "label": "PolitiQ",
+          "tagline": "Policy, parliament & power decoded without spin."
+        },
+        "genz": {
+          "label": "GenZ",
+          "tagline": "Campus culture, internet trends, creators & life."
+        },
+        "samajik-vibe": {
+          "label": "Samajik Vibe",
+          "tagline": "Society, changemakers & real ground voices."
+        },
+        "hisaab-kitaab": {
+          "label": "Hisaab Kitaab",
+          "tagline": "Budgets, UPI, jobs & money explained clearly."
+        },
+        "hustle": {
+          "label": "Hustle",
+          "tagline": "Startups, side-hustles & future skills."
+        },
+        "virasaat": {
+          "label": "Virasaat",
+          "tagline": "Heritage, art & Indian roots revisited."
+        },
+        "sports-zila": {
+          "label": "Sports Zila",
+          "tagline": "Cricket, athletics & rising sporting icons."
+        }
+      }
+    },
+    "workflow": {
+      "title": "How We Work",
+      "subtitle": "Four steps from raw tip to published receipt.",
+      "steps": [
+        {
+          "id": "spot",
+          "title": "Spot It",
+          "description": "Catch signals from campuses, parliament desks, and youth communities first."
+        },
+        {
+          "id": "verify",
+          "title": "Verify It",
+          "description": "Cross-check data, official filings, and on-ground sources with zero guesswork."
+        },
+        {
+          "id": "simplify",
+          "title": "Simplify It",
+          "description": "Strip the jargon, add context, and frame what actually hits your IRL."
+        },
+        {
+          "id": "share",
+          "title": "Share It",
+          "description": "Ship sharp reads and Originals so you can decide for yourself."
+        }
+      ]
+    },
+    "marquee": {
+      "ariaLabel": "Khabar By GenZ newsroom principles",
+      "items": ["Fresh facts", "Real voices", "Zero cap", "Youth-first", "Receipts over rumors"]
+    },
+    "cta": {
+      "title": "Got a story? Let us cook.",
+      "subtitle": "Spotted something campus-wide, civic, or overlooked? Slide into our newsroom or tune into Khabar Originals.",
+      "tipLabel": "Send us a tip",
+      "tipSubject": "Story Tip — Khabar By GenZ",
+      "followYoutubeLabel": "Follow on YouTube",
+      "subscribeLabel": "Subscribe now",
+      "micAlt": "Khabar By GenZ microphone mark"
     }
   },
   "errors": {

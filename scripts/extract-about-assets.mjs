@@ -27,113 +27,62 @@ async function resolveFirstExisting(paths) {
   throw new Error(`No reference image found in candidates: ${paths.join(", ")}`);
 }
 
-function isDarkNavyPixel(r, g, b) {
-  const max = Math.max(r, g, b);
-  return max <= 135 && b >= r + 10 && b >= g + 4 && r <= 72;
-}
+/**
+ * Crops the full-width bottom illustration strip from the banner reference
+ * (megaphone, yellow circles, red squiggles, NEWS pile, camera, laptop, navy wave)
+ * while clearing the centered HTML title/underline/tagline region cleanly into ambient navy.
+ */
+async function extractBannerStrip(bannerPath) {
+  const { width: srcW = 1024, height: srcH = 343 } = await sharp(bannerPath).metadata();
+  const stripTop = Math.round(srcH * 0.326); // ~112 on 1024x343
+  const stripHeight = srcH - stripTop; // ~231
 
-function isCardBorderLine(r, g, b) {
-  return b >= 60 && b <= 155 && r <= 90 && g <= 120 && b >= r + 14;
-}
+  const { data, info } = await sharp(bannerPath)
+    .extract({ left: 0, top: stripTop, width: srcW, height: stripHeight })
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
 
-function isWarmYellowPixel(r, g, b) {
-  return r >= 165 && g >= 110 && r - b >= 75;
-}
+  const { width, height, channels } = info;
 
-function isRedAccentPixel(r, g, b) {
-  return r >= 115 && r - b >= 40 && r - g >= 30;
-}
+  // Clear center title bottom / red underline / tagline area (x=24%..76%, y=0..71 in strip)
+  const xMin = Math.round(width * 0.24);
+  const xMax = Math.round(width * 0.76);
+  const yClearEnd = Math.round(height * 0.31); // ~y=71 in 231px strip (~y=183 in original)
 
-function floodFillRemove(data, width, height, channels, shouldRemovePixel) {
-  const totalPixels = width * height;
-  const bgMask = new Uint8Array(totalPixels);
-  const queue = new Int32Array(totalPixels);
-  let head = 0;
-  let tail = 0;
+  for (let y = 0; y <= yClearEnd; y++) {
+    for (let x = xMin; x <= xMax; x++) {
+      // Sample ambient navy just left/right & below the center title/tagline band
+      const leftOff = (y * width + Math.max(0, xMin - 4)) * channels;
+      const rightOff = (y * width + Math.min(width - 1, xMax + 4)) * channels;
+      const belowOff = (Math.min(height - 1, yClearEnd + 4) * width + x) * channels;
+      const tx = (x - xMin) / Math.max(1, xMax - xMin);
+      const ty = y / Math.max(1, yClearEnd);
 
-  const trySeed = (x, y) => {
-    const idx = y * width + x;
-    if (bgMask[idx] === 1) return;
-    const off = idx * channels;
-    if (shouldRemovePixel(data[off], data[off + 1], data[off + 2], x, y)) {
-      bgMask[idx] = 1;
-      queue[tail++] = idx;
-    }
-  };
+      const hR = data[leftOff] * (1 - tx) + data[rightOff] * tx;
+      const hG = data[leftOff + 1] * (1 - tx) + data[rightOff + 1] * tx;
+      const hB = data[leftOff + 2] * (1 - tx) + data[rightOff + 2] * tx;
 
-  for (let x = 0; x < width; x++) {
-    trySeed(x, 0);
-    trySeed(x, height - 1);
-  }
-  for (let y = 0; y < height; y++) {
-    trySeed(0, y);
-    trySeed(width - 1, y);
-  }
-
-  while (head < tail) {
-    const idx = queue[head++];
-    const x = idx % width;
-    const y = (idx - x) / width;
-
-    if (x > 0) trySeed(x - 1, y);
-    if (x < width - 1) trySeed(x + 1, y);
-    if (y > 0) trySeed(x, y - 1);
-    if (y < height - 1) trySeed(x, y + 1);
-  }
-
-  for (let i = 0; i < totalPixels; i++) {
-    if (bgMask[i] === 1) {
-      data[i * channels + 3] = 0;
+      const dstOff = (y * width + x) * channels;
+      data[dstOff] = Math.round(hR * (1 - ty * 0.6) + data[belowOff] * (ty * 0.6));
+      data[dstOff + 1] = Math.round(hG * (1 - ty * 0.6) + data[belowOff + 1] * (ty * 0.6));
+      data[dstOff + 2] = Math.round(hB * (1 - ty * 0.6) + data[belowOff + 2] * (ty * 0.6));
+      data[dstOff + 3] = 255;
     }
   }
 
-  for (let y = 1; y < height - 1; y++) {
-    for (let x = 1; x < width - 1; x++) {
-      const idx = y * width + x;
-      if (bgMask[idx] === 1) continue;
-
-      let bgNeighbors = 0;
-      if (bgMask[idx - 1] === 1) bgNeighbors++;
-      if (bgMask[idx + 1] === 1) bgNeighbors++;
-      if (bgMask[idx - width] === 1) bgNeighbors++;
-      if (bgMask[idx + width] === 1) bgNeighbors++;
-
-      if (bgNeighbors > 0) {
-        const off = idx * channels;
-        const max = Math.max(data[off], data[off + 1], data[off + 2]);
-        if (max < 170) {
-          const factor = bgNeighbors >= 3 ? 0.35 : bgNeighbors === 2 ? 0.65 : 0.85;
-          data[off + 3] = Math.round(data[off + 3] * factor);
-        }
-      }
-    }
-  }
+  const outPath = path.join(OUTPUT_DIR, "banner-strip.webp");
+  const meta = await sharp(data, { raw: { width, height, channels } })
+    .webp({ quality: 92 })
+    .toFile(outPath);
+  console.log(`Saved banner-strip.webp: ${meta.width}x${meta.height} (${meta.size} bytes)`);
 }
 
-function clearEnclosedNavyPockets(data, width, height, channels, maxYRatio = 0.6) {
-  const maxY = Math.floor(height * maxYRatio);
-  for (let y = 0; y < maxY; y++) {
-    for (let x = 0; x < width; x++) {
-      const idx = y * width + x;
-      const off = idx * channels;
-      const r = data[off];
-      const g = data[off + 1];
-      const b = data[off + 2];
-      if (data[off + 3] > 0 && b >= 45 && b <= 125 && r <= 42 && g <= 65 && b - r >= 18) {
-        data[off + 3] = 0;
-      }
-    }
-  }
-}
-
-async function extractSticker({
-  sourcePath,
-  crop,
-  outName,
-  wipeRects = [],
-  redOnlyRects = [],
-  clearPockets = false,
-}) {
+/**
+ * Crops clean rectangular portrait assets intended for shaped circular/blob clipping.
+ * Replaces top-right stray flash rays cleanly using pure navy sampled from (2, 2).
+ */
+async function extractPortrait({ sourcePath, crop, outName, coverCornerRects = [] }) {
   const { data, info } = await sharp(sourcePath)
     .extract(crop)
     .ensureAlpha()
@@ -141,91 +90,31 @@ async function extractSticker({
     .toBuffer({ resolveWithObject: true });
 
   const { width, height, channels } = info;
+  const sampleOff = (2 * width + 2) * channels;
+  const bgR = data[sampleOff];
+  const bgG = data[sampleOff + 1];
+  const bgB = data[sampleOff + 2];
 
-  for (const [mx, my, mw, mh] of wipeRects) {
-    for (let y = my; y < Math.min(height, my + mh); y++) {
-      for (let x = mx; x < Math.min(width, mx + mw); x++) {
-        data[(y * width + x) * channels + 3] = 0;
-      }
-    }
-  }
+  for (const [rx, ry, rw, rh] of coverCornerRects) {
+    for (let y = ry; y < Math.min(height, ry + rh); y++) {
+      const rowOff = (y * width + Math.max(0, rx - 4)) * channels;
+      const rowR = data[rowOff] < 65 ? data[rowOff] : bgR;
+      const rowG = data[rowOff] < 65 ? data[rowOff + 1] : bgG;
+      const rowB = data[rowOff] < 65 ? data[rowOff + 2] : bgB;
 
-  for (const [mx, my, mw, mh] of redOnlyRects) {
-    for (let y = my; y < Math.min(height, my + mh); y++) {
-      for (let x = mx; x < Math.min(width, mx + mw); x++) {
+      for (let x = rx; x < Math.min(width, rx + rw); x++) {
         const off = (y * width + x) * channels;
-        if (isRedAccentPixel(data[off], data[off + 1], data[off + 2])) {
-          data[off + 3] = 0;
-        }
-      }
-    }
-  }
-
-  floodFillRemove(data, width, height, channels, (r, g, b, x, y) => {
-    if (data[(y * width + x) * channels + 3] === 0) return true;
-    return isDarkNavyPixel(r, g, b) || isCardBorderLine(r, g, b);
-  });
-
-  if (clearPockets) {
-    clearEnclosedNavyPockets(data, width, height, channels, 0.55);
-  }
-
-  const outPath = path.join(OUTPUT_DIR, outName);
-  const meta = await sharp(data, { raw: { width, height, channels } })
-    .trim({ threshold: 4 })
-    .webp({ quality: 92, alphaQuality: 100 })
-    .toFile(outPath);
-
-  console.log(`Saved ${outName}: ${meta.width}x${meta.height} (${meta.size} bytes)`);
-}
-
-async function extractBannerProp({
-  sourcePath,
-  crop,
-  outName,
-  stripYellow = false,
-  maskRects = [],
-}) {
-  const { data, info } = await sharp(sourcePath)
-    .extract(crop)
-    .ensureAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-
-  const { width, height, channels } = info;
-
-  for (const [mx, my, mw, mh] of maskRects) {
-    for (let y = my; y < Math.min(height, my + mh); y++) {
-      for (let x = mx; x < Math.min(width, mx + mw); x++) {
-        data[(y * width + x) * channels + 3] = 0;
-      }
-    }
-  }
-
-  floodFillRemove(data, width, height, channels, (r, g, b, x, y) => {
-    if (data[(y * width + x) * channels + 3] === 0) return true;
-    if (isDarkNavyPixel(r, g, b)) return true;
-    if (stripYellow && isWarmYellowPixel(r, g, b)) return true;
-    return false;
-  });
-
-  if (stripYellow) {
-    for (let y = 0; y < Math.floor(height * 0.55); y++) {
-      for (let x = 0; x < width; x++) {
-        const off = (y * width + x) * channels;
-        if (data[off + 3] > 0 && isWarmYellowPixel(data[off], data[off + 1], data[off + 2])) {
-          data[off + 3] = 0;
-        }
+        data[off] = rowR;
+        data[off + 1] = rowG;
+        data[off + 2] = rowB;
       }
     }
   }
 
   const outPath = path.join(OUTPUT_DIR, outName);
   const meta = await sharp(data, { raw: { width, height, channels } })
-    .trim({ threshold: 4 })
-    .webp({ quality: 92, alphaQuality: 100 })
+    .webp({ quality: 92 })
     .toFile(outPath);
-
   console.log(`Saved ${outName}: ${meta.width}x${meta.height} (${meta.size} bytes)`);
 }
 
@@ -235,64 +124,39 @@ async function main() {
   const bannerPath = await resolveFirstExisting(SOURCE_CANDIDATES.banner);
   const infographicPath = await resolveFirstExisting(SOURCE_CANDIDATES.infographic);
 
-  // 1. Infographic white-outline people stickers (crop tightly, flash lines rendered via vector tokens)
-  await extractSticker({
+  await extractBannerStrip(bannerPath);
+
+  await extractPortrait({
     sourcePath: infographicPath,
-    crop: { left: 292, top: 88, width: 376, height: 240 },
+    crop: { left: 294, top: 92, width: 372, height: 232 },
     outName: "group-four.webp",
-    wipeRects: [[280, 0, 96, 70]],
-    clearPockets: true,
+    coverCornerRects: [[286, 0, 86, 62]],
   });
 
-  await extractSticker({
+  await extractPortrait({
     sourcePath: infographicPath,
-    crop: { left: 16, top: 376, width: 135, height: 175 },
+    crop: { left: 26, top: 374, width: 124, height: 172 },
     outName: "person-mic.webp",
-    wipeRects: [[98, 0, 37, 26]],
+    coverCornerRects: [[94, 0, 30, 30]],
   });
 
-  await extractSticker({
+  await extractPortrait({
     sourcePath: infographicPath,
-    crop: { left: 353, top: 376, width: 143, height: 175 },
+    crop: { left: 360, top: 374, width: 132, height: 172 },
     outName: "person-notebook.webp",
-    wipeRects: [[104, 0, 39, 28]],
+    coverCornerRects: [[94, 0, 38, 30]],
   });
 
-  await extractSticker({
+  await extractPortrait({
     sourcePath: infographicPath,
-    crop: { left: 18, top: 583, width: 182, height: 152 },
+    crop: { left: 26, top: 590, width: 170, height: 138 },
     outName: "person-camera.webp",
-    wipeRects: [[118, 0, 64, 34]],
+    coverCornerRects: [[124, 0, 46, 44]],
   });
 
-  // 2. Banner editorial props
-  await extractBannerProp({
-    sourcePath: bannerPath,
-    crop: { left: 24, top: 152, width: 172, height: 148 },
-    outName: "megaphone.webp",
-    stripYellow: true,
-    maskRects: [[140, 0, 32, 92]],
-  });
-
-  await extractBannerProp({
-    sourcePath: bannerPath,
-    crop: { left: 326, top: 196, width: 256, height: 110 },
-    outName: "newspaper-stack.webp",
-  });
-
-  await extractBannerProp({
-    sourcePath: bannerPath,
-    crop: { left: 614, top: 202, width: 192, height: 100 },
-    outName: "camera.webp",
-  });
-
-  await extractBannerProp({
-    sourcePath: bannerPath,
-    crop: { left: 820, top: 174, width: 188, height: 122 },
-    outName: "laptop.webp",
-    stripYellow: true,
-    maskRects: [[0, 0, 55, 70]],
-  });
+  for (const stale of ["megaphone.webp", "newspaper-stack.webp", "camera.webp", "laptop.webp"]) {
+    await fs.rm(path.join(OUTPUT_DIR, stale), { force: true });
+  }
 }
 
 main().catch((error) => {

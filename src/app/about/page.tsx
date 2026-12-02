@@ -1,6 +1,9 @@
+import fs from "node:fs";
+import path from "node:path";
 import type { Metadata } from "next";
 import { AboutBanner } from "@/features/about/AboutBanner";
-import { AboutPageView } from "@/features/about/AboutPageView";
+import type { AboutPortraitAssets, AboutPortraitKey } from "@/features/about/AboutDecorations";
+import { AboutBreadcrumbBar, AboutPageView } from "@/features/about/AboutPageView";
 import { getMessages } from "@/i18n/messages";
 
 const enMessages = getMessages("en");
@@ -10,11 +13,37 @@ export const metadata: Metadata = {
   description: enMessages.about.metaDescription,
 };
 
+const PORTRAIT_KEYS: readonly AboutPortraitKey[] = [
+  "group-four",
+  "person-mic",
+  "person-notebook",
+  "person-camera",
+];
+
+/**
+ * Prefers transparent PNGs in `public/about/` when provided by a designer,
+ * seamlessly falling back to the extracted WebP assets.
+ */
+function resolveAboutPortraitAssets(): AboutPortraitAssets {
+  const result = {} as AboutPortraitAssets;
+  const aboutDir = path.join(process.cwd(), "public", "about");
+
+  for (const key of PORTRAIT_KEYS) {
+    const pngPath = path.join(aboutDir, `${key}.png`);
+    result[key] = fs.existsSync(pngPath) ? `/about/${key}.png` : `/about/${key}.webp`;
+  }
+
+  return result;
+}
+
 export default function AboutPage() {
+  const portraitAssets = resolveAboutPortraitAssets();
+
   return (
     <>
+      <AboutBreadcrumbBar />
       <AboutBanner />
-      <AboutPageView />
+      <AboutPageView portraitAssets={portraitAssets} />
     </>
   );
 }

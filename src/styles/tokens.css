@@ -31,10 +31,16 @@
 
   /* About Page Brand Surfaces & Badges */
   --about-banner-bg: radial-gradient(
-    ellipse 80% 70% at 32% 28%,
-    #102a66 0%,
-    #0a183b 48%,
-    #060b17 100%
+    ellipse 85% 75% at 50% 18%,
+    #0f2964 0%,
+    #071436 52%,
+    #040a1a 100%
+  );
+  --about-cta-bg: linear-gradient(128deg, #1b367c 0%, #294b9f 48%, #c91d26 112%);
+  --about-card-sheen: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(255, 255, 255, 0) 48%
   );
   --about-blob-bg: rgba(41, 75, 159, 0.14);
   --about-badge-bg: rgba(41, 75, 159, 0.14);
@@ -118,6 +124,11 @@
   --pill-red-text: #ffffff;
 
   /* About Page Brand Surfaces & Badges */
+  --about-card-sheen: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.08) 0%,
+    rgba(255, 255, 255, 0) 46%
+  );
   --about-blob-bg: rgba(41, 75, 159, 0.34);
   --about-badge-bg: #cde0f7;
   --about-badge-text: #0b1220;

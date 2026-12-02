@@ -4,6 +4,7 @@ export const SITE_CONFIG = {
   description:
     "Khabar By GenZ delivers bold, relevant news, culture, policy, and original shows for the next generation.",
   url: "https://khabarbygenz.com",
+  contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL || "hello@khabarbygenz.com",
   youtubeChannelUrl:
     process.env.NEXT_PUBLIC_YOUTUBE_CHANNEL_URL || "https://www.youtube.com/@khabarbygenz",
   defaultLocale: "en",

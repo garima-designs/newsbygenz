@@ -2,16 +2,27 @@
 
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Container } from "@/components/ui/Container";
-import { SafeImage } from "@/components/ui/SafeImage";
-import { RedFlashAccent, ValueIcon, type ValueIconId } from "@/features/about/AboutDecorations";
+import { AboutCountersSection } from "@/features/about/AboutCountersSection";
+import { AboutCoverSection } from "@/features/about/AboutCoverSection";
+import { AboutCtaBand } from "@/features/about/AboutCtaBand";
+import {
+  DEFAULT_ABOUT_PORTRAIT_ASSETS,
+  FramedPersonPortrait,
+  ValueIcon,
+  type AboutPortraitAssets,
+  type ValueIconId,
+} from "@/features/about/AboutDecorations";
+import { AboutMarquee } from "@/features/about/AboutMarquee";
+import { AboutWorkflowSection } from "@/features/about/AboutWorkflowSection";
+import { useReveal } from "@/hooks/useReveal";
 import { useMessages } from "@/i18n/context";
 import { cn } from "@/lib/utils";
 
-const VALUE_BORDER_CLASSES: Record<ValueIconId, string> = {
-  credible: "border-b-4 border-b-brand-blue",
-  curious: "border-b-4 border-b-brand-red",
-  "youth-first": "border-b-4 border-b-brand-yellow",
-  "no-cap": "border-b-4 border-b-brand-red",
+const VALUE_ACCENT_BG: Record<ValueIconId, string> = {
+  credible: "bg-brand-blue",
+  curious: "bg-brand-red",
+  "youth-first": "bg-brand-yellow",
+  "no-cap": "bg-brand-red",
 };
 
 interface StatementCardProps {
@@ -23,6 +34,8 @@ interface StatementCardProps {
   imageWidth: number;
   imageHeight: number;
   variant: "compact" | "wide";
+  revealed: boolean;
+  delayMs: number;
 }
 
 function StatementCard({
@@ -34,43 +47,39 @@ function StatementCard({
   imageWidth,
   imageHeight,
   variant,
+  revealed,
+  delayMs,
 }: StatementCardProps) {
   const isWide = variant === "wide";
 
   return (
     <article
       aria-labelledby={headingId}
+      style={{ transitionDelay: `${delayMs}ms` }}
       className={cn(
-        "relative overflow-hidden rounded-[24px] border border-border bg-surface shadow-card backdrop-blur-glass dark:bg-surface-glass dark:shadow-glass",
-        "flex flex-col gap-5 px-6 pt-6 pb-6 sm:flex-row sm:items-end sm:px-7 sm:pt-7 sm:pb-0",
-        isWide && "sm:gap-8 sm:px-9"
+        "group relative overflow-hidden rounded-[24px] border border-border bg-surface px-6 py-6 shadow-card backdrop-blur-glass transition-all duration-300 motion-reduce:transition-none sm:px-7 sm:py-7 dark:bg-surface-glass dark:shadow-glass",
+        "hover:-translate-y-1.5 hover:rotate-[0.35deg] hover:border-brand-red/60 hover:shadow-[0_14px_34px_rgba(230,36,45,0.18)] motion-reduce:hover:translate-y-0 motion-reduce:hover:rotate-0",
+        "flex flex-col items-start gap-5 sm:flex-row sm:items-center",
+        isWide && "sm:gap-8 sm:px-9",
+        revealed ? "translate-y-0 opacity-100" : "translate-y-5 opacity-0"
       )}
     >
-      <div
-        className={cn(
-          "relative shrink-0 self-start sm:self-end",
-          isWide ? "w-[132px] sm:w-[205px] lg:w-[230px]" : "w-[104px] sm:w-[136px]"
-        )}
-      >
-        <RedFlashAccent
-          className={cn(
-            "absolute z-20",
-            isWide
-              ? "-top-3 -right-4 h-9 w-9 sm:top-0 sm:-right-2 sm:h-10 sm:w-10"
-              : "-top-2 -right-4 h-8 w-8 sm:-top-1 sm:-right-4 sm:h-9 sm:w-9"
-          )}
-        />
-        <SafeImage
-          src={imageSrc}
-          alt={imageAlt}
-          width={imageWidth}
-          height={imageHeight}
-          loading="lazy"
-          className="relative z-10 h-auto w-full object-contain drop-shadow-[0_10px_20px_rgba(15,23,42,0.2)]"
-        />
-      </div>
+      {/* Subtle diagonal glass sheen */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{ backgroundImage: "var(--about-card-sheen)" }}
+      />
 
-      <div className="min-w-0 flex-1 sm:pb-7">
+      <FramedPersonPortrait
+        src={imageSrc}
+        alt={imageAlt}
+        width={imageWidth}
+        height={imageHeight}
+        variant={variant}
+      />
+
+      <div className="relative z-10 min-w-0 flex-1">
         <h2
           id={headingId}
           className={cn(
@@ -82,7 +91,10 @@ function StatementCard({
         </h2>
         <span
           aria-hidden="true"
-          className="mt-2.5 mb-3.5 block h-1 w-10 rounded-full bg-brand-red"
+          className={cn(
+            "mt-2.5 mb-3.5 block h-1 w-12 origin-left rounded-full bg-brand-red transition-transform duration-500 motion-reduce:transition-none",
+            revealed ? "scale-x-100" : "scale-x-0"
+          )}
         />
         <p
           className={cn(
@@ -97,22 +109,57 @@ function StatementCard({
   );
 }
 
+/** Slim top breadcrumb band placed cleanly above the navy About banner. */
+export function AboutBreadcrumbBar() {
+  const { about } = useMessages();
+
+  return (
+    <div className="border-b border-border bg-bg">
+      <Container className="py-2">
+        <Breadcrumbs items={[{ label: about.breadcrumb }]} className="mb-0 border-b-0 pb-0" />
+      </Container>
+    </div>
+  );
+}
+
+interface AboutPageViewProps {
+  portraitAssets?: AboutPortraitAssets;
+}
+
 /**
- * Main About Us body below the banner: Breadcrumbs, Who We Are?, three editorial
- * statement cards (What We Believe In?, Our Mission?, Our Promise?), and Our Values.
+ * Interactive About Us body sections:
+ * Who We Are -> Khabar in Numbers -> Marquee -> Philosophy Cards -> What We Cover ->
+ * How We Work -> Our Values -> Closing CTA Band.
  */
-export function AboutPageView() {
+export function AboutPageView({
+  portraitAssets = DEFAULT_ABOUT_PORTRAIT_ASSETS,
+}: AboutPageViewProps) {
   const { about } = useMessages();
   const { whoWeAre, cards, values } = about;
 
-  return (
-    <div className="bg-bg pb-16 text-text md:pb-24">
-      <Container className="pt-5 sm:pt-7">
-        <Breadcrumbs items={[{ label: about.breadcrumb }]} />
+  const { ref: whoRef, isRevealed: whoRevealed } = useReveal<HTMLElement>();
+  const {
+    ref: cardsRef,
+    isRevealed: cardsRevealed,
+    reducedMotion: cardsReducedMotion,
+  } = useReveal<HTMLElement>();
+  const {
+    ref: valuesRef,
+    isRevealed: valuesRevealed,
+    reducedMotion: valuesReducedMotion,
+  } = useReveal<HTMLElement>();
 
-        {/* Section 1: Who We Are? */}
-        <section aria-labelledby="about-who-heading" className="py-4 sm:py-8">
-          <div className="grid items-center gap-8 lg:grid-cols-[0.92fr_1.08fr] lg:gap-12">
+  return (
+    <div className="bg-bg text-text">
+      {/* 1. Who We Are? */}
+      <section ref={whoRef} aria-labelledby="about-who-heading" className="py-14 md:py-24">
+        <Container>
+          <div
+            className={cn(
+              "grid items-center gap-10 transition-all duration-500 motion-reduce:transition-none lg:grid-cols-[0.95fr_1.05fr] lg:gap-14",
+              whoRevealed ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
+            )}
+          >
             <div>
               <span className="inline-flex items-center rounded-pill bg-about-badge px-4 py-1 font-heading text-xs font-bold tracking-wider text-about-badge-text uppercase">
                 {whoWeAre.badge}
@@ -125,56 +172,64 @@ export function AboutPageView() {
               </h2>
               <span
                 aria-hidden="true"
-                className="mt-3 mb-5 block h-1 w-14 rounded-full bg-brand-red"
+                className={cn(
+                  "mt-3 mb-5 block h-1 w-16 origin-left rounded-full bg-brand-red transition-transform duration-500 motion-reduce:transition-none",
+                  whoRevealed ? "scale-x-100" : "scale-x-0"
+                )}
               />
-              <div className="space-y-4 font-sans text-[15.5px] leading-[1.6] text-text/90 sm:text-[17px]">
+              <div className="space-y-4 font-sans text-[15.5px] leading-[1.65] text-text/90 sm:text-[17px]">
                 {whoWeAre.paragraphs.map((paragraph, idx) => (
                   <p key={idx}>{paragraph}</p>
                 ))}
               </div>
             </div>
 
-            <div className="relative mx-auto flex w-full max-w-[460px] items-center justify-center lg:max-w-none">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute h-[250px] w-[250px] rounded-full blur-xs sm:h-[320px] sm:w-[320px]"
-                style={{ backgroundColor: "var(--about-blob-bg)" }}
-              />
-              <RedFlashAccent className="absolute top-1 right-4 z-20 h-9 w-9 sm:top-2 sm:right-10 sm:h-11 sm:w-11" />
-              <SafeImage
-                src="/about/group-four.webp"
+            <div className="flex justify-center">
+              <FramedPersonPortrait
+                src={portraitAssets["group-four"]}
                 alt={whoWeAre.imageAlt}
                 width={372}
-                height={230}
-                loading="lazy"
-                className="relative z-10 h-auto w-[300px] object-contain drop-shadow-[0_14px_26px_rgba(15,23,42,0.24)] sm:w-[400px] lg:w-[445px]"
+                height={232}
+                variant="group"
               />
             </div>
           </div>
-        </section>
+        </Container>
+      </section>
 
-        {/* Section 2: Three Editorial Statement Cards */}
-        <section aria-label={about.breadcrumb} className="mt-8 sm:mt-10">
+      {/* 2. Khabar in Numbers */}
+      <AboutCountersSection />
+
+      {/* 3. Marquee Ticker */}
+      <AboutMarquee />
+
+      {/* 4. Three Editorial Statement Cards */}
+      <section ref={cardsRef} aria-label={about.breadcrumb} className="bg-bg py-14 md:py-24">
+        <Container>
           <div className="grid gap-6 md:grid-cols-2">
             <StatementCard
               headingId="about-believe-heading"
               title={cards.believe.title}
               body={cards.believe.body}
-              imageSrc="/about/person-mic.webp"
+              imageSrc={portraitAssets["person-mic"]}
               imageAlt={cards.believe.imageAlt}
-              imageWidth={131}
-              imageHeight={175}
+              imageWidth={124}
+              imageHeight={172}
               variant="compact"
+              revealed={cardsRevealed}
+              delayMs={0}
             />
             <StatementCard
               headingId="about-mission-heading"
               title={cards.mission.title}
               body={cards.mission.body}
-              imageSrc="/about/person-notebook.webp"
+              imageSrc={portraitAssets["person-notebook"]}
               imageAlt={cards.mission.imageAlt}
-              imageWidth={139}
-              imageHeight={175}
+              imageWidth={132}
+              imageHeight={172}
               variant="compact"
+              revealed={cardsRevealed}
+              delayMs={cardsReducedMotion ? 0 : 80}
             />
           </div>
 
@@ -183,21 +238,38 @@ export function AboutPageView() {
               headingId="about-promise-heading"
               title={cards.promise.title}
               body={cards.promise.body}
-              imageSrc="/about/person-camera.webp"
+              imageSrc={portraitAssets["person-camera"]}
               imageAlt={cards.promise.imageAlt}
-              imageWidth={178}
-              imageHeight={143}
+              imageWidth={170}
+              imageHeight={138}
               variant="wide"
+              revealed={cardsRevealed}
+              delayMs={cardsReducedMotion ? 0 : 160}
             />
           </div>
-        </section>
+        </Container>
+      </section>
 
-        {/* Section 3: Our Values */}
-        <section aria-labelledby="about-values-heading" className="mt-14 sm:mt-16">
-          <div className="mb-8 flex items-center justify-center gap-4 sm:gap-6">
+      {/* 5. What We Cover */}
+      <AboutCoverSection />
+
+      {/* 6. How We Work */}
+      <AboutWorkflowSection />
+
+      {/* 7. Our Values */}
+      <section
+        ref={valuesRef}
+        aria-labelledby="about-values-heading"
+        className="border-t border-border bg-bg-elevated py-14 md:py-24"
+      >
+        <Container>
+          <div className="mb-10 flex items-center justify-center gap-4 sm:gap-6">
             <span
               aria-hidden="true"
-              className="h-[3px] w-12 rounded-full bg-gradient-to-l from-brand-red to-transparent sm:w-28"
+              className={cn(
+                "h-[3px] w-12 origin-right rounded-full bg-gradient-to-l from-brand-red to-transparent transition-transform duration-500 motion-reduce:transition-none sm:w-28",
+                valuesRevealed ? "scale-x-100" : "scale-x-0"
+              )}
             />
             <h2
               id="about-values-heading"
@@ -207,34 +279,58 @@ export function AboutPageView() {
             </h2>
             <span
               aria-hidden="true"
-              className="h-[3px] w-12 rounded-full bg-gradient-to-r from-brand-red to-transparent sm:w-28"
+              className={cn(
+                "h-[3px] w-12 origin-left rounded-full bg-gradient-to-r from-brand-red to-transparent transition-transform duration-500 motion-reduce:transition-none sm:w-28",
+                valuesRevealed ? "scale-x-100" : "scale-x-0"
+              )}
             />
           </div>
 
           <div className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4">
-            {values.items.map((item) => {
+            {values.items.map((item, idx) => {
               const iconId = item.id as ValueIconId;
               return (
                 <article
                   key={item.id}
+                  style={{ transitionDelay: valuesReducedMotion ? "0ms" : `${idx * 80}ms` }}
                   className={cn(
-                    "flex flex-col items-center rounded-[20px] border border-border bg-surface px-4 py-6 text-center shadow-card backdrop-blur-glass transition-transform duration-200 hover:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:px-5 sm:py-7 dark:bg-surface-glass dark:shadow-glass",
-                    VALUE_BORDER_CLASSES[iconId]
+                    "group relative flex h-full flex-col items-center overflow-hidden rounded-[20px] border border-border bg-surface px-4 py-6 text-center shadow-card backdrop-blur-glass transition-all duration-300 motion-reduce:transition-none sm:px-5 sm:py-7 dark:bg-surface-glass dark:shadow-glass",
+                    "hover:-translate-y-1.5 hover:border-brand-red/50 hover:shadow-[0_14px_30px_rgba(230,36,45,0.16)] motion-reduce:hover:translate-y-0",
+                    valuesRevealed ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
                   )}
                 >
-                  <ValueIcon id={iconId} />
+                  <ValueIcon
+                    id={iconId}
+                    className="transition-transform duration-300 group-hover:-translate-y-1 group-hover:scale-110 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0 motion-reduce:group-hover:scale-100"
+                  />
                   <h3 className="mt-3.5 mb-2 font-display text-[21px] leading-[1.1] text-text sm:text-[24px]">
                     {item.title}
                   </h3>
                   <p className="max-w-[22ch] font-sans text-[13.5px] leading-[1.5] text-muted sm:text-[14.5px]">
                     {item.description}
                   </p>
+
+                  {/* Animated thick colored bottom border */}
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      transitionDelay: valuesReducedMotion ? "0ms" : `${idx * 90 + 120}ms`,
+                    }}
+                    className={cn(
+                      "absolute inset-x-0 bottom-0 h-1.5 origin-left transition-transform duration-500 motion-reduce:transition-none",
+                      VALUE_ACCENT_BG[iconId],
+                      valuesRevealed ? "scale-x-100" : "scale-x-0"
+                    )}
+                  />
                 </article>
               );
             })}
           </div>
-        </section>
-      </Container>
+        </Container>
+      </section>
+
+      {/* 8. Closing CTA Band */}
+      <AboutCtaBand />
     </div>
   );
 }

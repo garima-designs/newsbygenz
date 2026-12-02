@@ -207,6 +207,10 @@
 
   @media (prefers-reduced-motion: reduce) {
     .animate-hero-slide-up,
+    .animate-about-float,
+    .animate-about-strip-in,
+    .animate-about-flash-pulse,
+    .animate-about-marquee,
     .weather-spin-slow,
     .weather-rain-drop,
     .weather-lightning,
@@ -278,5 +282,84 @@
 
   .weather-fog-line {
     animation: weather-fog-drift 3.4s ease-in-out infinite;
+  }
+
+  .about-strip-mask {
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0%,
+      rgba(0, 0, 0, 0.55) 14%,
+      #000 32%,
+      #000 100%
+    );
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      transparent 0%,
+      rgba(0, 0, 0, 0.55) 14%,
+      #000 32%,
+      #000 100%
+    );
+  }
+
+  @keyframes about-strip-in {
+    from {
+      opacity: 0.72;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .animate-about-strip-in {
+    animation: about-strip-in 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes about-float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-6px);
+    }
+  }
+
+  .animate-about-float {
+    animation: about-float 5.5s ease-in-out infinite;
+  }
+
+  @keyframes about-flash-pulse {
+    0%,
+    100% {
+      opacity: 0.92;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.52;
+      transform: scale(0.95);
+    }
+  }
+
+  .animate-about-flash-pulse {
+    animation: about-flash-pulse 2.6s ease-in-out infinite;
+  }
+
+  @keyframes about-marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  .animate-about-marquee {
+    animation: about-marquee 26s linear infinite;
+  }
+
+  .group:hover .animate-about-marquee {
+    animation-play-state: paused;
   }
 }
