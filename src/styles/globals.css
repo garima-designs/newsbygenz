@@ -31,6 +31,8 @@
   --color-pill-white-text: var(--pill-white-text);
   --color-pill-red-bg: var(--pill-red-bg);
   --color-pill-red-text: var(--pill-red-text);
+  --color-about-badge: var(--about-badge-bg);
+  --color-about-badge-text: var(--about-badge-text);
 
   /* Typography */
   --font-display: var(--font-display), Impact, sans-serif;

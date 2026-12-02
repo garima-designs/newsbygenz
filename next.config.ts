@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
       { pathname: "/brand/**", search: "?v=3" },
       { pathname: "/brand/**", search: "" },
       { pathname: "/mock/**", search: "" },
+      { pathname: "/about/**", search: "" },
     ],
   },
   turbopack: {

@@ -14,7 +14,7 @@ export function Footer() {
   const pathname = usePathname();
   const messages = useMessages();
   const legalLinks: ReadonlyArray<{ label: string; href: string }> = [
-    { label: messages.footer.about, href: "#about" },
+    { label: messages.footer.about, href: "/about" },
     { label: messages.footer.contact, href: "#contact" },
     { label: messages.footer.privacy, href: "#privacy" },
     { label: messages.footer.terms, href: "#terms" },
@@ -121,15 +121,25 @@ export function Footer() {
         {/* Legal & Copyright Row */}
         <div className="flex flex-col items-center gap-3 border-t border-border pt-6 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 sm:justify-start">
-            {legalLinks.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className="inline-flex min-h-11 items-center transition-colors hover:text-text sm:min-h-6"
-              >
-                {item.label}
-              </a>
-            ))}
+            {legalLinks.map((item) =>
+              item.href.startsWith("/") ? (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="inline-flex min-h-11 items-center transition-colors hover:text-text sm:min-h-6"
+                >
+                  {item.label}
+                </Link>
+              ) : (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  className="inline-flex min-h-11 items-center transition-colors hover:text-text sm:min-h-6"
+                >
+                  {item.label}
+                </a>
+              )
+            )}
           </div>
           <p className="text-center sm:text-left">
             &copy; <CurrentYear /> {SITE_CONFIG.name}. {messages.footer.rightsReserved}

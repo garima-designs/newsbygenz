@@ -234,6 +234,70 @@ export function MobileDrawer({
               );
             })}
           </nav>
+
+          {/* Secondary Company & Legal Links */}
+          <nav
+            aria-label={messages.header.drawerSecondaryAria}
+            className="space-y-1.5 border-t border-border pt-4"
+          >
+            <p className="text-meta px-2 pb-1 text-muted">{messages.header.moreHeading}</p>
+            <Link
+              href="/about"
+              onClick={onClose}
+              aria-current={isNavItemActive(pathname, "/about") ? "page" : undefined}
+              className={cn(
+                "flex min-h-11 items-center justify-between rounded-pill px-4 py-2 font-heading text-base font-semibold transition-colors motion-reduce:transition-none",
+                isNavItemActive(pathname, "/about")
+                  ? "bg-brand-blue text-on-brand shadow-card"
+                  : "text-text hover:bg-surface-glass"
+              )}
+            >
+              <span className="inline-flex items-center gap-2.5">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                  className="h-4 w-4 shrink-0"
+                >
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M12 16v-4" />
+                  <path d="M12 8h.01" />
+                </svg>
+                <span>{messages.nav.aboutUs}</span>
+              </span>
+              <span className="text-xs opacity-70" aria-hidden="true">
+                →
+              </span>
+            </Link>
+
+            <div className="flex flex-wrap gap-x-4 gap-y-1 px-4 pt-1 text-xs text-muted">
+              <a
+                href="#contact"
+                onClick={onClose}
+                className="inline-flex min-h-9 items-center hover:text-text"
+              >
+                {messages.footer.contact}
+              </a>
+              <a
+                href="#privacy"
+                onClick={onClose}
+                className="inline-flex min-h-9 items-center hover:text-text"
+              >
+                {messages.footer.privacy}
+              </a>
+              <a
+                href="#terms"
+                onClick={onClose}
+                className="inline-flex min-h-9 items-center hover:text-text"
+              >
+                {messages.footer.terms}
+              </a>
+            </div>
+          </nav>
         </div>
 
         {/* Bottom utilities */}

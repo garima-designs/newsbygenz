@@ -29,6 +29,17 @@
   --pill-red-bg: #e6242d;
   --pill-red-text: #ffffff;
 
+  /* About Page Brand Surfaces & Badges */
+  --about-banner-bg: radial-gradient(
+    ellipse 80% 70% at 32% 28%,
+    #102a66 0%,
+    #0a183b 48%,
+    #060b17 100%
+  );
+  --about-blob-bg: rgba(41, 75, 159, 0.14);
+  --about-badge-bg: rgba(41, 75, 159, 0.14);
+  --about-badge-text: #163375;
+
   /* Lines & Focus */
   --border: rgba(15, 23, 42, 0.12);
   --border-strong: rgba(15, 23, 42, 0.24);
@@ -105,6 +116,11 @@
   --pill-white-text: #294b9f;
   --pill-red-bg: #e6242d;
   --pill-red-text: #ffffff;
+
+  /* About Page Brand Surfaces & Badges */
+  --about-blob-bg: rgba(41, 75, 159, 0.34);
+  --about-badge-bg: #cde0f7;
+  --about-badge-text: #0b1220;
 
   /* Lines & Focus */
   --border: rgba(255, 255, 255, 0.14);

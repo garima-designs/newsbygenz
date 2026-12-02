@@ -10,8 +10,10 @@
     "menuCloseAria": "Close navigation menu",
     "drawerAria": "Site navigation menu",
     "sectionsHeading": "Sections",
+    "moreHeading": "More",
     "primaryNavAria": "Primary news categories",
     "drawerNavAria": "Drawer categories",
+    "drawerSecondaryAria": "Company and legal links",
     "searchLabel": "Search news and topics",
     "searchPlaceholder": "Search news, topics...",
     "searchClearAria": "Clear search",
@@ -174,6 +176,7 @@
   },
   "nav": {
     "home": "Home",
+    "aboutUs": "About Us",
     "sections": "Sections",
     "search": "Search",
     "theme": "Theme",
@@ -181,6 +184,71 @@
     "backToTop": "Back to top",
     "breadcrumbAria": "Breadcrumb",
     "bottomNavAria": "Mobile quick navigation"
+  },
+  "about": {
+    "metaTitle": "About Us",
+    "metaDescription": "Fresh facts. Real voices. Youth-first journalism from Khabar By GenZ.",
+    "breadcrumb": "About Us",
+    "banner": {
+      "title": "About Us",
+      "tagline": "Fresh facts. Real voices. Youth-first journalism.",
+      "megaphoneAlt": "Megaphone amplifying youth voices",
+      "newspaperAlt": "Stack of printed NEWS newspapers",
+      "cameraAlt": "DSLR photojournalism camera",
+      "laptopAlt": "Editorial newsroom laptop"
+    },
+    "whoWeAre": {
+      "badge": "ABOUT US",
+      "title": "Who We Are?",
+      "paragraphs": [
+        "We're Khabar By GenZ, the news platform that's actually eating and leaving no crumbs.",
+        "Politics, public issues, culture, lifestyle, ground stories: we cover what's valid, why it matters, and how it hits your IRL.",
+        "Straight facts, fresh takes, real convos, and zero cap. Because the world moves mad fast and we're not about to be NPCs watching from the sidelines."
+      ],
+      "imageAlt": "Four smiling Khabar By GenZ journalists looking upward"
+    },
+    "cards": {
+      "believe": {
+        "title": "What We Believe In?",
+        "body": "Facts over delulu. Curiosity over conformity. Receipts over rumors. No cap, nobody's above scrutiny. We drop the facts, you do the thinking. Main character energy, but make it informed.",
+        "imageAlt": "Young reporter speaking into a handheld microphone"
+      },
+      "mission": {
+        "title": "Our Mission?",
+        "body": "Make news easy to digest, impossible to ghost, and highkey bussin' to read. We spill the real tea, pass the mic to the unheard, and turn raw info into actual understanding. Locked in citizens only, no NPCs allowed. Let us cook.",
+        "imageAlt": "Young journalist reflecting with a pen and notebook"
+      },
+      "promise": {
+        "title": "Our Promise?",
+        "body": "No cap: zero blind bias, no manufactured drama, no rage-bait. We check the receipts before we post, own our L's when we miss, and give flowers where they're due. We won't tell you what to think we just serve the full picture so you can stand on business. Periodt.",
+        "imageAlt": "Photojournalist capturing a story with a DSLR camera"
+      }
+    },
+    "values": {
+      "title": "Our Values",
+      "items": [
+        {
+          "id": "credible",
+          "title": "Credible",
+          "description": "Verified, well-sourced, and accountable."
+        },
+        {
+          "id": "curious",
+          "title": "Curious",
+          "description": "Always asking, always exploring, always learning."
+        },
+        {
+          "id": "youth-first",
+          "title": "Youth-First",
+          "description": "Built for Gen Z, by a team that gets it."
+        },
+        {
+          "id": "no-cap",
+          "title": "No Cap",
+          "description": "Straight-up, honest, and real."
+        }
+      ]
+    }
   },
   "errors": {
     "notFoundCode": "404",
