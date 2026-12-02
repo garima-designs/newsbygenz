@@ -1,85 +1,57 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { Container } from "@/components/ui/Container";
 import { SafeImage } from "@/components/ui/SafeImage";
-import { BannerWaveCutout, RedFlashAccent } from "@/features/about/AboutDecorations";
-import { usePrefersReducedMotion } from "@/hooks/useReveal";
 import { useMessages } from "@/i18n/context";
 
 /**
- * Full-bleed navy brand banner at the top of `/about`.
- * Renders semantic `<h1>` headline + underline + tagline above a single continuous
- * illustration strip whose top edge dissolves into navy and whose bottom flows into `var(--bg)`.
+ * Full-bleed dark navy hero banner faithfully matched to `docs/design-reference/about-banner.png`.
+ * Title + red underline + tagline sit in the upper third over a rich top-left blue glow,
+ * while the 2x upscaled illustration strip anchors at the bottom edge with feathered edges.
  */
 export function AboutBanner() {
   const { about } = useMessages();
   const { banner } = about;
-  const reducedMotion = usePrefersReducedMotion();
-  const [parallaxY, setParallaxY] = useState(0);
-
-  useEffect(() => {
-    if (reducedMotion) return;
-
-    let frame = 0;
-    const onScroll = () => {
-      if (frame) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        setParallaxY(Math.min(20, Math.round(window.scrollY * 0.07)));
-      });
-    };
-
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      if (frame) cancelAnimationFrame(frame);
-    };
-  }, [reducedMotion]);
 
   return (
     <section
       aria-labelledby="about-hero-title"
-      className="relative isolate overflow-hidden pt-10 text-on-brand sm:pt-14 lg:pt-16"
+      className="relative flex min-h-[260px] flex-col justify-between overflow-hidden text-on-brand md:min-h-[300px] lg:min-h-[420px]"
       style={{ background: "var(--about-banner-bg)" }}
     >
-      <Container className="relative z-20 flex flex-col items-center text-center">
+      <Container className="relative z-20 flex max-w-[1200px] flex-col items-center pt-7 text-center sm:pt-9 lg:pt-11">
         <h1
           id="about-hero-title"
-          className="font-display text-[44px] leading-[1.02] tracking-tight text-on-brand sm:text-[60px] lg:text-[72px]"
+          className="font-display text-[44px] leading-[0.98] tracking-tight text-on-brand sm:text-[64px] lg:text-[96px]"
         >
           {banner.title}
         </h1>
         <span
           aria-hidden="true"
-          className="mt-3 block h-[5px] w-24 rounded-full bg-brand-red sm:w-28"
+          className="mt-3 block h-[5px] w-28 rounded-full bg-brand-red sm:w-36 lg:mt-4 lg:h-[6px] lg:w-[170px]"
         />
-        <p className="mt-4 max-w-2xl font-heading text-base font-medium text-on-brand/95 sm:text-xl lg:text-[25px] lg:leading-snug">
+        <p className="mt-3.5 max-w-3xl font-heading text-[16px] leading-snug font-medium text-on-brand/95 sm:text-[22px] lg:mt-4 lg:text-[32px]">
           {banner.tagline}
         </p>
       </Container>
 
-      {/* Single continuous illustration strip anchored bottom, softly masked on top */}
-      <div
-        className="animate-about-strip-in relative z-10 mx-auto -mt-4 w-full max-w-[1440px] motion-reduce:animate-none sm:-mt-8 lg:-mt-10"
-        style={reducedMotion ? undefined : { transform: `translateY(${parallaxY}px)` }}
-      >
-        <RedFlashAccent
-          pulse
-          className="pointer-events-none absolute top-[24%] left-[19%] z-20 hidden h-9 w-9 rotate-[18deg] md:block lg:h-11 lg:w-11"
-        />
+      {/* Bottom continuous illustration band, feathered at top/sides/bottom into banner & page navy */}
+      <div className="relative z-10 mx-auto -mt-12 w-full max-w-[1440px] sm:-mt-20 lg:-mt-28">
         <SafeImage
           src="/about/banner-strip.webp"
           alt={banner.stripAlt}
-          width={1024}
-          height={231}
+          width={2048}
+          height={462}
           priority
-          className="about-strip-mask h-[220px] w-full object-cover object-[58%_bottom] md:h-[268px] md:object-bottom lg:h-[325px]"
+          className="about-strip-feather-mask h-[190px] w-full object-cover object-[56%_bottom] sm:h-[235px] md:object-bottom lg:h-[340px]"
         />
       </div>
 
-      {/* Wavy divider blending banner cleanly into Light (--bg) or Dark (--bg) */}
-      <BannerWaveCutout className="relative z-20 -mt-7 h-8 sm:-mt-10 sm:h-11 lg:h-12" />
+      {/* Smooth dark-navy blend right into `.brand-dark` page background below banner */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-8 bg-gradient-to-b from-transparent to-bg lg:h-12"
+      />
     </section>
   );
 }

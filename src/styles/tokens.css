@@ -202,3 +202,37 @@
   --shadow-card: 0 10px 28px rgba(15, 23, 42, 0.12);
   --shadow-glass: 0 12px 32px rgba(15, 23, 42, 0.14);
 }
+
+/*
+ * Brand-dark scope:
+ * Forces the dark navy editorial reference palette across `/about` regardless of site theme.
+ */
+.brand-dark {
+  --bg: #050b18;
+  --bg-elevated: #081228;
+  --surface: #0b1834;
+  --surface-glass: rgba(11, 25, 56, 0.68);
+  --surface-glass-strong: rgba(14, 31, 68, 0.88);
+  --text: #f8fafc;
+  --text-muted: #cbd5e1;
+  --text-on-brand: #ffffff;
+  --border: rgba(59, 130, 246, 0.28);
+  --border-strong: rgba(96, 165, 250, 0.42);
+  --ring: #60a5fa;
+  --shadow-card: 0 14px 32px rgba(2, 6, 18, 0.48);
+  --shadow-glass: 0 18px 42px rgba(2, 6, 18, 0.56), inset 0 1px 0 rgba(147, 197, 253, 0.14);
+  --about-banner-bg: radial-gradient(
+    ellipse 74% 70% at 24% 22%,
+    #0e2e77 0%,
+    #061436 52%,
+    #040a1a 100%
+  );
+  --about-blob-bg: rgba(29, 78, 216, 0.3);
+  --about-badge-bg: #cde0f7;
+  --about-badge-text: #16449e;
+  --about-card-sheen: radial-gradient(
+    circle at 50% 0%,
+    rgba(96, 165, 250, 0.1) 0%,
+    transparent 65%
+  );
+}

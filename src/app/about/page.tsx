@@ -14,15 +14,15 @@ export const metadata: Metadata = {
 };
 
 const PORTRAIT_KEYS: readonly AboutPortraitKey[] = [
-  "group-four",
+  "people-group",
   "person-mic",
-  "person-notebook",
+  "person-pen",
   "person-camera",
 ];
 
 /**
  * Prefers transparent PNGs in `public/about/` when provided by a designer,
- * seamlessly falling back to the extracted WebP assets.
+ * seamlessly falling back to extracted transparent WebP assets.
  */
 function resolveAboutPortraitAssets(): AboutPortraitAssets {
   const result = {} as AboutPortraitAssets;
@@ -42,8 +42,10 @@ export default function AboutPage() {
   return (
     <>
       <AboutBreadcrumbBar />
-      <AboutBanner />
-      <AboutPageView portraitAssets={portraitAssets} />
+      <div className="brand-dark bg-bg text-text">
+        <AboutBanner />
+        <AboutPageView portraitAssets={portraitAssets} />
+      </div>
     </>
   );
 }
