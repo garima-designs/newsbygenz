@@ -84,14 +84,14 @@ export const CATEGORIES: readonly CategoryConfig[] = [
   {
     id: "genz",
     slug: "genz",
-    label: "GenZ",
+    label: "Social Circuit",
     description: "Youth, ideas, trends and stories that matter to Gen Z.",
     subTopics: GENZ_TAGS,
   },
   {
     id: "samajik-vibe",
     slug: "samajik-vibe",
-    label: "Samajik Vibe",
+    label: "Samaj Central",
     description: "Society, people, changemakers and stories that shape our world.",
     subTopics: SAMAJIK_VIBE_TAGS,
   },
@@ -112,7 +112,7 @@ export const CATEGORIES: readonly CategoryConfig[] = [
   {
     id: "virasaat",
     slug: "virasaat",
-    label: "Virasaat",
+    label: "The Desi Archive",
     description: "Heritage, history, architecture, and cultural roots revisited.",
   },
   {

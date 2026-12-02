@@ -2,7 +2,7 @@
 
 **Bold. Honest. Unapologetically GenZ.**
 
-Web application for **Khabar By GenZ**, a youth-focused digital newsroom featuring dynamic hero storytelling, category editions (`PolitiQ`, `GenZ`, `Samajik Vibe`, `Hisaab Kitaab`, `Hustle`, `Virasaat`, `Sports Zila`), original `Shows`, real-time geolocation weather, and full Light & Dark theme support.
+Web application for **Khabar By GenZ**, a youth-focused digital newsroom featuring dynamic hero storytelling, category editions (`PolitiQ`, `Social Circuit`, `Samaj Central`, `Hisaab Kitaab`, `Hustle`, `The Desi Archive`, `Sports Zila`), original `Shows`, real-time geolocation weather, and full Light & Dark theme support.
 
 ## Tech Stack
 

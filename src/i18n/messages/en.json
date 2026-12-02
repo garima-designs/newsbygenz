@@ -67,11 +67,11 @@
       "description": "Governance, Parliament, diplomacy, elections, and legal debates decoded."
     },
     "genz": {
-      "label": "GenZ",
+      "label": "Social Circuit",
       "description": "Campus movements, internet culture, gaming, lifestyle, and careers."
     },
     "samajik-vibe": {
-      "label": "Samajik Vibe",
+      "label": "Samaj Central",
       "description": "Society, changemakers, education, mental health, and lived India."
     },
     "hisaab-kitaab": {
@@ -83,7 +83,7 @@
       "description": "Founders, creator economy, side-hustles, skills, and work culture."
     },
     "virasaat": {
-      "label": "Virasaat",
+      "label": "The Desi Archive",
       "description": "Heritage, architecture, classical arts, language, and living roots."
     },
     "sports-zila": {
@@ -116,7 +116,7 @@
       "subtitle": "Politics, policy, and power - simplified for a new generation."
     },
     "genz": {
-      "title": "GenZ",
+      "title": "Social Circuit",
       "subtitle": "Youth, ideas, trends and stories that matter to Gen Z."
     },
     "originals": {
@@ -124,7 +124,7 @@
       "subtitle": "In-depth videos, explainers and stories from the Khabar By GenZ team."
     },
     "samajik-vibe": {
-      "title": "Samajik Vibe",
+      "title": "Samaj Central",
       "subtitle": "Society, people, changemakers and stories that shape our world."
     },
     "hisaab-kitaab": {

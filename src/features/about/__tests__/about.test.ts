@@ -7,7 +7,7 @@ import sitemap from "@/app/sitemap";
 import { Footer } from "@/components/layout/Footer";
 import { MobileDrawer } from "@/components/layout/MobileDrawer";
 import { AboutBanner } from "@/features/about/AboutBanner";
-import { AboutBreadcrumbBar, AboutPageView } from "@/features/about/AboutPageView";
+import { AboutPageView } from "@/features/about/AboutPageView";
 import { LocaleProvider } from "@/i18n/context";
 import { getMessages } from "@/i18n/messages";
 
@@ -82,7 +82,6 @@ describe("About Us SSR structure and drawer/footer links", () => {
             onClose: vi.fn(),
             returnFocusRef: { current: null },
           }),
-          createElement(AboutBreadcrumbBar),
           createElement("div", { className: "brand-dark" }, [
             createElement(AboutBanner, { key: "banner" }),
             createElement(AboutPageView, { key: "view" }),

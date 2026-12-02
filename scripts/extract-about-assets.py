@@ -1,16 +1,14 @@
-"""Extract 2x banner strip and crisp high-resolution white-sticker portrait WebPs
-for `/about` from reference artwork (`about-banner.png` & `about-infographic.png`).
+"""Extract 2x banner strip and clean white-sticker portrait WebPs for `/about`.
 
-Pipeline for people portraits:
-1. Strips top-right red flash rays carefully outside each portrait silhouette.
+Pipeline for portrait stickers:
+1. Removes corner red flash rays cleanly outside silhouettes.
 2. Upscales 4x (Lanczos + subtle unsharp).
-3. Runs `rembg` (`u2net`, alpha matting) for natural hair edges AND locks every dark/black
-   subject region enclosed inside the reference's bright white sticker ring (black sweater,
-   black DSLR camera lens) via exterior navy flood-fill + explicit enclosed-pocket masks so
-   `u2net` never drops dark clothes or cameras.
-4. Dilates alpha ~8px at 4x with an elliptical kernel, smooths via Gaussian blur, composites
-   crisp white sticker rim + faint drop shadow, and saves transparent WebPs (`people-group.webp`,
-   `person-mic.webp`, `person-pen.webp`, `person-camera.webp`) + `scripts/.tmp/before_after.png`.
+3. Runs `rembg` (`u2net`, alpha matting) combined with white-contour interior lock so
+   dark clothes and cameras remain solid.
+4. Clears a 2px border of alpha after `rembg`, keeps the primary foreground component,
+   and pads the transparent canvas by 40px on all 4 sides BEFORE dilating.
+5. Dilates (~8px at 4x), smooths via Gaussian blur + smooth threshold, composites soft
+   drop shadow, crops to alpha bbox with 8px padding, and verifies alpha==0 on all 4 edges.
 """
 
 from __future__ import annotations
@@ -49,14 +47,20 @@ def resolve_first(candidates: list[Path]) -> Path:
     raise FileNotFoundError(f"No reference image found in: {candidates}")
 
 
-def has_transparency(path: Path) -> bool:
+def has_clean_transparency(path: Path) -> bool:
     if not path.exists():
         return False
     with Image.open(path) as img:
         if "A" not in img.getbands():
             return False
         alpha = np.array(img.getchannel("A"))
-        return bool(np.any(alpha < 250) and np.any(alpha > 10))
+        edges_zero = (
+            alpha[0, :].max() == 0
+            and alpha[-1, :].max() == 0
+            and alpha[:, 0].max() == 0
+            and alpha[:, -1].max() == 0
+        )
+        return bool(edges_zero and np.any(alpha > 200))
 
 
 def extract_banner_strip(banner_path: Path, force: bool) -> None:
@@ -71,7 +75,7 @@ def extract_banner_strip(banner_path: Path, force: bool) -> None:
         up = up.filter(ImageFilter.UnsharpMask(radius=1.0, percent=70, threshold=3))
 
         arr = np.array(up)
-        h, w, _ = arr.shape
+        h, _w, _ = arr.shape
 
         strip_top = round(h * 0.326)
         strip = arr[strip_top:, :, :].copy()
@@ -111,11 +115,10 @@ def make_sticker_cutout(
     crop = src_img.crop(crop_box).convert("RGB")
     before_preview = crop.copy()
 
-    if out_path.exists() and has_transparency(out_path) and not force:
-        print(f"Using existing transparent {out_name}")
+    if has_clean_transparency(out_path) and not force:
+        print(f"Using existing clean transparent {out_name}")
         return before_preview, Image.open(out_path).convert("RGBA")
 
-    # 1. Remove red flash strokes & card border lines strictly outside portrait using normalized boxes
     arr = np.array(crop)
     h0, w0, _ = arr.shape
     bg_sample = arr[2, 2].copy()
@@ -125,7 +128,7 @@ def make_sticker_cutout(
         arr[y0:y1, x0:x1] = bg_sample
     cleaned_crop = Image.fromarray(arr, mode="RGB")
 
-    # 2. 4x Lanczos upscale + subtle sharpening
+    # 4x Lanczos upscale + subtle unsharp
     scale = 4
     up = cleaned_crop.resize(
         (cleaned_crop.width * scale, cleaned_crop.height * scale),
@@ -135,7 +138,7 @@ def make_sticker_cutout(
     up_rgb = np.array(up)
     uh, uw, _ = up_rgb.shape
 
-    # 3a. rembg alpha matting pass (good for hair & overall person silhouette)
+    # rembg u2net alpha matting pass
     rembg_rgba = np.array(
         remove(
             up,
@@ -148,103 +151,120 @@ def make_sticker_cutout(
     )
     rembg_alpha = rembg_rgba[:, :, 3]
 
-    # 3b. Bright white sticker-outline ring barrier + exterior navy flood-fill
-    # Notice reference images already enclose black sweater/camera inside a bright white line.
+    # Sealed white-contour interior lock (preserves dark sweater & black camera/mic)
     r_c = up_rgb[:, :, 0].astype(np.int16)
     g_c = up_rgb[:, :, 1].astype(np.int16)
     b_c = up_rgb[:, :, 2].astype(np.int16)
-
-    # Pixels that look unmistakably like exterior navy background (`b - r >= 15`)
     is_navy = (np.maximum(np.maximum(r_c, g_c), b_c) < 130) & (b_c >= r_c + 15)
-    is_white_ring = (
-        (r_c > 142) & (g_c > 148) & (b_c > 154) & (np.abs(r_c - b_c) < 32)
-    )
-
-    # Seal tiny 1-2px compression gaps in the white outline ring before exterior flood-fill
+    is_white_ring = (r_c > 142) & (g_c > 148) & (b_c > 154) & (np.abs(r_c - b_c) < 32)
     sealed_ring = cv2.dilate(
         is_white_ring.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
     )
     barrier = ((sealed_ring > 0) | (~is_navy)).astype(np.uint8)
-    # Bottom edge should NOT leak upward into dark pants/shirts inside the sticker
     flood_work = barrier.copy()
     flood_work[uh - 1, :] = 1
     mask = np.zeros((uh + 2, uw + 2), dtype=np.uint8)
 
-    seed_points = [
-        (2, 2),
-        (uw - 3, 2),
-        (2, uh // 2),
-        (uw - 3, uh // 2),
-    ]
+    seed_points = [(2, 2), (uw - 3, 2), (2, uh // 2), (uw - 3, uh // 2)]
     for px, py in pocket_seeds_norm:
         seed_points.append((round(px * uw), round(py * uh)))
-
     for sx, sy in seed_points:
         if 0 <= sx < uw and 0 <= sy < uh and flood_work[sy, sx] == 0:
             cv2.floodFill(flood_work, mask, (sx, sy), 2)
 
     interior_mask = (flood_work != 2).astype(np.uint8) * 255
-    # Strip existing white sticker ring from the edge so we generate a uniform fresh sticker
     interior_mask[is_white_ring & (rembg_alpha < 180)] = 0
 
-    # Clean union: keep rembg silhouette OR enclosed subject interior, excluding white exterior fringe
-    combined_fg = cv2.bitwise_or(rembg_alpha, interior_mask)
-    combined_fg[flood_work == 2] = 0
+    fg_alpha = cv2.bitwise_or(rembg_alpha, interior_mask)
+    fg_alpha[flood_work == 2] = 0
 
-    # Keep only significant foreground components
+    # Clear 2px border around alpha before component filtering & padding
+    fg_alpha[:2, :] = 0
+    fg_alpha[-2:, :] = 0
+    fg_alpha[:, :2] = 0
+    fg_alpha[:, -2:] = 0
+
+    # Keep only the largest connected foreground component (drops disconnected border specks)
     num_labels, labels, stats, _ = cv2.connectedComponentsWithStats(
-        (combined_fg > 32).astype(np.uint8)
+        (fg_alpha > 40).astype(np.uint8)
     )
-    clean_comp = np.zeros_like(combined_fg, dtype=np.uint8)
-    min_area = int(combined_fg.size * 0.02)
-    for label_id in range(1, num_labels):
-        if stats[label_id, cv2.CC_STAT_AREA] >= min_area:
-            clean_comp[labels == label_id] = 255
-    combined_fg = cv2.bitwise_and(combined_fg, clean_comp)
+    if num_labels > 1:
+        areas = stats[1:, cv2.CC_STAT_AREA]
+        largest_id = 1 + int(np.argmax(areas))
+        largest_mask = (labels == largest_id).astype(np.uint8) * 255
+        fg_alpha = cv2.bitwise_and(fg_alpha, largest_mask)
 
-    # Lightly erode + smooth foreground alpha so no navy halo clings around outer edges
-    erode_k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
-    fg_alpha = cv2.erode(combined_fg, erode_k, iterations=1)
+    # Trim thin anti-aliased edge halo inside foreground before sticker outline
+    fg_alpha = cv2.erode(fg_alpha, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)), iterations=1)
     fg_alpha = cv2.GaussianBlur(fg_alpha, (3, 3), 0)
 
-    # 4. Crisp dilated white sticker border (~8px at 4x scale) + soft drop shadow
-    pad = 26
-    padded_fg = np.zeros((uh + pad * 2, uw + pad * 2, 4), dtype=np.uint8)
+    # Pad transparent canvas by 40px on ALL 4 sides BEFORE dilating
+    pad = 40
+    ph, pw = uh + pad * 2, uw + pad * 2
+    padded_fg = np.zeros((ph, pw, 4), dtype=np.uint8)
     padded_fg[pad : pad + uh, pad : pad + uw, :3] = up_rgb
     padded_fg[pad : pad + uh, pad : pad + uw, 3] = fg_alpha
 
-    fg_a = padded_fg[:, :, 3]
-    dilate_k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (19, 19))  # ~9px radius at 4x
-    sticker_mask = cv2.dilate((fg_a > 100).astype(np.uint8) * 255, dilate_k, iterations=1)
-    sticker_mask = cv2.GaussianBlur(sticker_mask, (7, 7), 1.5)
-    sticker_mask[pad + uh :, :] = 0
+    # Dilate alpha ~8px at 4x + smooth with Gaussian + crisp threshold ramp
+    fg_binary = (padded_fg[:, :, 3] > 95).astype(np.uint8) * 255
+    dilate_k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (17, 17))
+    dilated = cv2.dilate(fg_binary, dilate_k, iterations=1)
+    blurred = cv2.GaussianBlur(dilated, (9, 9), 2.0)
+    # Smooth anti-aliased crisp threshold around midpoint 118
+    sticker_alpha = np.clip((blurred.astype(np.float32) - 96.0) * (255.0 / 48.0), 0, 255).astype(
+        np.uint8
+    )
 
-    shadow_alpha = np.roll(sticker_mask, shift=(4, 6), axis=(0, 1))
-    shadow_alpha = (cv2.GaussianBlur(shadow_alpha, (15, 15), 4.0) * 0.36).astype(np.uint8)
-    shadow_alpha[pad + uh + 4 :, :] = 0
+    # Faint drop shadow strictly inside 40px padding
+    shadow_shifted = np.roll(sticker_alpha, shift=(5, 7), axis=(0, 1))
+    shadow_shifted[:5, :] = 0
+    shadow_shifted[:, :7] = 0
+    shadow_alpha = (cv2.GaussianBlur(shadow_shifted, (13, 13), 3.5) * 0.30).astype(np.uint8)
 
-    canvas = Image.new("RGBA", (uw + pad * 2, uh + pad * 2), (0, 0, 0, 0))
-    shadow_layer = Image.new("RGBA", canvas.size, (4, 9, 24, 255))
+    canvas = Image.new("RGBA", (pw, ph), (0, 0, 0, 0))
+    shadow_layer = Image.new("RGBA", (pw, ph), (4, 9, 24, 255))
     shadow_layer.putalpha(Image.fromarray(shadow_alpha, mode="L"))
     canvas = Image.alpha_composite(canvas, shadow_layer)
 
-    sticker_layer = Image.new("RGBA", canvas.size, (255, 255, 255, 255))
-    sticker_layer.putalpha(Image.fromarray(sticker_mask, mode="L"))
+    sticker_layer = Image.new("RGBA", (pw, ph), (255, 255, 255, 255))
+    sticker_layer.putalpha(Image.fromarray(sticker_alpha, mode="L"))
     canvas = Image.alpha_composite(canvas, sticker_layer)
 
     fg_layer = Image.fromarray(padded_fg, mode="RGBA")
     canvas = Image.alpha_composite(canvas, fg_layer)
 
-    bbox = canvas.getbbox()
-    if bbox:
-        canvas = canvas.crop((bbox[0], bbox[1], bbox[2], min(canvas.height, pad + uh)))
+    # Crop to non-zero alpha bounding box + 8px padding (at 4x, then scaled cleanly preserving >=2px margin)
+    full_alpha = np.array(canvas)[:, :, 3]
+    ys, xs = np.where(full_alpha > 0)
+    pad_out = 16  # 16px at 4x -> ~4..8px clean transparent padding after downscale
+    x0 = max(0, int(xs.min()) - pad_out)
+    y0 = max(0, int(ys.min()) - pad_out)
+    x1 = min(pw, int(xs.max()) + 1 + pad_out)
+    y1 = min(ph, int(ys.max()) + 1 + pad_out)
+    canvas = canvas.crop((x0, y0, x1, y1))
 
     ratio = target_height / max(1, canvas.height)
     final_w = max(1, round(canvas.width * ratio))
     final_img = canvas.resize((final_w, target_height), Image.Resampling.LANCZOS)
-    final_img.save(out_path, format="WEBP", quality=90, alpha_quality=100)
-    print(f"Saved {out_name}: {final_img.width}x{final_img.height}")
-    return before_preview, final_img
+
+    # Add 8px transparent canvas pad at target scale & guarantee 0 alpha on all 4 edges
+    out_canvas = Image.new("RGBA", (final_img.width + 16, final_img.height + 16), (0, 0, 0, 0))
+    out_canvas.paste(final_img, (8, 8), final_img)
+
+    check_alpha = np.array(out_canvas)[:, :, 3]
+    edge_max = (
+        int(check_alpha[0, :].max()),
+        int(check_alpha[-1, :].max()),
+        int(check_alpha[:, 0].max()),
+        int(check_alpha[:, -1].max()),
+    )
+    assert edge_max == (0, 0, 0, 0), f"{out_name} non-zero edge alpha: {edge_max}"
+
+    out_canvas.save(out_path, format="WEBP", quality=90, alpha_quality=100)
+    print(
+        f"Saved {out_name}: {out_canvas.width}x{out_canvas.height} | edgeAlphaMax(T,B,L,R)={edge_max}"
+    )
+    return before_preview, out_canvas
 
 
 def write_comparison_sheet(pairs: list[tuple[str, Image.Image, Image.Image]]) -> None:
@@ -269,7 +289,7 @@ def write_comparison_sheet(pairs: list[tuple[str, Image.Image, Image.Image]]) ->
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "--force", action="store_true", help="Regenerate even if transparent files exist"
+        "--force", action="store_true", help="Regenerate even if clean transparent files exist"
     )
     args = parser.parse_args()
 
@@ -288,29 +308,29 @@ def main() -> None:
                 "people-group.webp",
                 (292, 92, 668, 325),
                 [(0.76, 0.0, 0.24, 0.28)],
-                [(0.31, 0.48), (0.32, 0.52), (0.47, 0.45), (0.50, 0.50)],
-                460,
+                [(0.31, 0.48), (0.32, 0.52), (0.47, 0.45), (0.50, 0.50), (0.97, 0.90)],
+                444,
             ),
             (
                 "person-mic.webp",
                 (24, 372, 152, 548),
                 [(0.84, 0.0, 0.16, 0.17)],
                 [],
-                440,
+                424,
             ),
             (
                 "person-pen.webp",
                 (356, 372, 494, 548),
                 [(0.75, 0.0, 0.25, 0.19)],
                 [],
-                440,
+                424,
             ),
             (
                 "person-camera.webp",
                 (24, 586, 198, 730),
                 [(0.72, 0.0, 0.28, 0.30)],
-                [(0.59, 0.72), (0.62, 0.85), (0.94, 0.72), (0.94, 0.88)],
-                420,
+                [(0.59, 0.72), (0.62, 0.85), (0.90, 0.78), (0.91, 0.90)],
+                404,
             ),
         ]
 

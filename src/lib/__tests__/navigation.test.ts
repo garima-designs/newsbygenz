@@ -12,6 +12,9 @@ describe("primary navigation config and active state", () => {
     });
     expect(enItems).toHaveLength(8);
     expect(enItems[1]?.href).toBe("/politiq");
+    expect(enItems.find((item) => item.id === "genz")?.label).toBe("Social Circuit");
+    expect(enItems.find((item) => item.id === "samajik-vibe")?.label).toBe("Samaj Central");
+    expect(enItems.find((item) => item.id === "virasaat")?.label).toBe("The Desi Archive");
 
     const hiItems = getPrimaryNavItems("होम", { "sports-zila": "स्पोर्ट्स ज़िला" });
     expect(hiItems[0]?.label).toBe("होम");

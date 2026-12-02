@@ -71,11 +71,11 @@ The hero must **automatically re-render in the exact same layout, font, size, an
 - **Container:** Full-width rounded-full glass bar (`~52–56px` height, `mt-3` below header, `backdrop-blur-md`, `1px` translucent border, subtle shadow).
 - **Categories (7 items separated by `1px` vertical dividers):**
   1. `PolitiQ`
-  2. `GenZ`
-  3. `Samajik Vibe`
+  2. `Social Circuit`
+  3. `Samaj Central`
   4. `Hisaab Kitaab`
   5. `Hustle`
-  6. `Virasaat`
+  6. `The Desi Archive`
   7. `Sports Zila`
 - **Active State:** `#294B9F` pill fill, `#FFFFFF` semibold text, `rounded-full`, `px-6 py-2`.
 - **Responsive:** Horizontal scroll with hidden scrollbar on mobile/tablet so pills never wrap or clip.
@@ -117,7 +117,7 @@ The hero must **automatically re-render in the exact same layout, font, size, an
 - **Section Header:** `Latest News` condensed display title (`~34px`) with `#E6242D` underline (`56px × 4px`) + vertical pipe `|` + muted subtitle (`"Top stories and fresh updates from India and around the world."`).
 - **Cards:** Multi-card horizontal row/carousel (`gap-4`, `rounded-2xl`, `1px` glass/surface border):
   - Top `16:10` cover image (`rounded-t-2xl`).
-  - Overlapping category pill (`POLITIQ`, `HUSTLE`, `SAMAJIK VIBE`, `VIRASAAT`, `SPORTS ZILA`, `GENZ`) anchored across the image bottom edge (`bg-white text-[#294B9F] rounded-full px-3.5 py-1 text-[11px] font-bold tracking-wide shadow-sm`).
+  - Overlapping category pill (`POLITIQ`, `HUSTLE`, `SAMAJ CENTRAL`, `THE DESI ARCHIVE`, `SPORTS ZILA`, `SOCIAL CIRCUIT`) anchored across the image bottom edge (`bg-white text-[#294B9F] rounded-full px-3.5 py-1 text-[11px] font-bold tracking-wide shadow-sm`).
   - Bold 3-line headline (`line-clamp-3`, ensuring clean truncation with no edge clipping).
   - Bottom `X MIN READ` metadata (`11px–12px`, muted uppercase).
 

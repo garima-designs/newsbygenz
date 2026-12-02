@@ -3,7 +3,7 @@ import path from "node:path";
 import type { Metadata } from "next";
 import { AboutBanner } from "@/features/about/AboutBanner";
 import type { AboutPortraitAssets, AboutPortraitKey } from "@/features/about/AboutDecorations";
-import { AboutBreadcrumbBar, AboutPageView } from "@/features/about/AboutPageView";
+import { AboutPageView } from "@/features/about/AboutPageView";
 import { getMessages } from "@/i18n/messages";
 
 const enMessages = getMessages("en");
@@ -40,12 +40,9 @@ export default function AboutPage() {
   const portraitAssets = resolveAboutPortraitAssets();
 
   return (
-    <>
-      <AboutBreadcrumbBar />
-      <div className="brand-dark bg-bg text-text">
-        <AboutBanner />
-        <AboutPageView portraitAssets={portraitAssets} />
-      </div>
-    </>
+    <div className="brand-dark bg-bg text-text">
+      <AboutBanner />
+      <AboutPageView portraitAssets={portraitAssets} />
+    </div>
   );
 }

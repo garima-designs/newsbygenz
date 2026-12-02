@@ -1,13 +1,13 @@
 "use client";
 
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Container } from "@/components/ui/Container";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { useMessages } from "@/i18n/context";
 
 /**
  * Full-bleed dark navy hero banner faithfully matched to `docs/design-reference/about-banner.png`.
- * Title + red underline + tagline sit in the upper third over a rich top-left blue glow,
- * while the 2x upscaled illustration strip anchors at the bottom edge with feathered edges.
+ * Includes the slim breadcrumb row cleanly at top over the same continuous navy glow so no seam appears.
  */
 export function AboutBanner() {
   const { about } = useMessages();
@@ -19,7 +19,12 @@ export function AboutBanner() {
       className="relative flex min-h-[260px] flex-col justify-between overflow-hidden text-on-brand md:min-h-[300px] lg:min-h-[420px]"
       style={{ background: "var(--about-banner-bg)" }}
     >
-      <Container className="relative z-20 flex max-w-[1200px] flex-col items-center pt-7 text-center sm:pt-9 lg:pt-11">
+      {/* Slim dark-navy breadcrumb row sharing the banner background without a dividing border */}
+      <Container className="relative z-20 max-w-[1200px] pt-2.5 pb-1">
+        <Breadcrumbs items={[{ label: about.breadcrumb }]} className="mb-0 border-b-0 pb-0" />
+      </Container>
+
+      <Container className="relative z-20 flex max-w-[1200px] flex-col items-center pt-4 text-center sm:pt-6 lg:pt-8">
         <h1
           id="about-hero-title"
           className="font-display text-[44px] leading-[0.98] tracking-tight text-on-brand sm:text-[64px] lg:text-[96px]"
@@ -35,7 +40,7 @@ export function AboutBanner() {
         </p>
       </Container>
 
-      {/* Bottom continuous illustration band, feathered at top/sides/bottom into banner & page navy */}
+      {/* Bottom continuous illustration band, feathered at top & sides (~11%) & bottom into navy */}
       <div className="relative z-10 mx-auto -mt-12 w-full max-w-[1440px] sm:-mt-20 lg:-mt-28">
         <SafeImage
           src="/about/banner-strip.webp"

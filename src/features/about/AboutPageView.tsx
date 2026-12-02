@@ -1,6 +1,5 @@
 "use client";
 
-import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Container } from "@/components/ui/Container";
 import { SafeImage } from "@/components/ui/SafeImage";
 import {
@@ -48,29 +47,29 @@ function StatementCard({
     <article
       aria-labelledby={headingId}
       className={cn(
-        "relative rounded-[24px] border border-border bg-surface-glass p-5 shadow-glass backdrop-blur-glass sm:px-6 sm:pt-7 sm:pb-6",
+        "relative overflow-hidden rounded-[24px] border border-border bg-surface-glass p-5 shadow-glass backdrop-blur-glass sm:px-6 sm:pt-7 sm:pb-6",
         isWide && "sm:px-8 sm:pt-7 sm:pb-6"
       )}
     >
       {/* Subtle rounded inner top glow */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 overflow-hidden rounded-[24px]"
+        className="pointer-events-none absolute inset-0"
         style={{ backgroundImage: "var(--about-card-sheen)" }}
       />
 
-      {/* Grid handles compact top-left mobile pairing cleanly while allowing bottom-left sticker overhang on desktop */}
+      {/* Grid handles compact top-left mobile pairing cleanly while card overflow-hidden clips bottom-left sticker cleanly */}
       <div
         className={cn(
           "relative z-10 grid grid-cols-[110px_1fr] items-end gap-x-4 gap-y-3 sm:grid-rows-[auto_1fr] sm:items-stretch sm:gap-x-6",
           isWide ? "sm:grid-cols-[250px_1fr]" : "sm:grid-cols-[170px_1fr]"
         )}
       >
-        {/* Sticker cutout: small top-left on mobile, full left column anchored/bleeding bottom-left on desktop */}
+        {/* Sticker cutout: small top-left on mobile, full left column clipped by card bottom-left edge on desktop */}
         <div
           className={cn(
             "relative flex items-end justify-start sm:row-span-2 sm:self-end",
-            "sm:-mb-6 sm:-ml-8"
+            "sm:-mb-6 sm:-ml-6"
           )}
         >
           <RedFlashAccent
@@ -119,19 +118,6 @@ function StatementCard({
         </p>
       </div>
     </article>
-  );
-}
-
-/** Slim top breadcrumb row rendered above the dark navy About banner, matching active site theme. */
-export function AboutBreadcrumbBar() {
-  const { about } = useMessages();
-
-  return (
-    <div className="border-b border-border bg-bg">
-      <Container className="max-w-[1200px] py-2">
-        <Breadcrumbs items={[{ label: about.breadcrumb }]} className="mb-0 border-b-0 pb-0" />
-      </Container>
-    </div>
   );
 }
 

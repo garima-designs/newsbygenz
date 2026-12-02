@@ -350,7 +350,7 @@ export default function StyleGuidePage() {
                   PolitiQ
                 </span>
                 <span className="rounded-pill border border-border bg-surface-glass px-4 py-2 text-sm font-medium text-text">
-                  Samajik Vibe
+                  Samaj Central
                 </span>
                 <span className="text-meta rounded-pill border border-border bg-brand-white px-3.5 py-1 text-brand-blue shadow-card">
                   GOVERNANCE

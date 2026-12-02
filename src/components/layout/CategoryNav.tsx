@@ -53,7 +53,7 @@ export function CategoryNav() {
       <div className="rounded-pill border border-border bg-surface-glass shadow-glass backdrop-blur-glass md:p-1.5">
         <div
           ref={scrollContainerRef}
-          className="no-scrollbar flex snap-x snap-proximity scroll-px-4 items-center gap-1 overflow-x-auto [mask-image:linear-gradient(to_right,black_calc(100%-24px),transparent)] py-1.5 pr-4 pl-4 md:scroll-px-1 md:px-1 md:py-0 xl:justify-between xl:gap-1.5 xl:[mask-image:none] xl:px-2"
+          className="no-scrollbar flex snap-x snap-proximity scroll-px-4 items-center gap-1 overflow-x-auto [mask-image:linear-gradient(to_right,black_calc(100%-24px),transparent)] py-1.5 pr-4 pl-4 md:scroll-px-1 md:px-1 md:py-0 xl:justify-between xl:gap-1 xl:[mask-image:none] xl:px-2"
         >
           {navItems.map((item, index) => {
             const isActive = isNavItemActive(pathname, item.href);
@@ -75,7 +75,7 @@ export function CategoryNav() {
                     getPillClassName(
                       isActive ? "blue" : "glass",
                       "md",
-                      "h-10 shrink-0 snap-start gap-1.5 whitespace-nowrap md:h-9 xl:px-4"
+                      "h-10 shrink-0 snap-start gap-1.5 whitespace-nowrap md:h-9 xl:px-3 2xl:px-4"
                     ),
                     !isActive && "border-transparent bg-transparent shadow-none backdrop-blur-none"
                   )}
