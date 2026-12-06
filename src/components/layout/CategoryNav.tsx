@@ -2,20 +2,38 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Fragment, useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Container } from "@/components/ui/Container";
 import { HomeIcon } from "@/components/ui/HomeIcon";
 import { getPillClassName } from "@/components/ui/Pill";
-import { useMessages } from "@/i18n/context";
+import { useLocale, useMessages } from "@/i18n/context";
 import { CATEGORIES } from "@/lib/categories.config";
 import { getPrimaryNavItems, isNavItemActive, triggerHomeReset } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import type { CategorySlug } from "@/types";
 
+const BASE_INDICATOR_WIDTH = 100;
+
+interface PillIndicatorState {
+  ready: boolean;
+  x: number;
+  scaleX: number;
+  height: number;
+  top: number;
+}
+
 export function CategoryNav() {
   const pathname = usePathname();
+  const { locale } = useLocale();
   const messages = useMessages();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const [indicator, setIndicator] = useState<PillIndicatorState>({
+    ready: false,
+    x: 0,
+    scaleX: 1,
+    height: 36,
+    top: 0,
+  });
 
   const categoryLabels = Object.fromEntries(
     CATEGORIES.map((category) => [
@@ -30,19 +48,55 @@ export function CategoryNav() {
     const container = scrollContainerRef.current;
     if (!container) return;
 
-    const activeChip = container.querySelector<HTMLElement>('[aria-current="page"]');
-    if (!activeChip) {
-      container.scrollLeft = 0;
-      return;
+    function measureActive() {
+      const target = scrollContainerRef.current;
+      if (!target) return;
+      const activeChip = target.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!activeChip) {
+        setIndicator((prev) => ({ ...prev, ready: false }));
+        return;
+      }
+
+      setIndicator({
+        ready: true,
+        x: activeChip.offsetLeft,
+        scaleX: activeChip.offsetWidth / BASE_INDICATOR_WIDTH,
+        height: activeChip.offsetHeight,
+        top: activeChip.offsetTop,
+      });
     }
 
-    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    activeChip.scrollIntoView({
-      behavior: prefersReducedMotion ? "auto" : "smooth",
-      block: "nearest",
-      inline: "center",
-    });
-  }, [pathname]);
+    measureActive();
+
+    let cancelled = false;
+    if (typeof document !== "undefined" && document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        if (!cancelled) measureActive();
+      });
+    }
+
+    const activeChip = container.querySelector<HTMLElement>('[aria-current="page"]');
+    if (activeChip) {
+      const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      activeChip.scrollIntoView({
+        behavior: prefersReducedMotion ? "auto" : "smooth",
+        block: "nearest",
+        inline: "center",
+      });
+    } else {
+      container.scrollLeft = 0;
+    }
+
+    const resizeObserver =
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(measureActive) : null;
+    if (resizeObserver) resizeObserver.observe(container);
+    window.addEventListener("resize", measureActive, { passive: true });
+    return () => {
+      cancelled = true;
+      resizeObserver?.disconnect();
+      window.removeEventListener("resize", measureActive);
+    };
+  }, [pathname, locale]);
 
   return (
     <Container
@@ -53,10 +107,26 @@ export function CategoryNav() {
       <div className="rounded-pill border border-border bg-surface-glass shadow-glass backdrop-blur-glass md:p-1.5">
         <div
           ref={scrollContainerRef}
-          className="no-scrollbar flex snap-x snap-proximity scroll-px-4 items-center gap-1 overflow-x-auto [mask-image:linear-gradient(to_right,black_calc(100%-24px),transparent)] py-1.5 pr-4 pl-4 md:scroll-px-1 md:px-1 md:py-0 xl:justify-between xl:gap-1 xl:[mask-image:none] xl:px-2"
+          className="no-scrollbar relative flex snap-x snap-proximity scroll-px-4 items-center gap-1 overflow-x-auto [mask-image:linear-gradient(to_right,black_calc(100%-24px),transparent)] py-1.5 pr-4 pl-4 md:scroll-px-1 md:px-1 md:py-0 xl:justify-between xl:gap-1 xl:[mask-image:none] xl:px-2"
         >
+          {/* Sliding active-pill indicator animated exclusively with GPU transform */}
+          {indicator.ready && (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute left-0 rounded-pill bg-brand-blue shadow-card transition-transform duration-300 ease-[var(--ease-spring)] motion-reduce:transition-none"
+              style={{
+                top: `${indicator.top}px`,
+                width: `${BASE_INDICATOR_WIDTH}px`,
+                height: `${indicator.height}px`,
+                transformOrigin: "left center",
+                transform: `translate3d(${indicator.x}px, 0, 0) scaleX(${indicator.scaleX})`,
+              }}
+            />
+          )}
+
           {navItems.map((item, index) => {
             const isActive = isNavItemActive(pathname, item.href);
+            const isOverlayActive = isActive && !indicator.ready;
 
             return (
               <Fragment key={item.id}>
@@ -71,13 +141,16 @@ export function CategoryNav() {
                     }
                   }}
                   aria-current={isActive ? "page" : undefined}
+                  style={{ "--nav-index": index } as CSSProperties}
                   className={cn(
                     getPillClassName(
-                      isActive ? "blue" : "glass",
+                      isOverlayActive ? "blue" : "glass",
                       "md",
-                      "h-10 shrink-0 snap-start gap-1.5 whitespace-nowrap md:h-9 xl:px-3 2xl:px-4"
+                      "intro-nav-pill btn-press relative z-10 h-10 shrink-0 snap-start gap-1.5 whitespace-nowrap md:h-9 xl:px-3 2xl:px-4"
                     ),
-                    !isActive && "border-transparent bg-transparent shadow-none backdrop-blur-none"
+                    !isOverlayActive &&
+                      "border-transparent bg-transparent shadow-none backdrop-blur-none",
+                    isActive && "!text-on-brand"
                   )}
                 >
                   {item.isHome && <HomeIcon className="h-4 w-4 shrink-0" />}

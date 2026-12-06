@@ -6,9 +6,10 @@
     "titleHi": "क्या कॉलेज डिग्री अब भी कारगर है? नौकरियों और कर्ज़ पर GenZ की राय",
     "tag": "KHABAR ORIGINALS",
     "tagHi": "खबर ओरिजिनल्स",
-    "thumbnail": "/mock/videos/is-college-still-worth-it-genz-degrees-jobs.svg",
+    "thumbnail": "/mock/videos/is-college-still-worth-it-genz-degrees-jobs.webp",
     "youtubeUrl": "https://www.youtube.com/watch?v=kbg-orig-01",
-    "durationLabel": "12:40"
+    "durationLabel": "12:40",
+    "blurDataURL": "data:image/webp;base64,UklGRloAAABXRUJQVlA4IE4AAADQAQCdASoQAAkABABoJQBdgCEui0JNAAD8j5os1ec2h5XgUYeb0VgTYa3iL0uP2OgvziHS8ROnUibhus0kAfNAoni1SrqPJLRFmUBgoAA="
   },
   {
     "id": "vid-02",
@@ -17,9 +18,10 @@
     "titleHi": "DU चुनावों के अंदर की कहानी: GenZ, राजनीति और कैंपस पावर गेम",
     "tag": "CAMPUS BEAT",
     "tagHi": "कैंपस बीट",
-    "thumbnail": "/mock/videos/inside-du-elections-genz-campus-power-game.svg",
+    "thumbnail": "/mock/videos/inside-du-elections-genz-campus-power-game.webp",
     "youtubeUrl": "https://www.youtube.com/watch?v=kbg-orig-02",
-    "durationLabel": "14:15"
+    "durationLabel": "14:15",
+    "blurDataURL": "data:image/webp;base64,UklGRl4AAABXRUJQVlA4IFIAAADQAQCdASoQAAkABABoJaACsAEIjKhzAAD+nAYA9Yj6p0VKkNtJhG3T2+L6RjdzLNhcJXJY/keXvUMlC1VVIkN66JWVqKECeHe7hQdblVIeEAAA"
   },
   {
     "id": "vid-03",
@@ -28,9 +30,10 @@
     "titleHi": "टियर-2 स्टार्टअप बूम: छोटे शहरों का रुख क्यों कर रहे हैं युवा फाउंडर्स",
     "tag": "HUSTLE DOC",
     "tagHi": "हसल डॉक",
-    "thumbnail": "/mock/videos/tier-2-startup-boom-founders-leaving-metros.svg",
+    "thumbnail": "/mock/videos/tier-2-startup-boom-founders-leaving-metros.webp",
     "youtubeUrl": "https://www.youtube.com/watch?v=kbg-orig-03",
-    "durationLabel": "11:05"
+    "durationLabel": "11:05",
+    "blurDataURL": "data:image/webp;base64,UklGRlwAAABXRUJQVlA4IFAAAADwAQCdASoQAAkABABoJYwCdADMxer6HAAA4nlqbRpxKzXJosp3bkMuRf3QTjcwc8aJtb6R+pAuXAfCetedTc0rpG1BiMERgqTx1iGl7qgAAA=="
   },
   {
     "id": "vid-04",
@@ -39,26 +42,29 @@
     "titleHi": "अनकहा तनाव: भारतीय कॉलेज कैंपस में छात्रों का मानसिक स्वास्थ्य",
     "tag": "DEEP DIVE",
     "tagHi": "डीप डाइव",
-    "thumbnail": "/mock/videos/silent-mental-health-talks-indian-campuses.svg",
+    "thumbnail": "/mock/videos/silent-mental-health-talks-indian-campuses.webp",
     "youtubeUrl": "https://www.youtube.com/watch?v=kbg-orig-04",
-    "durationLabel": "16:20"
+    "durationLabel": "16:20",
+    "blurDataURL": "data:image/webp;base64,UklGRkoAAABXRUJQVlA4ID4AAACwAQCdASoQAAkABABoJZwAAvxPlYJ0AP2daNc313t1jpbqeTvdE3rwjF6LrPp7N6W+r93wYPjCcLLkZtgAAA=="
   },
   {
     "id": "vid-05",
     "slug": "upi-credit-lines-how-bnpl-shapes-youth-spending",
     "title": "UPI Credit Lines: How Instant Loans Are Reshaping Youth Spending",
     "tag": "HISAAB KITAAB",
-    "thumbnail": "/mock/videos/upi-credit-lines-how-bnpl-shapes-youth-spending.svg",
+    "thumbnail": "/mock/videos/upi-credit-lines-how-bnpl-shapes-youth-spending.webp",
     "youtubeUrl": "https://www.youtube.com/watch?v=kbg-orig-05",
-    "durationLabel": "09:50"
+    "durationLabel": "09:50",
+    "blurDataURL": "data:image/webp;base64,UklGRmIAAABXRUJQVlA4IFYAAAAQAgCdASoQAAkABABoJZACdH8AGX3o/taAAM4+nLEyWmpCxE/AgKw4T+vBOh6Ut/YbisxTijGj+ScW7tOrUtoYHyF3EeGZEY7rK/uOO9NfiaKMct4AAA=="
   },
   {
     "id": "vid-06",
     "slug": "inside-indias-college-esports-arenas",
     "title": "Inside India's College Esports Arenas and Pro Gaming Bootcamps",
     "tag": "CULTURE LAB",
-    "thumbnail": "/mock/videos/inside-indias-college-esports-arenas.svg",
+    "thumbnail": "/mock/videos/inside-indias-college-esports-arenas.webp",
     "youtubeUrl": "https://www.youtube.com/watch?v=kbg-orig-06",
-    "durationLabel": "10:35"
+    "durationLabel": "10:35",
+    "blurDataURL": "data:image/webp;base64,UklGRl4AAABXRUJQVlA4IFIAAACwAQCdASoQAAkABABoJQAB8b1Pp/0AAP6o09JnY52DzXMiKnpapiZIYT8gBH9HsMwa56jmxtO6bYrGX0p44BHrDGX3jgiYFx/xjC8hW0JIMUAA"
   }
 ]

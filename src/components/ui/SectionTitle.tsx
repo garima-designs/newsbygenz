@@ -32,8 +32,9 @@ export function SectionTitle({
         id={headingId}
         className={cn(
           variant === "display"
-            ? "font-display leading-[1.02] text-text"
-            : "font-heading text-2xl font-bold tracking-tight text-text",
+            ? "font-display leading-[1.02]"
+            : "font-heading text-2xl font-bold tracking-tight",
+          !headingClassName?.includes("text-") && "text-text",
           headingClassName
         )}
       >

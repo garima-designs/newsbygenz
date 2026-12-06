@@ -4,6 +4,7 @@ import { ScreenSection } from "@/components/layout/ScreenSection";
 import { CarouselArrows } from "@/components/ui/Carousel";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { useCarousel } from "@/components/ui/useCarousel";
+import { useReveal } from "@/hooks/useReveal";
 import { useMessages } from "@/i18n/context";
 import { getCategoryBySlug } from "@/lib/categories.config";
 import type { Article } from "@/types";
@@ -35,6 +36,7 @@ export function ArticleCarouselSection({
   const messages = useMessages();
   const { trackRef, canScrollPrev, canScrollNext, scrollPrev, scrollNext, trackProps } =
     useCarousel({ itemCount: articles.length });
+  const { ref: revealRef, isVisible } = useReveal<HTMLDivElement>();
 
   if (articles.length === 0) return null;
 
@@ -62,6 +64,7 @@ export function ArticleCarouselSection({
       />
 
       <div
+        ref={revealRef}
         role="region"
         aria-roledescription="carousel"
         aria-label={title}
@@ -71,8 +74,10 @@ export function ArticleCarouselSection({
           ref={trackRef}
           tabIndex={0}
           aria-label={`${title} stories`}
+          data-reveal-group="true"
+          data-revealed={isVisible ? "true" : "false"}
           {...trackProps}
-          className="no-scrollbar flex snap-x snap-mandatory scroll-px-0 gap-4 overflow-x-auto px-0 py-2 focus:outline-none md:gap-6"
+          className="no-scrollbar flex snap-x snap-mandatory scroll-px-0 gap-4 overflow-x-auto px-0 py-2 focus:outline-none md:gap-5"
         >
           {articles.map((article) => {
             const categoryLabel =

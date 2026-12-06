@@ -45,7 +45,7 @@ export function MobileBottomNav({
   return (
     <nav
       aria-label={messages.nav.bottomNavAria}
-      className="fixed inset-x-0 bottom-0 z-[var(--z-header)] h-[calc(56px+env(safe-area-inset-bottom))] border-t border-border bg-bg-elevated/[0.96] pb-[env(safe-area-inset-bottom)] shadow-glass backdrop-blur-glass md:hidden"
+      className="vt-mobile-bar fixed inset-x-0 bottom-0 z-[var(--z-header)] h-[calc(56px+env(safe-area-inset-bottom))] border-t border-border bg-bg-elevated/[0.96] pb-[env(safe-area-inset-bottom)] shadow-glass backdrop-blur-glass md:hidden"
     >
       <div className="grid h-14 grid-cols-4 items-center px-2">
         <Link

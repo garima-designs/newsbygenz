@@ -1,21 +1,19 @@
 /**
- * Local SVG placeholder path helpers for mock content.
- * NOTE: Real editorial photography, author avatars, and show posters will be
- * served from cloud storage / CMS in production.
+ * Local WebP media path helpers for editorial mock content.
  */
 
 export function getPlaceholderHeroPath(slug: string): string {
-  return `/mock/articles/${slug}-hero.svg`;
+  return `/mock/articles/${slug}-hero.webp`;
 }
 
 export function getPlaceholderThumbPath(slug: string): string {
-  return `/mock/articles/${slug}-thumb.svg`;
+  return `/mock/articles/${slug}-card.webp`;
 }
 
 export function getPlaceholderAuthorAvatarPath(authorSlug: string): string {
-  return `/mock/authors/${authorSlug}.svg`;
+  return `/mock/authors/${authorSlug}-192.webp`;
 }
 
 export function getPlaceholderShowCoverPath(showSlug: string): string {
-  return `/mock/shows/${showSlug}.svg`;
+  return `/mock/shows/${showSlug}.webp`;
 }

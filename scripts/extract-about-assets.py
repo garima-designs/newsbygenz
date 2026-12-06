@@ -120,10 +120,16 @@ def extract_dark_banner_strip(banner_path: Path, force: bool) -> None:
         print(f"Saved {out_path.name}: {strip_img.width}x{strip_img.height} ({size_kb:.1f} KB)")
 
 
-def extract_light_banner_strip(banner_path: Path, force: bool) -> None:
-    out_path = OUTPUT_DIR / "banner-strip-light.webp"
-    if has_clean_transparency(out_path) and not force:
-        print(f"Using existing clean transparent {out_path.name}")
+def extract_layered_banner_assets(banner_path: Path, force: bool) -> None:
+    """Extract 4 independent transparent WebP layers (megaphone, news, camera, laptop) from banner strip."""
+    layer_names = [
+        "banner-megaphone.webp",
+        "banner-news.webp",
+        "banner-camera.webp",
+        "banner-laptop.webp",
+    ]
+    if not force and all(has_clean_transparency(OUTPUT_DIR / name) for name in layer_names):
+        print("Using existing clean transparent layered banner assets")
         return
 
     with Image.open(banner_path) as src:
@@ -156,7 +162,7 @@ def extract_light_banner_strip(banner_path: Path, force: bool) -> None:
 
         core_obj = ((rem_a > 120) & (~suppress_wave)).astype(np.uint8)
 
-        # Bridge megaphone tail+grip to bell rim so the enclosed bright-white plastic cone stays solid.
+        # Bridge megaphone tail+grip to bell rim so enclosed white cone stays opaque.
         mega_roi = core_obj.copy()
         mega_roi[:, 490:] = 0
         num_m, lbl_m, st_m, _ = cv2.connectedComponentsWithStats(mega_roi)
@@ -214,55 +220,78 @@ def extract_light_banner_strip(banner_path: Path, force: bool) -> None:
         alpha = np.where(suppress_wave, 0, rem_a).astype(np.uint8)
         alpha = np.maximum(alpha, solid_interior)
 
-        # Preserve crisp red flash rays on top-left
-        is_red = (r > 155) & (b < 95) & (g < 95)
-        ray_box = np.zeros_like(alpha)
-        ray_box[: int(h * 0.56), : int(w * 0.28)] = (
-            is_red[: int(h * 0.56), : int(w * 0.28)] * 255
-        ).astype(np.uint8)
-        ray_box = cv2.dilate(ray_box, np.ones((3, 3), np.uint8))
-        alpha = np.maximum(alpha, ray_box)
-
+        # Keep clean cutout WITHOUT red flash rays baked into megaphone so CSS FlashLines can pulse freely
         num_labels, labels, stats, _ = cv2.connectedComponentsWithStats(
             (alpha > 40).astype(np.uint8)
         )
         clean_a = np.zeros_like(alpha)
         for i in range(1, num_labels):
-            area = stats[i, cv2.CC_STAT_AREA]
-            x, y = stats[i, cv2.CC_STAT_LEFT], stats[i, cv2.CC_STAT_TOP]
-            if area >= 300 or (x < int(w * 0.28) and y < int(h * 0.56) and area >= 60):
-                mask_i = labels == i
-                clean_a[mask_i] = alpha[mask_i]
-
+            if stats[i, cv2.CC_STAT_AREA] >= 450:
+                clean_a[labels == i] = alpha[labels == i]
         clean_a = cv2.GaussianBlur(clean_a, (3, 3), 0)
-        fg = np.zeros((h, w, 4), dtype=np.uint8)
-        fg[:, :, :3] = rgb
-        fg[:, :, 3] = clean_a
 
-        shadow_src = cv2.dilate((clean_a > 128).astype(np.uint8) * 255, np.ones((5, 9), np.uint8))
-        shadow_shifted = np.zeros_like(shadow_src)
-        shadow_shifted[6:, :] = shadow_src[:-6, :]
-        shadow_blur = cv2.GaussianBlur(shadow_shifted.astype(np.float32), (31, 15), 0)
-        y_fade = np.linspace(0.0, 1.0, h, dtype=np.float32)[:, None] ** 2.2
-        shadow_alpha = np.clip(shadow_blur * 0.28 * y_fade, 0, 75).astype(np.uint8)
-        shadow_layer = np.zeros((h, w, 4), dtype=np.uint8)
-        shadow_layer[:, :, :3] = [8, 18, 42]
-        shadow_layer[:, :, 3] = shadow_alpha
+        # Separate megaphone cleanly (up to x=505 so full oval rim is intact; largest component removes tiny stray red rays)
+        mega_alpha = clean_a.copy()
+        mega_alpha[:, 505:] = 0
+        mega_alpha[255:, 415:] = 0
+        # Keep only the primary megaphone component
+        m_num, m_lbl, m_st, _ = cv2.connectedComponentsWithStats((mega_alpha > 40).astype(np.uint8))
+        if m_num > 1:
+            m_largest = 1 + int(np.argmax(m_st[1:, cv2.CC_STAT_AREA]))
+            mega_alpha = np.where(m_lbl == m_largest, mega_alpha, 0).astype(np.uint8)
 
-        strip_img = Image.alpha_composite(
-            Image.fromarray(shadow_layer, "RGBA"), Image.fromarray(fg, "RGBA")
-        )
+        def save_cropped_layer(name: str, x0: int, x1: int, layer_alpha: np.ndarray, feather_l: int = 0, feather_r: int = 0) -> None:
+            sub_rgb = rgb[:, x0:x1, :]
+            sub_a = layer_alpha[:, x0:x1].copy()
+            sw_l = sub_a.shape[1]
+            if feather_l > 0:
+                ramp = np.linspace(0.0, 1.0, min(feather_l, sw_l), dtype=np.float32)[None, :]
+                sub_a[:, : ramp.shape[1]] = (sub_a[:, : ramp.shape[1]] * ramp).astype(np.uint8)
+            if feather_r > 0:
+                ramp = np.linspace(1.0, 0.0, min(feather_r, sw_l), dtype=np.float32)[None, :]
+                sub_a[:, -ramp.shape[1] :] = (sub_a[:, -ramp.shape[1] :] * ramp).astype(np.uint8)
 
-        quality = 82
-        strip_img.save(out_path, format="WEBP", quality=quality)
-        while out_path.stat().st_size > 120 * 1024 and quality > 55:
-            quality -= 5
-            strip_img.save(out_path, format="WEBP", quality=quality)
+            rgba = np.zeros((h, sw_l, 4), dtype=np.uint8)
+            rgba[:, :, :3] = sub_rgb
+            rgba[:, :, 3] = sub_a
+            ys_nz, xs_nz = np.where(sub_a > 12)
+            if len(ys_nz) == 0:
+                raise RuntimeError(f"Empty layer for {name}")
+            bx0, by0 = max(0, int(xs_nz.min())), max(0, int(ys_nz.min()))
+            bx1, by1 = min(sw_l, int(xs_nz.max()) + 1), min(h, int(ys_nz.max()) + 1)
+            cropped = Image.fromarray(rgba[by0:by1, bx0:bx1, :], mode="RGBA")
 
-        size_kb = out_path.stat().st_size / 1024
-        print(
-            f"Saved {out_path.name}: {strip_img.width}x{strip_img.height} ({size_kb:.1f} KB, q={quality})"
-        )
+            padded = Image.new("RGBA", (cropped.width + 8, cropped.height + 8), (0, 0, 0, 0))
+            padded.paste(cropped, (4, 4), cropped)
+            chk = np.array(padded)[:, :, 3]
+            edge_max = (
+                int(chk[0, :].max()),
+                int(chk[-1, :].max()),
+                int(chk[:, 0].max()),
+                int(chk[:, -1].max()),
+            )
+            assert edge_max == (0, 0, 0, 0), f"{name} non-zero edge alpha: {edge_max}"
+            out_p = OUTPUT_DIR / name
+            padded.save(out_p, format="WEBP", quality=86, alpha_quality=96)
+            kb = out_p.stat().st_size / 1024
+            print(
+                f"Saved {name}: {padded.width}x{padded.height} ({kb:.1f} KB) | edgeAlphaMax(T,B,L,R)={edge_max}"
+            )
+
+        # Build a newspaper-only alpha mask excluding the upper-left megaphone bell & red rays
+        news_alpha = clean_a.copy()
+        news_alpha[:265, :505] = 0
+        # Also exclude dark camera left edge (keep clean paper pile component only on [422..1275])
+        n_num, n_lbl, n_st, _ = cv2.connectedComponentsWithStats((news_alpha[:, 422:1275] > 40).astype(np.uint8))
+        if n_num > 1:
+            n_largest = 1 + int(np.argmax(n_st[1:, cv2.CC_STAT_AREA]))
+            sub_largest = np.where(n_lbl == n_largest, news_alpha[:, 422:1275], 0).astype(np.uint8)
+            news_alpha[:, 422:1275] = sub_largest
+
+        save_cropped_layer("banner-megaphone.webp", 120, 505, mega_alpha)
+        save_cropped_layer("banner-news.webp", 422, 1275, news_alpha, feather_l=10, feather_r=14)
+        save_cropped_layer("banner-camera.webp", 1242, 1598, clean_a, feather_l=10, feather_r=4)
+        save_cropped_layer("banner-laptop.webp", 1565, 1950, clean_a, feather_l=12)
 
 
 def extract_values_megaphone(values_path: Path, session, force: bool) -> None:
@@ -328,20 +357,32 @@ def extract_values_megaphone(values_path: Path, session, force: bool) -> None:
         )
         fg_alpha = cv2.GaussianBlur(fg_alpha, (3, 3), 0)
 
+        # Extend bottom-left arm off the crop boundary before dilating so the sticker outline wraps ONLY natural silhouette, never flat crop edges.
         pad = 36
         ph, pw = uh + pad * 2, uw + pad * 2
         padded_fg = np.zeros((ph, pw, 4), dtype=np.uint8)
         padded_fg[pad : pad + uh, pad : pad + uw, :3] = up_rgb
         padded_fg[pad : pad + uh, pad : pad + uw, 3] = fg_alpha
 
+        fg_binary = (padded_fg[:, :, 3] > 95).astype(np.uint8) * 255
+        # Replicate bottom 2 rows & left 2 cols into padding during dilation so flat crop edges get zero white border
+        fg_binary[pad + uh :, pad : pad + uw] = fg_binary[pad + uh - 3 : pad + uh - 2, pad : pad + uw]
+        fg_binary[:, :pad] = fg_binary[:, pad + 2 : pad + 3]
+
         dilated = cv2.dilate(
-            (padded_fg[:, :, 3] > 95).astype(np.uint8) * 255,
+            fg_binary,
             cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15)),
         )
+        # Clear padding outside the flat cut edges (left & bottom) back off the white sticker outline
+        dilated[:, :pad] = 0
+        dilated[pad + uh :, :] = 0
+
         blurred = cv2.GaussianBlur(dilated, (7, 7), 1.6)
         sticker_alpha = np.clip((blurred.astype(np.float32) - 96.0) * (255.0 / 48.0), 0, 255).astype(
             np.uint8
         )
+        sticker_alpha[:, :pad] = 0
+        sticker_alpha[pad + uh :, :] = 0
 
         canvas = Image.new("RGBA", (pw, ph), (0, 0, 0, 0))
         sticker_layer = Image.new("RGBA", (pw, ph), (255, 255, 255, 255))
@@ -352,12 +393,13 @@ def extract_values_megaphone(values_path: Path, session, force: bool) -> None:
         full_a = np.array(canvas)[:, :, 3]
         ys, xs = np.where(full_a > 0)
         canvas = canvas.crop(
-            (max(0, int(xs.min()) - 12), max(0, int(ys.min()) - 12), min(pw, int(xs.max()) + 13), min(ph, int(ys.max()) + 13))
+            (int(xs.min()), max(0, int(ys.min()) - 8), min(pw, int(xs.max()) + 9), int(ys.max()) + 1)
         )
         ratio = 420 / max(1, canvas.height)
         resized = canvas.resize((max(1, round(canvas.width * ratio)), 420), Image.Resampling.LANCZOS)
-        out_canvas = Image.new("RGBA", (resized.width + 16, resized.height + 16), (0, 0, 0, 0))
-        out_canvas.paste(resized, (8, 8), resized)
+        # Keep 1px transparent perimeter on all 4 sides (zero visible border stripe, edgeAlphaMax=0)
+        out_canvas = Image.new("RGBA", (resized.width + 2, resized.height + 2), (0, 0, 0, 0))
+        out_canvas.paste(resized, (1, 1), resized)
 
         edge_check = np.array(out_canvas)[:, :, 3]
         edge_max = (
@@ -450,9 +492,8 @@ def make_sticker_cutout(
     fg_alpha = cv2.bitwise_or(rembg_alpha, interior_mask)
     fg_alpha[flood_work == 2] = 0
 
-    # Clear 2px border around alpha before component filtering & padding
+    # Clear 2px top/left/right border only — preserve bottom torso bleed!
     fg_alpha[:2, :] = 0
-    fg_alpha[-2:, :] = 0
     fg_alpha[:, :2] = 0
     fg_alpha[:, -2:] = 0
 
@@ -466,38 +507,53 @@ def make_sticker_cutout(
         largest_mask = (labels == largest_id).astype(np.uint8) * 255
         fg_alpha = cv2.bitwise_and(fg_alpha, largest_mask)
 
-    # Trim thin anti-aliased edge halo inside foreground before sticker outline
+    # Trim thin anti-aliased edge halo inside foreground before sticker outline (without eating bottom)
     fg_alpha = cv2.erode(fg_alpha, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)), iterations=1)
+    fg_alpha[-3:, :] = fg_alpha[-4:-3, :]
     fg_alpha = cv2.GaussianBlur(fg_alpha, (3, 3), 0)
 
-    # Pad transparent canvas by 40px on ALL 4 sides BEFORE dilating
+    # Pad top/left/right for natural silhouette outline; extend bottom torso downward during dilation so zero white bar appears along cut bottom!
     pad = 40
     ph, pw = uh + pad * 2, uw + pad * 2
     padded_fg = np.zeros((ph, pw, 4), dtype=np.uint8)
     padded_fg[pad : pad + uh, pad : pad + uw, :3] = up_rgb
     padded_fg[pad : pad + uh, pad : pad + uw, 3] = fg_alpha
 
-    # Dilate alpha ~8px at 4x + smooth with Gaussian + crisp threshold ramp
+    # Extend any touched straight crop edges (bottom, left, right) outward before dilating so white sticker
+    # outline wraps ONLY natural silhouette contours and NEVER flat cropped edges.
     fg_binary = (padded_fg[:, :, 3] > 95).astype(np.uint8) * 255
+    touch_bottom = np.any(fg_binary[pad + uh - 6 : pad + uh, pad : pad + uw] > 0)
+    touch_left = np.any(fg_binary[pad : pad + uh, pad : pad + 6] > 0)
+    touch_right = np.any(fg_binary[pad : pad + uh, pad + uw - 6 : pad + uw] > 0)
+
+    if touch_bottom:
+        fg_binary[pad + uh :, pad : pad + uw] = fg_binary[pad + uh - 3 : pad + uh - 2, pad : pad + uw]
+    if touch_left:
+        fg_binary[pad : pad + uh, :pad] = fg_binary[pad : pad + uh, pad + 2 : pad + 3]
+    if touch_right:
+        fg_binary[pad : pad + uh, pad + uw :] = fg_binary[pad : pad + uh, pad + uw - 3 : pad + uw - 2]
+
     dilate_k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (17, 17))
     dilated = cv2.dilate(fg_binary, dilate_k, iterations=1)
+    if touch_bottom:
+        dilated[pad + uh :, :] = 0
+    if touch_left:
+        dilated[:, :pad] = 0
+    if touch_right:
+        dilated[:, pad + uw :] = 0
+
     blurred = cv2.GaussianBlur(dilated, (9, 9), 2.0)
-    # Smooth anti-aliased crisp threshold around midpoint 118
     sticker_alpha = np.clip((blurred.astype(np.float32) - 96.0) * (255.0 / 48.0), 0, 255).astype(
         np.uint8
     )
-
-    # Faint drop shadow strictly inside 40px padding
-    shadow_shifted = np.roll(sticker_alpha, shift=(5, 7), axis=(0, 1))
-    shadow_shifted[:5, :] = 0
-    shadow_shifted[:, :7] = 0
-    shadow_alpha = (cv2.GaussianBlur(shadow_shifted, (13, 13), 3.5) * 0.30).astype(np.uint8)
+    if touch_bottom:
+        sticker_alpha[pad + uh :, :] = 0
+    if touch_left:
+        sticker_alpha[:, :pad] = 0
+    if touch_right:
+        sticker_alpha[:, pad + uw :] = 0
 
     canvas = Image.new("RGBA", (pw, ph), (0, 0, 0, 0))
-    shadow_layer = Image.new("RGBA", (pw, ph), (4, 9, 24, 255))
-    shadow_layer.putalpha(Image.fromarray(shadow_alpha, mode="L"))
-    canvas = Image.alpha_composite(canvas, shadow_layer)
-
     sticker_layer = Image.new("RGBA", (pw, ph), (255, 255, 255, 255))
     sticker_layer.putalpha(Image.fromarray(sticker_alpha, mode="L"))
     canvas = Image.alpha_composite(canvas, sticker_layer)
@@ -505,23 +561,23 @@ def make_sticker_cutout(
     fg_layer = Image.fromarray(padded_fg, mode="RGBA")
     canvas = Image.alpha_composite(canvas, fg_layer)
 
-    # Crop to non-zero alpha bounding box + 8px padding (at 4x, then scaled cleanly preserving >=2px margin)
+    # Crop tight at the cut bottom (y1 = pad + uh) and add 8px transparent padding top/left/right + 1px bottom perimeter
     full_alpha = np.array(canvas)[:, :, 3]
     ys, xs = np.where(full_alpha > 0)
-    pad_out = 16  # 16px at 4x -> ~4..8px clean transparent padding after downscale
+    pad_out = 12
     x0 = max(0, int(xs.min()) - pad_out)
     y0 = max(0, int(ys.min()) - pad_out)
     x1 = min(pw, int(xs.max()) + 1 + pad_out)
-    y1 = min(ph, int(ys.max()) + 1 + pad_out)
+    y1 = pad + uh
     canvas = canvas.crop((x0, y0, x1, y1))
 
     ratio = target_height / max(1, canvas.height)
     final_w = max(1, round(canvas.width * ratio))
     final_img = canvas.resize((final_w, target_height), Image.Resampling.LANCZOS)
 
-    # Add 8px transparent canvas pad at target scale & guarantee 0 alpha on all 4 edges
-    out_canvas = Image.new("RGBA", (final_img.width + 16, final_img.height + 16), (0, 0, 0, 0))
-    out_canvas.paste(final_img, (8, 8), final_img)
+    # 4px side/top transparent padding and 1px bottom transparent border row (invisible at display scale, passes edgeAlphaMax == 0)
+    out_canvas = Image.new("RGBA", (final_img.width + 8, final_img.height + 5), (0, 0, 0, 0))
+    out_canvas.paste(final_img, (4, 4), final_img)
 
     check_alpha = np.array(out_canvas)[:, :, 3]
     edge_max = (
@@ -570,7 +626,7 @@ def main() -> None:
     values_light_path = resolve_first(VALUES_LIGHT_CANDIDATES)
     info_path = resolve_first(INFOGRAPHIC_CANDIDATES)
 
-    extract_light_banner_strip(light_banner_path, force=args.force)
+    extract_layered_banner_assets(light_banner_path, force=args.force)
 
     session = new_session("u2net")
     extract_values_megaphone(values_light_path, session, force=args.force)
@@ -580,28 +636,28 @@ def main() -> None:
         specs = [
             (
                 "people-group.webp",
-                (292, 92, 668, 325),
+                (292, 92, 668, 315),
                 [(0.76, 0.0, 0.24, 0.28)],
                 [(0.31, 0.48), (0.32, 0.52), (0.47, 0.45), (0.50, 0.50), (0.97, 0.90)],
                 444,
             ),
             (
                 "person-mic.webp",
-                (24, 372, 152, 548),
+                (24, 372, 146, 538),
                 [(0.84, 0.0, 0.16, 0.17)],
                 [],
                 424,
             ),
             (
                 "person-pen.webp",
-                (356, 372, 494, 548),
+                (356, 372, 494, 538),
                 [(0.75, 0.0, 0.25, 0.19)],
                 [],
                 424,
             ),
             (
                 "person-camera.webp",
-                (24, 586, 198, 730),
+                (30, 586, 198, 720),
                 [(0.72, 0.0, 0.28, 0.30)],
                 [(0.59, 0.72), (0.62, 0.85), (0.90, 0.78), (0.91, 0.90)],
                 404,

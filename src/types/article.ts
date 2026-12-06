@@ -5,6 +5,7 @@ export type ArticleStatus = "draft" | "published";
 export interface ArticleAuthor {
   name: string;
   avatar: string;
+  blurDataURL?: string;
 }
 
 export interface FocalPoint {
@@ -16,11 +17,13 @@ export interface ArticleHeroImage {
   src: string;
   alt: string;
   focalPoint: FocalPoint;
+  blurDataURL?: string;
 }
 
 export interface ArticleThumbnail {
   src: string;
   alt: string;
+  blurDataURL?: string;
 }
 
 export interface Article {
@@ -46,5 +49,6 @@ export interface Article {
   thumbnail: ArticleThumbnail;
   isFeatured: boolean;
   featuredOrder: number;
+  latestOrder?: number;
   status: ArticleStatus;
 }

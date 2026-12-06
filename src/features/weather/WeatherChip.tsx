@@ -215,7 +215,7 @@ export function WeatherChip({ className }: WeatherChipProps) {
           : { top: `${layout.top}px`, left: `${layout.left}px`, width: `${POPOVER_WIDTH}px` }
       }
       className={cn(
-        "rounded-[16px] border border-border-strong bg-bg-elevated/[0.98] p-4 text-left text-text shadow-glass backdrop-blur-glass",
+        "motion-popover-in rounded-[16px] border border-border-strong bg-bg-elevated/[0.98] p-4 text-left text-text shadow-glass backdrop-blur-glass",
         layout.isMobileModal ? "relative z-10 w-[280px] max-w-[90vw]" : "fixed z-[var(--z-popover)]"
       )}
     >
@@ -355,7 +355,7 @@ export function WeatherChip({ className }: WeatherChipProps) {
               <div
                 aria-hidden="true"
                 onClick={() => setPopoverOpen(false)}
-                className="fixed inset-0 bg-bg/60 backdrop-blur-xs"
+                className="motion-drawer-backdrop fixed inset-0 bg-bg/60 backdrop-blur-xs"
               />
               {popoverCard}
             </div>

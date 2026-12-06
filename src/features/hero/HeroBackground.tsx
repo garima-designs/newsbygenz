@@ -8,27 +8,23 @@ interface HeroBackgroundProps {
   slides: readonly Article[];
   activeIndex: number;
   nextIndex: number;
-  variant: "desktop" | "mobile";
 }
 
-export function HeroBackground({ slides, activeIndex, nextIndex, variant }: HeroBackgroundProps) {
-  const isDesktop = variant === "desktop";
-
+/**
+ * Single responsive hero background canvas (full-bleed on lg+, 4:5/16:9 top band below lg).
+ * Eliminates duplicate mobile/desktop preloaded `<img>` nodes while keeping exact `sizes="100vw"`.
+ */
+export function HeroBackground({ slides, activeIndex, nextIndex }: HeroBackgroundProps) {
   return (
     <div
       aria-hidden="true"
-      className={cn(
-        "pointer-events-none overflow-hidden bg-bg",
-        isDesktop
-          ? "absolute inset-0 hidden lg:block"
-          : "relative aspect-[4/5] max-h-[60svh] w-full md:aspect-[16/9] md:max-h-none lg:hidden"
-      )}
+      className="pointer-events-none relative z-0 aspect-[4/5] max-h-[60svh] w-full overflow-hidden bg-bg md:aspect-[16/9] md:max-h-none lg:absolute lg:inset-0 lg:aspect-auto lg:h-full lg:max-h-none"
     >
       {slides.map((slide, index) => {
         const isActive = index === activeIndex;
         const isNext = index === nextIndex && nextIndex !== activeIndex;
 
-        // Mount active, first, and next slide so the upcoming slide image is preloaded.
+        // Mount active, first, and next slide so upcoming slide preloads without bloating DOM.
         if (!isActive && !isNext && index !== 0) {
           return null;
         }
@@ -49,8 +45,10 @@ export function HeroBackground({ slides, activeIndex, nextIndex, variant }: Hero
               fill
               priority={index === 0}
               loading={index === 0 ? undefined : "eager"}
+              placeholder={slide.heroImage.blurDataURL ? "blur" : undefined}
+              blurDataURL={slide.heroImage.blurDataURL}
               sizes="100vw"
-              className="object-cover"
+              className={cn("object-cover", isActive && "motion-ken-burns")}
               style={{ objectPosition: `${x}% ${y}%` }}
             />
           </div>
@@ -58,12 +56,10 @@ export function HeroBackground({ slides, activeIndex, nextIndex, variant }: Hero
       })}
 
       {/* Atmospheric Theme Overlays */}
-      {isDesktop && (
-        <div
-          className="absolute inset-0 z-20"
-          style={{ backgroundImage: "var(--hero-fade-left)" }}
-        />
-      )}
+      <div
+        className="absolute inset-0 z-20 hidden lg:block"
+        style={{ backgroundImage: "var(--hero-fade-left)" }}
+      />
       <div
         className="absolute inset-0 z-20"
         style={{ backgroundImage: "var(--hero-fade-bottom)" }}

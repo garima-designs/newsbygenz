@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { IconButton } from "@/components/ui/IconButton";
+import { useReveal } from "@/hooks/useReveal";
 import { useMessages } from "@/i18n/context";
 import { formatMessage } from "@/i18n/messages";
 import { cn } from "@/lib/utils";
@@ -122,10 +123,13 @@ export function Carousel({
     trackProps,
   } = useCarousel({ itemCount });
 
+  const { ref: revealRef, isVisible } = useReveal<HTMLDivElement>();
+
   const showBottomControls = controlsPlacement === "bottom-center" && itemCount > 1;
 
   return (
     <div
+      ref={revealRef}
       role="region"
       aria-roledescription="carousel"
       aria-label={ariaLabel}
@@ -135,6 +139,8 @@ export function Carousel({
         ref={trackRef}
         tabIndex={0}
         aria-label={`${ariaLabel} track`}
+        data-reveal-group="true"
+        data-revealed={isVisible ? "true" : "false"}
         {...trackProps}
         className={cn(
           "no-scrollbar flex snap-x snap-mandatory scroll-px-0 gap-4 overflow-x-auto px-0 py-2 focus:outline-none md:gap-6",
@@ -178,8 +184,8 @@ export function Carousel({
                     <span
                       aria-hidden="true"
                       className={cn(
-                        "block h-2.5 w-2.5 rounded-full transition-colors motion-reduce:transition-none",
-                        isActive ? "bg-brand-blue" : "bg-dot-inactive"
+                        "block h-2.5 rounded-pill transition-[width,background-color] duration-200 motion-reduce:transition-none",
+                        isActive ? "w-6 bg-brand-blue" : "w-2.5 bg-dot-inactive"
                       )}
                     />
                   </button>

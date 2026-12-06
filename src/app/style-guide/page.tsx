@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Logo, type LogoVariant } from "@/components/brand/Logo";
+import { MotionShowcase } from "@/app/style-guide/MotionShowcase";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { TokenValue } from "./TokenValue";
 
@@ -389,6 +390,9 @@ export default function StyleGuidePage() {
           </div>
         </div>
       </section>
+
+      {/* 5. Motion System */}
+      <MotionShowcase />
     </div>
   );
 }

@@ -5,6 +5,7 @@ export const anton = Anton({
   subsets: ["latin"],
   variable: "--font-display",
   display: "swap",
+  adjustFontFallback: true,
 });
 
 export const bebasNeue = Bebas_Neue({
@@ -12,12 +13,14 @@ export const bebasNeue = Bebas_Neue({
   subsets: ["latin"],
   variable: "--font-display-alt",
   display: "swap",
+  adjustFontFallback: true,
 });
 
 export const leagueSpartan = League_Spartan({
   subsets: ["latin"],
   variable: "--font-heading",
   display: "swap",
+  adjustFontFallback: true,
 });
 
 export const dmSans = DM_Sans({
@@ -25,6 +28,7 @@ export const dmSans = DM_Sans({
   style: ["normal", "italic"],
   variable: "--font-sans",
   display: "swap",
+  adjustFontFallback: true,
 });
 
 export const notoSansDevanagari = Noto_Sans_Devanagari({
@@ -32,6 +36,7 @@ export const notoSansDevanagari = Noto_Sans_Devanagari({
   subsets: ["devanagari", "latin"],
   variable: "--font-devanagari",
   display: "swap",
+  adjustFontFallback: true,
 });
 
 export const fontVariablesClassName = `${anton.variable} ${bebasNeue.variable} ${leagueSpartan.variable} ${dmSans.variable} ${notoSansDevanagari.variable}`;

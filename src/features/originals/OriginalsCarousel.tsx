@@ -4,6 +4,7 @@ import { ScreenSection } from "@/components/layout/ScreenSection";
 import { CarouselArrowButton } from "@/components/ui/Carousel";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { useCarousel } from "@/components/ui/useCarousel";
+import { useReveal } from "@/hooks/useReveal";
 import { useMessages } from "@/i18n/context";
 import { formatMessage } from "@/i18n/messages";
 import { SITE_CONFIG } from "@/lib/site.config";
@@ -25,7 +26,7 @@ function WatchOnYouTubeCta({ label }: { label: string }) {
       href={SITE_CONFIG.youtubeChannelUrl}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex min-h-11 items-center gap-2.5 rounded-pill bg-pill-red-bg px-5 py-2.5 font-heading text-sm font-bold text-pill-red-text shadow-card transition-opacity hover:opacity-90 md:min-h-10"
+      className="btn-press btn-shine inline-flex min-h-11 items-center gap-2.5 rounded-pill bg-pill-red-bg px-5 py-2.5 font-heading text-sm font-bold text-pill-red-text shadow-card transition-opacity hover:opacity-95 md:min-h-10"
     >
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="h-4 w-4 shrink-0">
         <path d="M8 5.14v14l11-7-11-7Z" />
@@ -65,6 +66,7 @@ export function OriginalsCarousel({
     scrollNext,
     trackProps,
   } = useCarousel({ itemCount: videos.length });
+  const { ref: revealRef, isVisible } = useReveal<HTMLDivElement>();
 
   if (videos.length === 0) return null;
 
@@ -80,6 +82,7 @@ export function OriginalsCarousel({
       />
 
       <div
+        ref={revealRef}
         role="region"
         aria-roledescription="carousel"
         aria-label={title}
@@ -89,6 +92,8 @@ export function OriginalsCarousel({
           ref={trackRef}
           tabIndex={0}
           aria-label={`${title} videos`}
+          data-reveal-group="true"
+          data-revealed={isVisible ? "true" : "false"}
           {...trackProps}
           className="no-scrollbar flex snap-x snap-mandatory scroll-px-0 gap-4 overflow-x-auto px-0 py-2 focus:outline-none md:gap-6"
         >

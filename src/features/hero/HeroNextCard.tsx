@@ -27,7 +27,7 @@ export function HeroNextCard({ nextArticle, onSelectNext }: HeroNextCardProps) {
         type="button"
         onClick={onSelectNext}
         aria-label={formatMessage(messages.hero.nextStoryAria, { title: localizedArticle.title })}
-        className="group flex min-h-11 w-full max-w-[380px] items-center gap-3 rounded-card-sm border border-border bg-surface-glass p-2.5 text-left shadow-glass backdrop-blur-glass transition-colors hover:border-border-strong hover:bg-surface-glass-strong motion-reduce:transition-none"
+        className="btn-press group flex min-h-11 w-full max-w-[380px] items-center gap-3 rounded-card-sm border border-border bg-surface-glass p-2.5 text-left shadow-glass backdrop-blur-glass transition-[transform,box-shadow,background-color,border-color] duration-200 ease-[var(--ease-out)] hover:-translate-y-1 hover:border-border-strong hover:bg-surface-glass-strong motion-reduce:transition-none motion-reduce:hover:translate-y-0"
       >
         <span className="relative h-16 w-[100px] shrink-0 overflow-hidden rounded-thumb bg-surface">
           <SafeImage
@@ -35,8 +35,10 @@ export function HeroNextCard({ nextArticle, onSelectNext }: HeroNextCardProps) {
             alt={nextArticle.thumbnail.alt}
             width={100}
             height={64}
+            placeholder={nextArticle.thumbnail.blurDataURL ? "blur" : undefined}
+            blurDataURL={nextArticle.thumbnail.blurDataURL}
             sizes="100px"
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+            className="h-full w-full object-cover transition-transform duration-300 ease-[var(--ease-out)] group-hover:scale-[1.06] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
           />
         </span>
         <span className="min-w-0 flex-1">

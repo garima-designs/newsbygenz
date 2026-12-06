@@ -38,7 +38,7 @@ export function HeroPagination({ slides, activeIndex, onSelect }: HeroPagination
             })}
             aria-current={isActive ? "true" : undefined}
             className={cn(
-              "inline-flex h-11 w-11 items-center justify-center rounded-thumb font-heading text-sm font-bold transition-colors motion-reduce:transition-none md:h-9 md:w-9",
+              "btn-press inline-flex h-11 w-11 items-center justify-center rounded-thumb font-heading text-sm font-bold transition-colors motion-reduce:transition-none md:h-9 md:w-9",
               isActive
                 ? "bg-brand-blue text-on-brand shadow-card"
                 : "border border-border bg-surface-glass text-text backdrop-blur-glass hover:border-border-strong hover:bg-surface-glass-strong"

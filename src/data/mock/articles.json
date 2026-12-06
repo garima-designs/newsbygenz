@@ -2,7 +2,7 @@
   {
     "id": "art-01",
     "slug": "youth-push-digital-privacy-bill",
-    "title": "Youth Push for Strong Privacy Law",
+    "title": "Key Bill on Digital Privacy Tabled in Lok Sabha",
     "titleHighlight": "Privacy",
     "excerpt": "Student coalitions and digital rights advocates urged Parliament to strengthen consent rules in the updated data bill. Lawmakers agreed to review age-verification clauses before the winter vote.",
     "body": [
@@ -14,35 +14,39 @@
     "tag": "Parliament",
     "author": {
       "name": "Aanya Sharma",
-      "avatar": "/mock/authors/aanya-sharma.svg"
+      "avatar": "/mock/authors/aanya-sharma-192.webp",
+      "blurDataURL": "data:image/webp;base64,UklGRngAAABXRUJQVlA4IGwAAAAwAgCdASoQABAABABoJbACdAYt9uCsbnGrAAD+2mHb081tlBgCL0A58eXbPPLJ2NzTcDMjYURltgYzcXNpwoO537jzstPmWhDCPMQ3w85EtfFYrDrM+6des8/kbAFv4SGKd7XwmHDDueo3IAA="
     },
     "readTimeMinutes": 6,
-    "publishedAt": "2026-11-30T08:30:00+05:30",
+    "publishedAt": "2026-12-06T11:30:00+05:30",
     "heroImage": {
-      "src": "/mock/articles/youth-push-digital-privacy-bill-hero.svg",
+      "src": "/mock/articles/youth-push-digital-privacy-bill-hero.webp",
       "alt": "Young civic advocates speaking outside Parliament in New Delhi",
       "focalPoint": {
-        "x": 52,
-        "y": 32
-      }
+        "x": 50,
+        "y": 42
+      },
+      "blurDataURL": "data:image/webp;base64,UklGRj4AAABXRUJQVlA4IDIAAACwAQCdASoQAAkABABoJYwAAuZoJkUAAP7yRYvy5etPzDAQpeCubniTopK9wVzN3+6wAA=="
     },
     "thumbnail": {
-      "src": "/mock/articles/youth-push-digital-privacy-bill-thumb.svg",
-      "alt": "Parliament House dome under morning light"
+      "src": "/mock/cards/youth-push-digital-privacy-bill-card.webp",
+      "alt": "Parliament House dome under morning light",
+      "blurDataURL": "data:image/webp;base64,UklGRlQAAABXRUJQVlA4IEgAAADwAQCdASoQAAoAAwBSJbACdH8AGBRfewAA9iz2WlyMbbZNsPwPd+aP09XjeKVNtcXfRzI0i3ZSpg7qfjCNuWtdLX71iEctQAA="
     },
     "isFeatured": true,
     "featuredOrder": 1,
     "status": "published",
-    "titleHi": "मज़बूत डेटा प्राइवेसी कानून के लिए युवाओं की आवाज़",
+    "titleHi": "लोकसभा में डिजिटल प्राइवेसी पर अहम बिल पेश",
     "titleHighlightHi": "प्राइवेसी",
     "excerptHi": "छात्र संगठनों और डिजिटल अधिकार कार्यकर्ताओं ने संसद से अपडेटेड डेटा बिल में सहमति नियम सख्त करने की मांग की। सांसदों ने शीतकालीन मतदान से पहले आयु-सत्यापन प्रावधानों की समीक्षा पर सहमति जताई।",
-    "authorHi": "आन्या शर्मा"
+    "authorHi": "आन्या शर्मा",
+    "latestOrder": 7
   },
   {
     "id": "art-02",
     "slug": "indian-startups-ai-funding-surge",
-    "title": "Indian Startups Hit Record AI Surge",
-    "titleHighlight": "Record",
+    "title": "Indian Startups Raise Record $3.2B in 2026, AI Leads the Surge",
+    "titleHighlight": "$3.2B",
     "excerpt": "Domestic venture funding crossed $3.2 billion in 2026 as applied AI and deep-tech founders led late-stage rounds. Tier-2 engineering hubs accounted for nearly a third of new seed deals.",
     "body": [
       "Venture capital inflows into Indian technology startups rebounded sharply this year, crossing $3.2 billion across enterprise AI, climate hardware, and vernacular voice tools. Founders focused on unit economics and global SaaS contracts drove investor confidence.",
@@ -52,35 +56,39 @@
     "category": "hustle",
     "author": {
       "name": "Rohan Kulkarni",
-      "avatar": "/mock/authors/rohan-kulkarni.svg"
+      "avatar": "/mock/authors/rohan-kulkarni-192.webp",
+      "blurDataURL": "data:image/webp;base64,UklGRkwAAABXRUJQVlA4IEAAAAAQAgCdASoQABAABABoJQBdgCHgI4Oo0ggAAP7yqQBXam6kyGL39ikOpwyiiF4PCve4P+qTIXtz7ftXHnaLrRAA"
     },
-    "readTimeMinutes": 7,
-    "publishedAt": "2026-11-29T18:15:00+05:30",
+    "readTimeMinutes": 6,
+    "publishedAt": "2026-12-02T11:30:00+05:30",
     "heroImage": {
-      "src": "/mock/articles/indian-startups-ai-funding-surge-hero.svg",
+      "src": "/mock/articles/indian-startups-ai-funding-surge-hero.webp",
       "alt": "Young startup founders collaborating in a bright workspace",
       "focalPoint": {
         "x": 50,
-        "y": 35
-      }
+        "y": 42
+      },
+      "blurDataURL": "data:image/webp;base64,UklGRlwAAABXRUJQVlA4IFAAAADQAQCdASoQAAkABABoJYwC7ADuxZHPwAD6fNhBWqh6J5GTojmI4mwLTRVqIe9ZAfbWMCfDKekA0dXZ4RNFhjmKnoXfnd+7FNn4dD2jwpgAAA=="
     },
     "thumbnail": {
-      "src": "/mock/articles/indian-startups-ai-funding-surge-thumb.svg",
-      "alt": "Startup founder working on laptop in modern office"
+      "src": "/mock/cards/indian-startups-ai-funding-surge-card.webp",
+      "alt": "Startup founder working on laptop in modern office",
+      "blurDataURL": "data:image/webp;base64,UklGRoIAAABXRUJQVlA4IHYAAABQAgCdASoQAAoAAwBSJZACdAYtBgLQLKSVDGAA/sKdMg2YZznfjZTCKhhUetJEAkm63xRAzY5eWUob5rUUoD7WT8W7KCtHNvw9a+Cwpn/zHVhoKDuhVbmTZyXs0I6frkycOUI2OyaVEygdQNwSEgm4mleBAAAA"
     },
     "isFeatured": true,
     "featuredOrder": 2,
     "status": "published",
     "tag": "Startups",
-    "titleHi": "भारतीय स्टार्टअप्स ने AI निवेश में बनाया नया रिकॉर्ड",
-    "titleHighlightHi": "रिकॉर्ड",
+    "titleHi": "2026 में भारतीय स्टार्टअप्स ने जुटाए रिकॉर्ड $3.2 बिलियन, AI रहा सबसे आगे",
+    "titleHighlightHi": "$3.2 बिलियन",
     "excerptHi": "2026 में एप्लाइड AI और डीप-टेक फाउंडर्स की अगुआई में घरेलू वेंचर फंडिंग $3.2 बिलियन के पार पहुंच गई। टियर-2 इंजीनियरिंग केंद्रों की नए सीड सौदों में करीब एक-तिहाई हिस्सेदारी रही।",
-    "authorHi": "रोहन कुलकर्णी"
+    "authorHi": "रोहन कुलकर्णी",
+    "latestOrder": 2
   },
   {
     "id": "art-03",
     "slug": "india-clinch-thrilling-t20-series",
-    "title": "India Clinch Thrilling T20 Win",
+    "title": "India Clinch Series with Thrilling Win in Final T20",
     "titleHighlight": "Thrilling",
     "excerpt": "A fearless final-over chase sealed a dramatic 3-2 T20 series victory in front of a roaring Mohali crowd. Young pace bowlers defended tight lines before the finishers took over.",
     "body": [
@@ -91,35 +99,39 @@
     "category": "sports-zila",
     "author": {
       "name": "Kabir Gill",
-      "avatar": "/mock/authors/kabir-gill.svg"
+      "avatar": "/mock/authors/kabir-gill-192.webp",
+      "blurDataURL": "data:image/webp;base64,UklGRnYAAABXRUJQVlA4IGoAAAAQAgCdASoQABAABABoJbACdAD1jKU7/RiAAPJUBqO64EAIav+jGH++aaZtNj6bBc50oOsOZGsVCRSawhmufyADEEEzs0n8iSOL1WuelebwvupL7lOpqlnjJVu9/9Dt5GBMJk5m2XoXh4AA"
     },
-    "readTimeMinutes": 5,
-    "publishedAt": "2026-11-29T11:40:00+05:30",
+    "readTimeMinutes": 6,
+    "publishedAt": "2026-12-02T10:30:00+05:30",
     "heroImage": {
-      "src": "/mock/articles/india-clinch-thrilling-t20-series-hero.svg",
+      "src": "/mock/articles/india-clinch-thrilling-t20-series-hero.webp",
       "alt": "Indian cricketer celebrating a clutch T20 boundary",
       "focalPoint": {
-        "x": 55,
-        "y": 30
-      }
+        "x": 50,
+        "y": 42
+      },
+      "blurDataURL": "data:image/webp;base64,UklGRjoAAABXRUJQVlA4IC4AAADQAQCdASoQAAkABABoJaQAAthJObngAAD+3qAc22mQ+lgOHClhOnHqvMoWUUAA"
     },
     "thumbnail": {
-      "src": "/mock/articles/india-clinch-thrilling-t20-series-thumb.svg",
-      "alt": "Cricket stadium packed under floodlights"
+      "src": "/mock/cards/india-clinch-thrilling-t20-series-card.webp",
+      "alt": "Cricket stadium packed under floodlights",
+      "blurDataURL": "data:image/webp;base64,UklGRnQAAABXRUJQVlA4IGgAAADQAQCdASoQAAoAAwBSJbACdADgx/ReAAD+6ahEKHW904NySwlx+zAAU5cRIfnyghikskbkQFGqH0jU0jrcT3B1V3VXT+oNa8T1CBb76nVFjEp6KPHt2bda8HakKcV+rSZX4Ln5pIAAAA=="
     },
     "isFeatured": true,
     "featuredOrder": 3,
     "status": "published",
-    "titleHi": "भारत ने रोमांचक आखिरी ओवर में जीती T20 सीरीज़",
+    "titleHi": "आखिरी टी20 में रोमांचक जीत के साथ भारत ने सीरीज अपने नाम की",
     "titleHighlightHi": "रोमांचक",
     "excerptHi": "मोहाली के खचाखच भरे स्टेडियम में निडर अंतिम ओवर रन-चेज़ के साथ भारत ने 3-2 से T20 सीरीज़ अपने नाम की। युवा तेज़ गेंदबाज़ों की कसी हुई गेंदबाज़ी के बाद फिनिशर्स ने मैच पलट दिया।",
-    "authorHi": "कबीर गिल"
+    "authorHi": "कबीर गिल",
+    "latestOrder": 5
   },
   {
     "id": "art-04",
     "slug": "konark-heritage-protection-upgrade",
-    "title": "Konark Enters Global Heritage Tier",
-    "titleHighlight": "Global",
+    "title": "Konark Temple Enters UNESCO's Enhanced Heritage Protection List",
+    "titleHighlight": "UNESCO's",
     "excerpt": "Conservation teams unveiled non-invasive laser restoration plans for the 13th-century Konark Sun Temple after UNESCO elevated its protection status. Digital twin archives will open for students worldwide.",
     "body": [
       "Archaeologists in Odisha have launched a multi-year conservation upgrade at the Konark Sun Temple following its inclusion in UNESCO's enhanced protection registry. High-resolution 3D LiDAR scans now map every sandstone carving.",
@@ -129,34 +141,38 @@
     "category": "virasaat",
     "author": {
       "name": "Meera Nair",
-      "avatar": "/mock/authors/meera-nair.svg"
+      "avatar": "/mock/authors/meera-nair-192.webp",
+      "blurDataURL": "data:image/webp;base64,UklGRmAAAABXRUJQVlA4IFQAAAAQAgCdASoQABAABABoJagCdADGlcJbDULAAP7DbmUT2hFqfh8S/7Q8CVBGxW4UmWTwYUNT6FY8Z81atXLL1T9JuSzFJqAuRmRSxE+9hkhcIzTwcAA="
     },
-    "readTimeMinutes": 8,
-    "publishedAt": "2026-11-28T16:20:00+05:30",
+    "readTimeMinutes": 7,
+    "publishedAt": "2026-12-02T11:00:00+05:30",
     "heroImage": {
-      "src": "/mock/articles/konark-heritage-protection-upgrade-hero.svg",
+      "src": "/mock/articles/konark-heritage-protection-upgrade-hero.webp",
       "alt": "Konark Sun Temple stone architecture glowing at sunset",
       "focalPoint": {
         "x": 50,
         "y": 42
-      }
+      },
+      "blurDataURL": "data:image/webp;base64,UklGRkQAAABXRUJQVlA4IDgAAADQAQCdASoQAAkABABoJZwAAp2tfwf8AAD+fiarzvicq7emoGxclpUOyFeEcvzOpGJAFgcaUdiEAA=="
     },
     "thumbnail": {
-      "src": "/mock/articles/konark-heritage-protection-upgrade-thumb.svg",
-      "alt": "Konark Sun Temple carved stone wheel"
+      "src": "/mock/cards/konark-heritage-protection-upgrade-card.webp",
+      "alt": "Konark Sun Temple carved stone wheel",
+      "blurDataURL": "data:image/webp;base64,UklGRmIAAABXRUJQVlA4IFYAAAAwAgCdASoQAAoAAwBSJbACdLoAAk42ChdWAAD+ZowbSvEy/yWN8fLbpTXSfoAQV8n0OiIkPca1RVCGq2dUwGzZQ6JCKVEyu19O/uK5rnHcvl+VRka4AA=="
     },
     "isFeatured": true,
     "featuredOrder": 4,
     "status": "published",
-    "titleHi": "कोणार्क सूर्य मंदिर को मिला वैश्विक धरोहर का उच्च दर्जा",
-    "titleHighlightHi": "वैश्विक",
+    "titleHi": "यूनेस्को की संवर्धित विरासत संरक्षण सूची में शामिल हुआ कोणार्क मंदिर",
+    "titleHighlightHi": "यूनेस्को",
     "excerptHi": "यूनेस्को द्वारा संरक्षण दर्जा बढ़ाए जाने के बाद 13वीं सदी के कोणार्क सूर्य मंदिर के लिए गैर-हस्तक्षेप लेज़र संरक्षण योजना घोषित की गई। दुनिया भर के छात्रों के लिए डिजिटल ट्विन आर्काइव खुलेंगे।",
-    "authorHi": "मीरा नायर"
+    "authorHi": "मीरा नायर",
+    "latestOrder": 4
   },
   {
     "id": "art-05",
     "slug": "g20-climate-compact-india-proposal",
-    "title": "India Proposes Clean Grid Compact at G20 Climate Summit",
+    "title": "PM Calls for United Global Action on Climate at G20 Summit",
     "excerpt": "New Delhi outlined a shared financing pool to help developing nations scale solar storage and grid modernization. Partner countries pledged technical working groups by early 2027.",
     "body": [
       "Addressing leaders at the G20 Climate Summit, India's delegation pitched a blended-finance compact aimed at lowering borrowing costs for renewable grid upgrades across the Global South.",
@@ -167,33 +183,37 @@
     "tag": "Governance",
     "author": {
       "name": "Aanya Sharma",
-      "avatar": "/mock/authors/aanya-sharma.svg"
+      "avatar": "/mock/authors/aanya-sharma-192.webp",
+      "blurDataURL": "data:image/webp;base64,UklGRngAAABXRUJQVlA4IGwAAAAwAgCdASoQABAABABoJbACdAYt9uCsbnGrAAD+2mHb081tlBgCL0A58eXbPPLJ2NzTcDMjYURltgYzcXNpwoO537jzstPmWhDCPMQ3w85EtfFYrDrM+6des8/kbAFv4SGKd7XwmHDDueo3IAA="
     },
     "readTimeMinutes": 8,
-    "publishedAt": "2026-11-30T07:00:00+05:30",
+    "publishedAt": "2026-12-06T12:00:00+05:30",
     "heroImage": {
-      "src": "/mock/articles/g20-climate-compact-india-proposal-hero.svg",
+      "src": "/mock/articles/g20-climate-compact-india-proposal-hero.webp",
       "alt": "Indian delegation podium at the G20 summit",
       "focalPoint": {
         "x": 50,
-        "y": 35
-      }
+        "y": 42
+      },
+      "blurDataURL": "data:image/webp;base64,UklGRlQAAABXRUJQVlA4IEgAAADwAQCdASoQAAkABABoJYwCdAEPddWGUeAA/uH0Z1Rjrb3s+UNqT36JF+LIlpZAJ1hnMaOaDy+ibv9nDeP44d0QR6kFxmQfwAA="
     },
     "thumbnail": {
-      "src": "/mock/articles/g20-climate-compact-india-proposal-thumb.svg",
-      "alt": "G20 summit flags and podium"
+      "src": "/mock/cards/g20-climate-compact-india-proposal-card.webp",
+      "alt": "G20 summit flags and podium",
+      "blurDataURL": "data:image/webp;base64,UklGRnwAAABXRUJQVlA4IHAAAABwAgCdASoQAAoAAwBSJZgCdAYvrwfHlKVIqiQAAM47Y3PMa/dhawFt/pV2TdC+SLwvdwifW+zTkhytXY1kdbysCKMTyH755YkKaYriKrkgjvRWlDfC0N4OydLcRaRrmxpqSIdQ47ovYkut/E1xYAAA"
     },
     "isFeatured": false,
     "featuredOrder": 0,
     "status": "published",
-    "titleHi": "G20 जलवायु शिखर सम्मेलन में भारत ने रखा क्लीन ग्रिड समझौते का प्रस्ताव",
+    "titleHi": "जी20 शिखर सम्मेलन में पीएम ने जलवायु पर साझा वैश्विक कदम की अपील की",
     "excerptHi": "नई दिल्ली ने विकासशील देशों को सोलर स्टोरेज और ग्रिड आधुनिकीकरण में मदद के लिए साझा वित्तपोषण कोष का खाका पेश किया।",
-    "authorHi": "आन्या शर्मा"
+    "authorHi": "आन्या शर्मा",
+    "latestOrder": 1
   },
   {
     "id": "art-06",
     "slug": "india-us-strategic-tech-corridor",
-    "title": "India and US Expand Semiconductor and Clean Tech Pact",
+    "title": "India–US Ties Get a New Push with Strategic Tech Pact",
     "excerpt": "Bilateral working groups signed fresh supply-chain agreements covering chip packaging, critical minerals, and university research fellowships. Joint pilot fabs will recruit 2,500 young engineers.",
     "body": [
       "Foreign policy and commerce teams from New Delhi and Washington finalized an expanded technology corridor focused on resilient semiconductor packaging and AI compute access.",
@@ -204,33 +224,36 @@
     "tag": "Diplomacy",
     "author": {
       "name": "Devansh Mehta",
-      "avatar": "/mock/authors/devansh-mehta.svg"
+      "avatar": "/mock/authors/devansh-mehta-192.webp",
+      "blurDataURL": "data:image/webp;base64,UklGRn4AAABXRUJQVlA4IHIAAABwAgCdASoQABAABABoJbACdAYvDzoiAhSYf4AAAP7o1W0liYo5vUfgEfnAJKubUfHiekZYsLgnzT+wl591K/SPW+hvCS0/OyUF3cz5R2oiu5R6CzgnP++jOPEUSn8TfrJCoT2WTkh71P1ZRWBNBrRqwAA="
     },
     "readTimeMinutes": 7,
-    "publishedAt": "2026-11-29T14:10:00+05:30",
+    "publishedAt": "2026-12-06T11:00:00+05:30",
     "heroImage": {
-      "src": "/mock/articles/india-us-strategic-tech-corridor-hero.svg",
+      "src": "/mock/articles/india-us-strategic-tech-corridor-hero.webp",
       "alt": "Indian and US flags flying side by side",
       "focalPoint": {
         "x": 50,
-        "y": 40
-      }
+        "y": 42
+      },
+      "blurDataURL": "data:image/webp;base64,UklGRl4AAABXRUJQVlA4IFIAAADwAQCdASoQAAkABABoJYgCdH8AD/Ak9EgA/fmCI/hZZDYL1Wr82w7Pk1EdLbVLaDoevZ31w/SPsXje9M1cB55pa6Fjnw1y4jBBQCehkAsvP4AA"
     },
     "thumbnail": {
-      "src": "/mock/articles/india-us-strategic-tech-corridor-thumb.svg",
-      "alt": "India and US bilateral tech partnership graphic"
+      "src": "/mock/cards/india-us-strategic-tech-corridor-card.webp",
+      "alt": "India and US bilateral tech partnership graphic",
+      "blurDataURL": "data:image/webp;base64,UklGRmoAAABXRUJQVlA4IF4AAABwAgCdASoQAAoAAwBSJZACdIIm2AAPNMMLVygAAP5UUXOm9RxJpwAtUTlzAy72z6iy1g2/J/fURHDjLNw9qrDQQ5ixWXxjnziIuEhsDLJP2kZHm6dmlmABFz7LnAAA"
     },
     "isFeatured": false,
     "featuredOrder": 0,
     "status": "published",
-    "titleHi": "भारत और अमेरिका ने सेमीकंडक्टर व क्लीन टेक साझेदारी का विस्तार किया",
+    "titleHi": "रणनीतिक टेक समझौते से भारत-अमेरिका रिश्तों को मिली नई रफ़्तार",
     "excerptHi": "द्विपक्षीय कार्य समूहों ने चिप पैकेजिंग, महत्वपूर्ण खनिजों और विश्वविद्यालय शोध फेलोशिप के लिए नए आपूर्ति-श्रृंखला समझौतों पर हस्ताक्षर किए।",
     "authorHi": "देवांश मेहता"
   },
   {
     "id": "art-07",
     "slug": "five-states-gear-up-assembly-polls",
-    "title": "Five States Gear Up for Crucial Assembly Elections as Youth Roll Surges",
+    "title": "Five States Gear Up for Crucial Assembly Elections",
     "excerpt": "Election officials reported record first-time voter registrations across five poll-bound states ahead of spring voting. Youth jobs, metro transit, and exam transparency top early manifesto debates.",
     "body": [
       "Updated electoral rolls published this week show more than 4.8 million first-time voters aged 18 to 21 registered across five states heading to assembly elections.",
@@ -241,33 +264,36 @@
     "tag": "Elections",
     "author": {
       "name": "Devansh Mehta",
-      "avatar": "/mock/authors/devansh-mehta.svg"
+      "avatar": "/mock/authors/devansh-mehta-192.webp",
+      "blurDataURL": "data:image/webp;base64,UklGRn4AAABXRUJQVlA4IHIAAABwAgCdASoQABAABABoJbACdAYvDzoiAhSYf4AAAP7o1W0liYo5vUfgEfnAJKubUfHiekZYsLgnzT+wl591K/SPW+hvCS0/OyUF3cz5R2oiu5R6CzgnP++jOPEUSn8TfrJCoT2WTkh71P1ZRWBNBrRqwAA="
     },
     "readTimeMinutes": 5,
-    "publishedAt": "2026-11-28T19:00:00+05:30",
+    "publishedAt": "2026-12-06T10:30:00+05:30",
     "heroImage": {
-      "src": "/mock/articles/five-states-gear-up-assembly-polls-hero.svg",
+      "src": "/mock/articles/five-states-gear-up-assembly-polls-hero.webp",
       "alt": "Voter casting ballot at an Indian polling station",
       "focalPoint": {
         "x": 50,
-        "y": 45
-      }
+        "y": 42
+      },
+      "blurDataURL": "data:image/webp;base64,UklGRlQAAABXRUJQVlA4IEgAAADwAQCdASoQAAkABABoJQBOgBjei+xk0MAAy/lPpizXlZViLfKLpssndJtNjo4dbutNRgN4wkLjixwEuBJjbmRAcThetwC0gAA="
     },
     "thumbnail": {
-      "src": "/mock/articles/five-states-gear-up-assembly-polls-thumb.svg",
-      "alt": "Ballot box during assembly elections"
+      "src": "/mock/cards/five-states-gear-up-assembly-polls-card.webp",
+      "alt": "Ballot box during assembly elections",
+      "blurDataURL": "data:image/webp;base64,UklGRnQAAABXRUJQVlA4IGgAAABwAgCdASoQAAoAAwBSJYwCdAYwnuVR6Fp/6zIAAP7qJu2fZQQt2DBtJbuGZkrNMSXZbDxi8VTMuJ8J1f/uin58Otuo1aipghBpw6qUxwpcMBB8u72xEkFNrNd1x57sDNfIqEtD9phQAA=="
     },
     "isFeatured": false,
     "featuredOrder": 0,
     "status": "published",
-    "titleHi": "पांच राज्यों के विधानसभा चुनाव में पहली बार वोट डालने वाले युवाओं का रिकॉर्ड उछाल",
+    "titleHi": "पांच राज्यों में अहम विधानसभा चुनावों की तैयारियां तेज़",
     "excerptHi": "चुनाव आयोग ने आगामी मतदान से पहले पांच राज्यों में नए युवा मतदाताओं के ऐतिहासिक पंजीकरण की जानकारी दी।",
     "authorHi": "देवांश मेहता"
   },
   {
     "id": "art-08",
     "slug": "supreme-court-electoral-transparency-notice",
-    "title": "Supreme Court Seeks Centre Response on Campaign Finance Transparency",
+    "title": "Supreme Court Seeks Centre's Response on Electoral Reforms",
     "excerpt": "A constitutional bench asked the Union government and Election Commission for timelines on real-time campaign disclosure portals. Petitioners argued voters deserve instant clarity before polling day.",
     "body": [
       "Hearing a batch of public interest petitions, the Supreme Court directed the Centre to submit a roadmap for machine-readable campaign finance disclosures.",
@@ -278,30 +304,34 @@
     "tag": "Legal",
     "author": {
       "name": "Aanya Sharma",
-      "avatar": "/mock/authors/aanya-sharma.svg"
+      "avatar": "/mock/authors/aanya-sharma-192.webp",
+      "blurDataURL": "data:image/webp;base64,UklGRngAAABXRUJQVlA4IGwAAAAwAgCdASoQABAABABoJbACdAYt9uCsbnGrAAD+2mHb081tlBgCL0A58eXbPPLJ2NzTcDMjYURltgYzcXNpwoO537jzstPmWhDCPMQ3w85EtfFYrDrM+6des8/kbAFv4SGKd7XwmHDDueo3IAA="
     },
     "readTimeMinutes": 6,
-    "publishedAt": "2026-11-27T17:30:00+05:30",
+    "publishedAt": "2026-12-06T10:00:00+05:30",
     "heroImage": {
-      "src": "/mock/articles/supreme-court-electoral-transparency-notice-hero.svg",
+      "src": "/mock/articles/supreme-court-electoral-transparency-notice-hero.webp",
       "alt": "Supreme Court of India central dome in New Delhi",
       "focalPoint": {
         "x": 50,
-        "y": 40
-      }
+        "y": 42
+      },
+      "blurDataURL": "data:image/webp;base64,UklGRk4AAABXRUJQVlA4IEIAAACwAQCdASoQAAkABABoJQAAX4oBqq4YAP7rNuNV39B2c+us/TBDg3R0oYdn+21CqiXgs4aifooqpWgStV24rEoMAAA="
     },
     "thumbnail": {
-      "src": "/mock/articles/supreme-court-electoral-transparency-notice-thumb.svg",
-      "alt": "Supreme Court of India facade"
+      "src": "/mock/cards/supreme-court-electoral-transparency-notice-card.webp",
+      "alt": "Supreme Court of India facade",
+      "blurDataURL": "data:image/webp;base64,UklGRngAAABXRUJQVlA4IGwAAAAwAgCdASoQAAoAAwBSJbACdH8AGZJc87aY+AD+W3+VMa4U7P8z5tks6VvkPoj7sgOHKvU3a6SvfTduD2S2N5AQPU2ULzvlEd+kSe501/R7Y45L2Wix6Qgz0ZkiWpka2wCr4IviFcmvYGKAAAA="
     },
     "isFeatured": false,
     "featuredOrder": 0,
-    "status": "published"
+    "status": "published",
+    "titleHi": "चुनावी सुधारों पर सुप्रीम कोर्ट ने केंद्र से मांगा जवाब"
   },
   {
     "id": "art-09",
     "slug": "youth-policy-council-urban-mobility",
-    "title": "Youth Policy Fellows Push for Late-Night Metro and Safe Cycling Lanes",
+    "title": "Youth Demand Greater Role in Policy-Making",
     "excerpt": "City transport boards in Chandigarh, Pune, and Bengaluru are reviewing youth advisory briefs on 24-hour bus corridors. Young commuters say safer last-mile links matter more than highway flyovers.",
     "body": [
       "A cross-city fellowship of urban planners under 26 submitted a blueprint to municipal transport authorities calling for connected bike lanes and reliable night buses.",
@@ -312,30 +342,34 @@
     "tag": "Policy",
     "author": {
       "name": "Sana Qureshi",
-      "avatar": "/mock/authors/sana-qureshi.svg"
+      "avatar": "/mock/authors/sana-qureshi-192.webp",
+      "blurDataURL": "data:image/webp;base64,UklGRn4AAABXRUJQVlA4IHIAAAAwAgCdASoQABAABABoJbACdAECmYoVrvqwAAD+8zT2BWpdEppMfPMuv6YTpnUSZo80wLRsYq+8XVgZtHwKTDlWruRkWp8HTRQKQu2bnQZqufaxfbvRz2P3NDz0+VYHnEpKknosrxdAueZE0ZKm9HJjgAA="
     },
     "readTimeMinutes": 5,
-    "publishedAt": "2026-11-26T15:20:00+05:30",
+    "publishedAt": "2026-12-06T09:30:00+05:30",
     "heroImage": {
-      "src": "/mock/articles/youth-policy-council-urban-mobility-hero.svg",
+      "src": "/mock/articles/youth-policy-council-urban-mobility-hero.webp",
       "alt": "Young commuters gathered at a city transit plaza at dusk",
       "focalPoint": {
         "x": 50,
-        "y": 45
-      }
+        "y": 42
+      },
+      "blurDataURL": "data:image/webp;base64,UklGRkwAAABXRUJQVlA4IEAAAADwAQCdASoQAAkABABoJZwAAuyiUJ17uAAA/pg/5woRpk3EiQjKWAfnzMoUBqKwp2+mwNACN9QwMuvo1atOhQAA"
     },
     "thumbnail": {
-      "src": "/mock/articles/youth-policy-council-urban-mobility-thumb.svg",
-      "alt": "Students advocating for better urban transit"
+      "src": "/mock/cards/youth-policy-council-urban-mobility-card.webp",
+      "alt": "Students advocating for better urban transit",
+      "blurDataURL": "data:image/webp;base64,UklGRl4AAABXRUJQVlA4IFIAAADwAQCdASoQAAoAAwBSJbACdAENlFfLREAAzeBK4/3KOswe1IPYjHUD7ov5SphvZPpO+M/OnVcoQA2sL9cm5HPl/9Lyv554Uhk3rFqT8I6GAAAA"
     },
     "isFeatured": false,
     "featuredOrder": 0,
-    "status": "published"
+    "status": "published",
+    "titleHi": "नीति निर्माण में बड़ी भागीदारी की मांग कर रहे हैं युवा"
   },
   {
     "id": "art-10",
     "slug": "genz-campus-sustainability-movement",
-    "title": "GenZ Drives Zero-Waste Change Across 120 Indian Campuses",
+    "title": "GenZ Drives Green Change with Campus Sustainability Movement",
     "excerpt": "Student-led repair cafes, solar hostels, and plastic-free canteens are cutting campus landfill waste by nearly half. Universities say peer-run green audits work faster than top-down mandates.",
     "body": [
       "From Mohali to Manipal, student sustainability clubs are transforming university campuses into living testbeds for circular waste systems.",
@@ -345,34 +379,38 @@
     "category": "genz",
     "author": {
       "name": "Sana Qureshi",
-      "avatar": "/mock/authors/sana-qureshi.svg"
+      "avatar": "/mock/authors/sana-qureshi-192.webp",
+      "blurDataURL": "data:image/webp;base64,UklGRn4AAABXRUJQVlA4IHIAAAAwAgCdASoQABAABABoJbACdAECmYoVrvqwAAD+8zT2BWpdEppMfPMuv6YTpnUSZo80wLRsYq+8XVgZtHwKTDlWruRkWp8HTRQKQu2bnQZqufaxfbvRz2P3NDz0+VYHnEpKknosrxdAueZE0ZKm9HJjgAA="
     },
     "readTimeMinutes": 5,
-    "publishedAt": "2026-11-29T09:15:00+05:30",
+    "publishedAt": "2026-12-06T11:50:00+05:30",
     "heroImage": {
-      "src": "/mock/articles/genz-campus-sustainability-movement-hero.svg",
+      "src": "/mock/articles/genz-campus-sustainability-movement-hero.webp",
       "alt": "College students reviewing campus sustainability data on tablet",
       "focalPoint": {
         "x": 50,
-        "y": 35
-      }
+        "y": 42
+      },
+      "blurDataURL": "data:image/webp;base64,UklGRkgAAABXRUJQVlA4IDwAAADQAQCdASoQAAkABABoJYgAAxeDd2xqAAD+0FhV/w1xouubZLH5Ugb7oZ5DJcmZi/c3elb6pujpfcoQgAA="
     },
     "thumbnail": {
-      "src": "/mock/articles/genz-campus-sustainability-movement-thumb.svg",
-      "alt": "Students smiling outdoors on green campus"
+      "src": "/mock/cards/genz-campus-sustainability-movement-card.webp",
+      "alt": "Students smiling outdoors on green campus",
+      "blurDataURL": "data:image/webp;base64,UklGRn4AAABXRUJQVlA4IHIAAAAwAgCdASoQAAoAAwBSJbACdAYtBvvKM6GckAD+2GP8JSd/AvG5OcPvPWkTD5YzO71++FX9nMqD7H/JBtThBuP1P7sB1ddZCqk/nzIFz6iJFlP8TTDpr5kHY6bvtidxrapsYFJvugCp0C12Lr9yK2jzAAA="
     },
     "isFeatured": false,
     "featuredOrder": 0,
     "status": "published",
     "tag": "Campus",
-    "titleHi": "120 भारतीय कॉलेज कैंपस में GenZ ने चलाया ज़ीरो-वेस्ट बदलाव अभियान",
+    "titleHi": "कैंपस सस्टेनेबिलिटी मुहिम से जेन-ज़ी ला रही हरित बदलाव",
     "excerptHi": "छात्रों द्वारा संचालित रिपेयर कैफे, सोलर हॉस्टल और प्लास्टिक-मुक्त कैंटीन कॉलेज कचरे को लगभग आधा कर रहे हैं।",
-    "authorHi": "सना कुरैशी"
+    "authorHi": "सना कुरैशी",
+    "latestOrder": 6
   },
   {
     "id": "art-11",
     "slug": "how-social-algorithms-shape-creator-burnout",
-    "title": "Inside the Short-Video Algorithm Reset and Why Young Creators Are Slowing Down",
+    "title": "From Memes to Movements: How GenZ Uses Social Media for Change",
     "excerpt": "Frequent feed ranking shifts have pushed Indian college creators toward newsletter communities and long-form podcasts. Consistency without daily burnout is emerging as the new creator playbook.",
     "body": [
       "After a year of chasing 30-second viral hooks, many young Indian creators are rebuilding around slower weekly essays, YouTube deep dives, and subscriber-only chats.",
@@ -382,31 +420,35 @@
     "category": "genz",
     "author": {
       "name": "Tanya Verma",
-      "avatar": "/mock/authors/tanya-verma.svg"
+      "avatar": "/mock/authors/tanya-verma-192.webp",
+      "blurDataURL": "data:image/webp;base64,UklGRoYAAABXRUJQVlA4IHoAAAAwAgCdASoQABAABABoJbACdDBUAWIZ4NSdwAD55MFrazOefqvCvhyUy71hxvtqA4OWBLludl2R0PMe77L2VckVcIzexahqxVQbY58AAhar8l5fZH/AwiV4Ia9xkFX7Xf3NQ0ruXsd1kXvh/2pEv8YfOfYWj6cWjIAAAA=="
     },
-    "readTimeMinutes": 6,
-    "publishedAt": "2026-11-27T12:00:00+05:30",
+    "readTimeMinutes": 5,
+    "publishedAt": "2026-12-06T10:20:00+05:30",
     "heroImage": {
-      "src": "/mock/articles/how-social-algorithms-shape-creator-burnout-hero.svg",
+      "src": "/mock/articles/how-social-algorithms-shape-creator-burnout-hero.webp",
       "alt": "Young creator editing video in a cozy studio",
       "focalPoint": {
         "x": 50,
-        "y": 40
-      }
+        "y": 42
+      },
+      "blurDataURL": "data:image/webp;base64,UklGRlwAAABXRUJQVlA4IFAAAAAQAgCdASoQAAkABABoJagCdAEQg+NZFtkgAP7PagK1xV2cSCJ+wpP4ADmMLQG6q3h3d05yh1OaaTGD41MckUf5bWET0lVDQDX2UFBhG7eAAA=="
     },
     "thumbnail": {
-      "src": "/mock/articles/how-social-algorithms-shape-creator-burnout-thumb.svg",
-      "alt": "Smartphone displaying social feed metrics"
+      "src": "/mock/cards/how-social-algorithms-shape-creator-burnout-card.webp",
+      "alt": "Smartphone displaying social feed metrics",
+      "blurDataURL": "data:image/webp;base64,UklGRoIAAABXRUJQVlA4IHYAAABQAgCdASoQAAoAAwBSJbACdAYtzy6eeF+EYLAA/I/4IZmI7r4v1+eeuLfmw9kxqh5Hx/o1Z0W3hRx1I9YtvxEFvLyZ7T+3RHOSAO05XnXhXmzHMESJLhtYVNq0/W6h+FsZy1Y5en6vmCS6R2X0S35h31bzYAAA"
     },
     "isFeatured": false,
     "featuredOrder": 0,
     "status": "published",
-    "tag": "Trends"
+    "tag": "Trends",
+    "titleHi": "मीम्स से मुहिम तक: बदलाव के लिए सोशल मीडिया का इस्तेमाल कैसे कर रही जेन-ज़ी"
   },
   {
     "id": "art-12",
     "slug": "dumbphones-and-offline-clubs-trend",
-    "title": "Why Screen-Free Sunday Reading Clubs Are Selling Out in Metro Cities",
+    "title": "Study, Work, Create: The Rise of the Productive GenZ",
     "excerpt": "From Cubbon Park to Sukhna Lake, hundreds of GenZ professionals are locking their phones in pouches every Sunday morning. Organizers say quiet shared spaces beat another night of doomscrolling.",
     "body": [
       "Every Sunday at 7 AM, hundreds of young readers spread mats across city parks with a single rule: phones stay zipped inside bags for two uninterrupted hours.",
@@ -416,31 +458,35 @@
     "category": "genz",
     "author": {
       "name": "Tanya Verma",
-      "avatar": "/mock/authors/tanya-verma.svg"
+      "avatar": "/mock/authors/tanya-verma-192.webp",
+      "blurDataURL": "data:image/webp;base64,UklGRoYAAABXRUJQVlA4IHoAAAAwAgCdASoQABAABABoJbACdDBUAWIZ4NSdwAD55MFrazOefqvCvhyUy71hxvtqA4OWBLludl2R0PMe77L2VckVcIzexahqxVQbY58AAhar8l5fZH/AwiV4Ia9xkFX7Xf3NQ0ruXsd1kXvh/2pEv8YfOfYWj6cWjIAAAA=="
     },
-    "readTimeMinutes": 4,
-    "publishedAt": "2026-11-24T10:30:00+05:30",
+    "readTimeMinutes": 7,
+    "publishedAt": "2026-12-06T09:50:00+05:30",
     "heroImage": {
-      "src": "/mock/articles/dumbphones-and-offline-clubs-trend-hero.svg",
+      "src": "/mock/articles/dumbphones-and-offline-clubs-trend-hero.webp",
       "alt": "Young readers sitting on grass in a sunlit park",
       "focalPoint": {
         "x": 50,
-        "y": 45
-      }
+        "y": 42
+      },
+      "blurDataURL": "data:image/webp;base64,UklGRlYAAABXRUJQVlA4IEoAAACwAQCdASoQAAkABABoJZQAAetijeJIAP7eHmeybxoGiwAnnZNOkZbzVvYhUbBZGsN4wETL8B1XrgnN13zJHYNRrXryG557PqgUAA=="
     },
     "thumbnail": {
-      "src": "/mock/articles/dumbphones-and-offline-clubs-trend-thumb.svg",
-      "alt": "Open paperback book on park mat"
+      "src": "/mock/cards/dumbphones-and-offline-clubs-trend-card.webp",
+      "alt": "Open paperback book on park mat",
+      "blurDataURL": "data:image/webp;base64,UklGRn4AAABXRUJQVlA4IHIAAADQAQCdASoQAAoAAwBSJagCdACEpLKCQAD+8r+8SoM0YsgurPMBCcefsxkGJTSdGeTTloLB6n2mBZoZA/sJqui1uJPS6TNJURDp75u/F9Md1oC0Wyc8ral6Zt8eURvitTeSqBC1K/AJho8MVKMMdiqwNAA="
     },
     "isFeatured": false,
     "featuredOrder": 0,
     "status": "published",
-    "tag": "Lifestyle"
+    "tag": "Lifestyle",
+    "titleHi": "पढ़ाई, काम और क्रिएशन: प्रोडक्टिव जेन-ज़ी का उभार"
   },
   {
     "id": "art-13",
     "slug": "northern-states-flood-rescue-response",
-    "title": "Heavy Rains Hit Northern States as Youth Volunteers Join Rapid Rescue Teams",
+    "title": "Heavy Rains Hit Northern States, Rescue Operations Underway",
     "excerpt": "State disaster units and local volunteer networks coordinated boat evacuations and medical camps across waterlogged districts. Community kitchens kept relief supplies moving despite highway closures.",
     "body": [
       "Unseasonal heavy rainfall across parts of Punjab, Himachal Pradesh, and Uttarakhand prompted round-the-clock rescue operations along swollen river basins.",
@@ -450,31 +496,36 @@
     "category": "samajik-vibe",
     "author": {
       "name": "Sana Qureshi",
-      "avatar": "/mock/authors/sana-qureshi.svg"
+      "avatar": "/mock/authors/sana-qureshi-192.webp",
+      "blurDataURL": "data:image/webp;base64,UklGRn4AAABXRUJQVlA4IHIAAAAwAgCdASoQABAABABoJbACdAECmYoVrvqwAAD+8zT2BWpdEppMfPMuv6YTpnUSZo80wLRsYq+8XVgZtHwKTDlWruRkWp8HTRQKQu2bnQZqufaxfbvRz2P3NDz0+VYHnEpKknosrxdAueZE0ZKm9HJjgAA="
     },
     "readTimeMinutes": 7,
-    "publishedAt": "2026-11-28T13:10:00+05:30",
+    "publishedAt": "2026-12-02T12:00:00+05:30",
     "heroImage": {
-      "src": "/mock/articles/northern-states-flood-rescue-response-hero.svg",
+      "src": "/mock/articles/northern-states-flood-rescue-response-hero.webp",
       "alt": "Rescue teams navigating flooded street in orange life vests",
       "focalPoint": {
         "x": 50,
-        "y": 50
-      }
+        "y": 42
+      },
+      "blurDataURL": "data:image/webp;base64,UklGRkYAAABXRUJQVlA4IDoAAADwAQCdASoQAAkABABoJaACdADpL0ogObwA/rGRh7+l3lhRHnr+x79kT3DzMTLYXve9eGvZQm7AwAAA"
     },
     "thumbnail": {
-      "src": "/mock/articles/northern-states-flood-rescue-response-thumb.svg",
-      "alt": "Emergency rescue raft in northern India"
+      "src": "/mock/cards/northern-states-flood-rescue-response-card.webp",
+      "alt": "Emergency rescue raft in northern India",
+      "blurDataURL": "data:image/webp;base64,UklGRnQAAABXRUJQVlA4IGgAAABQAgCdASoQAAoAAwBSJYgCdH8AGYmF4H3uygAA/VP9N3JRWblmPaTvHv+ReY2T/cTZsGYZ4RiHN+lXC2Aq6RpRJ/nLp54Xfpp7kbKFOvq9YIQTM7+fH4MmFfTrgdvOBYIcovwBhwAAAA=="
     },
     "isFeatured": false,
     "featuredOrder": 0,
     "status": "published",
-    "tag": "Civic Life"
+    "tag": "Civic Life",
+    "titleHi": "उत्तर भारत में भारी बारिश से संकट, राहत और बचाव अभियान जारी",
+    "latestOrder": 3
   },
   {
     "id": "art-14",
     "slug": "community-libraries-rural-punjab-haryana",
-    "title": "How Village Youth Turned Unused Panchayat Halls Into Modern Study Libraries",
+    "title": "Inside the Changing Campus Culture in India",
     "excerpt": "More than 90 villages across Punjab and Haryana now run crowdfunded digital libraries powered by solar inverters and alumni mentors. Students preparing for state exams no longer commute two hours daily.",
     "body": [
       "Inside renovated panchayat buildings across rural Punjab, quiet rows of desks, high-speed fiber, and competitive-exam shelves serve hundreds of local students.",
@@ -484,31 +535,35 @@
     "category": "samajik-vibe",
     "author": {
       "name": "Kabir Gill",
-      "avatar": "/mock/authors/kabir-gill.svg"
+      "avatar": "/mock/authors/kabir-gill-192.webp",
+      "blurDataURL": "data:image/webp;base64,UklGRnYAAABXRUJQVlA4IGoAAAAQAgCdASoQABAABABoJbACdAD1jKU7/RiAAPJUBqO64EAIav+jGH++aaZtNj6bBc50oOsOZGsVCRSawhmufyADEEEzs0n8iSOL1WuelebwvupL7lOpqlnjJVu9/9Dt5GBMJk5m2XoXh4AA"
     },
     "readTimeMinutes": 6,
-    "publishedAt": "2026-11-25T16:45:00+05:30",
+    "publishedAt": "2026-12-06T10:40:00+05:30",
     "heroImage": {
-      "src": "/mock/articles/community-libraries-rural-punjab-haryana-hero.svg",
+      "src": "/mock/articles/community-libraries-rural-punjab-haryana-hero.webp",
       "alt": "Students studying inside a bright village community library",
       "focalPoint": {
         "x": 50,
-        "y": 40
-      }
+        "y": 42
+      },
+      "blurDataURL": "data:image/webp;base64,UklGRl4AAABXRUJQVlA4IFIAAAAwAgCdASoQAAkABABoJZgCdAEf51tcM8beAAD+rTodIfC1+XKW2smJw1Wgwfu/Nsgg0fErQHTue4j0NJ3UvZIR6yMkt183h8LcHxD8TpHNbAAA"
     },
     "thumbnail": {
-      "src": "/mock/articles/community-libraries-rural-punjab-haryana-thumb.svg",
-      "alt": "Rows of study books in community hall"
+      "src": "/mock/cards/community-libraries-rural-punjab-haryana-card.webp",
+      "alt": "Rows of study books in community hall",
+      "blurDataURL": "data:image/webp;base64,UklGRn4AAABXRUJQVlA4IHIAAAAwAgCdASoQAAoAAwBSJZACdAfwBSfb74y3wAD+ibAa26QEodq1yFd0nmlZMdTQjNV5rLy6v1ckyxoskN8Wrja48uWtZy5FIXHotRCvfz16QY5INi8K5K3N6ZlWBQmduxG85Qr+lzfx8L/ZMwNjioRgAAA="
     },
     "isFeatured": false,
     "featuredOrder": 0,
     "status": "published",
-    "tag": "Education"
+    "tag": "Education",
+    "titleHi": "भारत के बदलते कैंपस कल्चर के भीतर की कहानी"
   },
   {
     "id": "art-15",
     "slug": "mental-health-helplines-regional-languages",
-    "title": "Regional-Language Mental Health Clinics See Double Turnout Among First-Jobbers",
+    "title": "Why More Young People Are Talking About Mental Health",
     "excerpt": "Affordable tele-counseling platforms offering sessions in Punjabi, Marathi, Tamil, and Hindi report rising adoption among 22-to-27-year-olds. Culturally grounded therapy helps normalize tough family talks.",
     "body": [
       "Young professionals navigating relocation, layoffs, and family expectations are driving record demand for therapy in regional Indian languages.",
@@ -518,31 +573,35 @@
     "category": "samajik-vibe",
     "author": {
       "name": "Meera Nair",
-      "avatar": "/mock/authors/meera-nair.svg"
+      "avatar": "/mock/authors/meera-nair-192.webp",
+      "blurDataURL": "data:image/webp;base64,UklGRmAAAABXRUJQVlA4IFQAAAAQAgCdASoQABAABABoJagCdADGlcJbDULAAP7DbmUT2hFqfh8S/7Q8CVBGxW4UmWTwYUNT6FY8Z81atXLL1T9JuSzFJqAuRmRSxE+9hkhcIzTwcAA="
     },
-    "readTimeMinutes": 5,
-    "publishedAt": "2026-11-22T11:20:00+05:30",
+    "readTimeMinutes": 7,
+    "publishedAt": "2026-12-06T09:40:00+05:30",
     "heroImage": {
-      "src": "/mock/articles/mental-health-helplines-regional-languages-hero.svg",
+      "src": "/mock/articles/mental-health-helplines-regional-languages-hero.webp",
       "alt": "Young professional speaking calmly on a video therapy call",
       "focalPoint": {
         "x": 50,
-        "y": 35
-      }
+        "y": 42
+      },
+      "blurDataURL": "data:image/webp;base64,UklGRlYAAABXRUJQVlA4IEoAAADQAQCdASoQAAkABABoJYwAAsWK4ZJ7gAD+9g5vXZXzJkGK5WqL1p4+rkzOPyFUt15aXnDV8nDmhNODzjVXXBjChKZF829TSUQAAA=="
     },
     "thumbnail": {
-      "src": "/mock/articles/mental-health-helplines-regional-languages-thumb.svg",
-      "alt": "Warm counseling workspace illustration"
+      "src": "/mock/cards/mental-health-helplines-regional-languages-card.webp",
+      "alt": "Warm counseling workspace illustration",
+      "blurDataURL": "data:image/webp;base64,UklGRm4AAABXRUJQVlA4IGIAAAAwAgCdASoQAAoAAwBSJbACdAEYBIiv+rW8AAD+1tcZX/0pXhxZu+FqqtohCyZXtIMXHt8so8X1g+i+0kGn0QQ25IYkh9eaEWm19QB/elHDKE/ZR+v/GPrszOPb4UUSvnAAAA=="
     },
     "isFeatured": false,
     "featuredOrder": 0,
     "status": "published",
-    "tag": "Mental Health"
+    "tag": "Mental Health",
+    "titleHi": "क्यों अधिक युवा अब मानसिक स्वास्थ्य पर खुलकर बात कर रहे हैं"
   },
   {
     "id": "art-16",
     "slug": "budget-takeaways-young-taxpayers",
-    "title": "Tax Slabs, Skill Credits, and Rent Relief: What Young Earners Actually Gain",
+    "title": "Union Budget Explained: What It Means for You",
     "excerpt": "We broke down the latest fiscal updates into plain math for fresh graduates, freelancers, and salaried earners under 30. Standard deduction tweaks and internship stipends stand out most.",
     "body": [
       "Strip away the televised speeches and the real question for young earners is simple: how much lands in your bank account each month?",
@@ -552,31 +611,35 @@
     "category": "hisaab-kitaab",
     "author": {
       "name": "Rohan Kulkarni",
-      "avatar": "/mock/authors/rohan-kulkarni.svg"
+      "avatar": "/mock/authors/rohan-kulkarni-192.webp",
+      "blurDataURL": "data:image/webp;base64,UklGRkwAAABXRUJQVlA4IEAAAAAQAgCdASoQABAABABoJQBdgCHgI4Oo0ggAAP7yqQBXam6kyGL39ikOpwyiiF4PCve4P+qTIXtz7ftXHnaLrRAA"
     },
-    "readTimeMinutes": 7,
-    "publishedAt": "2026-11-28T09:50:00+05:30",
+    "readTimeMinutes": 6,
+    "publishedAt": "2026-12-06T10:35:00+05:30",
     "heroImage": {
-      "src": "/mock/articles/budget-takeaways-young-taxpayers-hero.svg",
+      "src": "/mock/articles/budget-takeaways-young-taxpayers-hero.webp",
       "alt": "Indian Rupee symbol beside stacked coins and notebook",
       "focalPoint": {
         "x": 50,
-        "y": 45
-      }
+        "y": 42
+      },
+      "blurDataURL": "data:image/webp;base64,UklGRkIAAABXRUJQVlA4IDYAAACQAQCdASoQAAkABABoJYgCdABUjAAA/uGRCZxHb+8RW2ZTCDqt7T1FI5L0CNnaLBTftn46wAA="
     },
     "thumbnail": {
-      "src": "/mock/articles/budget-takeaways-young-taxpayers-thumb.svg",
-      "alt": "Rupee coins and calculator"
+      "src": "/mock/cards/budget-takeaways-young-taxpayers-card.webp",
+      "alt": "Rupee coins and calculator",
+      "blurDataURL": "data:image/webp;base64,UklGRmYAAABXRUJQVlA4IFoAAAAwAgCdASoQAAoAAwBSJagCdAYv1vslBRP2GAD+7gPqOs1PcIl6dCmR6d0pYTcYQs7pedB/ZnM3rb5iDF+AGX9uxnsnes0pwFm2CF/KeR4d352gS+iJNvyPAAA="
     },
     "isFeatured": false,
     "featuredOrder": 0,
     "status": "published",
-    "tag": "Budget"
+    "tag": "Budget",
+    "titleHi": "आम बजट आसान भाषा में: आपके लिए इसके क्या मायने हैं"
   },
   {
     "id": "art-17",
     "slug": "upi-credit-lines-genz-spending-habits",
-    "title": "UPI Credit Lines Boom Among Under-25 Shoppers, Raising Quiet Debt Flags",
+    "title": "The UPI Generation: How GenZ Is Changing the Way India Pays",
     "excerpt": "Instant small-ticket credit linked directly to UPI apps now powers millions of weekend food and gadget orders. Fintech counselors urge beginners to watch billing cycles before scores dip.",
     "body": [
       "Pre-approved credit lines inside everyday UPI apps have turned 500-rupee snacks and concert tickets into split-pay transactions for college and early-career users.",
@@ -586,31 +649,35 @@
     "category": "hisaab-kitaab",
     "author": {
       "name": "Rohan Kulkarni",
-      "avatar": "/mock/authors/rohan-kulkarni.svg"
+      "avatar": "/mock/authors/rohan-kulkarni-192.webp",
+      "blurDataURL": "data:image/webp;base64,UklGRkwAAABXRUJQVlA4IEAAAAAQAgCdASoQABAABABoJQBdgCHgI4Oo0ggAAP7yqQBXam6kyGL39ikOpwyiiF4PCve4P+qTIXtz7ftXHnaLrRAA"
     },
-    "readTimeMinutes": 6,
-    "publishedAt": "2026-11-26T10:15:00+05:30",
+    "readTimeMinutes": 5,
+    "publishedAt": "2026-12-06T10:05:00+05:30",
     "heroImage": {
-      "src": "/mock/articles/upi-credit-lines-genz-spending-habits-hero.svg",
+      "src": "/mock/articles/upi-credit-lines-genz-spending-habits-hero.webp",
       "alt": "Person paying via smartphone QR code at a cafe",
       "focalPoint": {
         "x": 50,
-        "y": 45
-      }
+        "y": 42
+      },
+      "blurDataURL": "data:image/webp;base64,UklGRl4AAABXRUJQVlA4IFIAAACwAQCdASoQAAkABABoJQBOgB36cnCQAP7Chc1OQDaHmvh4Ufv6dKcXJ/3fyf94VXUetyfTspXqz4if16NfN1OPy9xaiF3TnO0oEDJItABcAAAA"
     },
     "thumbnail": {
-      "src": "/mock/articles/upi-credit-lines-genz-spending-habits-thumb.svg",
-      "alt": "Digital payments and UPI wallet card"
+      "src": "/mock/cards/upi-credit-lines-genz-spending-habits-card.webp",
+      "alt": "Digital payments and UPI wallet card",
+      "blurDataURL": "data:image/webp;base64,UklGRoIAAABXRUJQVlA4IHYAAAAwAgCdASoQAAoAAwBSJQBOgB9IuYhAGJvWAAD+rFzDFEh/wvd1opTMdP4+NfccrBt9BOPSXtRnyTFpoynyv+d0q/UPhutT6R1eFAo7dA+Zjn6/3OVt9IfwSAlAsExSyHYp1oQvB1IAVGp84p90/rObmCQYAAAA"
     },
     "isFeatured": false,
     "featuredOrder": 0,
     "status": "published",
-    "tag": "Finance"
+    "tag": "Finance",
+    "titleHi": "यूपीआई पीढ़ी: भारत के भुगतान का तरीका कैसे बदल रही जेन-ज़ी"
   },
   {
     "id": "art-18",
     "slug": "index-funds-sip-wave-tier-2-cities",
-    "title": "First-Time SIP Accounts From Tier-2 Towns Outpace Metro Signups",
+    "title": "Stock Market for GenZ: Hype, Risk and Real Opportunities",
     "excerpt": "Low-cost index funds and ₹500 monthly SIPs are drawing young savers from Surat, Lucknow, and Coimbatore into long-term investing. Simple mobile KYC has narrowed the metro wealth gap.",
     "body": [
       "Mutual fund industry disclosures show more than half of new systematic investment plan accounts opened this quarter came from outside India's top eight metros.",
@@ -620,31 +687,36 @@
     "category": "hisaab-kitaab",
     "author": {
       "name": "Devansh Mehta",
-      "avatar": "/mock/authors/devansh-mehta.svg"
+      "avatar": "/mock/authors/devansh-mehta-192.webp",
+      "blurDataURL": "data:image/webp;base64,UklGRn4AAABXRUJQVlA4IHIAAABwAgCdASoQABAABABoJbACdAYvDzoiAhSYf4AAAP7o1W0liYo5vUfgEfnAJKubUfHiekZYsLgnzT+wl591K/SPW+hvCS0/OyUF3cz5R2oiu5R6CzgnP++jOPEUSn8TfrJCoT2WTkh71P1ZRWBNBrRqwAA="
     },
     "readTimeMinutes": 5,
-    "publishedAt": "2026-11-23T14:00:00+05:30",
+    "publishedAt": "2026-12-06T11:40:00+05:30",
     "heroImage": {
-      "src": "/mock/articles/index-funds-sip-wave-tier-2-cities-hero.svg",
+      "src": "/mock/articles/index-funds-sip-wave-tier-2-cities-hero.webp",
       "alt": "Young investor reviewing long-term savings chart",
       "focalPoint": {
         "x": 50,
-        "y": 40
-      }
+        "y": 42
+      },
+      "blurDataURL": "data:image/webp;base64,UklGRlQAAABXRUJQVlA4IEgAAADQAQCdASoQAAkABABoJQBdgBu0xHTS4AD+bSP3eQW3p7bbzlICLo0cCgKfnBikwIthfMqLsfYfhpdY6LXaJRzYbnDuqFk64AA="
     },
     "thumbnail": {
-      "src": "/mock/articles/index-funds-sip-wave-tier-2-cities-thumb.svg",
-      "alt": "Rising SIP investment growth visual"
+      "src": "/mock/cards/index-funds-sip-wave-tier-2-cities-card.webp",
+      "alt": "Rising SIP investment growth visual",
+      "blurDataURL": "data:image/webp;base64,UklGRnIAAABXRUJQVlA4IGYAAABwAgCdASoQAAoAAwBSJQBOkBsjHVlSm2N0RgQAAP7tqllbsrcVCtyy6FOvAXbJMv0jJPStuN2z9gue1iJiF18Y2iqS8pds83XiwUE0t0r7V1UoH/gEFhmZcA4JPzKjGUlEIuUe4AA="
     },
     "isFeatured": false,
     "featuredOrder": 0,
     "status": "published",
-    "tag": "Markets"
+    "tag": "Markets",
+    "titleHi": "जेन-ज़ी के लिए शेयर बाजार: चर्चा, जोखिम और असली मौके",
+    "latestOrder": 8
   },
   {
     "id": "art-19",
     "slug": "mohali-chandigarh-tech-corridor-jobs",
-    "title": "Why Mohali and Chandigarh Are Quietly Becoming North India's New SaaS Magnet",
+    "title": "Inside GenZ Workspaces: Flexible, Creative and People-First",
     "excerpt": "Lower rents, clean commute times, and proximity to top engineering colleges are pulling product teams away from congested metros. Over 60 new B2B software offices opened across the Tricity this year.",
     "body": [
       "Once seen largely as an outsourcing satellite, the Mohali-Chandigarh Tricity is now home to fast-growing developer tools, health-tech, and climate analytics startups.",
@@ -654,31 +726,35 @@
     "category": "hustle",
     "author": {
       "name": "Kabir Gill",
-      "avatar": "/mock/authors/kabir-gill.svg"
+      "avatar": "/mock/authors/kabir-gill-192.webp",
+      "blurDataURL": "data:image/webp;base64,UklGRnYAAABXRUJQVlA4IGoAAAAQAgCdASoQABAABABoJbACdAD1jKU7/RiAAPJUBqO64EAIav+jGH++aaZtNj6bBc50oOsOZGsVCRSawhmufyADEEEzs0n8iSOL1WuelebwvupL7lOpqlnjJVu9/9Dt5GBMJk5m2XoXh4AA"
     },
-    "readTimeMinutes": 6,
-    "publishedAt": "2026-11-27T09:00:00+05:30",
+    "readTimeMinutes": 5,
+    "publishedAt": "2026-12-06T08:25:00+05:30",
     "heroImage": {
-      "src": "/mock/articles/mohali-chandigarh-tech-corridor-jobs-hero.svg",
+      "src": "/mock/articles/mohali-chandigarh-tech-corridor-jobs-hero.webp",
       "alt": "Modern glass tech campus in Mohali at sunrise",
       "focalPoint": {
         "x": 50,
-        "y": 45
-      }
+        "y": 42
+      },
+      "blurDataURL": "data:image/webp;base64,UklGRkIAAABXRUJQVlA4IDYAAACQAQCdASoQAAkABABoJZAAAuUKJIAA/uf/J9uTmx3UDChYykXZeAI/0QbzXa8bkEouBSDFAAA="
     },
     "thumbnail": {
-      "src": "/mock/articles/mohali-chandigarh-tech-corridor-jobs-thumb.svg",
-      "alt": "Software engineers collaborating in Mohali"
+      "src": "/mock/cards/mohali-chandigarh-tech-corridor-jobs-card.webp",
+      "alt": "Software engineers collaborating in Mohali",
+      "blurDataURL": "data:image/webp;base64,UklGRnoAAABXRUJQVlA4IG4AAABwAgCdASoQAAoAAwBSJYgCdAYsPbSQLNSf4hQAAP62Aza3qTWPTKZGY+yiUrXJHLWkOZrKRlQLXMvdB7hKmDr/H53Y1ba2U9GuZ7/wFP1A53WuD8EZb8hT0WhB/lAs5NbFRxIM3HAblv27NcQAAA=="
     },
     "isFeatured": false,
     "featuredOrder": 0,
     "status": "published",
-    "tag": "Work Culture"
+    "tag": "Work Culture",
+    "titleHi": "जेन-ज़ी वर्कस्पेस के भीतर: लचीला, क्रिएटिव और पीपल-फर्स्ट माहौल"
   },
   {
     "id": "art-20",
     "slug": "solo-founders-micro-saas-india",
-    "title": "How Solo Indian Developers Are Building Profitable Micro-SaaS Tools From Dorm Rooms",
+    "title": "5 Side-Hustles GenZ Is Actually Earning From",
     "excerpt": "Armed with modern cloud tooling and global payment rails, student programmers are shipping niche workflow apps to overseas customers. Many reach sustainable monthly revenue before graduation.",
     "body": [
       "A quiet wave of indie hackers across Indian engineering hostels is skipping traditional campus placements to build lean software businesses.",
@@ -688,26 +764,30 @@
     "category": "hustle",
     "author": {
       "name": "Rohan Kulkarni",
-      "avatar": "/mock/authors/rohan-kulkarni.svg"
+      "avatar": "/mock/authors/rohan-kulkarni-192.webp",
+      "blurDataURL": "data:image/webp;base64,UklGRkwAAABXRUJQVlA4IEAAAAAQAgCdASoQABAABABoJQBdgCHgI4Oo0ggAAP7yqQBXam6kyGL39ikOpwyiiF4PCve4P+qTIXtz7ftXHnaLrRAA"
     },
     "readTimeMinutes": 5,
-    "publishedAt": "2026-11-21T17:15:00+05:30",
+    "publishedAt": "2026-12-06T09:55:00+05:30",
     "heroImage": {
-      "src": "/mock/articles/solo-founders-micro-saas-india-hero.svg",
+      "src": "/mock/articles/solo-founders-micro-saas-india-hero.webp",
       "alt": "Student developer coding on dual monitors in hostel room",
       "focalPoint": {
         "x": 50,
-        "y": 40
-      }
+        "y": 42
+      },
+      "blurDataURL": "data:image/webp;base64,UklGRkoAAABXRUJQVlA4ID4AAADwAQCdASoQAAkABABoJYgC7ADdR2ODUcAA/u4xGdexZMKSEImIwYgWMinRL6w6di9I93vDZlsPb1XBgAAAAA=="
     },
     "thumbnail": {
-      "src": "/mock/articles/solo-founders-micro-saas-india-thumb.svg",
-      "alt": "Indie hacker laptop setup"
+      "src": "/mock/cards/solo-founders-micro-saas-india-card.webp",
+      "alt": "Indie hacker laptop setup",
+      "blurDataURL": "data:image/webp;base64,UklGRnYAAABXRUJQVlA4IGoAAAAQAgCdASoQAAoAAwBSJbACdAENz5MCpFGAAP7eLkRHs1xa/HohrLOGdr+Yx7tzQ05qSgJrOph3AjYnDUPL2ra2rD1jQn4dXgzVPSo3+aHI8aUTAT8YacLyE48Ptj4RTKx6dGIW50mCdMwA"
     },
     "isFeatured": false,
     "featuredOrder": 0,
     "status": "published",
-    "tag": "Side-Hustle"
+    "tag": "Side-Hustle",
+    "titleHi": "5 साइड-हसल जिनसे जेन-ज़ी सच में कमाई कर रही है"
   },
   {
     "id": "art-21",
@@ -722,21 +802,24 @@
     "category": "virasaat",
     "author": {
       "name": "Meera Nair",
-      "avatar": "/mock/authors/meera-nair.svg"
+      "avatar": "/mock/authors/meera-nair-192.webp",
+      "blurDataURL": "data:image/webp;base64,UklGRmAAAABXRUJQVlA4IFQAAAAQAgCdASoQABAABABoJagCdADGlcJbDULAAP7DbmUT2hFqfh8S/7Q8CVBGxW4UmWTwYUNT6FY8Z81atXLL1T9JuSzFJqAuRmRSxE+9hkhcIzTwcAA="
     },
     "readTimeMinutes": 6,
     "publishedAt": "2026-11-26T19:30:00+05:30",
     "heroImage": {
-      "src": "/mock/articles/jaipur-stepwells-night-cultural-walks-hero.svg",
+      "src": "/mock/articles/jaipur-stepwells-night-cultural-walks-hero.webp",
       "alt": "Illuminated historic stepwell geometry at twilight",
       "focalPoint": {
         "x": 50,
-        "y": 50
-      }
+        "y": 42
+      },
+      "blurDataURL": "data:image/webp;base64,UklGRkoAAABXRUJQVlA4ID4AAADwAQCdASoQAAkABABoJQBOgBn3znQwfgAA/sIbBMMiReG9tdUgXvlrMhFMfK9lCrnXNjsb2J9pIcHTAaAAAA=="
     },
     "thumbnail": {
-      "src": "/mock/articles/jaipur-stepwells-night-cultural-walks-thumb.svg",
-      "alt": "Restored baori stone steps"
+      "src": "/mock/articles/jaipur-stepwells-night-cultural-walks-card.webp",
+      "alt": "Restored baori stone steps",
+      "blurDataURL": "data:image/webp;base64,UklGRkoAAABXRUJQVlA4ID4AAADwAQCdASoQAAkABABoJQBOgBn3znQwfgAA/sIbBMMiReG9tdUgXvlrMhFMfK9lCrnXNjsb2J9pIcHTAaAAAA=="
     },
     "isFeatured": false,
     "featuredOrder": 0,
@@ -755,21 +838,24 @@
     "category": "virasaat",
     "author": {
       "name": "Tanya Verma",
-      "avatar": "/mock/authors/tanya-verma.svg"
+      "avatar": "/mock/authors/tanya-verma-192.webp",
+      "blurDataURL": "data:image/webp;base64,UklGRoYAAABXRUJQVlA4IHoAAAAwAgCdASoQABAABABoJbACdDBUAWIZ4NSdwAD55MFrazOefqvCvhyUy71hxvtqA4OWBLludl2R0PMe77L2VckVcIzexahqxVQbY58AAhar8l5fZH/AwiV4Ia9xkFX7Xf3NQ0ruXsd1kXvh/2pEv8YfOfYWj6cWjIAAAA=="
     },
     "readTimeMinutes": 5,
     "publishedAt": "2026-11-20T20:00:00+05:30",
     "heroImage": {
-      "src": "/mock/articles/indie-classical-fusion-vinyl-revival-hero.svg",
+      "src": "/mock/articles/indie-classical-fusion-vinyl-revival-hero.webp",
       "alt": "Turntable spinning vinyl record beside acoustic instrument",
       "focalPoint": {
         "x": 50,
-        "y": 45
-      }
+        "y": 42
+      },
+      "blurDataURL": "data:image/webp;base64,UklGRmQAAABXRUJQVlA4IFgAAADwAQCdASoQAAkABABoJbACdAD7AMEhh8AA/u7sAdT1URaZEZTxhZVqMZCMTGE5ZLSNIIMOEcq2F21XRup9+MhO7zzMeMFbOxFlQpLm0+7jhLiD/igYAAAA"
     },
     "thumbnail": {
-      "src": "/mock/articles/indie-classical-fusion-vinyl-revival-thumb.svg",
-      "alt": "Vinyl listening bar setup"
+      "src": "/mock/articles/indie-classical-fusion-vinyl-revival-card.webp",
+      "alt": "Vinyl listening bar setup",
+      "blurDataURL": "data:image/webp;base64,UklGRmQAAABXRUJQVlA4IFgAAADwAQCdASoQAAkABABoJbACdAD7AMEhh8AA/u7sAdT1URaZEZTxhZVqMZCMTGE5ZLSNIIMOEcq2F21XRup9+MhO7zzMeMFbOxFlQpLm0+7jhLiD/igYAAAA"
     },
     "isFeatured": false,
     "featuredOrder": 0,
@@ -788,21 +874,24 @@
     "category": "sports-zila",
     "author": {
       "name": "Kabir Gill",
-      "avatar": "/mock/authors/kabir-gill.svg"
+      "avatar": "/mock/authors/kabir-gill-192.webp",
+      "blurDataURL": "data:image/webp;base64,UklGRnYAAABXRUJQVlA4IGoAAAAQAgCdASoQABAABABoJbACdAD1jKU7/RiAAPJUBqO64EAIav+jGH++aaZtNj6bBc50oOsOZGsVCRSawhmufyADEEEzs0n8iSOL1WuelebwvupL7lOpqlnjJVu9/9Dt5GBMJk5m2XoXh4AA"
     },
     "readTimeMinutes": 6,
     "publishedAt": "2026-11-27T14:20:00+05:30",
     "heroImage": {
-      "src": "/mock/articles/ipl-mega-auction-young-uncapped-stars-hero.svg",
+      "src": "/mock/articles/ipl-mega-auction-young-uncapped-stars-hero.webp",
       "alt": "Young Indian batter playing a lofted drive in domestic T20",
       "focalPoint": {
         "x": 50,
-        "y": 35
-      }
+        "y": 42
+      },
+      "blurDataURL": "data:image/webp;base64,UklGRjoAAABXRUJQVlA4IC4AAADQAQCdASoQAAkABABoJZAC7AEPC0Z1cAD+J5KCe03QFlPPlBH0YyZzkkhmAAAA"
     },
     "thumbnail": {
-      "src": "/mock/articles/ipl-mega-auction-young-uncapped-stars-thumb.svg",
-      "alt": "Cricket auction gavel and stadium"
+      "src": "/mock/articles/ipl-mega-auction-young-uncapped-stars-card.webp",
+      "alt": "Cricket auction gavel and stadium",
+      "blurDataURL": "data:image/webp;base64,UklGRjoAAABXRUJQVlA4IC4AAADQAQCdASoQAAkABABoJZAC7AEPC0Z1cAD+J5KCe03QFlPPlBH0YyZzkkhmAAAA"
     },
     "isFeatured": false,
     "featuredOrder": 0,
@@ -821,21 +910,24 @@
     "category": "sports-zila",
     "author": {
       "name": "Meera Nair",
-      "avatar": "/mock/authors/meera-nair.svg"
+      "avatar": "/mock/authors/meera-nair-192.webp",
+      "blurDataURL": "data:image/webp;base64,UklGRmAAAABXRUJQVlA4IFQAAAAQAgCdASoQABAABABoJagCdADGlcJbDULAAP7DbmUT2hFqfh8S/7Q8CVBGxW4UmWTwYUNT6FY8Z81atXLL1T9JuSzFJqAuRmRSxE+9hkhcIzTwcAA="
     },
     "readTimeMinutes": 4,
     "publishedAt": "2026-11-24T19:10:00+05:30",
     "heroImage": {
-      "src": "/mock/articles/indian-womens-athletics-track-breakthrough-hero.svg",
+      "src": "/mock/articles/indian-womens-athletics-track-breakthrough-hero.webp",
       "alt": "Indian women sprinters celebrating on athletics track",
       "focalPoint": {
         "x": 50,
-        "y": 35
-      }
+        "y": 42
+      },
+      "blurDataURL": "data:image/webp;base64,UklGRkYAAABXRUJQVlA4IDoAAABwAQCdASoQAAkABABoJaQAAk4YAAD+6zJ8dhxyxfwNtcXr7aSfujz1SmKXWaow60qF/GUHFI/pAAAA"
     },
     "thumbnail": {
-      "src": "/mock/articles/indian-womens-athletics-track-breakthrough-thumb.svg",
-      "alt": "Athletics track lane lines at stadium"
+      "src": "/mock/articles/indian-womens-athletics-track-breakthrough-card.webp",
+      "alt": "Athletics track lane lines at stadium",
+      "blurDataURL": "data:image/webp;base64,UklGRkYAAABXRUJQVlA4IDoAAABwAQCdASoQAAkABABoJaQAAk4YAAD+6zJ8dhxyxfwNtcXr7aSfujz1SmKXWaow60qF/GUHFI/pAAAA"
     },
     "isFeatured": false,
     "featuredOrder": 0,
@@ -844,7 +936,7 @@
   {
     "id": "art-25",
     "slug": "blockcore-to-boho-indian-streetwear-2027",
-    "title": "From Vintage Jerseys to Handloom Jackets: Indian Streetwear's Next Big Shift",
+    "title": "What GenZ Really Thinks About India's Future",
     "excerpt": "College thrift pop-ups are pairing retro football kits with block-printed kurtas and raw denim. Young designers say comfort and craft now beat loud luxury logos.",
     "body": [
       "Walk across any major Indian design or arts campus this winter and one styling shift stands out: oversized sports jerseys layered effortlessly with handloom weaves.",
@@ -854,26 +946,30 @@
     "category": "genz",
     "author": {
       "name": "Tanya Verma",
-      "avatar": "/mock/authors/tanya-verma.svg"
+      "avatar": "/mock/authors/tanya-verma-192.webp",
+      "blurDataURL": "data:image/webp;base64,UklGRoYAAABXRUJQVlA4IHoAAAAwAgCdASoQABAABABoJbACdDBUAWIZ4NSdwAD55MFrazOefqvCvhyUy71hxvtqA4OWBLludl2R0PMe77L2VckVcIzexahqxVQbY58AAhar8l5fZH/AwiV4Ia9xkFX7Xf3NQ0ruXsd1kXvh/2pEv8YfOfYWj6cWjIAAAA=="
     },
-    "readTimeMinutes": 4,
-    "publishedAt": "2026-11-21T12:45:00+05:30",
+    "readTimeMinutes": 6,
+    "publishedAt": "2026-12-06T09:20:00+05:30",
     "heroImage": {
-      "src": "/mock/articles/blockcore-to-boho-indian-streetwear-2027-hero.svg",
+      "src": "/mock/articles/blockcore-to-boho-indian-streetwear-2027-hero.webp",
       "alt": "Young Indian model wearing contemporary streetwear jacket",
       "focalPoint": {
         "x": 50,
-        "y": 30
-      }
+        "y": 42
+      },
+      "blurDataURL": "data:image/webp;base64,UklGRkgAAABXRUJQVlA4IDwAAADwAQCdASoQAAkABABoJZQCdAD0ZOh9RIAAyWKW03l4sTqC920yFVPtYDKU7EHMDRrzVRVEDgTvuBTygAA="
     },
     "thumbnail": {
-      "src": "/mock/articles/blockcore-to-boho-indian-streetwear-2027-thumb.svg",
-      "alt": "Streetwear fashion editorial portrait"
+      "src": "/mock/cards/blockcore-to-boho-indian-streetwear-2027-card.webp",
+      "alt": "Streetwear fashion editorial portrait",
+      "blurDataURL": "data:image/webp;base64,UklGRoIAAABXRUJQVlA4IHYAAAAwAgCdASoQAAoAAwBSJbACdAEfmfjSy3qzoAD+Zoxg6+CqAZE5F2cmS+0cVVh27eduAa5D09mmeDeunJDd151rUc15vCyHaZahON7x++P+t55vTH2mg7+ixIR4pul7BN35NjqMe3fGE5B2+qtxv4v8GsLSgAAA"
     },
     "isFeatured": false,
     "featuredOrder": 0,
     "status": "published",
-    "tag": "Voices"
+    "tag": "Voices",
+    "titleHi": "भारत के भविष्य को लेकर सच में क्या सोचती है जेन-ज़ी"
   },
   {
     "id": "art-26",
@@ -888,21 +984,24 @@
     "tag": "Policy",
     "author": {
       "name": "Aanya Sharma",
-      "avatar": "/mock/authors/aanya-sharma.svg"
+      "avatar": "/mock/authors/aanya-sharma-192.webp",
+      "blurDataURL": "data:image/webp;base64,UklGRngAAABXRUJQVlA4IGwAAAAwAgCdASoQABAABABoJbACdAYt9uCsbnGrAAD+2mHb081tlBgCL0A58eXbPPLJ2NzTcDMjYURltgYzcXNpwoO537jzstPmWhDCPMQ3w85EtfFYrDrM+6des8/kbAFv4SGKd7XwmHDDueo3IAA="
     },
     "readTimeMinutes": 6,
-    "publishedAt": "2026-11-30T10:00:00+05:30",
+    "publishedAt": "2026-12-01T09:00:00+05:30",
     "heroImage": {
-      "src": "/mock/articles/draft-winter-session-ai-deepfake-bill-hero.svg",
+      "src": "/mock/articles/draft-winter-session-ai-deepfake-bill-hero.webp",
       "alt": "Digital media verification desk",
       "focalPoint": {
         "x": 50,
-        "y": 50
-      }
+        "y": 42
+      },
+      "blurDataURL": "data:image/webp;base64,UklGRmwAAABXRUJQVlA4IGAAAAAwAgCdASoQAAkABABoJYgCdAYt9OT8QWko4ADJanH+H7EPXL+ucs1ATfVSMLnsTbJdj+9ny6qDNRWawytoCzzBejZG3v22kZIDbk72G0kUlgjRalhCihhxlnPtE6oAAAA="
     },
     "thumbnail": {
-      "src": "/mock/articles/draft-winter-session-ai-deepfake-bill-thumb.svg",
-      "alt": "Draft policy briefing graphic"
+      "src": "/mock/articles/draft-winter-session-ai-deepfake-bill-card.webp",
+      "alt": "Draft policy briefing graphic",
+      "blurDataURL": "data:image/webp;base64,UklGRmwAAABXRUJQVlA4IGAAAAAwAgCdASoQAAkABABoJYgCdAYt9OT8QWko4ADJanH+H7EPXL+ucs1ATfVSMLnsTbJdj+9ny6qDNRWawytoCzzBejZG3v22kZIDbk72G0kUlgjRalhCihhxlnPtE6oAAAA="
     },
     "isFeatured": true,
     "featuredOrder": 1,
@@ -922,30 +1021,34 @@
     "tag": "Gaming",
     "author": {
       "name": "Kabir Gill",
-      "avatar": "/mock/authors/kabir-gill.svg"
+      "avatar": "/mock/authors/kabir-gill-192.webp",
+      "blurDataURL": "data:image/webp;base64,UklGRnYAAABXRUJQVlA4IGoAAAAQAgCdASoQABAABABoJbACdAD1jKU7/RiAAPJUBqO64EAIav+jGH++aaZtNj6bBc50oOsOZGsVCRSawhmufyADEEEzs0n8iSOL1WuelebwvupL7lOpqlnjJVu9/9Dt5GBMJk5m2XoXh4AA"
     },
     "readTimeMinutes": 6,
-    "publishedAt": "2026-11-28T15:00:00+05:30",
+    "publishedAt": "2026-12-06T10:50:00+05:30",
     "heroImage": {
-      "src": "/mock/articles/indian-genz-gamers-global-esports-map-hero.svg",
+      "src": "/mock/articles/indian-genz-gamers-global-esports-map-hero.webp",
       "alt": "Indian esports player wearing headset under studio lights",
       "focalPoint": {
         "x": 50,
-        "y": 35
-      }
+        "y": 42
+      },
+      "blurDataURL": "data:image/webp;base64,UklGRmQAAABXRUJQVlA4IFgAAADwAQCdASoQAAkABABoJbACw7DO/WxTIAAA/Xim4JXSKGuhRUjPuEzxfxukxX7bCHmY3qskzvXb9N7c36eb5bqqby4GbAt/h/KtzapX+43ZO+TUfVhfs0AA"
     },
     "thumbnail": {
-      "src": "/mock/articles/indian-genz-gamers-global-esports-map-thumb.svg",
-      "alt": "Esports arena gaming setup"
+      "src": "/mock/cards/indian-genz-gamers-global-esports-map-card.webp",
+      "alt": "Esports arena gaming setup",
+      "blurDataURL": "data:image/webp;base64,UklGRnAAAABXRUJQVlA4IGQAAAAQAgCdASoQAAoAAwBSJbACdAEUScDCqcxAAP7xe0N98ao15zJx/YxT2k3yvL78Xu8BXdZ8GKyHEuvP4r0nEH/ktd8f7qiQIT9xF0eEsAiFay/5LPQSzuPKNT3GnFw0FCAdgAAA"
     },
     "isFeatured": false,
     "featuredOrder": 0,
-    "status": "published"
+    "status": "published",
+    "titleHi": "भारतीय जेन-ज़ी गेमर्स ने देश को ग्लोबल ई-स्पोर्ट्स मानचित्र पर पहुंचाया"
   },
   {
     "id": "art-28",
     "slug": "beyond-nine-to-five-genz-career-terms",
-    "title": "Beyond the 9-to-5: GenZ Is Redefining Success on Its Own Terms",
+    "title": "Beyond the 9–5: GenZ Is Redefining Success on Its Own Terms",
     "excerpt": "Portfolio careers blending product design, community workshops, and remote consulting are gaining popularity among recent graduates. Young workers prioritize skill autonomy and geographic flexibility.",
     "body": [
       "Instead of chasing a single multi-decade corporate ladder, thousands of young Indian graduates are assembling multi-stream careers around specialized digital skills.",
@@ -956,30 +1059,34 @@
     "tag": "Career",
     "author": {
       "name": "Aanya Sharma",
-      "avatar": "/mock/authors/aanya-sharma.svg"
+      "avatar": "/mock/authors/aanya-sharma-192.webp",
+      "blurDataURL": "data:image/webp;base64,UklGRngAAABXRUJQVlA4IGwAAAAwAgCdASoQABAABABoJbACdAYt9uCsbnGrAAD+2mHb081tlBgCL0A58eXbPPLJ2NzTcDMjYURltgYzcXNpwoO537jzstPmWhDCPMQ3w85EtfFYrDrM+6des8/kbAFv4SGKd7XwmHDDueo3IAA="
     },
     "readTimeMinutes": 5,
-    "publishedAt": "2026-11-23T09:40:00+05:30",
+    "publishedAt": "2026-12-06T08:50:00+05:30",
     "heroImage": {
-      "src": "/mock/articles/beyond-nine-to-five-genz-career-terms-hero.svg",
+      "src": "/mock/articles/beyond-nine-to-five-genz-career-terms-hero.webp",
       "alt": "Young woman looking toward city skyline with backpack",
       "focalPoint": {
         "x": 50,
-        "y": 30
-      }
+        "y": 42
+      },
+      "blurDataURL": "data:image/webp;base64,UklGRlAAAABXRUJQVlA4IEQAAAAQAgCdASoQAAkABABoJYwCdAEWM5Xos8yAAP14rQ34cMoJ2G1IwhEbSLr0+11LkUbAiBQgjT/Wu+F3UiWzAAQRoEgAAA=="
     },
     "thumbnail": {
-      "src": "/mock/articles/beyond-nine-to-five-genz-career-terms-thumb.svg",
-      "alt": "Graduate walking at sunrise"
+      "src": "/mock/cards/beyond-nine-to-five-genz-career-terms-card.webp",
+      "alt": "Graduate walking at sunrise",
+      "blurDataURL": "data:image/webp;base64,UklGRnoAAABXRUJQVlA4IG4AAAAQAgCdASoQAAoAAwBSJZgCdADp/qqgO5oAAP7q5i+Py+4O3O4cTppCc3rYq8pvqu+kyDueo9/yLG4i6a9EVo7GvAHKZwDdnHCR5cxDD8sjV4G0HVujzPGIal5NHjtJaOv77LrZ+AH05hpuTAAAAA=="
     },
     "isFeatured": false,
     "featuredOrder": 0,
-    "status": "published"
+    "status": "published",
+    "titleHi": "9 से 5 से आगे: अपनी शर्तों पर सफलता को फिर से गढ़ रही जेन-ज़ी"
   },
   {
     "id": "art-29",
     "slug": "young-changemakers-solving-urban-problems",
-    "title": "Meet the Young Changemakers Solving Real Neighborhood Problems",
+    "title": "Meet the Young Changemakers Solving Real Problems",
     "excerpt": "From hyperlocal heatwave shelters to accessible transit maps for wheelchair users, youth collectives are turning civic frustration into practical fixes. Municipal bodies are starting to adopt their blueprints.",
     "body": [
       "Across Indian cities, small volunteer teams in their early twenties are mapping broken streetlights, shaded bus stops, and clean drinking water kiosks.",
@@ -990,30 +1097,34 @@
     "tag": "People",
     "author": {
       "name": "Sana Qureshi",
-      "avatar": "/mock/authors/sana-qureshi.svg"
+      "avatar": "/mock/authors/sana-qureshi-192.webp",
+      "blurDataURL": "data:image/webp;base64,UklGRn4AAABXRUJQVlA4IHIAAAAwAgCdASoQABAABABoJbACdAECmYoVrvqwAAD+8zT2BWpdEppMfPMuv6YTpnUSZo80wLRsYq+8XVgZtHwKTDlWruRkWp8HTRQKQu2bnQZqufaxfbvRz2P3NDz0+VYHnEpKknosrxdAueZE0ZKm9HJjgAA="
     },
     "readTimeMinutes": 5,
-    "publishedAt": "2026-11-27T18:10:00+05:30",
+    "publishedAt": "2026-12-06T10:10:00+05:30",
     "heroImage": {
-      "src": "/mock/articles/young-changemakers-solving-urban-problems-hero.svg",
+      "src": "/mock/articles/young-changemakers-solving-urban-problems-hero.webp",
       "alt": "Group of young Indian volunteers discussing community project",
       "focalPoint": {
         "x": 50,
-        "y": 35
-      }
+        "y": 42
+      },
+      "blurDataURL": "data:image/webp;base64,UklGRlIAAABXRUJQVlA4IEYAAADQAQCdASoQAAkABABoJZQAAlhLZkt1AAD+Tx12XEFyH0b7jSaDzv2vxVliZZtZUhl+DhuSymKEubFtJhmVrLV8AD+7gAAA"
     },
     "thumbnail": {
-      "src": "/mock/articles/young-changemakers-solving-urban-problems-thumb.svg",
-      "alt": "Community organizers smiling together"
+      "src": "/mock/cards/young-changemakers-solving-urban-problems-card.webp",
+      "alt": "Community organizers smiling together",
+      "blurDataURL": "data:image/webp;base64,UklGRoYAAABXRUJQVlA4IHoAAADwAQCdASoQAAoAAwBSJZgCdAYr7lIn0ngA/sxqQZkBgaDVbrUO5rzRCOJo0iNF9XpOy5WkZzoT4oO+WM45cEa3Qep9YQ8EEJIFF9alGpWbM0N/nB6OXekjOPfafRa39xre/Og3DJ0Rul41Jcog8Ru7LhUTfugVpCAAAA=="
     },
     "isFeatured": false,
     "featuredOrder": 0,
-    "status": "published"
+    "status": "published",
+    "titleHi": "मिलिए उन युवा बदलावकारों से जो जमीनी समस्याएं सुलझा रहे हैं"
   },
   {
     "id": "art-30",
     "slug": "how-genz-revives-indias-living-culture",
-    "title": "How GenZ Is Bringing New Life to India's Living Culture",
+    "title": "How GenZ Is Bringing New Life to India's Culture",
     "excerpt": "Youth-curated heritage festivals, regional poetry slams, and regional-craft pop-ups are drawing packed weekend crowds. Young audiences want cultural traditions to feel participatory rather than museum-locked.",
     "body": [
       "Weekend cultural calendars in Jaipur, Kochi, Lucknow, and Chandigarh are buzzing with young attendees pairing traditional arts with contemporary storytelling.",
@@ -1024,30 +1135,34 @@
     "tag": "Culture",
     "author": {
       "name": "Meera Nair",
-      "avatar": "/mock/authors/meera-nair.svg"
+      "avatar": "/mock/authors/meera-nair-192.webp",
+      "blurDataURL": "data:image/webp;base64,UklGRmAAAABXRUJQVlA4IFQAAAAQAgCdASoQABAABABoJagCdADGlcJbDULAAP7DbmUT2hFqfh8S/7Q8CVBGxW4UmWTwYUNT6FY8Z81atXLL1T9JuSzFJqAuRmRSxE+9hkhcIzTwcAA="
     },
     "readTimeMinutes": 6,
-    "publishedAt": "2026-11-24T15:30:00+05:30",
+    "publishedAt": "2026-12-06T09:10:00+05:30",
     "heroImage": {
-      "src": "/mock/articles/how-genz-revives-indias-living-culture-hero.svg",
+      "src": "/mock/articles/how-genz-revives-indias-living-culture-hero.webp",
       "alt": "Vibrant Indian heritage market street at golden hour",
       "focalPoint": {
         "x": 50,
-        "y": 45
-      }
+        "y": 42
+      },
+      "blurDataURL": "data:image/webp;base64,UklGRloAAABXRUJQVlA4IE4AAAAwAgCdASoQAAkABABoJYwCdH8AFwxiVacELAD+aXWWnBeiimfy4aUmfhe8HWkTtYgL1e67qpayYhFk0PAoHxF4s40awcpkPXVmrE3MAAA="
     },
     "thumbnail": {
-      "src": "/mock/articles/how-genz-revives-indias-living-culture-thumb.svg",
-      "alt": "Historic market gateway and crowd"
+      "src": "/mock/cards/how-genz-revives-indias-living-culture-card.webp",
+      "alt": "Historic market gateway and crowd",
+      "blurDataURL": "data:image/webp;base64,UklGRm4AAABXRUJQVlA4IGIAAADwAQCdASoQAAoAAwBSJZACdADiQPxT3AAA/kf3kSHTtv2S7xh+0CXS5PXRkAaFnooqst1hYNXb7jl7wenHhuzxkFcwDT9UfydAUf18p9fQnG+897JWlb99HIdlWEIzTPkAAA=="
     },
     "isFeatured": false,
     "featuredOrder": 0,
-    "status": "published"
+    "status": "published",
+    "titleHi": "भारत की संस्कृति में नई जान कैसे फूंक रही है जेन-ज़ी"
   },
   {
     "id": "art-31",
     "slug": "small-town-vibes-slow-travel-india",
-    "title": "Small-Town Vibes, Big Experiences: GenZ Discovers Slow Travel",
+    "title": "Small-Town Vibes, Big Experiences: GenZ Discovers India Differently",
     "excerpt": "Backpackers in their twenties are skipping overcrowded hill stations for homestays in Spiti, Ziro, Chettinad, and Munsiyari. Local hosts say mindful travelers stay longer and respect ecology.",
     "body": [
       "A clear shift toward slow, rail-and-bus travel is reshaping India's domestic tourism map among young solo and group travelers.",
@@ -1058,25 +1173,29 @@
     "tag": "Travel",
     "author": {
       "name": "Tanya Verma",
-      "avatar": "/mock/authors/tanya-verma.svg"
+      "avatar": "/mock/authors/tanya-verma-192.webp",
+      "blurDataURL": "data:image/webp;base64,UklGRoYAAABXRUJQVlA4IHoAAAAwAgCdASoQABAABABoJbACdDBUAWIZ4NSdwAD55MFrazOefqvCvhyUy71hxvtqA4OWBLludl2R0PMe77L2VckVcIzexahqxVQbY58AAhar8l5fZH/AwiV4Ia9xkFX7Xf3NQ0ruXsd1kXvh/2pEv8YfOfYWj6cWjIAAAA=="
     },
     "readTimeMinutes": 5,
-    "publishedAt": "2026-11-21T08:45:00+05:30",
+    "publishedAt": "2026-12-06T08:40:00+05:30",
     "heroImage": {
-      "src": "/mock/articles/small-town-vibes-slow-travel-india-hero.svg",
+      "src": "/mock/articles/small-town-vibes-slow-travel-india-hero.webp",
       "alt": "Young traveler overlooking misty Himalayan valley",
       "focalPoint": {
         "x": 50,
-        "y": 35
-      }
+        "y": 42
+      },
+      "blurDataURL": "data:image/webp;base64,UklGRkoAAABXRUJQVlA4ID4AAADwAQCdASoQAAkABABoJZgCdAEXuz491IAA/nKrf0WYhSM86OxvcuD0Cw+bobwTWSlRyFIv2x+s3xMHwNQAAA=="
     },
     "thumbnail": {
-      "src": "/mock/articles/small-town-vibes-slow-travel-india-thumb.svg",
-      "alt": "Mountain ridge at sunrise"
+      "src": "/mock/cards/small-town-vibes-slow-travel-india-card.webp",
+      "alt": "Mountain ridge at sunrise",
+      "blurDataURL": "data:image/webp;base64,UklGRnAAAABXRUJQVlA4IGQAAAAQAgCdASoQAAoAAwBSJQBOgBo712dKEXQAAP7we9TR9e3v4OXlzz+ahOTb5bkYjonUNAsl3gxPl9v9/gfPiqbkCSgcj9aqqP+YYWd6le7yvJwjlz6I0CUzgYsLJg+ScWVpseAA"
     },
     "isFeatured": false,
     "featuredOrder": 0,
-    "status": "published"
+    "status": "published",
+    "titleHi": "छोटे शहरों के रंग, बड़े अनुभव: जेन-ज़ी नए अंदाज में देख रही भारत"
   },
   {
     "id": "art-32",
@@ -1092,30 +1211,34 @@
     "tag": "Economy",
     "author": {
       "name": "Rohan Kulkarni",
-      "avatar": "/mock/authors/rohan-kulkarni.svg"
+      "avatar": "/mock/authors/rohan-kulkarni-192.webp",
+      "blurDataURL": "data:image/webp;base64,UklGRkwAAABXRUJQVlA4IEAAAAAQAgCdASoQABAABABoJQBdgCHgI4Oo0ggAAP7yqQBXam6kyGL39ikOpwyiiF4PCve4P+qTIXtz7ftXHnaLrRAA"
     },
     "readTimeMinutes": 7,
-    "publishedAt": "2026-11-27T11:15:00+05:30",
+    "publishedAt": "2026-12-06T09:35:00+05:30",
     "heroImage": {
-      "src": "/mock/articles/green-growth-india-sustainable-economy-hero.svg",
+      "src": "/mock/articles/green-growth-india-sustainable-economy-hero.webp",
       "alt": "Solar panels and wind turbines at sunset",
       "focalPoint": {
         "x": 50,
-        "y": 45
-      }
+        "y": 42
+      },
+      "blurDataURL": "data:image/webp;base64,UklGRlQAAABXRUJQVlA4IEgAAADQAQCdASoQAAkABABoJbACdAEJHKCxQAD+mpyuhHoeqSDYfkly91ZYdIUEeIpgNGm1i/jgD1FJ9wr9izZuR4GWWYsl3k+AAAA="
     },
     "thumbnail": {
-      "src": "/mock/articles/green-growth-india-sustainable-economy-thumb.svg",
-      "alt": "Renewable power farm"
+      "src": "/mock/cards/green-growth-india-sustainable-economy-card.webp",
+      "alt": "Renewable power farm",
+      "blurDataURL": "data:image/webp;base64,UklGRlgAAABXRUJQVlA4IEwAAADwAQCdASoQAAoAAwBSJbACdAD0LO/swqAA/sjF9ETEoENhuuHMaylAVW/M+Ui9IF8ZsTp9I4/3rjfZNLu5oLd/H6py1PbpKyYiAAAA"
     },
     "isFeatured": false,
     "featuredOrder": 0,
-    "status": "published"
+    "status": "published",
+    "titleHi": "हरित विकास: क्या भारत की अर्थव्यवस्था बड़ी और टिकाऊ दोनों हो सकती है?"
   },
   {
     "id": "art-33",
     "slug": "how-rbi-policy-affects-daily-expenses",
-    "title": "How Interest Rate and Tax Policies Affect Your Daily Budget",
+    "title": "How Government Policies Affect Your Daily Life",
     "excerpt": "Repo rate pauses, food inflation shifts, and GST slab tweaks quietly shape everything from education loans to hostel rents. Here is a clear guide to tracking macro headlines without jargon.",
     "body": [
       "Monetary policy announcements often sound distant, yet a quarter-point rate shift quickly ripples into education EMIs, car loans, and fixed-deposit yields.",
@@ -1126,30 +1249,34 @@
     "tag": "Policy",
     "author": {
       "name": "Devansh Mehta",
-      "avatar": "/mock/authors/devansh-mehta.svg"
+      "avatar": "/mock/authors/devansh-mehta-192.webp",
+      "blurDataURL": "data:image/webp;base64,UklGRn4AAABXRUJQVlA4IHIAAABwAgCdASoQABAABABoJbACdAYvDzoiAhSYf4AAAP7o1W0liYo5vUfgEfnAJKubUfHiekZYsLgnzT+wl591K/SPW+hvCS0/OyUF3cz5R2oiu5R6CzgnP++jOPEUSn8TfrJCoT2WTkh71P1ZRWBNBrRqwAA="
     },
     "readTimeMinutes": 6,
-    "publishedAt": "2026-11-25T13:25:00+05:30",
+    "publishedAt": "2026-12-06T09:05:00+05:30",
     "heroImage": {
-      "src": "/mock/articles/how-rbi-policy-affects-daily-expenses-hero.svg",
+      "src": "/mock/articles/how-rbi-policy-affects-daily-expenses-hero.webp",
       "alt": "Percentage sign beside stacked coins and rising arrow",
       "focalPoint": {
         "x": 50,
-        "y": 45
-      }
+        "y": 42
+      },
+      "blurDataURL": "data:image/webp;base64,UklGRmAAAABXRUJQVlA4IFQAAACwAQCdASoQAAkABABoJQAAPYZMZP7wAP6H3xkq0OVF4+Oz401JIWxbQsK7lAawzXa2kwMnZrnhLa08Rkg66j0+7l+VwjSOK2KP+4ITaxCUi6QAAAA="
     },
     "thumbnail": {
-      "src": "/mock/articles/how-rbi-policy-affects-daily-expenses-thumb.svg",
-      "alt": "Financial interest chart"
+      "src": "/mock/cards/how-rbi-policy-affects-daily-expenses-card.webp",
+      "alt": "Financial interest chart",
+      "blurDataURL": "data:image/webp;base64,UklGRmgAAABXRUJQVlA4IFwAAAAwAgCdASoQAAoAAwBSJbACdAEPhTvWHd4TLAD+8GGcP6x60lGmAwRRSxpmTOogJ7/q0lChpx4iXvWRLVF5WoFSEwhT6AYDwPkcmYQHcx2aCVOiR1RkGQPvTlUAAA=="
     },
     "isFeatured": false,
     "featuredOrder": 0,
-    "status": "published"
+    "status": "published",
+    "titleHi": "सरकारी नीतियां आपकी रोज़मर्रा की ज़िंदगी को कैसे प्रभावित करती हैं"
   },
   {
     "id": "art-34",
     "slug": "new-job-market-skills-that-matter-genz",
-    "title": "The New Job Market: Skills That Actually Matter for GenZ in 2027",
+    "title": "The New Job Market: Skills That Matter for GenZ",
     "excerpt": "Recruiters across fintech, climate tech, and GCCs are replacing pedigree filters with live portfolio challenges. Applied data literacy, product thinking, and clear writing lead hiring scorecards.",
     "body": [
       "Hiring managers across India's fastest-growing capability centers say degree brand names carry less weight than verified project work.",
@@ -1160,30 +1287,34 @@
     "tag": "Jobs",
     "author": {
       "name": "Aanya Sharma",
-      "avatar": "/mock/authors/aanya-sharma.svg"
+      "avatar": "/mock/authors/aanya-sharma-192.webp",
+      "blurDataURL": "data:image/webp;base64,UklGRngAAABXRUJQVlA4IGwAAAAwAgCdASoQABAABABoJbACdAYt9uCsbnGrAAD+2mHb081tlBgCL0A58eXbPPLJ2NzTcDMjYURltgYzcXNpwoO537jzstPmWhDCPMQ3w85EtfFYrDrM+6des8/kbAFv4SGKd7XwmHDDueo3IAA="
     },
     "readTimeMinutes": 5,
-    "publishedAt": "2026-11-22T15:50:00+05:30",
+    "publishedAt": "2026-12-06T08:35:00+05:30",
     "heroImage": {
-      "src": "/mock/articles/new-job-market-skills-that-matter-genz-hero.svg",
+      "src": "/mock/articles/new-job-market-skills-that-matter-genz-hero.webp",
       "alt": "Young professional overlooking modern business skyline",
       "focalPoint": {
         "x": 50,
-        "y": 35
-      }
+        "y": 42
+      },
+      "blurDataURL": "data:image/webp;base64,UklGRmAAAABXRUJQVlA4IFQAAADQAQCdASoQAAkABABoJYgCdADJF5CXgAD8tNs/bE/rNLYzmJs/TMgBzQ2OP5bhvB5YKke9iSZuz8UcXdUH+wbRYdggljgEC80V1U/SNlWazEm4gAA="
     },
     "thumbnail": {
-      "src": "/mock/articles/new-job-market-skills-that-matter-genz-thumb.svg",
-      "alt": "Urban business district at morning"
+      "src": "/mock/cards/new-job-market-skills-that-matter-genz-card.webp",
+      "alt": "Urban business district at morning",
+      "blurDataURL": "data:image/webp;base64,UklGRnwAAABXRUJQVlA4IHAAAADQAgCdASoQAAoAAwBSJYwCsIE5/+HkWiefyn5EROSwAP7yVs8dz+gasSaqYaH+smuBdOcax4+AUjapQAvd4q5cdz4RPPPs1ER8PfN2R2iCCWKsQ46LPs3DmPC7d3iOplp0RdZFyJY7CzFtKT0lLAAA"
     },
     "isFeatured": false,
     "featuredOrder": 0,
-    "status": "published"
+    "status": "published",
+    "titleHi": "नया जॉब मार्केट: वे कौशल जो जेन-ज़ी के लिए सच में मायने रखते हैं"
   },
   {
     "id": "art-35",
     "slug": "from-reels-to-real-business-creator-hustle",
-    "title": "From Reels to Real Business: Inside the GenZ Creator Hustle",
+    "title": "From Reels to Real Business: The Creator Hustle",
     "excerpt": "Young regional educators and tech reviewers are turning short-form audiences into sustainable D2C brands and paid cohorts. Diversified revenue shields creators from sudden ad-rate swings.",
     "body": [
       "Indian creators under 25 are treating social channels as distribution rather than the entire business.",
@@ -1194,30 +1325,34 @@
     "tag": "Creators",
     "author": {
       "name": "Tanya Verma",
-      "avatar": "/mock/authors/tanya-verma.svg"
+      "avatar": "/mock/authors/tanya-verma-192.webp",
+      "blurDataURL": "data:image/webp;base64,UklGRoYAAABXRUJQVlA4IHoAAAAwAgCdASoQABAABABoJbACdDBUAWIZ4NSdwAD55MFrazOefqvCvhyUy71hxvtqA4OWBLludl2R0PMe77L2VckVcIzexahqxVQbY58AAhar8l5fZH/AwiV4Ia9xkFX7Xf3NQ0ruXsd1kXvh/2pEv8YfOfYWj6cWjIAAAA=="
     },
     "readTimeMinutes": 6,
-    "publishedAt": "2026-11-28T10:20:00+05:30",
+    "publishedAt": "2026-12-06T10:25:00+05:30",
     "heroImage": {
-      "src": "/mock/articles/from-reels-to-real-business-creator-hustle-hero.svg",
+      "src": "/mock/articles/from-reels-to-real-business-creator-hustle-hero.webp",
       "alt": "Creator filming inside studio ring light",
       "focalPoint": {
         "x": 50,
-        "y": 35
-      }
+        "y": 42
+      },
+      "blurDataURL": "data:image/webp;base64,UklGRlQAAABXRUJQVlA4IEgAAAAQAgCdASoQAAkABABoJaQAAqAfcvTOuUQAAP7qiEx0ycUBZR4XzGn9N8v4UfVO6N/xab+wQYmcGTqb/0mB6JOUvTHuGn4KAAA="
     },
     "thumbnail": {
-      "src": "/mock/articles/from-reels-to-real-business-creator-hustle-thumb.svg",
-      "alt": "Smartphone studio recording rig"
+      "src": "/mock/cards/from-reels-to-real-business-creator-hustle-card.webp",
+      "alt": "Smartphone studio recording rig",
+      "blurDataURL": "data:image/webp;base64,UklGRogAAABXRUJQVlA4IHwAAAAwAgCdASoQAAoAAwBSJYwC7AaMd5k2MM7dqAD2rVL8udf3mlWkVCZJkzxyFm7KQ3BOK068wsjmM96rhyhh5utN6BNIjsU3G7N9aBEg3XZ8hP3lWLBDNHTXc79qOKlrcd1Ws+uBE7CoD+KtVfapuvipJFS92Nzm6GI0nAAA"
     },
     "isFeatured": false,
     "featuredOrder": 0,
-    "status": "published"
+    "status": "published",
+    "titleHi": "रील्स से रियल बिज़नेस तक: क्रिएटर हसल की कहानी"
   },
   {
     "id": "art-36",
     "slug": "new-age-hustle-indias-gig-work-boom",
-    "title": "The New-Age Hustle: Inside India's Urban Gig Work Boom",
+    "title": "The New-Age Hustle: Inside India's Gig Work Boom",
     "excerpt": "Quick-commerce fleets and freelance logistics platforms employ millions of young earners seeking flexible shifts. Welfare boards and worker collectives are pushing for portable social security.",
     "body": [
       "Rapid 10-minute delivery networks have created massive flexible employment across Indian metros and Tier-2 towns.",
@@ -1228,30 +1363,34 @@
     "tag": "Gig Economy",
     "author": {
       "name": "Kabir Gill",
-      "avatar": "/mock/authors/kabir-gill.svg"
+      "avatar": "/mock/authors/kabir-gill-192.webp",
+      "blurDataURL": "data:image/webp;base64,UklGRnYAAABXRUJQVlA4IGoAAAAQAgCdASoQABAABABoJbACdAD1jKU7/RiAAPJUBqO64EAIav+jGH++aaZtNj6bBc50oOsOZGsVCRSawhmufyADEEEzs0n8iSOL1WuelebwvupL7lOpqlnjJVu9/9Dt5GBMJk5m2XoXh4AA"
     },
     "readTimeMinutes": 7,
-    "publishedAt": "2026-11-25T09:10:00+05:30",
+    "publishedAt": "2026-12-06T09:25:00+05:30",
     "heroImage": {
-      "src": "/mock/articles/new-age-hustle-indias-gig-work-boom-hero.svg",
+      "src": "/mock/articles/new-age-hustle-indias-gig-work-boom-hero.webp",
       "alt": "Delivery rider navigating busy urban street",
       "focalPoint": {
         "x": 50,
-        "y": 45
-      }
+        "y": 42
+      },
+      "blurDataURL": "data:image/webp;base64,UklGRlIAAABXRUJQVlA4IEYAAACwAQCdASoQAAkABABoJZQCw7EGeEmAAMtBegL1RaO8fpCab4eHUkZ9Zr3umPkIL5WVg3y6xf8Uyko1kmFnKUL5UOH7hdAA"
     },
     "thumbnail": {
-      "src": "/mock/articles/new-age-hustle-indias-gig-work-boom-thumb.svg",
-      "alt": "Urban quick-commerce rider"
+      "src": "/mock/cards/new-age-hustle-indias-gig-work-boom-card.webp",
+      "alt": "Urban quick-commerce rider",
+      "blurDataURL": "data:image/webp;base64,UklGRnoAAABXRUJQVlA4IG4AAAAwAgCdASoQAAoAAwBSJaACdAEC3vbV4bL50AD+0HS1/4w2u6k4lhuHsrxZUpvoMClMA52Ao4UEJdK0QEVR1ftIXHyrWghcc6TwUMLp8L/9T4YJT2KZar03S7C2lipxR8rXanEFABkSf0a8PGaAAA=="
     },
     "isFeatured": false,
     "featuredOrder": 0,
-    "status": "published"
+    "status": "published",
+    "titleHi": "नए दौर की मेहनत: भारत के गिग इकोनॉमी उछाल की पड़ताल"
   },
   {
     "id": "art-37",
     "slug": "high-income-skills-every-genz-should-learn",
-    "title": "High-Income Digital Skills Every GenZ Builder Should Learn Next",
+    "title": "High-Income Skills Every GenZ Should Learn",
     "excerpt": "From AI workflow design and full-stack TypeScript to motion editing and B2B storytelling, practical skills compound faster than passive certificates. Here is how top learners build proof of work.",
     "body": [
       "The shortest path into high-leverage tech and creative roles today is shipping public proof-of-work projects every month.",
@@ -1262,21 +1401,103 @@
     "tag": "Skills",
     "author": {
       "name": "Rohan Kulkarni",
-      "avatar": "/mock/authors/rohan-kulkarni.svg"
+      "avatar": "/mock/authors/rohan-kulkarni-192.webp",
+      "blurDataURL": "data:image/webp;base64,UklGRkwAAABXRUJQVlA4IEAAAAAQAgCdASoQABAABABoJQBdgCHgI4Oo0ggAAP7yqQBXam6kyGL39ikOpwyiiF4PCve4P+qTIXtz7ftXHnaLrRAA"
     },
     "readTimeMinutes": 6,
-    "publishedAt": "2026-11-23T17:40:00+05:30",
+    "publishedAt": "2026-12-06T08:55:00+05:30",
     "heroImage": {
-      "src": "/mock/articles/high-income-skills-every-genz-should-learn-hero.svg",
+      "src": "/mock/articles/high-income-skills-every-genz-should-learn-hero.webp",
       "alt": "Young builder studying coding workflow on laptop with headphones",
       "focalPoint": {
         "x": 50,
-        "y": 35
-      }
+        "y": 42
+      },
+      "blurDataURL": "data:image/webp;base64,UklGRlQAAABXRUJQVlA4IEgAAADQAQCdASoQAAkABABoJZQCsAEDwqLYAAD+9qE3x20G18A6WyxqLxaHuYycmjKsSV8hSDs4sh1xz8kOzcPmntoAJ1WouAUQAAA="
     },
     "thumbnail": {
-      "src": "/mock/articles/high-income-skills-every-genz-should-learn-thumb.svg",
-      "alt": "Developer working at desk lamp"
+      "src": "/mock/cards/high-income-skills-every-genz-should-learn-card.webp",
+      "alt": "Developer working at desk lamp",
+      "blurDataURL": "data:image/webp;base64,UklGRmwAAABXRUJQVlA4IGAAAADwAQCdASoQAAoAAwBSJQBOj+ADL6waMiAA/t2fC4o6cBaVvlH4FuMweEWx6c1lr/YNULtlE3V7luYoxoStq3Bsfk2qONN717bbNHlJoJVvLuBB55/Ay7AYDyDueZcAAAA="
+    },
+    "isFeatured": false,
+    "featuredOrder": 0,
+    "status": "published",
+    "titleHi": "हाई-इनकम स्किल्स जो हर जेन-ज़ी को सीखनी चाहिए"
+  },
+  {
+    "id": "art-38",
+    "slug": "genz-pushing-cleaner-greener-cities",
+    "title": "How GenZ Is Pushing for Cleaner and Greener Cities",
+    "titleHi": "साफ़ और हरे शहरों के लिए कैसे आवाज़ उठा रही है जेन-ज़ी",
+    "excerpt": "Youth-led clean-air collectives and weekend lake-restoration drives are turning municipal petitions into measurable urban action across Indian cities.",
+    "excerptHi": "युवा नेतृत्व वाले क्लीन-एयर समूह और झील संरक्षण अभियान भारतीय शहरों में ठोस शहरी बदलाव ला रहे हैं।",
+    "body": [
+      "From Bengaluru lakefronts to Delhi ridge trails, college students and young professionals are organizing weekly cleanups and hyper-local air-quality audits.",
+      "Using public RTI filings and open sensor dashboards, youth groups present ward-level waste and tree-cover data straight to municipal commissioners.",
+      "Urban planners say sustained civic pressure from under-25 residents has accelerated shaded footpath and segregated-waste pilots in nine cities."
+    ],
+    "category": "samajik-vibe",
+    "tag": "Civic Life",
+    "author": {
+      "name": "Meera Nair",
+      "avatar": "/mock/authors/meera-nair-192.webp"
+    },
+    "authorHi": "मीरा नायर",
+    "readTimeMinutes": 5,
+    "publishedAt": "2026-12-06T11:10:00+05:30",
+    "heroImage": {
+      "src": "/mock/articles/northern-states-flood-rescue-response-hero.webp",
+      "alt": "Young civic volunteers leading a cleaner green city rally",
+      "focalPoint": {
+        "x": 50,
+        "y": 40
+      },
+      "blurDataURL": "data:image/webp;base64,UklGRnYAAABXRUJQVlA4IGoAAADwAQCdASoQAAoAAwBSJQBOgMW0elpNr0AA/tJJdfe3GziTBgGjY9Ove1zjcQ/UKaw4fN0+WccujVYZmkuTtOCO5rtHy1YEH9PPwzuVS74hSSwer4jZP08hAwZrW3MuOMEjg5NzQQNWNAAA"
+    },
+    "thumbnail": {
+      "src": "/mock/cards/genz-pushing-cleaner-greener-cities-card.webp",
+      "alt": "Young citizens holding clean cities green future placards with a megaphone",
+      "blurDataURL": "data:image/webp;base64,UklGRnYAAABXRUJQVlA4IGoAAADwAQCdASoQAAoAAwBSJQBOgMW0elpNr0AA/tJJdfe3GziTBgGjY9Ove1zjcQ/UKaw4fN0+WccujVYZmkuTtOCO5rtHy1YEH9PPwzuVS74hSSwer4jZP08hAwZrW3MuOMEjg5NzQQNWNAAA"
+    },
+    "isFeatured": false,
+    "featuredOrder": 0,
+    "status": "published"
+  },
+  {
+    "id": "art-39",
+    "slug": "genz-founders-building-big-india",
+    "title": "GenZ Founders Building Big in India",
+    "titleHi": "भारत में बड़े बदलाव की नींव रख रहे हैं जेन-ज़ी फाउंडर्स",
+    "excerpt": "College builders and first-time 22-year-old founders are shipping AI tools, D2C brands, and climate software from campus incubators.",
+    "excerptHi": "कैंपस से निकलकर युवा संस्थापक AI टूल्स, D2C ब्रांड्स और क्लाइमेट सॉफ्टवेयर के जरिए बड़ी कंपनियां खड़ी कर रहे हैं।",
+    "body": [
+      "A fresh wave of founders in their early twenties is skipping corporate waiting rooms and shipping revenue-first software and consumer products straight from campus incubators.",
+      "With low cloud bills, open-source models, and UPI-native distribution, small three-person teams validate demand in weeks rather than quarters.",
+      "Early investors say these young builders combine internet culture fluency with surprising discipline on customer retention and unit economics."
+    ],
+    "category": "hustle",
+    "tag": "Startups",
+    "author": {
+      "name": "Rohan Kulkarni",
+      "avatar": "/mock/authors/rohan-kulkarni-192.webp"
+    },
+    "authorHi": "रोहन कुलकर्णी",
+    "readTimeMinutes": 5,
+    "publishedAt": "2026-12-06T10:55:00+05:30",
+    "heroImage": {
+      "src": "/mock/articles/indian-startups-ai-funding-surge-hero.webp",
+      "alt": "Young Indian startup founder smiling over laptop",
+      "focalPoint": {
+        "x": 50,
+        "y": 42
+      },
+      "blurDataURL": "data:image/webp;base64,UklGRmgAAABXRUJQVlA4IFwAAADwAQCdASoQAAoAAwBSJQBOgCPmK7Kpl4AA/opgAHvyTm9a5eJzP3w4RDoGRw/A9urFMFdbplg63Y7vMIlN2A+J0v4NFys29JqjJirpFPHCsTyuWKZMkV1iH8wAAA=="
+    },
+    "thumbnail": {
+      "src": "/mock/cards/genz-founders-building-big-india-card.webp",
+      "alt": "Young startup founder smiling while working on a laptop",
+      "blurDataURL": "data:image/webp;base64,UklGRmgAAABXRUJQVlA4IFwAAADwAQCdASoQAAoAAwBSJQBOgCPmK7Kpl4AA/opgAHvyTm9a5eJzP3w4RDoGRw/A9urFMFdbplg63Y7vMIlN2A+J0v4NFys29JqjJirpFPHCsTyuWKZMkV1iH8wAAA=="
     },
     "isFeatured": false,
     "featuredOrder": 0,

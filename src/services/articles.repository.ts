@@ -73,7 +73,16 @@ export class MockArticleRepository implements ArticleRepository {
 
   async getLatest(limit: number = SECTION_CAROUSEL_LIMIT): Promise<Article[]> {
     const safeLimit = Math.max(0, limit);
-    return this.getPublishedSorted().slice(0, safeLimit);
+    return this.getPublishedSorted()
+      .sort((a, b) => {
+        const aOrder = a.latestOrder ?? Number.MAX_SAFE_INTEGER;
+        const bOrder = b.latestOrder ?? Number.MAX_SAFE_INTEGER;
+        if (aOrder !== bOrder) {
+          return aOrder - bOrder;
+        }
+        return compareByPublishedDesc(a, b);
+      })
+      .slice(0, safeLimit);
   }
 
   async getByCategory(slug: CategorySlug, options: CategoryQueryOptions = {}): Promise<Article[]> {

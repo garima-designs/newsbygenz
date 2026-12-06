@@ -141,6 +141,20 @@ describe("MockArticleRepository (synthetic cases)", () => {
     expect(hero.every((a) => a.status === "published")).toBe(true);
   });
 
+  it("prioritizes optional latestOrder ahead of publishedAt in getLatest", async () => {
+    const customRepo = new MockArticleRepository(
+      [
+        makeArticle({ id: "l-new", publishedAt: "2026-12-06T12:00:00+05:30" }),
+        makeArticle({ id: "l-pinned-2", publishedAt: "2026-12-01T10:00:00+05:30", latestOrder: 2 }),
+        makeArticle({ id: "l-pinned-1", publishedAt: "2026-12-01T09:00:00+05:30", latestOrder: 1 }),
+      ],
+      TEST_SHOWS,
+      TEST_VIDEOS
+    );
+    const latest = await customRepo.getLatest(3);
+    expect(latest.map((a) => a.id)).toEqual(["l-pinned-1", "l-pinned-2", "l-new"]);
+  });
+
   it("never returns draft articles across any query method", async () => {
     const [hero, side, latest, byCat, byTag, bySlug] = await Promise.all([
       repo.getHeroArticles(),

@@ -254,22 +254,26 @@
         {
           "id": "credible",
           "title": "Credible",
-          "description": "Verified, well-sourced, and accountable."
+          "description": "Verified, well-sourced, and accountable.",
+          "tag": "100% VERIFIED"
         },
         {
           "id": "curious",
           "title": "Curious",
-          "description": "Always asking, always exploring, always learning."
+          "description": "Always asking, always exploring, always learning.",
+          "tag": "ASK WHY FIRST"
         },
         {
           "id": "youth-first",
           "title": "Youth-First",
-          "description": "Built for Gen Z, by a team that gets it."
+          "description": "Built for Gen Z, by a team that gets it.",
+          "tag": "FOR GEN Z"
         },
         {
           "id": "no-cap",
           "title": "No Cap",
-          "description": "Straight-up, honest, and real."
+          "description": "Straight-up, honest, and real.",
+          "tag": "ZERO FLUFF"
         }
       ]
     }

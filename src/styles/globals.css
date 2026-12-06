@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./tokens.css";
+@import "./motion.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -48,6 +49,7 @@
   --color-about-mission: var(--about-card-mission-bg);
   --color-about-mission-border: var(--about-card-mission-border);
   --color-about-bento-blue: var(--about-bento-blue);
+  --color-about-bento-blue-ink: var(--about-bento-blue-ink);
   --color-about-bento-red: var(--about-bento-red);
   --color-about-bento-ice: var(--about-bento-ice);
   --color-about-bento-tile: var(--about-bento-icon-tile);

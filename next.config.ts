@@ -13,6 +13,25 @@ const nextConfig: NextConfig = {
       { pathname: "/about/**", search: "" },
     ],
   },
+  webpack: (config) => {
+    for (const rule of config.module.rules) {
+      if (rule && typeof rule === "object" && "oneOf" in rule && Array.isArray(rule.oneOf)) {
+        for (const one of rule.oneOf) {
+          if (
+            one &&
+            typeof one === "object" &&
+            Array.isArray(one.use) &&
+            one.test instanceof RegExp &&
+            one.test.test("globals.css") &&
+            !one.test.test("a.module.css")
+          ) {
+            one.use.push(require.resolve("@tailwindcss/turbopack"));
+          }
+        }
+      }
+    }
+    return config;
+  },
   turbopack: {
     rules: {
       "*.css": {

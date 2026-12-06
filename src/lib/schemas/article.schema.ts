@@ -27,6 +27,7 @@ export const articleSchema: z.ZodType<Article> = z
     author: z.object({
       name: z.string().min(1),
       avatar: z.string().min(1),
+      blurDataURL: z.string().min(1).optional(),
     }),
     authorHi: z.string().min(1).optional(),
     readTimeMinutes: z.number().int().positive(),
@@ -35,13 +36,16 @@ export const articleSchema: z.ZodType<Article> = z
       src: z.string().min(1),
       alt: z.string().min(1),
       focalPoint: focalPointSchema,
+      blurDataURL: z.string().min(1).optional(),
     }),
     thumbnail: z.object({
       src: z.string().min(1),
       alt: z.string().min(1),
+      blurDataURL: z.string().min(1).optional(),
     }),
     isFeatured: z.boolean(),
     featuredOrder: z.number().int().min(0),
+    latestOrder: z.number().int().min(1).optional(),
     status: articleStatusSchema,
   })
   .superRefine((article, ctx) => {
@@ -70,6 +74,7 @@ export const showSchema: z.ZodType<Show> = z.object({
   title: z.string().min(1),
   titleHi: z.string().min(1).optional(),
   coverImage: z.string().min(1),
+  blurDataURL: z.string().min(1).optional(),
   gradient: showGradientTokenSchema,
   order: z.number().int().min(1),
 });
@@ -84,6 +89,7 @@ export const videoSchema: z.ZodType<Video> = z.object({
   tag: z.string().min(1),
   tagHi: z.string().min(1).optional(),
   thumbnail: z.string().min(1),
+  blurDataURL: z.string().min(1).optional(),
   youtubeUrl: z.string().url(),
   durationLabel: z.string().min(1).optional(),
 });

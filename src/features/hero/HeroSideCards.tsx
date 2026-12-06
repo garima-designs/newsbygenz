@@ -20,7 +20,7 @@ function CompactSideCard({ article, className }: { article: Article; className?:
     <Link
       href={`/article/${article.slug}`}
       className={cn(
-        "group flex min-h-11 items-center gap-3 rounded-card border border-border bg-surface-glass p-3 shadow-glass backdrop-blur-glass transition-colors hover:border-border-strong hover:bg-surface-glass-strong motion-reduce:transition-none",
+        "group flex min-h-11 items-center gap-3 rounded-card border border-border bg-surface-glass p-3 shadow-glass backdrop-blur-glass transition-[transform,box-shadow,background-color,border-color] duration-200 ease-[var(--ease-out)] hover:-translate-y-1.5 hover:border-border-strong hover:bg-surface-glass-strong active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0",
         className
       )}
     >
@@ -30,8 +30,10 @@ function CompactSideCard({ article, className }: { article: Article; className?:
           alt={article.thumbnail.alt}
           width={108}
           height={68}
+          placeholder={article.thumbnail.blurDataURL ? "blur" : undefined}
+          blurDataURL={article.thumbnail.blurDataURL}
           sizes="108px"
-          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+          className="h-full w-full object-cover transition-transform duration-300 ease-[var(--ease-out)] group-hover:scale-[1.06] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
         />
       </span>
       <span aria-hidden="true" className="hidden h-11 w-px shrink-0 bg-border sm:block" />
@@ -39,8 +41,16 @@ function CompactSideCard({ article, className }: { article: Article; className?:
         <span className="text-card-title line-clamp-2 block text-text">
           {localizedArticle.title}
         </span>
-        <span className="text-meta mt-1.5 block text-muted">
-          {formatReadTime(article.readTimeMinutes, locale)}
+        <span className="mt-1.5 flex items-center justify-between gap-2">
+          <span className="text-meta block text-muted">
+            {formatReadTime(article.readTimeMinutes, locale)}
+          </span>
+          <span
+            aria-hidden="true"
+            className="-translate-x-1 text-xs font-bold text-brand-red opacity-0 transition-[opacity,transform] duration-200 group-hover:translate-x-0 group-hover:opacity-100 motion-reduce:hidden"
+          >
+            →
+          </span>
         </span>
       </span>
     </Link>
@@ -70,15 +80,17 @@ export function HeroSideCards({ articles }: HeroSideCardsProps) {
         {leadArticle && localizedLead && (
           <Link
             href={`/article/${leadArticle.slug}`}
-            className="group block rounded-card border border-border bg-surface-glass p-3.5 shadow-glass backdrop-blur-glass transition-colors hover:border-border-strong hover:bg-surface-glass-strong motion-reduce:transition-none md:col-span-2 lg:col-span-1"
+            className="group block rounded-card border border-border bg-surface-glass p-3.5 shadow-glass backdrop-blur-glass transition-[transform,box-shadow,background-color,border-color] duration-200 ease-[var(--ease-out)] hover:-translate-y-1.5 hover:border-border-strong hover:bg-surface-glass-strong active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0 md:col-span-2 lg:col-span-1"
           >
             <div className="relative aspect-video w-full overflow-hidden rounded-[12px] bg-surface">
               <SafeImage
                 src={leadArticle.thumbnail.src}
                 alt={leadArticle.thumbnail.alt}
                 fill
+                placeholder={leadArticle.thumbnail.blurDataURL ? "blur" : undefined}
+                blurDataURL={leadArticle.thumbnail.blurDataURL}
                 sizes="(max-width: 1024px) 92vw, 384px"
-                className="object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                className="object-cover transition-transform duration-300 ease-[var(--ease-out)] group-hover:scale-[1.06] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
               />
             </div>
             <h2 className="text-card-title-lg mt-3 line-clamp-2 text-text">
@@ -87,9 +99,17 @@ export function HeroSideCards({ articles }: HeroSideCardsProps) {
             <p className="text-body mt-1.5 line-clamp-3 text-[13px] leading-snug text-muted">
               {localizedLead.excerpt}
             </p>
-            <p className="text-meta mt-3 text-muted">
-              {formatReadTime(leadArticle.readTimeMinutes, locale)}
-            </p>
+            <div className="mt-3 flex items-center justify-between gap-2">
+              <p className="text-meta text-muted">
+                {formatReadTime(leadArticle.readTimeMinutes, locale)}
+              </p>
+              <span
+                aria-hidden="true"
+                className="-translate-x-1 text-xs font-bold text-brand-red opacity-0 transition-[opacity,transform] duration-200 group-hover:translate-x-0 group-hover:opacity-100 motion-reduce:hidden"
+              >
+                →
+              </span>
+            </div>
           </Link>
         )}
 

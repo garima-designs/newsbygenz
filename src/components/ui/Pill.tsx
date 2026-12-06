@@ -24,7 +24,7 @@ export function getPillClassName(
 ): string {
   return cn(
     withDefaultDisplay("inline-flex", className),
-    "items-center justify-center rounded-pill font-heading font-semibold transition-colors motion-reduce:transition-none",
+    "btn-press items-center justify-center rounded-pill font-heading font-semibold",
     VARIANT_CLASSES[variant],
     SIZE_CLASSES[size]
   );

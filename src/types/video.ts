@@ -6,6 +6,7 @@ export interface Video {
   tag: string;
   tagHi?: string;
   thumbnail: string;
+  blurDataURL?: string;
   youtubeUrl: string;
   durationLabel?: string;
 }

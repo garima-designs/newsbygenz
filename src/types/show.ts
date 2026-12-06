@@ -11,6 +11,7 @@ export interface Show {
   title: string;
   titleHi?: string;
   coverImage: string;
+  blurDataURL?: string;
   gradient: ShowGradientToken;
   order: number;
 }

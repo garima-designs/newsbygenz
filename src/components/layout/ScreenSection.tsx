@@ -32,7 +32,7 @@ export function ScreenSection({
       id={id}
       aria-labelledby={ariaLabelledBy}
       className={cn(
-        "scroll-mt-[var(--header-height)] overflow-x-clip py-11 md:py-12 lg:flex lg:min-h-[calc(100svh-var(--header-height))] lg:snap-start lg:flex-col lg:justify-center lg:py-20",
+        "scroll-mt-[var(--header-height)] overflow-x-clip py-12 md:py-14 lg:py-18",
         inverted && "section-inverted",
         tone === "elevated" ? "bg-bg-elevated text-text" : "bg-bg text-text",
         className

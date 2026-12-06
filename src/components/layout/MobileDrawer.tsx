@@ -112,13 +112,13 @@ export function MobileDrawer({
       <div
         aria-hidden="true"
         onClick={onClose}
-        className="fixed inset-0 bg-bg/70 backdrop-blur-sm transition-opacity motion-reduce:transition-none"
+        className="motion-drawer-backdrop fixed inset-0 bg-bg/70 backdrop-blur-sm"
       />
 
       {/* Slide-in Panel */}
       <div
         ref={drawerRef}
-        className="relative z-10 flex h-full w-full max-w-[340px] flex-col justify-between overflow-y-auto border-r border-border bg-surface-glass-strong pt-[max(1.25rem,env(safe-area-inset-top))] pr-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pl-[max(1.25rem,env(safe-area-inset-left))] shadow-glass backdrop-blur-glass transition-transform motion-reduce:transition-none"
+        className="motion-drawer-panel relative z-10 flex h-full w-full max-w-[340px] flex-col justify-between overflow-y-auto border-r border-border bg-surface-glass-strong pt-[max(1.25rem,env(safe-area-inset-top))] pr-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pl-[max(1.25rem,env(safe-area-inset-left))] shadow-glass backdrop-blur-glass"
       >
         <div className="space-y-6">
           {/* Top bar */}
@@ -194,7 +194,10 @@ export function MobileDrawer({
           </form>
 
           {/* Categories */}
-          <nav aria-label={messages.header.drawerNavAria} className="space-y-1.5">
+          <nav
+            aria-label={messages.header.drawerNavAria}
+            className="motion-drawer-stagger space-y-1.5"
+          >
             <p className="text-meta px-2 pb-1 text-muted">{messages.header.sectionsHeading}</p>
             {getPrimaryNavItems(
               messages.nav.home,
@@ -331,7 +334,11 @@ export function MobileDrawer({
 
           <button
             type="button"
-            className={getPillClassName("red", "md", "min-h-11 w-full font-bold")}
+            className={getPillClassName(
+              "red",
+              "md",
+              "btn-press btn-shine min-h-11 w-full font-bold"
+            )}
           >
             {messages.header.subscribe}
           </button>

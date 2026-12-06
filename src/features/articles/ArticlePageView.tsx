@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Container } from "@/components/ui/Container";
 import { getPillClassName } from "@/components/ui/Pill";
+import { SafeImage } from "@/components/ui/SafeImage";
 import { useLocale, useMessages } from "@/i18n/context";
 import { localized } from "@/i18n/localized";
 import { getCategoryBySlug } from "@/lib/categories.config";
@@ -48,6 +49,22 @@ export function ArticlePageView({ article }: ArticlePageViewProps) {
 
         <h1 className="text-section-title text-text">{localizedArticle.title}</h1>
         <p className="text-body text-muted">{localizedArticle.excerpt}</p>
+
+        <div className="relative aspect-video w-full overflow-hidden rounded-card-sm bg-bg-elevated">
+          <SafeImage
+            src={article.heroImage.src}
+            alt={article.heroImage.alt}
+            fill
+            priority
+            placeholder={article.heroImage.blurDataURL ? "blur" : undefined}
+            blurDataURL={article.heroImage.blurDataURL}
+            sizes="(max-width: 768px) 100vw, 768px"
+            className="object-cover"
+            style={{
+              objectPosition: `${article.heroImage.focalPoint.x}% ${article.heroImage.focalPoint.y}%`,
+            }}
+          />
+        </div>
 
         <div className="space-y-4 border-t border-border pt-5">
           {article.body.map((paragraph, index) => (

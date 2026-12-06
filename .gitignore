@@ -45,3 +45,4 @@ next-env.d.ts
 # asset extraction intermediates
 scripts/.tmp/
 tmp/
+assets-raw/

@@ -1,5 +1,8 @@
+"use client";
+
 import { Container } from "@/components/ui/Container";
 import { FlashLines } from "@/components/ui/FlashLines";
+import { Reveal, RevealGroup } from "@/components/ui/Reveal";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { StickerImage } from "@/components/ui/StickerImage";
 import type {
@@ -28,8 +31,15 @@ const VALUE_ICON_TILE_CLASSES: Record<AboutValueId, string> = {
   "no-cap": "bg-about-bento-tile text-about-heading",
 };
 
+const VALUE_TAG_PILL_CLASSES: Record<AboutValueId, string> = {
+  credible: "bg-brand-white/18 text-on-brand",
+  curious: "bg-about-bento-tile/80 text-about-heading",
+  "youth-first": "bg-about-bento-yellow-ink/12 text-about-bento-yellow-ink",
+  "no-cap": "bg-about-bento-tile/80 text-about-heading",
+};
+
 function ValueCardIcon({ id }: { id: AboutValueId }) {
-  const shared = "h-7 w-7 shrink-0";
+  const shared = "h-8 w-8 shrink-0";
 
   switch (id) {
     case "credible":
@@ -105,39 +115,41 @@ function ValueCardIcon({ id }: { id: AboutValueId }) {
 }
 
 /**
- * Our Values unified asymmetric bento grid (tall left blue megaphone card + 2x2 value tiles)
- * across both Light and Dark themes, recolored exclusively via CSS tokens.
+ * Our Values unified asymmetric bento grid (tall left blue megaphone card + balanced 2x2 value tiles)
+ * across both Light and Dark themes, recolored exclusively via CSS tokens with interactive reveal & hover polish.
  */
 export function ValuesGrid({ values, assets }: ValuesGridProps) {
   return (
     <section aria-label={values.title} className="pb-16 sm:pb-24">
       <Container className="max-w-[1200px]">
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-[0.95fr_2.05fr]">
-          {/* Tall Blue Megaphone Bento Card */}
-          <div className="relative flex min-h-[210px] items-end overflow-hidden rounded-[24px] bg-about-bento-blue p-6 text-on-brand sm:min-h-[240px] lg:h-full lg:min-h-[340px] lg:p-7">
-            <FlashLines className="absolute top-12 left-44 z-20 h-11 w-11 sm:top-14 sm:left-48 lg:top-16 lg:left-48" />
-            <StickerImage
-              src={assets["values-megaphone"]}
-              alt={values.megaphoneAlt}
-              width={334}
-              height={436}
-              loading="lazy"
-              sizes="(max-width: 1023px) 180px, 220px"
-              className="pointer-events-none absolute -bottom-3 -left-3 h-[195px] w-auto sm:h-[225px] lg:h-[290px]"
-            />
-
-            <div className="relative z-10 ml-auto max-w-[160px] text-left">
-              <SectionTitle
-                headingId="about-values-heading"
-                title={values.title}
-                headingClassName="text-[34px] leading-[0.96] text-on-brand sm:text-[40px] lg:text-[46px]"
-                underlineClassName="mt-3 h-[5px] w-20"
+        <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-[0.95fr_2.05fr]">
+          {/* Tall Blue Megaphone Bento Card — "Our Values" stays pure white in BOTH themes */}
+          <Reveal variant="slide-left" className="h-full">
+            <div className="group relative flex h-full min-h-[230px] items-end overflow-hidden rounded-[24px] bg-about-bento-blue p-6 text-about-bento-blue-ink shadow-card sm:min-h-[260px] lg:min-h-[380px] lg:p-7">
+              <FlashLines className="motion-pulse-lines about-pulse-hover absolute top-12 left-44 z-20 h-11 w-11 sm:top-14 sm:left-48 lg:top-16 lg:left-48" />
+              <StickerImage
+                src={assets["values-megaphone"]}
+                alt={values.megaphoneAlt}
+                width={317}
+                height={422}
+                loading="lazy"
+                sizes="(max-width: 1023px) 180px, 220px"
+                className="about-megaphone-hover pointer-events-none absolute -bottom-px -left-px h-[205px] w-auto origin-bottom-left sm:h-[235px] lg:h-[300px]"
               />
-            </div>
-          </div>
 
-          {/* Four Value Cards */}
-          <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2">
+              <div className="relative z-10 ml-auto max-w-[165px] text-left">
+                <SectionTitle
+                  headingId="about-values-heading"
+                  title={values.title}
+                  headingClassName="text-[36px] leading-[0.96] !text-about-bento-blue-ink sm:text-[42px] lg:text-[48px]"
+                  underlineClassName="mt-3 h-[5px] w-20"
+                />
+              </div>
+            </div>
+          </Reveal>
+
+          {/* Four Balanced Value Tiles (staggered reveal + icon bounce + gloss sweep) */}
+          <RevealGroup staggerMs={70} className="grid grid-cols-1 gap-3.5 min-[480px]:grid-cols-2">
             {values.items.map((item) => {
               const id = item.id as AboutValueId;
               const isCredible = id === "credible";
@@ -148,18 +160,20 @@ export function ValuesGrid({ values, assets }: ValuesGridProps) {
                 <article
                   key={id}
                   className={cn(
-                    "relative flex h-full items-start gap-4 overflow-hidden rounded-[24px] border p-5 transition-transform duration-200 hover:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:p-6",
+                    "btn-shine group relative flex h-full min-h-[172px] flex-col justify-between gap-4 overflow-hidden rounded-[24px] border p-5 transition-[transform,box-shadow] duration-300 ease-[var(--ease-out)] hover:-translate-y-1.5 hover:shadow-glass motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:min-h-[186px] sm:p-6",
                     VALUE_CARD_CLASSES[id]
                   )}
                 >
-                  {showTopFlash && <FlashLines className="absolute top-3 right-3 h-7 w-7" />}
+                  {showTopFlash && (
+                    <FlashLines className="motion-pulse-lines about-pulse-hover absolute top-3.5 right-3.5 h-7 w-7" />
+                  )}
 
                   {id === "no-cap" && (
                     <svg
                       viewBox="0 0 96 42"
                       fill="none"
                       aria-hidden="true"
-                      className="pointer-events-none absolute right-2 bottom-2 h-8 w-20 text-about-squiggle"
+                      className="pointer-events-none absolute right-2.5 bottom-2 h-8 w-20 text-about-squiggle"
                     >
                       <path
                         d="M6 34C22 10 30 34 46 16C58 2 62 28 88 14"
@@ -171,45 +185,60 @@ export function ValuesGrid({ values, assets }: ValuesGridProps) {
                     </svg>
                   )}
 
-                  <span
-                    className={cn(
-                      "inline-flex h-13 w-13 shrink-0 items-center justify-center rounded-[14px]",
-                      VALUE_ICON_TILE_CLASSES[id]
-                    )}
-                  >
-                    <ValueCardIcon id={id} />
-                  </span>
+                  <div className="relative z-10 flex items-center gap-4">
+                    <span
+                      className={cn(
+                        "inline-flex h-15 w-15 shrink-0 items-center justify-center rounded-[18px] shadow-card transition-transform duration-300 ease-[var(--ease-spring)] group-hover:-translate-y-0.5 group-hover:scale-110 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0 motion-reduce:group-hover:scale-100",
+                        VALUE_ICON_TILE_CLASSES[id]
+                      )}
+                    >
+                      <ValueCardIcon id={id} />
+                    </span>
 
-                  <div className="relative z-10 min-w-0">
-                    <h3
-                      className={cn(
-                        "font-display text-[24px] leading-[1.08] sm:text-[27px]",
-                        isCredible
-                          ? "text-on-brand"
-                          : isYellow
-                            ? "text-about-bento-yellow-ink"
-                            : "text-about-bento-ink"
-                      )}
-                    >
-                      {item.title}
-                    </h3>
-                    <p
-                      className={cn(
-                        "mt-1.5 font-sans text-[14px] leading-[1.45] sm:text-[15px]",
-                        isCredible
-                          ? "text-on-brand/95"
-                          : isYellow
-                            ? "text-about-bento-yellow-ink/90"
-                            : "text-about-bento-ink/85"
-                      )}
-                    >
-                      {item.description}
-                    </p>
+                    <div className="min-w-0 pr-4">
+                      <h3
+                        className={cn(
+                          "font-display text-[24px] leading-[1.08] sm:text-[27px]",
+                          isCredible
+                            ? "text-on-brand"
+                            : isYellow
+                              ? "text-about-bento-yellow-ink"
+                              : "text-about-bento-ink"
+                        )}
+                      >
+                        {item.title}
+                      </h3>
+                      <p
+                        className={cn(
+                          "mt-1 font-sans text-[14px] leading-[1.42] sm:text-[15px]",
+                          isCredible
+                            ? "text-on-brand/95"
+                            : isYellow
+                              ? "text-about-bento-yellow-ink/90"
+                              : "text-about-bento-ink/85"
+                        )}
+                      >
+                        {item.description}
+                      </p>
+                    </div>
                   </div>
+
+                  {item.tag && (
+                    <div className="relative z-10 flex items-center justify-between pt-1">
+                      <span
+                        className={cn(
+                          "inline-flex items-center rounded-pill px-3 py-1 font-heading text-[11px] font-bold tracking-[0.06em] uppercase",
+                          VALUE_TAG_PILL_CLASSES[id]
+                        )}
+                      >
+                        {item.tag}
+                      </span>
+                    </div>
+                  )}
                 </article>
               );
             })}
-          </div>
+          </RevealGroup>
         </div>
       </Container>
     </section>

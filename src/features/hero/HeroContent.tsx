@@ -1,5 +1,6 @@
 "use client";
 
+import { Fragment, type CSSProperties } from "react";
 import Link from "next/link";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { useLocale, useMessages } from "@/i18n/context";
@@ -27,25 +28,29 @@ export function HeroContent({ article }: HeroContentProps) {
   );
   const isLongTitle = localizedArticle.title.length > 42;
   const isHindi = locale === "hi";
+  let wordCounter = 0;
 
   return (
     <div key={article.id} className="animate-hero-slide-up space-y-4 md:space-y-5">
-      {/* Category Label with 48x3 red underline */}
+      {/* Category Label with 48x3 red underline drawing left-to-right */}
       <div className="inline-block">
         <span className="block font-heading text-[13px] font-bold tracking-[0.08em] text-text uppercase">
           {categoryLabel}
         </span>
-        <span aria-hidden="true" className="mt-1.5 block h-[3px] w-12 bg-brand-red" />
+        <span
+          aria-hidden="true"
+          className="animate-underline-draw mt-1.5 block h-[3px] w-12 bg-brand-red"
+        />
       </div>
 
-      {/* Condensed Hero Headline (with Devanagari leading & scale support) */}
+      {/* Condensed Hero Headline (word-by-word mask slide-up + Devanagari support) */}
       <h1
         className={cn(
           "line-clamp-3 font-display [overflow-wrap:anywhere] break-words text-text uppercase",
           isHindi
             ? "text-[clamp(1.85rem,7vw,2.35rem)] leading-[1.25] tracking-normal md:text-[clamp(2.2rem,3.9vw,3.4rem)]"
             : cn(
-                "leading-[0.96] tracking-[-0.01em]",
+                "leading-[1.03] tracking-[-0.01em]",
                 isLongTitle
                   ? "text-[clamp(2.25rem,8.5vw,2.75rem)] md:text-[clamp(2.5rem,4.3vw,4.25rem)]"
                   : "text-[clamp(2.25rem,9.5vw,2.75rem)] md:text-[clamp(2.75rem,5.2vw,5rem)]"
@@ -56,15 +61,52 @@ export function HeroContent({ article }: HeroContentProps) {
           href={`/article/${article.slug}`}
           className="rounded-sm transition-opacity hover:opacity-90"
         >
-          {titleSegments.map((segment, idx) =>
-            segment.isHighlight ? (
-              <span key={idx} className="text-brand-red italic">
-                {segment.text}
-              </span>
-            ) : (
-              <span key={idx}>{segment.text}</span>
-            )
-          )}
+          {titleSegments.map((segment, segIdx) => {
+            const words = segment.text.split(/(\s+)/);
+
+            if (segment.isHighlight) {
+              const highlightIndex = wordCounter++;
+              return (
+                <span
+                  key={segIdx}
+                  className="hero-word-mask relative inline-block text-brand-red italic"
+                >
+                  <span
+                    className="hero-word-inner relative inline-block pb-1"
+                    style={{ "--word-index": highlightIndex } as CSSProperties}
+                  >
+                    {segment.text}
+                    <span
+                      aria-hidden="true"
+                      className="hero-highlight-underline absolute right-0 bottom-0 left-0 h-[3px] rounded-full bg-brand-red"
+                    />
+                  </span>
+                </span>
+              );
+            }
+
+            return (
+              <Fragment key={segIdx}>
+                {words.map((token, tokIdx) => {
+                  if (!token) return null;
+                  if (/^\s+$/.test(token)) {
+                    return <Fragment key={`${segIdx}-${tokIdx}`}>{token}</Fragment>;
+                  }
+                  const idx = wordCounter++;
+                  return (
+                    <span key={`${segIdx}-${tokIdx}`} className="hero-word-mask">
+                      <span
+                        className="hero-word-inner"
+                        style={{ "--word-index": idx } as CSSProperties}
+                      >
+                        {token}
+                      </span>
+                    </span>
+                  );
+                })}
+              </Fragment>
+            );
+          })}
         </Link>
       </h1>
 

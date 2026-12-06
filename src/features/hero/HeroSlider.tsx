@@ -40,21 +40,8 @@ export function HeroSlider({ slides, sideArticles }: HeroSliderProps) {
       {...containerProps}
       className="relative overflow-hidden bg-bg pb-10 focus:outline-none lg:-mt-[138px] lg:flex lg:min-h-[clamp(760px,100svh,880px)] lg:snap-start lg:flex-col lg:justify-between lg:pt-[152px] lg:pb-8"
     >
-      {/* Desktop Full-Bleed Background behind Header, CategoryNav & Hero */}
-      <HeroBackground
-        slides={slides}
-        activeIndex={activeIndex}
-        nextIndex={nextIndex}
-        variant="desktop"
-      />
-
-      {/* Mobile & Tablet Top Hero Image */}
-      <HeroBackground
-        slides={slides}
-        activeIndex={activeIndex}
-        nextIndex={nextIndex}
-        variant="mobile"
-      />
+      {/* Single Responsive Hero Background behind Hero */}
+      <HeroBackground slides={slides} activeIndex={activeIndex} nextIndex={nextIndex} />
 
       {/* Screen-reader slide announcement */}
       <p className="sr-only" aria-live="polite">

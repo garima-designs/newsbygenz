@@ -6,6 +6,7 @@ import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { LocaleProvider } from "@/i18n/context";
+import { RouteTransitionController } from "@/components/providers/RouteTransitionController";
 import { getMessages } from "@/i18n/messages";
 import { getRequestLocale } from "@/i18n/server";
 import { fontVariablesClassName } from "@/lib/fonts";
@@ -13,6 +14,7 @@ import { SITE_CONFIG } from "@/lib/site.config";
 import "@/styles/globals.css";
 
 const LOCALE_INIT_SCRIPT = `(function(){try{var m=document.cookie.match(/(?:^|; )kbg-locale=([^;]+)/);if(m&&decodeURIComponent(m[1]).toLowerCase().indexOf('hi')===0){document.documentElement.lang='hi';}else{document.documentElement.lang='en';}}catch(e){}})();`;
+const MOTION_INIT_SCRIPT = `(function(){try{var r=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;if(!r){document.documentElement.dataset.motion='js';if(!sessionStorage.getItem('kbg-intro-seen')){document.documentElement.dataset.intro='play';sessionStorage.setItem('kbg-intro-seen','1');}else{document.documentElement.dataset.intro='skip';}}else{document.documentElement.dataset.intro='skip';}}catch(e){document.documentElement.dataset.intro='skip';}})();`;
 
 async function LocaleShell({ children }: { children: ReactNode }) {
   const locale = await getRequestLocale();
@@ -28,6 +30,7 @@ async function LocaleShell({ children }: { children: ReactNode }) {
       </a>
       <Header />
       <CategoryNav />
+      <RouteTransitionController />
       <main id="main" className="flex-1 overflow-x-clip">
         {children}
       </main>
@@ -71,9 +74,18 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" suppressHydrationWarning className={fontVariablesClassName}>
+    <html
+      lang="en"
+      data-scroll-behavior="smooth"
+      suppressHydrationWarning
+      className={fontVariablesClassName}
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: LOCALE_INIT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: MOTION_INIT_SCRIPT }} />
+        <noscript>
+          <style>{`[data-reveal],[data-reveal-child],[data-reveal-group]>*{opacity:1!important;transform:none!important;clip-path:none!important;}`}</style>
+        </noscript>
       </head>
       <body
         suppressHydrationWarning

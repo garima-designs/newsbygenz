@@ -51,6 +51,7 @@
   --about-card-mission-bg: #fdf0f4;
   --about-card-mission-border: rgba(230, 36, 45, 0.16);
   --about-bento-blue: #0842a8;
+  --about-bento-blue-ink: #ffffff;
   --about-bento-red: #cb1b23;
   --about-bento-ice: #e8f1fd;
   --about-bento-icon-tile: #d0e2fc;
@@ -155,6 +156,7 @@
   --about-card-mission-bg: rgba(74, 18, 41, 0.56);
   --about-card-mission-border: rgba(244, 114, 150, 0.28);
   --about-bento-blue: #1842a0;
+  --about-bento-blue-ink: #ffffff;
   --about-bento-red: #b91c22;
   --about-bento-ice: #0f2045;
   --about-bento-icon-tile: #1a3570;

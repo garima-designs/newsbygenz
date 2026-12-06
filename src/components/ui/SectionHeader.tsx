@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Reveal } from "@/components/ui/Reveal";
 import { cn } from "@/lib/utils";
 
 interface SectionHeaderProps {
@@ -26,7 +29,7 @@ export function SectionHeader({
   const isStacked = layout === "stacked";
 
   return (
-    <div
+    <Reveal
       className={cn(
         "flex flex-col gap-4 md:flex-row md:items-center md:justify-between",
         isStacked && "md:flex-col md:items-start",
@@ -40,7 +43,11 @@ export function SectionHeader({
           <h2 id={headingId} className="text-section-title text-text">
             {title}
           </h2>
-          <span aria-hidden="true" className="mt-1.5 block h-1 w-14 bg-brand-red" />
+          <span
+            aria-hidden="true"
+            data-underline-draw="true"
+            className="mt-1.5 block h-1 w-14 bg-brand-red"
+          />
         </div>
 
         {subtitle && (
@@ -61,7 +68,7 @@ export function SectionHeader({
           {actionHref && (
             <Link
               href={actionHref}
-              className="inline-flex min-h-11 items-center gap-1.5 font-heading text-sm font-bold text-brand-red transition-opacity hover:opacity-80 md:min-h-8"
+              className="link-underline inline-flex min-h-11 items-center gap-1.5 font-heading text-sm font-bold text-brand-red transition-opacity hover:opacity-85 md:min-h-8"
             >
               <span>{actionLabel}</span>
               <span aria-hidden="true">→</span>
@@ -70,6 +77,6 @@ export function SectionHeader({
           {rightSlot}
         </div>
       )}
-    </div>
+    </Reveal>
   );
 }

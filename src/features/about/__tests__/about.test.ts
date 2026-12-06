@@ -32,7 +32,10 @@ vi.mock("next/navigation", () => ({
 }));
 
 const REQUIRED_ABOUT_ASSETS = [
-  "banner-strip-light.webp",
+  "banner-megaphone.webp",
+  "banner-news.webp",
+  "banner-camera.webp",
+  "banner-laptop.webp",
   "values-megaphone.webp",
   "people-group.webp",
   "person-mic.webp",
@@ -141,7 +144,10 @@ describe("About, Footer, and Info Page SSR rendering", () => {
       expect(html).toContain(about.cards.mission.title);
       expect(html).toContain(about.cards.promise.title);
       expect(html).toContain(about.values.title);
-      expect(html).toContain(encodeURIComponent("/about/banner-strip-light.webp"));
+      expect(html).toContain(encodeURIComponent("/about/banner-megaphone.webp"));
+      expect(html).toContain(encodeURIComponent("/about/banner-news.webp"));
+      expect(html).toContain(encodeURIComponent("/about/banner-camera.webp"));
+      expect(html).toContain(encodeURIComponent("/about/banner-laptop.webp"));
       expect(html).toContain(encodeURIComponent("/about/values-megaphone.webp"));
       expect(html).toContain(encodeURIComponent("/about/people-group.webp"));
       expect(html).toContain("bg-footer-bg");

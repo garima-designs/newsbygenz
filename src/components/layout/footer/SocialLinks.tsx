@@ -86,7 +86,7 @@ export function SocialLinks({ heading, socialAria, labels, careerLabel }: Social
           as="h2"
           variant="heading"
           title={heading}
-          headingClassName="text-[24px] lg:text-[28px] text-footer-text"
+          headingClassName="text-[24px] lg:text-[28px] !text-footer-text"
           underlineClassName="h-[3.5px] w-14 mt-1.5 bg-footer-underline"
         />
         <ul

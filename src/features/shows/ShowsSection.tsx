@@ -15,8 +15,8 @@ export async function ShowsSection() {
 
   return (
     <ScreenSection id="shows" ariaLabelledBy="shows-heading" tone="elevated">
-      <div className="flex flex-col gap-6 md:gap-8 lg:flex-row lg:items-center lg:gap-10">
-        <div className="lg:w-[24%] lg:shrink-0">
+      <div className="flex flex-col gap-6 md:gap-8 lg:flex-row lg:items-center lg:gap-7">
+        <div className="lg:w-[21%] lg:shrink-0">
           <SectionHeader
             title={messages.sections.shows.title}
             subtitle={messages.sections.shows.subtitle}
@@ -25,12 +25,13 @@ export async function ShowsSection() {
           />
         </div>
 
-        <div className="min-w-0 flex-1 lg:w-[76%]">
+        <div className="min-w-0 flex-1 lg:w-[79%]">
           <Carousel
             ariaLabel={messages.sections.shows.title}
             itemCount={shows.length}
             controlsPlacement="bottom-center"
             showDots
+            trackClassName="md:gap-3.5"
           >
             {shows.map((show) => (
               <ShowCard key={show.id} show={show} />

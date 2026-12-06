@@ -2,27 +2,70 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { memo, useCallback, useRef, useState } from "react";
 import { Logo } from "@/components/brand/Logo";
 import { Container } from "@/components/ui/Container";
 import { IconButton } from "@/components/ui/IconButton";
 import { getPillClassName } from "@/components/ui/Pill";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { WeatherChip } from "@/features/weather/WeatherChip";
+import { useScrolledHeader } from "@/hooks/useScrolledHeader";
 import { useMessages } from "@/i18n/context";
 import { triggerHomeReset } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { ExpandableSearch } from "./ExpandableSearch";
+import { HeaderScrollProgress } from "./HeaderScrollProgress";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { LiveDate } from "./LiveDate";
 import { MobileBottomNav } from "./MobileBottomNav";
 import { MobileDrawer } from "./MobileDrawer";
 import { MobileSearchSheet } from "./MobileSearchSheet";
 
+const HeaderDesktopMeta = memo(function HeaderDesktopMeta({ hidden }: { hidden: boolean }) {
+  return (
+    <div
+      className={cn(
+        "flex items-center gap-2.5 transition-opacity duration-200 motion-reduce:transition-none",
+        hidden && "md:pointer-events-none md:opacity-0 xl:pointer-events-auto xl:opacity-100"
+      )}
+    >
+      <LiveDate className="min-w-[5.75rem]" />
+      <span aria-hidden="true" className="h-4 w-px bg-border-strong" />
+      <WeatherChip className="min-w-[144px]" />
+    </div>
+  );
+});
+
+const HeaderDesktopActions = memo(function HeaderDesktopActions({
+  subscribeLabel,
+  onExpandedChange,
+}: {
+  subscribeLabel: string;
+  onExpandedChange: (expanded: boolean) => void;
+}) {
+  return (
+    <div className="flex items-center justify-end gap-1.5 xl:gap-2.5">
+      <ExpandableSearch onExpandedChange={onExpandedChange} />
+      <LanguageSwitcher />
+      <ThemeToggle />
+      <button
+        type="button"
+        className={getPillClassName(
+          "red",
+          "md",
+          "btn-press btn-shine h-10 px-3.5 text-xs font-bold whitespace-nowrap xl:px-5 xl:text-sm"
+        )}
+      >
+        {subscribeLabel}
+      </button>
+    </div>
+  );
+});
+
 export function Header() {
   const pathname = usePathname();
   const messages = useMessages();
-  const [scrolled, setScrolled] = useState(false);
+  const scrolled = useScrolledHeader();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [searchExpanded, setSearchExpanded] = useState(false);
@@ -32,43 +75,42 @@ export function Header() {
   const activeMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
   const mobileSearchTriggerRef = useRef<HTMLButtonElement | null>(null);
 
-  useEffect(() => {
-    function handleScroll() {
-      setScrolled(window.scrollY > 8);
-    }
-
-    handleScroll();
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
-  function openDrawer(focusSearch = false, triggerEl?: HTMLButtonElement | null) {
+  const openDrawer = useCallback((focusSearch = false, triggerEl?: HTMLButtonElement | null) => {
     if (triggerEl) {
       activeMenuTriggerRef.current = triggerEl;
     }
     setFocusSearchOnOpen(focusSearch);
     setDrawerOpen(true);
-  }
+  }, []);
 
-  function openMobileSearch(triggerEl: HTMLButtonElement) {
+  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+
+  const openMobileSearch = useCallback((triggerEl: HTMLButtonElement) => {
     mobileSearchTriggerRef.current = triggerEl;
     setMobileSearchOpen(true);
-  }
+  }, []);
+
+  const closeMobileSearch = useCallback(() => setMobileSearchOpen(false), []);
+
+  const handleOpenDrawerFromBottomNav = useCallback(
+    (triggerEl?: HTMLButtonElement | null) => openDrawer(false, triggerEl),
+    [openDrawer]
+  );
 
   return (
     <>
       <header
+        data-scrolled={scrolled ? "true" : "false"}
         className={cn(
-          "sticky top-0 z-[var(--z-header)] border-b transition-colors duration-200 motion-reduce:transition-none",
+          "vt-header intro-header-drop sticky top-0 z-[var(--z-header)] translate-z-0 border-b backdrop-blur-glass transition-[background-color,border-color,box-shadow] duration-300 ease-[var(--ease-out)] will-change-[background-color,box-shadow] motion-reduce:transition-none",
           scrolled
-            ? "border-border bg-surface-glass shadow-glass backdrop-blur-glass"
-            : "border-transparent bg-transparent"
+            ? "border-border bg-surface-glass-strong shadow-glass"
+            : "border-border/40 bg-surface-glass shadow-none"
         )}
       >
-        <Container className="md:py-3">
-          {/* Mobile Header (< 768px): Strict single active layout */}
+        <Container>
+          {/* Mobile Header (< 768px): Fixed constant row heights prevent scroll bounce */}
           <div className="md:hidden">
-            {/* Row 1 (60px): Menu (44x44) | Centered Logo (34px tall) | Search + Theme (44x44 each) */}
             <div className="grid h-[60px] grid-cols-[44px_1fr_auto] items-center gap-2">
               <IconButton
                 ref={mobileMenuButtonRef}
@@ -95,7 +137,10 @@ export function Header() {
                 href="/"
                 onClick={(event) => triggerHomeReset(pathname, event)}
                 aria-label={messages.header.homeAria}
-                className="inline-flex min-h-11 max-w-[60vw] items-center justify-center justify-self-center rounded-[12px]"
+                className={cn(
+                  "inline-flex min-h-11 max-w-[60vw] items-center justify-center justify-self-center rounded-[12px] transition-transform duration-300 ease-[var(--ease-out)] motion-reduce:transition-none",
+                  scrolled && "scale-[0.94]"
+                )}
               >
                 <Logo variant="horizontal" width={118} darkSurface="glow" priority />
               </Link>
@@ -125,16 +170,14 @@ export function Header() {
               </div>
             </div>
 
-            {/* Row 2 (slim): Live date left, Weather chip right */}
-            <div className="flex items-center justify-between gap-3 border-t border-border py-1.5 text-sm">
-              <LiveDate className="text-sm" />
-              <WeatherChip className="min-w-0 justify-end text-sm" />
+            <div className="flex h-[36px] items-center justify-between gap-3 border-t border-border text-sm">
+              <LiveDate className="min-w-[5.25rem] text-sm" />
+              <WeatherChip className="min-w-[120px] justify-end text-sm" />
             </div>
           </div>
 
-          {/* Tablet & Desktop Header (>= 768px): 3-Zone Grid */}
-          <div className="hidden md:grid md:grid-cols-[1fr_auto_1fr] md:items-center md:gap-4">
-            {/* Left Zone */}
+          {/* Tablet & Desktop Header (>= 768px): Strictly constant 68px height (scale transform only on logo) */}
+          <div className="hidden md:grid md:h-[68px] md:grid-cols-[1fr_auto_1fr] md:items-center md:gap-4">
             <div className="flex min-w-0 items-center gap-3">
               <IconButton
                 ref={desktopMenuButtonRef}
@@ -157,20 +200,9 @@ export function Header() {
                 </svg>
               </IconButton>
 
-              <div
-                className={cn(
-                  "flex items-center gap-2.5 transition-opacity duration-200 motion-reduce:transition-none",
-                  searchExpanded &&
-                    "md:pointer-events-none md:opacity-0 xl:pointer-events-auto xl:opacity-100"
-                )}
-              >
-                <LiveDate />
-                <span aria-hidden="true" className="h-4 w-px bg-border-strong" />
-                <WeatherChip />
-              </div>
+              <HeaderDesktopMeta hidden={searchExpanded} />
             </div>
 
-            {/* Center Zone: Brand Logo (smoothly fades if expanded search uses center space) */}
             <div
               className={cn(
                 "flex justify-center transition-opacity duration-200 motion-reduce:transition-none",
@@ -181,7 +213,10 @@ export function Header() {
                 href="/"
                 onClick={(event) => triggerHomeReset(pathname, event)}
                 aria-label={messages.header.homeAria}
-                className="inline-flex min-h-10 items-center rounded-[12px]"
+                className={cn(
+                  "inline-flex min-h-10 items-center rounded-[12px] transition-transform duration-300 ease-[var(--ease-out)] motion-reduce:transition-none",
+                  scrolled && "scale-[0.88]"
+                )}
               >
                 <span className="hidden xl:inline-flex">
                   <Logo variant="horizontal" width={172} darkSurface="glow" priority />
@@ -192,45 +227,33 @@ export function Header() {
               </Link>
             </div>
 
-            {/* Right Zone */}
-            <div className="flex items-center justify-end gap-1.5 xl:gap-2.5">
-              <ExpandableSearch onExpandedChange={setSearchExpanded} />
-
-              <LanguageSwitcher />
-              <ThemeToggle />
-
-              <button
-                type="button"
-                className={getPillClassName(
-                  "red",
-                  "md",
-                  "h-10 px-3.5 text-xs font-bold whitespace-nowrap xl:px-5 xl:text-sm"
-                )}
-              >
-                {messages.header.subscribe}
-              </button>
-            </div>
+            <HeaderDesktopActions
+              subscribeLabel={messages.header.subscribe}
+              onExpandedChange={setSearchExpanded}
+            />
           </div>
         </Container>
+
+        <HeaderScrollProgress />
       </header>
 
       <MobileDrawer
         open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
+        onClose={closeDrawer}
         focusSearchOnOpen={focusSearchOnOpen}
         returnFocusRef={activeMenuTriggerRef}
       />
 
       <MobileSearchSheet
         open={mobileSearchOpen}
-        onClose={() => setMobileSearchOpen(false)}
+        onClose={closeMobileSearch}
         returnFocusRef={mobileSearchTriggerRef}
       />
 
       <MobileBottomNav
         drawerOpen={drawerOpen}
         searchOpen={mobileSearchOpen}
-        onOpenDrawer={(triggerEl) => openDrawer(false, triggerEl)}
+        onOpenDrawer={handleOpenDrawerFromBottomNav}
         onOpenSearch={openMobileSearch}
       />
     </>
