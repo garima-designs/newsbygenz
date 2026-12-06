@@ -122,21 +122,136 @@ def extract_dark_banner_strip(banner_path: Path, force: bool) -> None:
 
 def extract_light_banner_strip(banner_path: Path, force: bool) -> None:
     out_path = OUTPUT_DIR / "banner-strip-light.webp"
-    if out_path.exists() and not force:
-        print(f"Skipping existing {out_path.name}")
+    if has_clean_transparency(out_path) and not force:
+        print(f"Using existing clean transparent {out_path.name}")
         return
 
     with Image.open(banner_path) as src:
-        rgb = src.convert("RGB")
-        up = rgb.resize((rgb.width * 2, rgb.height * 2), Image.Resampling.LANCZOS)
+        rgb_src = src.convert("RGB")
+        up = rgb_src.resize((rgb_src.width * 2, rgb_src.height * 2), Image.Resampling.LANCZOS)
         up = up.filter(ImageFilter.UnsharpMask(radius=1.0, percent=70, threshold=3))
 
-        arr = np.array(up)
-        h, _w, _ = arr.shape
-        # Tagline ends around 51% of height (~222 on 436 -> 444 at 2x); crop safely below at 52.3%
-        strip_top = round(h * 0.523)
-        strip = arr[strip_top:, :, :]
-        strip_img = Image.fromarray(strip, mode="RGB")
+        strip_top = round(up.height * 0.523)
+        strip = up.crop((0, strip_top, up.width, up.height))
+        rgb = np.array(strip)
+        h, w, _ = rgb.shape
+
+        sess = new_session("isnet-general-use")
+        rem_rgba = np.array(remove(strip, session=sess, alpha_matting=False).convert("RGBA"))
+        rem_a = rem_rgba[:, :, 3].copy()
+
+        r, g, b = (
+            rgb[:, :, 0].astype(np.int16),
+            rgb[:, :, 1].astype(np.int16),
+            rgb[:, :, 2].astype(np.int16),
+        )
+        maxc = np.maximum(np.maximum(r, g), b)
+        minc = np.minimum(np.minimum(r, g), b)
+
+        is_pale_blue_wave = (minc >= 175) & (b >= r + 5) & ((maxc - minc) <= 65)
+        xs = np.arange(w)[None, :]
+        suppress_wave = (
+            is_pale_blue_wave & (xs > int(w * 0.23)) & (xs < int(w * 0.68)) & (rem_a < 235)
+        )
+
+        core_obj = ((rem_a > 120) & (~suppress_wave)).astype(np.uint8)
+
+        # Bridge megaphone tail+grip to bell rim so the enclosed bright-white plastic cone stays solid.
+        mega_roi = core_obj.copy()
+        mega_roi[:, 490:] = 0
+        num_m, lbl_m, st_m, _ = cv2.connectedComponentsWithStats(mega_roi)
+        comps = sorted(
+            [
+                (st_m[i, cv2.CC_STAT_AREA], i, st_m[i, cv2.CC_STAT_LEFT])
+                for i in range(1, num_m)
+                if st_m[i, cv2.CC_STAT_AREA] > 800
+            ],
+            reverse=True,
+        )
+        if len(comps) >= 2:
+            pair = sorted(comps[:2], key=lambda t: t[2])
+            tail_ys, tail_xs = np.where(lbl_m == pair[0][1])
+            bell_ys, bell_xs = np.where(lbl_m == pair[1][1])
+            b_top_idx = int(np.argmin(bell_ys))
+            upper_tail = tail_ys < np.percentile(tail_ys, 35)
+            p1_top = (int(tail_xs[upper_tail].max() - 10), int(tail_ys[upper_tail].min() + 4))
+            p2_top = (int(bell_xs[b_top_idx]), int(bell_ys[b_top_idx] + 4))
+            red_in_tail = np.where((lbl_m == pair[0][1]) & (r > 140) & (b < 110))
+            if len(red_in_tail[0]) > 0:
+                p1_top = (
+                    int(np.percentile(red_in_tail[1], 92)),
+                    int(np.percentile(red_in_tail[0], 5)) + 2,
+                )
+                p1_bot = (
+                    int(np.percentile(red_in_tail[1], 95)),
+                    int(np.percentile(red_in_tail[0], 96)) - 2,
+                )
+            else:
+                p1_bot = (int(np.percentile(tail_xs, 85)), int(np.percentile(tail_ys, 65)))
+            lower_bell = bell_ys > np.percentile(bell_ys, 82)
+            p2_bot = (
+                int(np.percentile(bell_xs[lower_bell], 35)),
+                int(bell_ys[lower_bell].max() - 4),
+            )
+            cv2.line(core_obj, p1_top, p2_top, 1, thickness=4)
+            cv2.line(core_obj, p1_bot, p2_bot, 1, thickness=4)
+
+        closed = cv2.morphologyEx(core_obj, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
+        flood = closed.copy()
+        mask = np.zeros((h + 2, w + 2), dtype=np.uint8)
+        for sx in range(0, w, 16):
+            if flood[0, sx] == 0:
+                cv2.floodFill(flood, mask, (sx, 0), 2)
+            if flood[h - 1, sx] == 0:
+                cv2.floodFill(flood, mask, (sx, h - 1), 2)
+        for sy in range(0, h, 16):
+            if flood[sy, 0] == 0:
+                cv2.floodFill(flood, mask, (0, sy), 2)
+            if flood[sy, w - 1] == 0:
+                cv2.floodFill(flood, mask, (w - 1, sy), 2)
+
+        solid_interior = (flood != 2).astype(np.uint8) * 255
+        alpha = np.where(suppress_wave, 0, rem_a).astype(np.uint8)
+        alpha = np.maximum(alpha, solid_interior)
+
+        # Preserve crisp red flash rays on top-left
+        is_red = (r > 155) & (b < 95) & (g < 95)
+        ray_box = np.zeros_like(alpha)
+        ray_box[: int(h * 0.56), : int(w * 0.28)] = (
+            is_red[: int(h * 0.56), : int(w * 0.28)] * 255
+        ).astype(np.uint8)
+        ray_box = cv2.dilate(ray_box, np.ones((3, 3), np.uint8))
+        alpha = np.maximum(alpha, ray_box)
+
+        num_labels, labels, stats, _ = cv2.connectedComponentsWithStats(
+            (alpha > 40).astype(np.uint8)
+        )
+        clean_a = np.zeros_like(alpha)
+        for i in range(1, num_labels):
+            area = stats[i, cv2.CC_STAT_AREA]
+            x, y = stats[i, cv2.CC_STAT_LEFT], stats[i, cv2.CC_STAT_TOP]
+            if area >= 300 or (x < int(w * 0.28) and y < int(h * 0.56) and area >= 60):
+                mask_i = labels == i
+                clean_a[mask_i] = alpha[mask_i]
+
+        clean_a = cv2.GaussianBlur(clean_a, (3, 3), 0)
+        fg = np.zeros((h, w, 4), dtype=np.uint8)
+        fg[:, :, :3] = rgb
+        fg[:, :, 3] = clean_a
+
+        shadow_src = cv2.dilate((clean_a > 128).astype(np.uint8) * 255, np.ones((5, 9), np.uint8))
+        shadow_shifted = np.zeros_like(shadow_src)
+        shadow_shifted[6:, :] = shadow_src[:-6, :]
+        shadow_blur = cv2.GaussianBlur(shadow_shifted.astype(np.float32), (31, 15), 0)
+        y_fade = np.linspace(0.0, 1.0, h, dtype=np.float32)[:, None] ** 2.2
+        shadow_alpha = np.clip(shadow_blur * 0.28 * y_fade, 0, 75).astype(np.uint8)
+        shadow_layer = np.zeros((h, w, 4), dtype=np.uint8)
+        shadow_layer[:, :, :3] = [8, 18, 42]
+        shadow_layer[:, :, 3] = shadow_alpha
+
+        strip_img = Image.alpha_composite(
+            Image.fromarray(shadow_layer, "RGBA"), Image.fromarray(fg, "RGBA")
+        )
 
         quality = 82
         strip_img.save(out_path, format="WEBP", quality=quality)
@@ -451,12 +566,10 @@ def main() -> None:
     args = parser.parse_args()
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    dark_banner_path = resolve_first(BANNER_DARK_CANDIDATES)
     light_banner_path = resolve_first(BANNER_LIGHT_CANDIDATES)
     values_light_path = resolve_first(VALUES_LIGHT_CANDIDATES)
     info_path = resolve_first(INFOGRAPHIC_CANDIDATES)
 
-    extract_dark_banner_strip(dark_banner_path, force=args.force)
     extract_light_banner_strip(light_banner_path, force=args.force)
 
     session = new_session("u2net")

@@ -9,9 +9,9 @@ interface AboutBannerProps {
 }
 
 /**
- * Theme-adaptive About banner matched to `about-light-banner.png` (Light) and `about-banner.png` (Dark).
- * Twin CSS-toggled `<Image>` strips use `loading="lazy"` + `display: none` hiding so only the visible theme's
- * banner illustration downloads on initial load without double preloading.
+ * Unified About banner matching `about-light-banner.png` across both Light and Dark themes.
+ * Uses CSS tokens (`--about-banner-bg`, `--about-light-wave`, `--about-heading-color`) for
+ * automatic dark-mode recoloring paired with one transparent strip cutout (`banner-strip-light.webp`).
  */
 export function AboutBanner({ banner, breadcrumbLabel }: AboutBannerProps) {
   return (
@@ -21,7 +21,7 @@ export function AboutBanner({ banner, breadcrumbLabel }: AboutBannerProps) {
       style={{ background: "var(--about-banner-bg)" }}
     >
       {/* Slim Breadcrumbs row at top with Back to Home outlined pill and 1px divider */}
-      <div className="border-b border-border dark:border-border/40">
+      <div className="border-b border-border">
         <Container className="max-w-[1200px] py-2.5">
           <Breadcrumbs
             items={[{ label: breadcrumbLabel }]}
@@ -32,13 +32,13 @@ export function AboutBanner({ banner, breadcrumbLabel }: AboutBannerProps) {
         </Container>
       </div>
 
-      {/* Inline light-mode sweeping pale-blue wave behind lower strip */}
+      {/* Inline sweeping wave behind lower strip, recolored automatically via --about-light-wave */}
       <svg
         viewBox="0 0 1440 240"
         preserveAspectRatio="none"
         fill="none"
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[170px] w-full sm:h-[210px] lg:h-[260px] dark:hidden"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[170px] w-full sm:h-[210px] lg:h-[260px]"
       >
         <path
           d="M0 130C210 185 450 92 760 120C1060 148 1270 65 1440 12V240H0V130Z"
@@ -63,32 +63,17 @@ export function AboutBanner({ banner, breadcrumbLabel }: AboutBannerProps) {
         </p>
       </Container>
 
-      {/* Twin theme-specific 2x banner strips toggled cleanly by CSS (`display: none` prevents double fetch) */}
-      <div className="relative z-10 mx-auto -mt-4 w-full max-w-[1440px] sm:-mt-10 lg:-mt-16">
-        <div className="block dark:hidden">
-          <Image
-            src="/about/banner-strip-light.webp"
-            alt={banner.stripAlt}
-            width={2048}
-            height={416}
-            sizes="100vw"
-            loading="lazy"
-            fetchPriority="high"
-            className="about-strip-feather-mask h-[190px] w-full object-cover object-[54%_bottom] sm:h-[235px] md:object-bottom lg:h-[310px]"
-          />
-        </div>
-        <div className="hidden dark:block">
-          <Image
-            src="/about/banner-strip-dark.webp"
-            alt={banner.stripAlt}
-            width={2048}
-            height={462}
-            sizes="100vw"
-            loading="lazy"
-            fetchPriority="high"
-            className="about-strip-feather-mask h-[190px] w-full object-cover object-[56%_bottom] sm:h-[235px] md:object-bottom lg:h-[330px]"
-          />
-        </div>
+      {/* Single transparent 2x banner cutout anchored to bottom across Light & Dark themes */}
+      <div className="relative z-10 mx-auto -mt-2 w-full max-w-[1440px] sm:-mt-8 lg:-mt-14">
+        <Image
+          src="/about/banner-strip-light.webp"
+          alt={banner.stripAlt}
+          width={2048}
+          height={416}
+          sizes="100vw"
+          priority
+          className="about-strip-feather-mask h-[190px] w-full object-cover object-[54%_bottom] sm:h-[235px] md:object-bottom lg:h-[310px]"
+        />
       </div>
 
       {/* Bottom edge blend seamlessly into page surface (--about-page-bg) */}

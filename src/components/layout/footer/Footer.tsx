@@ -33,7 +33,7 @@ export function Footer({ locale = "en" }: FooterProps) {
   ];
 
   return (
-    <footer className="border-t border-border bg-footer-bg pt-12 pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-text md:pb-10 lg:pt-14">
+    <footer className="border-t border-footer-border bg-footer-bg pt-12 pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-footer-text md:pb-10 lg:pt-14 [&_a:focus-visible]:outline-footer-hover">
       <Container>
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.35fr_1.15fr_0.95fr_0.8fr] lg:gap-8">
           <FooterBrand homeAria={header.homeAria} description={footer.description} />
@@ -54,30 +54,30 @@ export function Footer({ locale = "en" }: FooterProps) {
           {/* Col 4: Tips for Us & Staff heading-links */}
           <div className="flex flex-col items-start gap-6">
             <Link href="/tips" className="group inline-flex min-h-11 flex-col justify-center">
-              <span className="font-heading text-[24px] leading-tight font-bold tracking-tight text-text transition-colors group-hover:text-brand-red motion-reduce:transition-none lg:text-[28px]">
+              <span className="font-heading text-[24px] leading-tight font-bold tracking-tight text-footer-text transition-colors group-hover:text-footer-hover motion-reduce:transition-none lg:text-[28px]">
                 {footer.tipsForUs}
               </span>
               <span
                 aria-hidden="true"
-                className="mt-1.5 block h-[3.5px] w-14 rounded-full bg-brand-red"
+                className="mt-1.5 block h-[3.5px] w-14 rounded-full bg-footer-underline"
               />
             </Link>
 
             <Link href="/staff" className="group inline-flex min-h-11 flex-col justify-center">
-              <span className="font-heading text-[24px] leading-tight font-bold tracking-tight text-text transition-colors group-hover:text-brand-red motion-reduce:transition-none lg:text-[28px]">
+              <span className="font-heading text-[24px] leading-tight font-bold tracking-tight text-footer-text transition-colors group-hover:text-footer-hover motion-reduce:transition-none lg:text-[28px]">
                 {footer.staff}
               </span>
               <span
                 aria-hidden="true"
-                className="mt-1.5 block h-[3.5px] w-14 rounded-full bg-brand-red"
+                className="mt-1.5 block h-[3.5px] w-14 rounded-full bg-footer-underline"
               />
             </Link>
           </div>
         </div>
 
         {/* Bottom 1px divider & centered copyright + compact legal links */}
-        <div className="mt-10 border-t border-border pt-6 text-center text-xs text-muted">
-          <p className="text-[13px] font-medium text-text/90">
+        <div className="mt-10 border-t border-footer-border pt-6 text-center text-xs text-footer-muted">
+          <p className="text-[13px] font-medium text-footer-text/95">
             &copy; <CurrentYear /> {SITE_CONFIG.name}. {footer.rightsReserved}
           </p>
           <div className="mt-2 flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
@@ -85,7 +85,7 @@ export function Footer({ locale = "en" }: FooterProps) {
               <Link
                 key={item.href}
                 href={item.href}
-                className="inline-flex min-h-11 items-center text-muted transition-colors hover:text-text motion-reduce:transition-none md:min-h-7"
+                className="inline-flex min-h-11 items-center text-footer-muted transition-colors hover:text-footer-hover motion-reduce:transition-none md:min-h-7"
               >
                 {item.label}
               </Link>

@@ -29,10 +29,15 @@
   --pill-red-bg: #e6242d;
   --pill-red-text: #ffffff;
 
-  /* Footer Surface */
-  --footer-bg: #ffffff;
+  /* Footer Surface (invariant deep brand blue in both Light & Dark themes) */
+  --footer-bg: #1c3a85;
+  --footer-text: #ffffff;
+  --footer-muted: rgba(255, 255, 255, 0.82);
+  --footer-border: rgba(255, 255, 255, 0.22);
+  --footer-link-hover: #ffd21f;
+  --footer-underline: #ffd21f;
 
-  /* About Page Light Theme Tokens */
+  /* About Us: single design across Light & Dark themes; colors controlled strictly via tokens */
   --about-page-bg: #ffffff;
   --about-banner-bg: linear-gradient(180deg, #ffffff 0%, #f7faff 100%);
   --about-light-wave: #dcebff;
@@ -42,16 +47,18 @@
   --about-badge-bg: #dbeafe;
   --about-badge-text: #1d4ed8;
   --about-card-believe-bg: #eaf2fe;
-  --about-card-believe-border: rgba(41, 75, 159, 0.12);
+  --about-card-believe-border: rgba(41, 75, 159, 0.14);
   --about-card-mission-bg: #fdf0f4;
-  --about-card-mission-border: rgba(230, 36, 45, 0.14);
+  --about-card-mission-border: rgba(230, 36, 45, 0.16);
   --about-bento-blue: #0842a8;
   --about-bento-red: #cb1b23;
   --about-bento-ice: #e8f1fd;
   --about-bento-icon-tile: #d0e2fc;
   --about-bento-yellow: #ffd21f;
+  --about-bento-yellow-ink: #071436;
   --about-bento-ink: #071436;
   --about-bento-squiggle: #a3c5f9;
+  --about-sticker-shadow: drop-shadow(0 10px 20px rgba(15, 23, 42, 0.15));
 
   /* Lines & Focus */
   --border: rgba(15, 23, 42, 0.12);
@@ -130,31 +137,32 @@
   --pill-red-bg: #e6242d;
   --pill-red-text: #ffffff;
 
-  /* Footer Surface */
-  --footer-bg: #050b18;
-
-  /* About Page Dark Theme Tokens */
+  /* About Page Dark Theme Tokens (recolors the single unified About design via tokens) */
   --about-page-bg: #050b18;
-  --about-banner-bg: radial-gradient(
-    ellipse 74% 70% at 24% 22%,
-    #0e2e77 0%,
-    #061436 52%,
-    #040a1a 100%
-  );
+  --about-banner-bg: linear-gradient(180deg, #050b18 0%, #091633 100%);
+  --about-light-wave: rgba(41, 75, 159, 0.28);
   --about-heading-color: #f8fafc;
   --about-card-sheen: radial-gradient(
     circle at 50% 0%,
     rgba(96, 165, 250, 0.1) 0%,
     transparent 65%
   );
-  --about-blob-bg: rgba(29, 78, 216, 0.3);
-  --about-badge-bg: #cde0f7;
-  --about-badge-text: #16449e;
-  --about-card-believe-bg: rgba(11, 25, 56, 0.68);
-  --about-card-believe-border: rgba(59, 130, 246, 0.28);
-  --about-card-mission-bg: rgba(11, 25, 56, 0.68);
-  --about-card-mission-border: rgba(59, 130, 246, 0.28);
+  --about-blob-bg: rgba(41, 75, 159, 0.28);
+  --about-badge-bg: rgba(41, 75, 159, 0.34);
+  --about-badge-text: #dbeafe;
+  --about-card-believe-bg: rgba(16, 37, 86, 0.72);
+  --about-card-believe-border: rgba(96, 165, 250, 0.28);
+  --about-card-mission-bg: rgba(74, 18, 41, 0.56);
+  --about-card-mission-border: rgba(244, 114, 150, 0.28);
+  --about-bento-blue: #1842a0;
+  --about-bento-red: #b91c22;
+  --about-bento-ice: #0f2045;
+  --about-bento-icon-tile: #1a3570;
+  --about-bento-yellow: #ffd21f;
+  --about-bento-yellow-ink: #071436;
   --about-bento-ink: #f8fafc;
+  --about-bento-squiggle: rgba(147, 197, 253, 0.42);
+  --about-sticker-shadow: drop-shadow(0 14px 26px rgba(2, 6, 18, 0.62));
 
   /* Lines & Focus */
   --border: rgba(255, 255, 255, 0.14);

@@ -11,14 +11,12 @@ interface StickerImageProps extends Omit<ImageProps, "alt"> {
  * Thin wrapper around Next `Image` (`SafeImage`) adding uniform sticker drop shadow
  * and crisp containment for transparent WebP cutouts across Light and Dark surfaces.
  */
-export function StickerImage({ alt, className, ...props }: StickerImageProps) {
+export function StickerImage({ alt, className, style, ...props }: StickerImageProps) {
   return (
     <SafeImage
       alt={alt}
-      className={cn(
-        "object-contain drop-shadow-[0_10px_20px_rgba(15,23,42,0.16)] dark:drop-shadow-[0_14px_26px_rgba(2,6,18,0.58)]",
-        className
-      )}
+      className={cn("object-contain", className)}
+      style={{ filter: "var(--about-sticker-shadow)", ...style }}
       {...props}
     />
   );

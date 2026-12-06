@@ -32,6 +32,11 @@
   --color-pill-red-bg: var(--pill-red-bg);
   --color-pill-red-text: var(--pill-red-text);
   --color-footer-bg: var(--footer-bg);
+  --color-footer-text: var(--footer-text);
+  --color-footer-muted: var(--footer-muted);
+  --color-footer-border: var(--footer-border);
+  --color-footer-hover: var(--footer-link-hover);
+  --color-footer-underline: var(--footer-underline);
   --color-about-page: var(--about-page-bg);
   --color-about-heading: var(--about-heading-color);
   --color-about-wave: var(--about-light-wave);
@@ -47,6 +52,7 @@
   --color-about-bento-ice: var(--about-bento-ice);
   --color-about-bento-tile: var(--about-bento-icon-tile);
   --color-about-bento-yellow: var(--about-bento-yellow);
+  --color-about-bento-yellow-ink: var(--about-bento-yellow-ink);
   --color-about-bento-ink: var(--about-bento-ink);
   --color-about-squiggle: var(--about-bento-squiggle);
 
@@ -296,14 +302,15 @@
     animation: weather-fog-drift 3.4s ease-in-out infinite;
   }
 
+  /* Transparent banner cutout edge feather (keeps focus on central illustration) */
   .about-strip-feather-mask {
-    mask-image:
-      linear-gradient(to bottom, transparent 0%, #000 28%, #000 84%, transparent 100%),
-      linear-gradient(to right, transparent 0%, #000 11%, #000 89%, transparent 100%);
-    mask-composite: intersect;
-    -webkit-mask-image:
-      linear-gradient(to bottom, transparent 0%, #000 28%, #000 84%, transparent 100%),
-      linear-gradient(to right, transparent 0%, #000 11%, #000 89%, transparent 100%);
-    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to right, transparent 0%, #000 5%, #000 95%, transparent 100%);
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      #000 5%,
+      #000 95%,
+      transparent 100%
+    );
   }
 }

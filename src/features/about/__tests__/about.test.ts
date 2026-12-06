@@ -32,7 +32,6 @@ vi.mock("next/navigation", () => ({
 }));
 
 const REQUIRED_ABOUT_ASSETS = [
-  "banner-strip-dark.webp",
   "banner-strip-light.webp",
   "values-megaphone.webp",
   "people-group.webp",
@@ -135,6 +134,7 @@ describe("About, Footer, and Info Page SSR rendering", () => {
 
       expect(html.match(/<h1\b/g)).toHaveLength(1);
       expect(html).not.toContain("brand-dark");
+      expect(html).not.toContain("banner-strip-dark");
       expect(html).toContain(about.banner.title);
       expect(html).toContain(about.whoWeAre.title);
       expect(html).toContain(about.cards.believe.title);
@@ -142,9 +142,10 @@ describe("About, Footer, and Info Page SSR rendering", () => {
       expect(html).toContain(about.cards.promise.title);
       expect(html).toContain(about.values.title);
       expect(html).toContain(encodeURIComponent("/about/banner-strip-light.webp"));
-      expect(html).toContain(encodeURIComponent("/about/banner-strip-dark.webp"));
       expect(html).toContain(encodeURIComponent("/about/values-megaphone.webp"));
       expect(html).toContain(encodeURIComponent("/about/people-group.webp"));
+      expect(html).toContain("bg-footer-bg");
+      expect(html).toContain("text-footer-text");
       expect(html).toContain(`mailto:${SITE_CONFIG.contactEmail}`);
       expect(html).toContain('href="/tips"');
       expect(html).toContain('href="/staff"');

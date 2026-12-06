@@ -19,8 +19,8 @@ export function FooterColumn({ title, navAria, links }: FooterColumnProps) {
         as="h2"
         variant="heading"
         title={title}
-        headingClassName="text-[24px] lg:text-[28px] text-text"
-        underlineClassName="h-[3.5px] w-14 mt-1.5"
+        headingClassName="text-[24px] lg:text-[28px] text-footer-text"
+        underlineClassName="h-[3.5px] w-14 mt-1.5 bg-footer-underline"
       />
       <nav aria-label={navAria}>
         <ul className="space-y-0.5">
@@ -28,7 +28,7 @@ export function FooterColumn({ title, navAria, links }: FooterColumnProps) {
             <li key={item.href}>
               <Link
                 href={item.href}
-                className="inline-flex min-h-11 items-center font-sans text-[15px] font-medium text-text/90 transition-colors hover:text-brand-red motion-reduce:transition-none md:min-h-8"
+                className="inline-flex min-h-11 items-center font-sans text-[15px] font-medium text-footer-muted transition-colors hover:text-footer-hover motion-reduce:transition-none md:min-h-8"
               >
                 {item.label}
               </Link>

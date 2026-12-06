@@ -4,7 +4,7 @@ import { FOOTER_SOCIAL_ITEMS, type FooterSocialId } from "@/components/layout/fo
 import { SITE_CONFIG } from "@/lib/site.config";
 
 function SocialIcon({ id }: { id: FooterSocialId }) {
-  const shared = "h-[18px] w-[18px] shrink-0 text-text";
+  const shared = "h-[18px] w-[18px] shrink-0 text-current";
 
   switch (id) {
     case "instagram":
@@ -86,8 +86,8 @@ export function SocialLinks({ heading, socialAria, labels, careerLabel }: Social
           as="h2"
           variant="heading"
           title={heading}
-          headingClassName="text-[24px] lg:text-[28px] text-text"
-          underlineClassName="h-[3.5px] w-14 mt-1.5"
+          headingClassName="text-[24px] lg:text-[28px] text-footer-text"
+          underlineClassName="h-[3.5px] w-14 mt-1.5 bg-footer-underline"
         />
         <ul
           aria-label={socialAria}
@@ -106,7 +106,7 @@ export function SocialLinks({ heading, socialAria, labels, careerLabel }: Social
                   aria-label={ariaLabel}
                   target={item.isExternal ? "_blank" : undefined}
                   rel={item.isExternal ? "noopener noreferrer" : undefined}
-                  className="inline-flex min-h-11 items-center gap-3 font-sans text-[15px] font-medium text-text/90 transition-colors hover:text-brand-red motion-reduce:transition-none sm:min-h-8"
+                  className="inline-flex min-h-11 items-center gap-3 font-sans text-[15px] font-medium text-footer-muted transition-colors hover:text-footer-hover motion-reduce:transition-none sm:min-h-8"
                 >
                   <SocialIcon id={item.id} />
                   <span>{label}</span>
@@ -119,12 +119,12 @@ export function SocialLinks({ heading, socialAria, labels, careerLabel }: Social
 
       <div>
         <Link href="/careers" className="group inline-flex min-h-11 flex-col justify-center">
-          <span className="font-heading text-[22px] leading-tight font-bold tracking-tight text-text transition-colors group-hover:text-brand-red motion-reduce:transition-none lg:text-[24px]">
+          <span className="font-heading text-[22px] leading-tight font-bold tracking-tight text-footer-text transition-colors group-hover:text-footer-hover motion-reduce:transition-none lg:text-[24px]">
             {careerLabel}
           </span>
           <span
             aria-hidden="true"
-            className="mt-1.5 block h-[3.5px] w-12 rounded-full bg-brand-red"
+            className="mt-1.5 block h-[3.5px] w-12 rounded-full bg-footer-underline"
           />
         </Link>
       </div>

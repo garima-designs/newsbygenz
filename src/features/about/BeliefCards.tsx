@@ -36,7 +36,7 @@ function CompactStatementCard({
     <article
       aria-labelledby={headingId}
       className={cn(
-        "relative overflow-hidden rounded-[28px] border p-5 backdrop-blur-glass sm:px-6 sm:pt-7 sm:pb-6 dark:shadow-glass",
+        "relative overflow-hidden rounded-[28px] border p-5 backdrop-blur-glass sm:px-6 sm:pt-7 sm:pb-6",
         surfaceClassName
       )}
     >
@@ -81,8 +81,8 @@ function CompactStatementCard({
 }
 
 /**
- * Editorial statement block: "What We Believe In?" (ice blue light / glass dark),
- * "Our Mission?" (pale pink light / glass dark), and full-width "Our Promise?" below.
+ * Editorial statement block: "What We Believe In?", "Our Mission?",
+ * and full-width "Our Promise?" — single unified layout recolored via CSS tokens across Light and Dark.
  */
 export function BeliefCards({ cards, ariaLabel, assets }: BeliefCardsProps) {
   return (
@@ -111,25 +111,18 @@ export function BeliefCards({ cards, ariaLabel, assets }: BeliefCardsProps) {
           />
         </div>
 
-        {/* Full-width Our Promise: transparent with pale-blue polygon in Light, dark glass card in Dark */}
+        {/* Full-width Our Promise with token-colored slanted polygon backdrop behind camera portrait */}
         <article
           aria-labelledby="about-promise-heading"
-          className="relative mt-8 overflow-visible rounded-[24px] border border-transparent bg-transparent py-4 lg:mt-10 dark:overflow-hidden dark:border-about-believe-border dark:bg-surface-glass dark:px-8 dark:pt-7 dark:pb-6 dark:shadow-glass dark:backdrop-blur-glass"
+          className="relative mt-8 overflow-visible py-4 lg:mt-10"
         >
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 hidden dark:block"
-            style={{ backgroundImage: "var(--about-card-sheen)" }}
-          />
-
           <div className="relative z-10 grid grid-cols-[110px_1fr] items-end gap-x-5 gap-y-4 sm:grid-cols-[270px_1fr] sm:grid-rows-[auto_1fr] sm:items-center sm:gap-x-10 lg:grid-cols-[310px_1fr]">
-            <div className="relative flex items-center justify-center sm:row-span-2 dark:sm:-mb-6 dark:sm:-ml-6 dark:sm:self-end">
-              {/* Slanted pale-blue polygon backdrop behind camera portrait (Light theme only) */}
+            <div className="relative flex items-center justify-center sm:row-span-2">
               <svg
                 viewBox="0 0 320 260"
                 fill="none"
                 aria-hidden="true"
-                className="pointer-events-none absolute -inset-x-3 -inset-y-2 h-[115%] w-[112%] select-none dark:hidden"
+                className="pointer-events-none absolute -inset-x-3 -inset-y-2 h-[115%] w-[112%] select-none"
               >
                 <polygon points="36,10 296,44 316,228 0,254" fill="var(--about-blob-bg)" />
               </svg>
