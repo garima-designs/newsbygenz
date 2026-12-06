@@ -14,9 +14,16 @@ export interface BreadcrumbItem {
 interface BreadcrumbsProps {
   items: readonly BreadcrumbItem[];
   className?: string;
+  separator?: "/" | ">";
+  actionVariant?: "inline" | "outlined";
 }
 
-export function Breadcrumbs({ items, className }: BreadcrumbsProps) {
+export function Breadcrumbs({
+  items,
+  className,
+  separator = "/",
+  actionVariant = "inline",
+}: BreadcrumbsProps) {
   const messages = useMessages();
 
   return (
@@ -43,7 +50,7 @@ export function Breadcrumbs({ items, className }: BreadcrumbsProps) {
             return (
               <Fragment key={`${item.label}-${idx}`}>
                 <li aria-hidden="true" className="text-border-strong select-none">
-                  /
+                  {separator}
                 </li>
                 <li className="min-w-0">
                   {item.href && !isLast ? (
@@ -70,7 +77,12 @@ export function Breadcrumbs({ items, className }: BreadcrumbsProps) {
 
       <Link
         href="/"
-        className="inline-flex min-h-9 shrink-0 items-center gap-1.5 font-heading text-xs font-bold tracking-wide text-brand-red uppercase transition-opacity hover:opacity-80"
+        className={cn(
+          "inline-flex shrink-0 items-center gap-1.5 font-heading text-xs font-semibold transition-colors motion-reduce:transition-none",
+          actionVariant === "outlined"
+            ? "min-h-10 rounded-[10px] border border-brand-red/60 bg-surface px-4 py-1.5 text-brand-red hover:bg-brand-red hover:text-on-brand dark:bg-surface-glass"
+            : "min-h-9 font-bold tracking-wide text-brand-red uppercase hover:opacity-80"
+        )}
       >
         <span aria-hidden="true">←</span>
         <span>{messages.nav.backToHome}</span>

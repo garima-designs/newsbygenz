@@ -166,8 +166,30 @@
   },
   "footer": {
     "tagline": "Fast, fearless, Gen Z-first news & culture.",
+    "description": "A GenZ-led news platform delivering credible, in-depth and youth-focused coverage on the issues that matter.",
     "socialAria": "Social channels",
     "navAria": "Footer sections",
+    "coverageHeading": "Coverage On",
+    "contactHeading": "Contact Us",
+    "career": "Career",
+    "tipsForUs": "Tips for Us",
+    "staff": "Staff",
+    "coverageLinks": {
+      "politiq": "Political + Government",
+      "genz": "GenZ View, Lifestyle and Trends",
+      "samajik-vibe": "Social Sector",
+      "hisaab-kitaab": "Economy",
+      "virasaat": "History and Heritage",
+      "sports-zila": "Sports",
+      "hustle": "Hustle and Startups"
+    },
+    "socials": {
+      "instagram": "Instagram",
+      "facebook": "Facebook",
+      "x": "X",
+      "linkedin": "LinkedIn",
+      "gmail": "Gmail"
+    },
     "about": "About",
     "contact": "Contact",
     "privacy": "Privacy",
@@ -227,6 +249,7 @@
     },
     "values": {
       "title": "Our Values",
+      "megaphoneAlt": "Black and white halftone illustration of a hand holding a megaphone",
       "items": [
         {
           "id": "credible",
@@ -249,6 +272,50 @@
           "description": "Straight-up, honest, and real."
         }
       ]
+    }
+  },
+  "staticPages": {
+    "tips": {
+      "metaTitle": "Tips for Us",
+      "metaDescription": "Send news tips, campus stories, documents, or eyewitness reports directly to Khabar By GenZ.",
+      "breadcrumb": "Tips for Us",
+      "title": "Tips for Us",
+      "lead": "Spotted a story that needs light on it? Send tips, public records, campus updates, or leads straight to our editorial desk.",
+      "body": "Email our newsroom directly with context, dates, and verifiable sources. Every tip is reviewed by an editor before publication.",
+      "emailCta": "Email a news tip"
+    },
+    "staff": {
+      "metaTitle": "Staff",
+      "metaDescription": "Meet the editors, reporters, producers, and visual journalists behind Khabar By GenZ.",
+      "breadcrumb": "Staff",
+      "title": "Our Staff",
+      "lead": "Khabar By GenZ is powered by young journalists, editors, fact-checkers, video producers, and designers across India.",
+      "body": "Full editorial masthead profiles and beat reporter directories will be published here shortly."
+    },
+    "careers": {
+      "metaTitle": "Careers",
+      "metaDescription": "Join the Khabar By GenZ newsroom — reporting, video, editing, design, and tech openings.",
+      "breadcrumb": "Careers",
+      "title": "Career",
+      "lead": "Want to report, edit, film, design, or build with a youth-first newsroom? We are always looking for sharp storytellers.",
+      "body": "Send your portfolio, published clips, or GitHub to our editorial desk while we roll out open role listings.",
+      "emailCta": "Pitch yourself"
+    },
+    "privacy": {
+      "metaTitle": "Privacy Policy",
+      "metaDescription": "How Khabar By GenZ handles minimal local preferences and location weather requests.",
+      "breadcrumb": "Privacy",
+      "title": "Privacy Policy",
+      "lead": "We collect as little personal data as possible and respect your control over your browser preferences.",
+      "body": "Theme and language selections stay on your device, and geolocation coordinates for header weather are used solely for live forecast lookup without tracking profiles."
+    },
+    "terms": {
+      "metaTitle": "Terms of Use",
+      "metaDescription": "Editorial and usage terms for Khabar By GenZ content.",
+      "breadcrumb": "Terms",
+      "title": "Terms of Use",
+      "lead": "Content on Khabar By GenZ is published for informational and journalistic purposes.",
+      "body": "All original articles, video explainers, and brand graphics belong to Khabar By GenZ unless otherwise attributed. Questions or corrections may be sent to our editorial desk."
     }
   },
   "errors": {

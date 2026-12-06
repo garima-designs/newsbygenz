@@ -25,15 +25,33 @@ ROOT = Path(__file__).resolve().parent.parent
 OUTPUT_DIR = ROOT / "public" / "about"
 TMP_DIR = ROOT / "scripts" / ".tmp"
 
-BANNER_CANDIDATES = [
+BANNER_DARK_CANDIDATES = [
     ROOT / "docs" / "design-reference" / "about-banner.png",
     Path(
         "C:/Users/amand/.gemini/antigravity/brain/7ee3275c-5be2-4517-8ee3-58c012d4a67d/.user_uploaded/media_1796200978289_9c55ef63.jpg"
     ),
 ]
 
+BANNER_LIGHT_CANDIDATES = [
+    ROOT / "docs" / "design-reference" / "about-light-banner.png",
+    Path(
+        "C:/Users/amand/.gemini/antigravity/brain/7ee3275c-5be2-4517-8ee3-58c012d4a67d/.user_uploaded/media_1796580750293_aa7e4319.jpg"
+    ),
+]
+
+VALUES_LIGHT_CANDIDATES = [
+    ROOT / "docs" / "design-reference" / "about-light-values.png",
+    Path(
+        "C:/Users/amand/.gemini/antigravity/brain/7ee3275c-5be2-4517-8ee3-58c012d4a67d/.user_uploaded/media_1796580811142_d643a983.jpg"
+    ),
+]
+
 INFOGRAPHIC_CANDIDATES = [
     ROOT / "docs" / "design-reference" / "about-infographic.png",
+    ROOT / "docs" / "design-reference" / "about-dark-infographic.png",
+    Path(
+        "C:/Users/amand/.gemini/antigravity/brain/7ee3275c-5be2-4517-8ee3-58c012d4a67d/.user_uploaded/media_1796580826481_61976236.jpg"
+    ),
     Path(
         "C:/Users/amand/.gemini/antigravity/brain/7ee3275c-5be2-4517-8ee3-58c012d4a67d/.user_uploaded/media_1796200971740_ba486d4a.jpg"
     ),
@@ -63,8 +81,8 @@ def has_clean_transparency(path: Path) -> bool:
         return bool(edges_zero and np.any(alpha > 200))
 
 
-def extract_banner_strip(banner_path: Path, force: bool) -> None:
-    out_path = OUTPUT_DIR / "banner-strip.webp"
+def extract_dark_banner_strip(banner_path: Path, force: bool) -> None:
+    out_path = OUTPUT_DIR / "banner-strip-dark.webp"
     if out_path.exists() and not force:
         print(f"Skipping existing {out_path.name}")
         return
@@ -97,8 +115,147 @@ def extract_banner_strip(banner_path: Path, force: bool) -> None:
             strip[y, x_min : x_max + 1] = np.clip(blended, 0, 255).astype(np.uint8)
 
         strip_img = Image.fromarray(strip, mode="RGB")
-        strip_img.save(out_path, format="WEBP", quality=85)
-        print(f"Saved {out_path.name}: {strip_img.width}x{strip_img.height}")
+        strip_img.save(out_path, format="WEBP", quality=82)
+        size_kb = out_path.stat().st_size / 1024
+        print(f"Saved {out_path.name}: {strip_img.width}x{strip_img.height} ({size_kb:.1f} KB)")
+
+
+def extract_light_banner_strip(banner_path: Path, force: bool) -> None:
+    out_path = OUTPUT_DIR / "banner-strip-light.webp"
+    if out_path.exists() and not force:
+        print(f"Skipping existing {out_path.name}")
+        return
+
+    with Image.open(banner_path) as src:
+        rgb = src.convert("RGB")
+        up = rgb.resize((rgb.width * 2, rgb.height * 2), Image.Resampling.LANCZOS)
+        up = up.filter(ImageFilter.UnsharpMask(radius=1.0, percent=70, threshold=3))
+
+        arr = np.array(up)
+        h, _w, _ = arr.shape
+        # Tagline ends around 51% of height (~222 on 436 -> 444 at 2x); crop safely below at 52.3%
+        strip_top = round(h * 0.523)
+        strip = arr[strip_top:, :, :]
+        strip_img = Image.fromarray(strip, mode="RGB")
+
+        quality = 82
+        strip_img.save(out_path, format="WEBP", quality=quality)
+        while out_path.stat().st_size > 120 * 1024 and quality > 55:
+            quality -= 5
+            strip_img.save(out_path, format="WEBP", quality=quality)
+
+        size_kb = out_path.stat().st_size / 1024
+        print(
+            f"Saved {out_path.name}: {strip_img.width}x{strip_img.height} ({size_kb:.1f} KB, q={quality})"
+        )
+
+
+def extract_values_megaphone(values_path: Path, session, force: bool) -> None:
+    out_path = OUTPUT_DIR / "values-megaphone.webp"
+    if has_clean_transparency(out_path) and not force:
+        print(f"Using existing clean transparent {out_path.name}")
+        return
+
+    with Image.open(values_path) as src:
+        # Left card halftone megaphone + hand (x=38..252, y=112..394 on 1024x436)
+        crop = src.crop((38, 112, 252, 394)).convert("RGB")
+        arr = np.array(crop)
+        h0, w0, _ = arr.shape
+        bg_sample = arr[4, 4].copy()
+
+        # Paint over "Our Values" white letters & red bar occupying lower right of this crop
+        arr[round(h0 * 0.48) :, round(w0 * 0.56) :] = bg_sample
+        cleaned = Image.fromarray(arr, mode="RGB")
+
+        scale = 3
+        up = cleaned.resize(
+            (cleaned.width * scale, cleaned.height * scale), Image.Resampling.LANCZOS
+        )
+        up_rgb = np.array(up)
+        uh, uw, _ = up_rgb.shape
+
+        # Remove solid card blue background AND any stray red flash ray pixels via color mask + flood-fill
+        r_c = up_rgb[:, :, 0].astype(np.int16)
+        g_c = up_rgb[:, :, 1].astype(np.int16)
+        b_c = up_rgb[:, :, 2].astype(np.int16)
+        is_card_blue = (b_c > 105) & (b_c > r_c + 40)
+        is_red_flash = (r_c > 140) & (b_c < 95)
+        is_bg = is_card_blue | is_red_flash
+
+        flood_work = (~is_bg).astype(np.uint8)
+        flood_work[uh - 1, :] = 1
+        mask = np.zeros((uh + 2, uw + 2), dtype=np.uint8)
+        for sx, sy in [(2, 2), (uw - 3, 2), (2, uh // 3), (uw - 3, uh // 2)]:
+            if flood_work[sy, sx] == 0:
+                cv2.floodFill(flood_work, mask, (sx, sy), 2)
+
+        rembg_alpha = np.array(
+            remove(up, session=session, alpha_matting=False).convert("RGBA")
+        )[:, :, 3]
+        fg_alpha = np.where((flood_work != 2) & (~is_bg | (rembg_alpha > 205)), 255, 0).astype(
+            np.uint8
+        )
+        fg_alpha[:2, :] = 0
+        fg_alpha[-2:, :] = 0
+        fg_alpha[:, :2] = 0
+        fg_alpha[:, -2:] = 0
+
+        num_labels, labels, stats, _ = cv2.connectedComponentsWithStats(
+            (fg_alpha > 40).astype(np.uint8)
+        )
+        if num_labels > 1:
+            largest_id = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
+            fg_alpha = np.where(labels == largest_id, fg_alpha, 0).astype(np.uint8)
+
+        # Light 3px erode strips blue anti-aliased fringe cleanly before smooth white sticker outline
+        fg_alpha = cv2.erode(
+            fg_alpha, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)), iterations=1
+        )
+        fg_alpha = cv2.GaussianBlur(fg_alpha, (3, 3), 0)
+
+        pad = 36
+        ph, pw = uh + pad * 2, uw + pad * 2
+        padded_fg = np.zeros((ph, pw, 4), dtype=np.uint8)
+        padded_fg[pad : pad + uh, pad : pad + uw, :3] = up_rgb
+        padded_fg[pad : pad + uh, pad : pad + uw, 3] = fg_alpha
+
+        dilated = cv2.dilate(
+            (padded_fg[:, :, 3] > 95).astype(np.uint8) * 255,
+            cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15)),
+        )
+        blurred = cv2.GaussianBlur(dilated, (7, 7), 1.6)
+        sticker_alpha = np.clip((blurred.astype(np.float32) - 96.0) * (255.0 / 48.0), 0, 255).astype(
+            np.uint8
+        )
+
+        canvas = Image.new("RGBA", (pw, ph), (0, 0, 0, 0))
+        sticker_layer = Image.new("RGBA", (pw, ph), (255, 255, 255, 255))
+        sticker_layer.putalpha(Image.fromarray(sticker_alpha, mode="L"))
+        canvas = Image.alpha_composite(canvas, sticker_layer)
+        canvas = Image.alpha_composite(canvas, Image.fromarray(padded_fg, mode="RGBA"))
+
+        full_a = np.array(canvas)[:, :, 3]
+        ys, xs = np.where(full_a > 0)
+        canvas = canvas.crop(
+            (max(0, int(xs.min()) - 12), max(0, int(ys.min()) - 12), min(pw, int(xs.max()) + 13), min(ph, int(ys.max()) + 13))
+        )
+        ratio = 420 / max(1, canvas.height)
+        resized = canvas.resize((max(1, round(canvas.width * ratio)), 420), Image.Resampling.LANCZOS)
+        out_canvas = Image.new("RGBA", (resized.width + 16, resized.height + 16), (0, 0, 0, 0))
+        out_canvas.paste(resized, (8, 8), resized)
+
+        edge_check = np.array(out_canvas)[:, :, 3]
+        edge_max = (
+            int(edge_check[0, :].max()),
+            int(edge_check[-1, :].max()),
+            int(edge_check[:, 0].max()),
+            int(edge_check[:, -1].max()),
+        )
+        assert edge_max == (0, 0, 0, 0), f"values-megaphone non-zero edge alpha: {edge_max}"
+        out_canvas.save(out_path, format="WEBP", quality=88, alpha_quality=100)
+        print(
+            f"Saved {out_path.name}: {out_canvas.width}x{out_canvas.height} | edgeAlphaMax(T,B,L,R)={edge_max}"
+        )
 
 
 def make_sticker_cutout(
@@ -294,12 +451,16 @@ def main() -> None:
     args = parser.parse_args()
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    banner_path = resolve_first(BANNER_CANDIDATES)
+    dark_banner_path = resolve_first(BANNER_DARK_CANDIDATES)
+    light_banner_path = resolve_first(BANNER_LIGHT_CANDIDATES)
+    values_light_path = resolve_first(VALUES_LIGHT_CANDIDATES)
     info_path = resolve_first(INFOGRAPHIC_CANDIDATES)
 
-    extract_banner_strip(banner_path, force=args.force)
+    extract_dark_banner_strip(dark_banner_path, force=args.force)
+    extract_light_banner_strip(light_banner_path, force=args.force)
 
     session = new_session("u2net")
+    extract_values_megaphone(values_light_path, session, force=args.force)
     pairs: list[tuple[str, Image.Image, Image.Image]] = []
 
     with Image.open(info_path) as info_img:

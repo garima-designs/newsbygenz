@@ -11,6 +11,7 @@ import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { useMessages } from "@/i18n/context";
 import { CATEGORIES } from "@/lib/categories.config";
 import { getPrimaryNavItems, isNavItemActive, triggerHomeReset } from "@/lib/navigation";
+import { SITE_CONFIG } from "@/lib/site.config";
 import { cn } from "@/lib/utils";
 import type { CategorySlug } from "@/types";
 import { LanguageSwitcher } from "./LanguageSwitcher";
@@ -275,27 +276,48 @@ export function MobileDrawer({
             </Link>
 
             <div className="flex flex-wrap gap-x-4 gap-y-1 px-4 pt-1 text-xs text-muted">
-              <a
-                href="#contact"
+              <Link
+                href="/tips"
                 onClick={onClose}
-                className="inline-flex min-h-9 items-center hover:text-text"
+                className="inline-flex min-h-11 items-center hover:text-text"
+              >
+                {messages.footer.tipsForUs}
+              </Link>
+              <Link
+                href="/careers"
+                onClick={onClose}
+                className="inline-flex min-h-11 items-center hover:text-text"
+              >
+                {messages.footer.career}
+              </Link>
+              <Link
+                href="/staff"
+                onClick={onClose}
+                className="inline-flex min-h-11 items-center hover:text-text"
+              >
+                {messages.footer.staff}
+              </Link>
+              <a
+                href={`mailto:${SITE_CONFIG.contactEmail}`}
+                onClick={onClose}
+                className="inline-flex min-h-11 items-center hover:text-text"
               >
                 {messages.footer.contact}
               </a>
-              <a
-                href="#privacy"
+              <Link
+                href="/privacy"
                 onClick={onClose}
-                className="inline-flex min-h-9 items-center hover:text-text"
+                className="inline-flex min-h-11 items-center hover:text-text"
               >
                 {messages.footer.privacy}
-              </a>
-              <a
-                href="#terms"
+              </Link>
+              <Link
+                href="/terms"
                 onClick={onClose}
-                className="inline-flex min-h-9 items-center hover:text-text"
+                className="inline-flex min-h-11 items-center hover:text-text"
               >
                 {messages.footer.terms}
-              </a>
+              </Link>
             </div>
           </nav>
         </div>

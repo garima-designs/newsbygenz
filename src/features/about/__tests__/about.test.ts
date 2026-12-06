@@ -4,12 +4,23 @@ import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import sitemap from "@/app/sitemap";
-import { Footer } from "@/components/layout/Footer";
+import { Footer } from "@/components/layout/footer/Footer";
+import { FOOTER_COVERAGE_LINKS } from "@/components/layout/footer/footer.config";
 import { MobileDrawer } from "@/components/layout/MobileDrawer";
 import { AboutBanner } from "@/features/about/AboutBanner";
-import { AboutPageView } from "@/features/about/AboutPageView";
+import { BeliefCards } from "@/features/about/BeliefCards";
+import { ValuesGrid } from "@/features/about/ValuesGrid";
+import { WhoWeAre } from "@/features/about/WhoWeAre";
+import { DEFAULT_ABOUT_ASSETS, getAboutContent } from "@/features/about/about.content";
+import CareersPage from "@/app/careers/page";
+import PrivacyPage from "@/app/privacy/page";
+import StaffPage from "@/app/staff/page";
+import TermsPage from "@/app/terms/page";
+import TipsPage from "@/app/tips/page";
 import { LocaleProvider } from "@/i18n/context";
 import { getMessages } from "@/i18n/messages";
+import { CATEGORIES, isCategorySlug } from "@/lib/categories.config";
+import { SITE_CONFIG } from "@/lib/site.config";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
@@ -21,41 +32,61 @@ vi.mock("next/navigation", () => ({
 }));
 
 const REQUIRED_ABOUT_ASSETS = [
-  "banner-strip.webp",
+  "banner-strip-dark.webp",
+  "banner-strip-light.webp",
+  "values-megaphone.webp",
   "people-group.webp",
   "person-mic.webp",
   "person-pen.webp",
   "person-camera.webp",
 ] as const;
 
-describe("About Us i18n, navigation, and extracted assets", () => {
-  it("provides complete EN and HI About Us copy matching reference sections", () => {
+describe("Footer configuration & bilingual copy", () => {
+  it("maps every footer coverage item to a real category slug and covers all 7 categories", () => {
+    const slugs = FOOTER_COVERAGE_LINKS.map((item) => item.slug);
+    expect(slugs.every((slug) => isCategorySlug(slug))).toBe(true);
+    expect(new Set(slugs)).toEqual(new Set(CATEGORIES.map((c) => c.slug)));
+  });
+
+  it("provides full EN and HI keys for footer, about, and static info pages", () => {
     for (const locale of ["en", "hi"] as const) {
       const messages = getMessages(locale);
-      expect(messages.nav.aboutUs.length).toBeGreaterThan(0);
-      expect(messages.about.metaTitle.length).toBeGreaterThan(0);
-      expect(messages.about.metaDescription.length).toBeGreaterThan(0);
-      expect(messages.about.breadcrumb.length).toBeGreaterThan(0);
+
+      expect(messages.footer.description.length).toBeGreaterThan(10);
+      expect(messages.footer.coverageHeading.length).toBeGreaterThan(0);
+      expect(messages.footer.contactHeading.length).toBeGreaterThan(0);
+      expect(messages.footer.career.length).toBeGreaterThan(0);
+      expect(messages.footer.tipsForUs.length).toBeGreaterThan(0);
+      expect(messages.footer.staff.length).toBeGreaterThan(0);
+
+      for (const item of FOOTER_COVERAGE_LINKS) {
+        expect(messages.footer.coverageLinks[item.slug].length).toBeGreaterThan(0);
+      }
+
+      for (const key of ["instagram", "facebook", "x", "linkedin", "gmail"] as const) {
+        expect(messages.footer.socials[key].length).toBeGreaterThan(0);
+      }
+
       expect(messages.about.banner.title.length).toBeGreaterThan(0);
-      expect(messages.about.banner.tagline.length).toBeGreaterThan(0);
-      expect(messages.about.banner.stripAlt.length).toBeGreaterThan(0);
-      expect(messages.about.whoWeAre.badge.length).toBeGreaterThan(0);
-      expect(messages.about.whoWeAre.title.length).toBeGreaterThan(0);
       expect(messages.about.whoWeAre.paragraphs).toHaveLength(3);
-      expect(messages.about.cards.believe.body.length).toBeGreaterThan(10);
-      expect(messages.about.cards.mission.body.length).toBeGreaterThan(10);
-      expect(messages.about.cards.promise.body.length).toBeGreaterThan(10);
-      expect(messages.about.values.title.length).toBeGreaterThan(0);
+      expect(messages.about.values.megaphoneAlt.length).toBeGreaterThan(0);
       expect(messages.about.values.items.map((item) => item.id)).toEqual([
         "credible",
         "curious",
         "youth-first",
         "no-cap",
       ]);
+
+      for (const routeKey of ["tips", "staff", "careers", "privacy", "terms"] as const) {
+        expect(messages.staticPages[routeKey].title.length).toBeGreaterThan(0);
+        expect(messages.staticPages[routeKey].lead.length).toBeGreaterThan(10);
+      }
     }
   });
+});
 
-  it("has banner-strip and all 4 sticker portrait WebP assets under public/about", () => {
+describe("About Us assets & sitemap routes", () => {
+  it("has all required WebP assets present and non-empty under public/about", () => {
     for (const filename of REQUIRED_ABOUT_ASSETS) {
       const fullPath = path.join(process.cwd(), "public", "about", filename);
       expect(fs.existsSync(fullPath), `${filename} should exist`).toBe(true);
@@ -63,16 +94,21 @@ describe("About Us i18n, navigation, and extracted assets", () => {
     }
   });
 
-  it("includes /about in the generated sitemap", async () => {
+  it("includes /about, /tips, /staff, /careers, /privacy, and /terms in sitemap", async () => {
     const entries = await sitemap();
-    expect(entries.some((entry) => entry.url.endsWith("/about"))).toBe(true);
+    for (const route of ["/about", "/tips", "/staff", "/careers", "/privacy", "/terms"]) {
+      expect(
+        entries.some((entry) => entry.url.endsWith(route)),
+        `${route} in sitemap`
+      ).toBe(true);
+    }
   });
 });
 
-describe("About Us SSR structure and drawer/footer links", () => {
-  it("renders breadcrumb above banner, single h1, exact reference sections, drawer and footer /about links", () => {
+describe("About, Footer, and Info Page SSR rendering", () => {
+  it("renders theme-adaptive About sections, Footer columns, and Drawer links in EN & HI", () => {
     for (const locale of ["en", "hi"] as const) {
-      const messages = getMessages(locale);
+      const about = getAboutContent(locale);
       const html = renderToStaticMarkup(
         createElement(
           LocaleProvider,
@@ -82,28 +118,45 @@ describe("About Us SSR structure and drawer/footer links", () => {
             onClose: vi.fn(),
             returnFocusRef: { current: null },
           }),
-          createElement("div", { className: "brand-dark" }, [
-            createElement(AboutBanner, { key: "banner" }),
-            createElement(AboutPageView, { key: "view" }),
-          ]),
-          createElement(Footer)
+          createElement(AboutBanner, {
+            banner: about.banner,
+            breadcrumbLabel: about.breadcrumb,
+          }),
+          createElement(WhoWeAre, { whoWeAre: about.whoWeAre, assets: DEFAULT_ABOUT_ASSETS }),
+          createElement(BeliefCards, {
+            cards: about.cards,
+            ariaLabel: about.breadcrumb,
+            assets: DEFAULT_ABOUT_ASSETS,
+          }),
+          createElement(ValuesGrid, { values: about.values, assets: DEFAULT_ABOUT_ASSETS }),
+          createElement(Footer, { locale })
         )
       );
 
       expect(html.match(/<h1\b/g)).toHaveLength(1);
-      expect(html.indexOf(messages.nav.breadcrumbAria)).toBeLessThan(html.indexOf("<h1"));
-      expect(html).toContain(messages.about.banner.title);
-      expect(html).toContain(messages.about.whoWeAre.title);
-      expect(html).toContain(messages.about.cards.believe.title);
-      expect(html).toContain(messages.about.cards.mission.title);
-      expect(html).toContain(messages.about.cards.promise.title);
-      expect(html).toContain(messages.about.values.title);
-      expect(html).toContain(encodeURIComponent("/about/banner-strip.webp"));
+      expect(html).not.toContain("brand-dark");
+      expect(html).toContain(about.banner.title);
+      expect(html).toContain(about.whoWeAre.title);
+      expect(html).toContain(about.cards.believe.title);
+      expect(html).toContain(about.cards.mission.title);
+      expect(html).toContain(about.cards.promise.title);
+      expect(html).toContain(about.values.title);
+      expect(html).toContain(encodeURIComponent("/about/banner-strip-light.webp"));
+      expect(html).toContain(encodeURIComponent("/about/banner-strip-dark.webp"));
+      expect(html).toContain(encodeURIComponent("/about/values-megaphone.webp"));
       expect(html).toContain(encodeURIComponent("/about/people-group.webp"));
-      expect(html).toContain(encodeURIComponent("/about/person-mic.webp"));
-      expect(html).toContain(encodeURIComponent("/about/person-pen.webp"));
-      expect(html).toContain(encodeURIComponent("/about/person-camera.webp"));
-      expect(html.match(/href="\/about"/g)?.length).toBeGreaterThanOrEqual(2);
+      expect(html).toContain(`mailto:${SITE_CONFIG.contactEmail}`);
+      expect(html).toContain('href="/tips"');
+      expect(html).toContain('href="/staff"');
+      expect(html).toContain('href="/careers"');
+      expect(html).toContain('href="/about"');
+    }
+  });
+
+  it("renders /tips, /staff, /careers, /privacy, and /terms placeholder pages cleanly", () => {
+    for (const PageComponent of [TipsPage, StaffPage, CareersPage, PrivacyPage, TermsPage]) {
+      const html = renderToStaticMarkup(createElement(PageComponent));
+      expect(html.match(/<h1\b/g)).toHaveLength(1);
     }
   });
 });

@@ -29,22 +29,29 @@
   --pill-red-bg: #e6242d;
   --pill-red-text: #ffffff;
 
-  /* About Page Brand Surfaces & Badges */
-  --about-banner-bg: radial-gradient(
-    ellipse 85% 75% at 50% 18%,
-    #0f2964 0%,
-    #071436 52%,
-    #040a1a 100%
-  );
-  --about-cta-bg: linear-gradient(128deg, #1b367c 0%, #294b9f 48%, #c91d26 112%);
-  --about-card-sheen: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.42) 0%,
-    rgba(255, 255, 255, 0) 48%
-  );
-  --about-blob-bg: rgba(41, 75, 159, 0.14);
-  --about-badge-bg: rgba(41, 75, 159, 0.14);
-  --about-badge-text: #163375;
+  /* Footer Surface */
+  --footer-bg: #ffffff;
+
+  /* About Page Light Theme Tokens */
+  --about-page-bg: #ffffff;
+  --about-banner-bg: linear-gradient(180deg, #ffffff 0%, #f7faff 100%);
+  --about-light-wave: #dcebff;
+  --about-heading-color: #071436;
+  --about-card-sheen: none;
+  --about-blob-bg: #dcebff;
+  --about-badge-bg: #dbeafe;
+  --about-badge-text: #1d4ed8;
+  --about-card-believe-bg: #eaf2fe;
+  --about-card-believe-border: rgba(41, 75, 159, 0.12);
+  --about-card-mission-bg: #fdf0f4;
+  --about-card-mission-border: rgba(230, 36, 45, 0.14);
+  --about-bento-blue: #0842a8;
+  --about-bento-red: #cb1b23;
+  --about-bento-ice: #e8f1fd;
+  --about-bento-icon-tile: #d0e2fc;
+  --about-bento-yellow: #ffd21f;
+  --about-bento-ink: #071436;
+  --about-bento-squiggle: #a3c5f9;
 
   /* Lines & Focus */
   --border: rgba(15, 23, 42, 0.12);
@@ -123,15 +130,31 @@
   --pill-red-bg: #e6242d;
   --pill-red-text: #ffffff;
 
-  /* About Page Brand Surfaces & Badges */
-  --about-card-sheen: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.08) 0%,
-    rgba(255, 255, 255, 0) 46%
+  /* Footer Surface */
+  --footer-bg: #050b18;
+
+  /* About Page Dark Theme Tokens */
+  --about-page-bg: #050b18;
+  --about-banner-bg: radial-gradient(
+    ellipse 74% 70% at 24% 22%,
+    #0e2e77 0%,
+    #061436 52%,
+    #040a1a 100%
   );
-  --about-blob-bg: rgba(41, 75, 159, 0.34);
+  --about-heading-color: #f8fafc;
+  --about-card-sheen: radial-gradient(
+    circle at 50% 0%,
+    rgba(96, 165, 250, 0.1) 0%,
+    transparent 65%
+  );
+  --about-blob-bg: rgba(29, 78, 216, 0.3);
   --about-badge-bg: #cde0f7;
-  --about-badge-text: #0b1220;
+  --about-badge-text: #16449e;
+  --about-card-believe-bg: rgba(11, 25, 56, 0.68);
+  --about-card-believe-border: rgba(59, 130, 246, 0.28);
+  --about-card-mission-bg: rgba(11, 25, 56, 0.68);
+  --about-card-mission-border: rgba(59, 130, 246, 0.28);
+  --about-bento-ink: #f8fafc;
 
   /* Lines & Focus */
   --border: rgba(255, 255, 255, 0.14);
@@ -201,38 +224,4 @@
   --dot-inactive: rgba(15, 23, 42, 0.22);
   --shadow-card: 0 10px 28px rgba(15, 23, 42, 0.12);
   --shadow-glass: 0 12px 32px rgba(15, 23, 42, 0.14);
-}
-
-/*
- * Brand-dark scope:
- * Forces the dark navy editorial reference palette across `/about` regardless of site theme.
- */
-.brand-dark {
-  --bg: #050b18;
-  --bg-elevated: #081228;
-  --surface: #0b1834;
-  --surface-glass: rgba(11, 25, 56, 0.68);
-  --surface-glass-strong: rgba(14, 31, 68, 0.88);
-  --text: #f8fafc;
-  --text-muted: #cbd5e1;
-  --text-on-brand: #ffffff;
-  --border: rgba(59, 130, 246, 0.28);
-  --border-strong: rgba(96, 165, 250, 0.42);
-  --ring: #60a5fa;
-  --shadow-card: 0 14px 32px rgba(2, 6, 18, 0.48);
-  --shadow-glass: 0 18px 42px rgba(2, 6, 18, 0.56), inset 0 1px 0 rgba(147, 197, 253, 0.14);
-  --about-banner-bg: radial-gradient(
-    ellipse 74% 70% at 24% 22%,
-    #0e2e77 0%,
-    #061436 52%,
-    #040a1a 100%
-  );
-  --about-blob-bg: rgba(29, 78, 216, 0.3);
-  --about-badge-bg: #cde0f7;
-  --about-badge-text: #16449e;
-  --about-card-sheen: radial-gradient(
-    circle at 50% 0%,
-    rgba(96, 165, 250, 0.1) 0%,
-    transparent 65%
-  );
 }

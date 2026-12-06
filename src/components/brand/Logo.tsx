@@ -88,7 +88,7 @@ export function Logo({
   const resolvedDarkSurface: LogoDarkSurface =
     darkSurface ?? (variant === "horizontal" ? "glow" : "none");
 
-  const applyDarkDropShadow = resolvedDarkSurface === "glow" && variant === "horizontal";
+  const applyDarkDropShadow = resolvedDarkSurface === "glow";
 
   return (
     <span

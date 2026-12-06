@@ -1,10 +1,12 @@
-import fs from "node:fs";
-import path from "node:path";
 import type { Metadata } from "next";
-import { AboutBanner } from "@/features/about/AboutBanner";
-import type { AboutPortraitAssets, AboutPortraitKey } from "@/features/about/AboutDecorations";
-import { AboutPageView } from "@/features/about/AboutPageView";
+import { Suspense } from "react";
+import { getRequestLocale } from "@/i18n/server";
 import { getMessages } from "@/i18n/messages";
+import { AboutBanner } from "@/features/about/AboutBanner";
+import { BeliefCards } from "@/features/about/BeliefCards";
+import { ValuesGrid } from "@/features/about/ValuesGrid";
+import { WhoWeAre } from "@/features/about/WhoWeAre";
+import { getAboutContent, resolveAboutAssets } from "@/features/about/about.content";
 
 const enMessages = getMessages("en");
 
@@ -13,36 +15,41 @@ export const metadata: Metadata = {
   description: enMessages.about.metaDescription,
 };
 
-const PORTRAIT_KEYS: readonly AboutPortraitKey[] = [
-  "people-group",
-  "person-mic",
-  "person-pen",
-  "person-camera",
-];
+async function AboutPageBody() {
+  const locale = await getRequestLocale();
+  const about = getAboutContent(locale);
+  const assets = resolveAboutAssets();
 
-/**
- * Prefers transparent PNGs in `public/about/` when provided by a designer,
- * seamlessly falling back to extracted transparent WebP assets.
- */
-function resolveAboutPortraitAssets(): AboutPortraitAssets {
-  const result = {} as AboutPortraitAssets;
-  const aboutDir = path.join(process.cwd(), "public", "about");
-
-  for (const key of PORTRAIT_KEYS) {
-    const pngPath = path.join(aboutDir, `${key}.png`);
-    result[key] = fs.existsSync(pngPath) ? `/about/${key}.png` : `/about/${key}.webp`;
-  }
-
-  return result;
+  return (
+    <div className="bg-about-page text-about-bento-ink">
+      <AboutBanner banner={about.banner} breadcrumbLabel={about.breadcrumb} />
+      <WhoWeAre whoWeAre={about.whoWeAre} assets={assets} />
+      <BeliefCards cards={about.cards} ariaLabel={about.breadcrumb} assets={assets} />
+      <ValuesGrid values={about.values} assets={assets} />
+    </div>
+  );
 }
 
 export default function AboutPage() {
-  const portraitAssets = resolveAboutPortraitAssets();
+  const fallbackAbout = getAboutContent("en");
+  const assets = resolveAboutAssets();
 
   return (
-    <div className="brand-dark bg-bg text-text">
-      <AboutBanner />
-      <AboutPageView portraitAssets={portraitAssets} />
-    </div>
+    <Suspense
+      fallback={
+        <div className="bg-about-page text-about-bento-ink">
+          <AboutBanner banner={fallbackAbout.banner} breadcrumbLabel={fallbackAbout.breadcrumb} />
+          <WhoWeAre whoWeAre={fallbackAbout.whoWeAre} assets={assets} />
+          <BeliefCards
+            cards={fallbackAbout.cards}
+            ariaLabel={fallbackAbout.breadcrumb}
+            assets={assets}
+          />
+          <ValuesGrid values={fallbackAbout.values} assets={assets} />
+        </div>
+      }
+    >
+      <AboutPageBody />
+    </Suspense>
   );
 }

@@ -31,8 +31,24 @@
   --color-pill-white-text: var(--pill-white-text);
   --color-pill-red-bg: var(--pill-red-bg);
   --color-pill-red-text: var(--pill-red-text);
+  --color-footer-bg: var(--footer-bg);
+  --color-about-page: var(--about-page-bg);
+  --color-about-heading: var(--about-heading-color);
+  --color-about-wave: var(--about-light-wave);
+  --color-about-blob: var(--about-blob-bg);
   --color-about-badge: var(--about-badge-bg);
   --color-about-badge-text: var(--about-badge-text);
+  --color-about-believe: var(--about-card-believe-bg);
+  --color-about-believe-border: var(--about-card-believe-border);
+  --color-about-mission: var(--about-card-mission-bg);
+  --color-about-mission-border: var(--about-card-mission-border);
+  --color-about-bento-blue: var(--about-bento-blue);
+  --color-about-bento-red: var(--about-bento-red);
+  --color-about-bento-ice: var(--about-bento-ice);
+  --color-about-bento-tile: var(--about-bento-icon-tile);
+  --color-about-bento-yellow: var(--about-bento-yellow);
+  --color-about-bento-ink: var(--about-bento-ink);
+  --color-about-squiggle: var(--about-bento-squiggle);
 
   /* Typography */
   --font-display: var(--font-display), Impact, sans-serif;

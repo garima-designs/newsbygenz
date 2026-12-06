@@ -31,7 +31,7 @@ async function LocaleShell({ children }: { children: ReactNode }) {
       <main id="main" className="flex-1 overflow-x-clip">
         {children}
       </main>
-      <Footer />
+      <Footer locale={locale} />
       <BackToTopButton />
     </LocaleProvider>
   );
