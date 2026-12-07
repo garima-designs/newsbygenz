@@ -16,6 +16,7 @@ import { SafeImage } from "@/components/ui/SafeImage";
 import { AdminCategoryPill, AdminStatCard, AdminStatusBadge } from "../components/AdminBadges";
 
 interface DashboardData {
+  serverNowIso?: string;
   stats: {
     totalArticles: number;
     publishedArticles: number;
@@ -71,8 +72,9 @@ function formatCompact(n: number): string {
   return String(n);
 }
 
-function formatRelative(iso: string): string {
-  const diffMs = Math.max(0, Date.now() - new Date(iso).getTime());
+function formatRelative(iso: string, referenceNowIso?: string): string {
+  const refMs = referenceNowIso ? new Date(referenceNowIso).getTime() : new Date(iso).getTime();
+  const diffMs = Math.max(0, refMs - new Date(iso).getTime());
   const mins = Math.floor(diffMs / 60000);
   if (mins < 60) return `${Math.max(1, mins)}m ago`;
   const hrs = Math.floor(mins / 60);
@@ -242,7 +244,7 @@ export function AdminDashboardClient({
                         <Eye className="h-3.5 w-3.5" />
                         {art.views > 0 ? formatCompact(art.views) : "—"}
                       </span>
-                      <span>{formatRelative(art.updatedAt)}</span>
+                      <span>{formatRelative(art.updatedAt, data.serverNowIso)}</span>
                     </div>
                   </div>
                 </div>

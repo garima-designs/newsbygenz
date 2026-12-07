@@ -124,6 +124,7 @@ export async function getAdminDashboardData(activityRangeDays: 7 | 30 = 7) {
   const catLabelMap = new Map(orderedCategories.map((c) => [c.slug, c.label]));
 
   return {
+    serverNowIso: now.toISOString(),
     stats: {
       totalArticles,
       publishedArticles,

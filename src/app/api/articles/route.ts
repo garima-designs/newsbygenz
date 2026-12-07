@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { extractClientIp, rateLimiter } from "@/server/auth/rateLimit";
+import { publishDueScheduledArticles } from "@/server/repositories/mongoArticles.repository";
 import { articlesRepository } from "@/services/articles.repository";
 import type { CategorySlug } from "@/types";
 
@@ -23,6 +24,8 @@ export async function GET(request: Request) {
   );
   const page = Math.max(1, Number.parseInt(searchParams.get("page") || "1", 10) || 1);
   const offset = (page - 1) * limit;
+
+  await publishDueScheduledArticles().catch(() => 0);
 
   let items;
   if (q?.trim()) {

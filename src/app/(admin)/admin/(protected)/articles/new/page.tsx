@@ -1,3 +1,7 @@
+import { Suspense } from "react";
+import { connection } from "next/server";
+import { AdminPageSkeleton } from "@/features/admin/components/AdminPageSkeleton";
+import { ArticleEditorClient } from "@/features/admin/editor/ArticleEditorClient";
 import { requireSession } from "@/server/auth/guards";
 import { getSiteSettings } from "@/server/repositories/adminOperations.service";
 import {
@@ -5,9 +9,9 @@ import {
   listAdminCategories,
   listAdminTags,
 } from "@/server/repositories/adminTaxonomy.service";
-import { ArticleEditorClient } from "@/features/admin/editor/ArticleEditorClient";
 
-export default async function NewArticlePage() {
+async function NewArticleContent() {
+  await connection();
   const user = await requireSession();
   const [catsData, authorsData, tagsData, settings] = await Promise.all([
     listAdminCategories({ status: "active" }),
@@ -56,5 +60,13 @@ export default async function NewArticlePage() {
       canChooseAuthor={user.role !== "author"}
       maxFeatured={Number(settings.featuredCount ?? 4)}
     />
+  );
+}
+
+export default function NewArticlePage() {
+  return (
+    <Suspense fallback={<AdminPageSkeleton />}>
+      <NewArticleContent />
+    </Suspense>
   );
 }

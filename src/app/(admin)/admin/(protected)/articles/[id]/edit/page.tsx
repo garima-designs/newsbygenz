@@ -1,4 +1,8 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { AdminPageSkeleton } from "@/features/admin/components/AdminPageSkeleton";
+import { ArticleEditorClient } from "@/features/admin/editor/ArticleEditorClient";
 import { canAccessArticle, requireSession } from "@/server/auth/guards";
 import { connectToDatabase } from "@/server/db/connect";
 import { ArticleModel } from "@/server/models";
@@ -8,9 +12,9 @@ import {
   listAdminCategories,
   listAdminTags,
 } from "@/server/repositories/adminTaxonomy.service";
-import { ArticleEditorClient } from "@/features/admin/editor/ArticleEditorClient";
 
-export default async function EditArticlePage({ params }: { params: Promise<{ id: string }> }) {
+async function EditArticleContent({ params }: { params: Promise<{ id: string }> }) {
+  await connection();
   const user = await requireSession();
   const { id } = await params;
 
@@ -80,5 +84,13 @@ export default async function EditArticlePage({ params }: { params: Promise<{ id
       canChooseAuthor={user.role !== "author"}
       maxFeatured={Number(settings.featuredCount ?? 4)}
     />
+  );
+}
+
+export default function EditArticlePage({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <Suspense fallback={<AdminPageSkeleton />}>
+      <EditArticleContent params={params} />
+    </Suspense>
   );
 }

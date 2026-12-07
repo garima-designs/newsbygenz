@@ -63,7 +63,9 @@ export function mapMongoDocToArticle(doc: Record<string, unknown>): Article {
     readTimeMinutes: Number(doc.readTimeMinutes ?? 4),
     publishedAt: doc.publishedAt
       ? new Date(doc.publishedAt as string | Date).toISOString()
-      : new Date().toISOString(),
+      : doc.createdAt
+        ? new Date(doc.createdAt as string | Date).toISOString()
+        : "1970-01-01T00:00:00.000Z",
     updatedAt: doc.updatedAt ? new Date(doc.updatedAt as string | Date).toISOString() : undefined,
     heroImage: {
       src: String(hero.src ?? "/mock/articles/youth-push-digital-privacy-bill-hero.webp"),
@@ -153,7 +155,6 @@ export class MongoArticleRepository implements ArticleRepository {
     }
     try {
       await connectToDatabase();
-      await publishDueScheduledArticles();
       return await dbFn();
     } catch (error) {
       const msg = error instanceof Error ? error.message : "Database unavailable";

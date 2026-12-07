@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
+import { AdminShellSkeleton } from "@/features/admin/components/AdminPageSkeleton";
 import { AdminShell } from "@/features/admin/components/AdminShell";
 import { getAuthenticatedUser } from "@/server/auth/guards";
 import { EnquiryModel } from "@/server/models";
@@ -14,6 +16,7 @@ export const metadata: Metadata = {
 };
 
 async function ProtectedAdminWrapper({ children }: { children: ReactNode }) {
+  await connection();
   const user = await getAuthenticatedUser().catch(() => null);
   if (!user) {
     redirect("/admin/login");
@@ -29,7 +32,7 @@ async function ProtectedAdminWrapper({ children }: { children: ReactNode }) {
 
 export default function ProtectedAdminLayout({ children }: { children: ReactNode }) {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[var(--admin-canvas)]" />}>
+    <Suspense fallback={<AdminShellSkeleton />}>
       <ProtectedAdminWrapper>{children}</ProtectedAdminWrapper>
     </Suspense>
   );

@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
 import { redirect } from "next/navigation";
-import { getAuthenticatedUser } from "@/server/auth/guards";
+import { connection } from "next/server";
 import { AdminLoginForm } from "@/features/admin/components/AdminLoginForm";
+import { getAuthenticatedUser } from "@/server/auth/guards";
 
 export const metadata: Metadata = {
   title: "Admin Sign In",
@@ -10,6 +11,7 @@ export const metadata: Metadata = {
 };
 
 async function LoginGate() {
+  await connection();
   const user = await getAuthenticatedUser().catch(() => null);
   if (user) {
     redirect("/admin");

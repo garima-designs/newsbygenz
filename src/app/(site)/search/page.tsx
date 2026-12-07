@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { Container } from "@/components/ui/Container";
 import { SearchResultsView } from "@/features/search/SearchResultsView";
 import { getRequestLocale } from "@/i18n/server";
@@ -15,6 +16,7 @@ interface SearchPageProps {
 }
 
 async function SearchResultsLoader({ searchParams }: SearchPageProps) {
+  await connection();
   const [params, locale] = await Promise.all([searchParams, getRequestLocale()]);
   const query = typeof params.q === "string" ? params.q : "";
   const articles = query.trim() ? await articlesRepository.search(query, { locale }) : [];

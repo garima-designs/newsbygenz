@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { extractClientIp, rateLimiter } from "@/server/auth/rateLimit";
+import { publishDueScheduledArticles } from "@/server/repositories/mongoArticles.repository";
 import { articlesRepository } from "@/services/articles.repository";
 
 export async function GET(request: Request, context: { params: Promise<{ slug: string }> }) {
@@ -8,6 +9,8 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
   if (!rate.allowed) {
     return NextResponse.json({ error: "Rate limit exceeded." }, { status: 429 });
   }
+
+  await publishDueScheduledArticles().catch(() => 0);
 
   const { slug } = await context.params;
   const article = await articlesRepository.getBySlug(slug);

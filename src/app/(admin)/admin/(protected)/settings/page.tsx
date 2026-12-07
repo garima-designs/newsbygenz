@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { connection } from "next/server";
+import { AdminPageSkeleton } from "@/features/admin/components/AdminPageSkeleton";
+import { SettingsManagerClient } from "@/features/admin/settings/SettingsManagerClient";
 import { requireSession } from "@/server/auth/guards";
 import { getSiteSettings } from "@/server/repositories/adminOperations.service";
-import { SettingsManagerClient } from "@/features/admin/settings/SettingsManagerClient";
 
 export const metadata: Metadata = {
   title: "Settings | Khabar By GenZ CMS",
   robots: { index: false, follow: false },
 };
 
-export default async function AdminSettingsPage() {
+async function AdminSettingsContent() {
+  await connection();
   const user = await requireSession();
   const settings = (await getSiteSettings()) as {
     siteName: string;
@@ -31,5 +35,13 @@ export default async function AdminSettingsPage() {
       canEditSiteSettings={user.role === "super_admin"}
       userEmail={user.email}
     />
+  );
+}
+
+export default function AdminSettingsPage() {
+  return (
+    <Suspense fallback={<AdminPageSkeleton />}>
+      <AdminSettingsContent />
+    </Suspense>
   );
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { Container } from "@/components/ui/Container";
 import { ArticlePageView } from "@/features/articles/ArticlePageView";
@@ -99,6 +100,7 @@ async function ArticleLoader({ params, searchParams }: ArticlePageProps) {
   let article = await getCachedArticleBySlug(slug);
 
   if (wantsPreview) {
+    await connection();
     const user = await getAuthenticatedUser().catch(() => null);
     if (user) {
       const candidate = await getUncachedArticleForPreview(slug);

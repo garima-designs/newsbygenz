@@ -1,8 +1,12 @@
 import type { MetadataRoute } from "next";
+import { connection } from "next/server";
 import { SITE_CONFIG } from "@/lib/site.config";
 import { getCachedActiveCategories, getCachedLatestArticles } from "@/services/cachedContent";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  if (process.env.NODE_ENV !== "test") {
+    await connection();
+  }
   const [articles, categories] = await Promise.all([
     getCachedLatestArticles(200),
     getCachedActiveCategories(),
