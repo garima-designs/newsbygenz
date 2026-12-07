@@ -2,47 +2,41 @@
 
 **Bold. Honest. Unapologetically GenZ.**
 
-Web application for **Khabar By GenZ**, a youth-focused digital newsroom featuring dynamic hero storytelling, category editions (`PolitiQ`, `Social Circuit`, `Samaj Central`, `Hisaab Kitaab`, `Hustle`, `The Desi Archive`, `Sports Zila`), original `Shows`, real-time geolocation weather, and full Light & Dark theme support.
+Web platform and newsroom CMS for **Khabar By GenZ**, a youth-focused Indian digital journalism publication featuring dynamic hero storytelling, seven editorial beats (`PolitiQ`, `Social Circuit`, `Samaj Central`, `Hisaab Kitaab`, `Hustle`, `The Desi Archive`, `Sports Zila`), original `Shows`, real-time geolocation weather, an integrated MongoDB CMS dashboard (`/admin`), and full Light & Dark theme support in English & Hindi.
+
+## Architecture Overview
+
+```text
+  Public Readers (/ , /[category], /article/[slug], /tag/[slug], /author/[slug], /contact, /tips)
+          │
+          ▼  Next 16 App Router (SSR + Suspense + "use cache" w/ cacheTag)
+  ┌──────────────────────────────────────────────────────────────┐
+  │                 articlesRepository                           │
+  │   MongoArticleRepository ──(fallback if DB unreachable)──▶   │
+  │                                  MockArticleRepository       │
+  └───────▲──────────────────────────────────────────────────────┘
+          │ revalidateTag("articles", "category:*", "article:*", "max")
+  ┌───────┴──────────────────────────────────────────────────────┐
+  │        Admin CMS (/admin/*) + Route Handlers (/api/admin/*)  │
+  │  • JWT Cookie Auth (jose HS256 HttpOnly, bcryptjs cost 12)   │
+  │  • RBAC Guards (super_admin, editor, author)                 │
+  │  • Tiptap Rich Editor + sanitize-html XSS filter             │
+  │  • Sharp WebP/AVIF Image Pipeline (LocalStorageProvider)     │
+  │  • Mongoose 12-Collection Store + AuditLog Trail             │
+  └──────────────────────────────────────────────────────────────┘
+```
 
 ## Tech Stack
 
-- **Framework:** Next.js 16 (App Router, `src/` directory, `@/*` import alias)
+- **Framework:** Next.js 16 (App Router, `cacheComponents: true`, `src/` directory, `@/*` import alias)
 - **Language:** TypeScript (`strict: true`)
+- **Database:** MongoDB + Mongoose (`src/server/models/`) with graceful Mock fallback
+- **Auth & Security:** `jose` (HS256 signed HttpOnly cookies), `bcryptjs` (cost 12), `sanitize-html`, rate limiting, CSRF origin assertions
+- **Rich Text & Media:** Tiptap v3 (`@tiptap/react`) + `sharp` (auto WebP, AVIF, thumb, blur placeholder)
 - **Styling:** Tailwind CSS v4 + CSS Design Tokens (`src/styles/tokens.css`)
-- **Theming:** `next-themes` (Light & Dark themes)
+- **Theming:** `next-themes` (Light & Dark modes)
 - **Fonts (`next/font/google`):** `Anton` (`--font-display`), `League Spartan` (`--font-heading`), `DM Sans` (`--font-sans`)
-- **Tooling:** ESLint + Prettier (`prettier-plugin-tailwindcss`)
-
-## Folder Structure
-
-```text
-docs/
-  BRAND_GUIDELINES.pdf        # Official brand identity guidelines
-  PROJECT_BRIEF.md            # Brand, hero, section, weather & engineering spec
-  design-reference/           # Dark/Light hero & section reference mockups
-public/
-  brand/                      # Official logo & brand mark PNG assets
-src/
-  app/                        # App Router pages & API route handlers
-    api/weather/route.ts      # Server-side OpenWeatherMap proxy placeholder
-    layout.tsx                # Root layout with Google Fonts & ThemeProvider
-    page.tsx                  # Home route placeholder
-  components/
-    brand/                    # Logo & brand graphic components
-    layout/                   # Header, navigation, ThemeProvider, footer
-    ui/                       # Reusable theme-aware UI primitives
-  data/
-    mock/                     # Editorial mock datasets
-  features/
-    articles/                 # Latest News & category feeds
-    hero/                     # Dynamic featured hero carousel & side cards
-    shows/                    # Original Shows carousel
-    weather/                  # Client geolocation + header weather readout
-  lib/                        # Utilities, constants, site & categories config
-  services/                   # Data repositories & external API services
-  styles/                     # Design tokens (tokens.css) & Tailwind entry (globals.css)
-  types/                      # Strict TypeScript domain interfaces
-```
+- **Testing:** Vitest + `mongodb-memory-server` (`khabar_genz_test`)
 
 ## Getting Started
 
@@ -54,40 +48,47 @@ src/
 
 2. **Configure environment variables:**
 
-   Copy `.env.example` to `.env.local` (already scaffolded) and add your OpenWeatherMap API key:
+   Copy `.env.example` to `.env.local` and populate all required variables (never commit `.env.local`).
+   Required/supported variable names (see `.env.example`):
+   - `MONGODB_URI` & `MONGODB_DB` (use a `_dev` suffix in development, e.g. `khabar_genz_dev`)
+   - `SESSION_SECRET` (32+ chars), `SESSION_MAX_AGE_DAYS`, `COOKIE_DOMAIN`
+   - `REVALIDATION_SECRET`, `CRON_SECRET`, `PORT`, `CORS_ORIGIN`
+   - `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD` (used only when running `npm run db:seed`)
+   - `OPENWEATHER_API_KEY`, `WEATHER_DEFAULT_CITY`, `WEATHER_DEFAULT_LAT`, `WEATHER_DEFAULT_LON`
+
+3. **Verify database connection & seed initial data:**
 
    ```bash
-   OPENWEATHER_API_KEY=your_key_here
-   WEATHER_DEFAULT_CITY=Mohali
-   WEATHER_DEFAULT_LAT=30.7046
-   WEATHER_DEFAULT_LON=76.7179
+   npm run db:check
+   npm run db:seed
    ```
 
-3. **Run the development server:**
+   > Safety guard: `scripts/seed.mjs` and `scripts/db-check.mjs` refuse any database whose name does not end with `_dev` or `_test`.
+
+   `db:seed` is idempotent and seeds the 7 Indian editorial categories, core topic tags, 7 newsroom authors, initial articles, shows, videos, sample enquiries, global site settings, and a `super_admin` user (using `ADMIN_SEED_EMAIL` / `ADMIN_SEED_PASSWORD` from env, or generating a one-time console credential if unset).
+
+4. **Run the development server:**
 
    ```bash
    npm run dev
    ```
 
-   Open [http://localhost:3000](http://localhost:3000) in your browser.
+   Open [http://localhost:3000](http://localhost:3000) for the public site, or [http://localhost:3000/admin/login](http://localhost:3000/admin/login) for the newsroom CMS.
 
 ## Available Scripts
 
 - `npm run dev` — Start Next.js development server
-- `npm run build` — Create production build
+- `npm run build` / `npx next build --webpack` — Create production build
 - `npm run start` — Start production server
+- `npm run db:check` — Verify MongoDB connection against `_dev`/`_test`
+- `npm run db:seed` — Idempotently seed MongoDB collections (`_dev`/`_test` only)
 - `npm run lint` — Run ESLint
 - `npm run typecheck` — Run TypeScript compiler check (`tsc --noEmit`)
-- `npm test` — Run Vitest unit tests
-- `npm run format` — Format codebase with Prettier
-- `npm run format:check` — Verify Prettier formatting
+- `npm test` — Run all Vitest unit, DB model, and API suites (uses `mongodb-memory-server`)
+- `npm run test:api` — Run DB & backend API integration tests only
+- `npm run format` / `npm run format:check` — Format or check code with Prettier
 
-## Testing Real-Time Weather (Dev Only)
+## Swapping Storage & Scaling Later
 
-1. Ensure `OPENWEATHER_API_KEY` is set in `.env.local`.
-2. To simulate visitor locations in Chrome: open **Chrome DevTools** → **More tools** → **Sensors** → **Location** override and test coordinates such as:
-   - **Mohali:** `30.7046`, `76.7179`
-   - **Noida:** `28.5700`, `77.3200`
-   - **New Delhi:** `28.6139`, `77.2090`
-3. Clear `localStorage` (`kbg:loc`) and `sessionStorage` (`kbg:loc-denied`) between location tests.
-4. To test geolocation denial: set **Location unavailable** in Sensors (or block location permission in Site Settings) and reload — `/api/weather` falls back to IP headers / IP lookup and then to `WEATHER_DEFAULT_CITY` (`Mohali`).
+- **Media Storage (`src/server/services/storage.ts`):** `getStorageProvider()` currently returns `LocalStorageProvider`, which writes WebP/AVIF/thumbnail assets under `public/uploads/YYYY/MM/`. Implement the `StorageProvider` interface (`saveImage` and `deleteImage`) for S3 / R2 / Cloudinary and return it from `getStorageProvider()` without changing any API route or editor code.
+- **External APIs / Read Replicas:** Public reads flow through `articlesRepository` (`src/services/articles.repository.ts`) and Next 16 tagged caches (`src/services/cachedContent.ts`). To point public reads or search to an external headless API or Atlas Search index, swap the `ArticleRepository` implementation injected in `createArticleRepository()`.

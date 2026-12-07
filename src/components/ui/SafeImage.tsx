@@ -35,7 +35,7 @@ export function SafeImage({ src, alt, className, fallbackClassName, ...props }: 
     <Image
       src={src}
       alt={alt}
-      unoptimized={srcKey.endsWith(".svg")}
+      unoptimized={srcKey.endsWith(".svg") || srcKey.startsWith("/uploads/")}
       className={className}
       onError={() => setFailedSrc(srcKey)}
       {...props}

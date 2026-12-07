@@ -6,7 +6,11 @@ import { connectToDatabase } from "@/server/db/connect";
 import { ArticleModel, CategoryModel, SettingModel, TagModel, UserModel } from "@/server/models";
 import { recordAuditLog } from "@/server/services/audit.service";
 import { invalidateContentTags } from "@/server/services/revalidate";
-import { bulkArticleActionSchema, cmsArticleInputSchema } from "@/server/validation/cms.schemas";
+import {
+  bulkArticleActionSchema,
+  cmsArticleInputSchema,
+  cmsArticlePatchSchema,
+} from "@/server/validation/cms.schemas";
 import { publishDueScheduledArticles } from "./mongoArticles.repository";
 
 export interface AdminArticleListParams {
@@ -286,7 +290,7 @@ export async function updateAdminArticle(actor: UserDto, articleId: string, rawI
     throw new Error("Forbidden: authors may only edit their own articles.");
   }
 
-  const parsed = cmsArticleInputSchema.partial().safeParse(rawInput);
+  const parsed = cmsArticlePatchSchema.safeParse(rawInput);
   if (!parsed.success) {
     throw new Error(parsed.error.issues[0]?.message ?? "Invalid article update.");
   }

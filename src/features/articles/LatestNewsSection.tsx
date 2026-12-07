@@ -1,6 +1,6 @@
 import { getMessages } from "@/i18n/messages";
 import { getRequestLocale } from "@/i18n/server";
-import { articlesRepository } from "@/services/articles.repository";
+import { getCachedLatestArticles } from "@/services/cachedContent";
 import { ArticleCarouselSection } from "./ArticleCarouselSection";
 
 interface LatestNewsSectionProps {
@@ -19,7 +19,7 @@ export async function LatestNewsSection({
   tone = "base",
 }: LatestNewsSectionProps) {
   const [articles, locale] = await Promise.all([
-    articlesRepository.getLatest(limit),
+    getCachedLatestArticles(limit),
     getRequestLocale(),
   ]);
   const messages = getMessages(locale);

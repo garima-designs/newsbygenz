@@ -1,10 +1,12 @@
 import type { MetadataRoute } from "next";
-import { CATEGORIES } from "@/lib/categories.config";
 import { SITE_CONFIG } from "@/lib/site.config";
-import { articlesRepository } from "@/services/articles.repository";
+import { getCachedActiveCategories, getCachedLatestArticles } from "@/services/cachedContent";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const articles = await articlesRepository.getLatest(100);
+  const [articles, categories] = await Promise.all([
+    getCachedLatestArticles(200),
+    getCachedActiveCategories(),
+  ]);
   const now = new Date();
 
   const staticRoutes: MetadataRoute.Sitemap = [
@@ -19,6 +21,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: now,
       changeFrequency: "monthly",
       priority: 0.8,
+    },
+    {
+      url: `${SITE_CONFIG.url}/contact`,
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.6,
     },
     {
       url: `${SITE_CONFIG.url}/tips`,
@@ -52,7 +60,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
-  const categoryRoutes: MetadataRoute.Sitemap = CATEGORIES.map((category) => ({
+  const categoryRoutes: MetadataRoute.Sitemap = categories.map((category) => ({
     url: `${SITE_CONFIG.url}/${category.slug}`,
     lastModified: now,
     changeFrequency: "daily",

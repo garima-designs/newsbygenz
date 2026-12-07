@@ -53,7 +53,7 @@ export const focalPointInputSchema = z.object({
   y: z.number().min(0).max(100).default(45),
 });
 
-export const cmsArticleInputSchema = z.object({
+const articleCoreFields = {
   title: z.string().trim().min(5, "Headline must be at least 5 characters.").max(180),
   titleHi: z.string().trim().max(200).optional().or(z.literal("")),
   titleHighlight: z.string().trim().max(60).optional().or(z.literal("")),
@@ -66,18 +66,21 @@ export const cmsArticleInputSchema = z.object({
   excerpt: z.string().trim().min(10, "Excerpt is required.").max(420),
   excerptHi: z.string().trim().max(500).optional().or(z.literal("")),
   body: z.string().trim().min(10, "Article content is required."),
-  keyPoints: z.array(z.string().trim().min(1).max(200)).max(6).default([]),
   category: z.string().trim().regex(slugPattern, "Select a valid category."),
   tag: z.string().trim().max(60).optional().or(z.literal("")),
   tagHi: z.string().trim().max(60).optional().or(z.literal("")),
-  tags: z.array(z.string().trim().min(1).max(40)).max(12).default([]),
   authorId: z.string().trim().min(1, "Author is required."),
   heroImage: z.object({
     src: z.string().trim().min(1, "Hero image URL is required."),
     alt: z.string().trim().min(3, "Alt text is required.").max(200),
     caption: z.string().trim().max(240).optional().or(z.literal("")),
     credit: z.string().trim().max(160).optional().or(z.literal("")),
-    focalPoint: focalPointInputSchema.default({ x: 50, y: 45 }),
+    focalPoint: z
+      .object({
+        x: z.number().min(0).max(100),
+        y: z.number().min(0).max(100),
+      })
+      .default({ x: 50, y: 45 }),
     blurDataURL: z.string().optional(),
   }),
   thumbnail: z
@@ -87,11 +90,8 @@ export const cmsArticleInputSchema = z.object({
       blurDataURL: z.string().optional(),
     })
     .optional(),
-  status: z.enum(ARTICLE_STATUSES).default("draft"),
   publishedAt: z.string().datetime({ offset: true }).optional().nullable(),
   scheduledAt: z.string().datetime({ offset: true }).optional().nullable(),
-  isFeatured: z.boolean().default(false),
-  featuredOrder: z.number().int().min(0).max(4).default(0),
   latestOrder: z.number().int().min(1).max(20).optional().nullable(),
   seo: z
     .object({
@@ -100,7 +100,27 @@ export const cmsArticleInputSchema = z.object({
       ogImage: z.string().trim().max(500).optional().or(z.literal("")),
     })
     .optional(),
+};
+
+export const cmsArticleInputSchema = z.object({
+  ...articleCoreFields,
+  keyPoints: z.array(z.string().trim().min(1).max(200)).max(6).default([]),
+  tags: z.array(z.string().trim().min(1).max(40)).max(12).default([]),
+  status: z.enum(ARTICLE_STATUSES).default("draft"),
+  isFeatured: z.boolean().default(false),
+  featuredOrder: z.number().int().min(0).max(4).default(0),
 });
+
+export const cmsArticlePatchSchema = z
+  .object({
+    ...articleCoreFields,
+    keyPoints: z.array(z.string().trim().min(1).max(200)).max(6),
+    tags: z.array(z.string().trim().min(1).max(40)).max(12),
+    status: z.enum(ARTICLE_STATUSES),
+    isFeatured: z.boolean(),
+    featuredOrder: z.number().int().min(0).max(4),
+  })
+  .partial();
 
 export const bulkArticleActionSchema = z.object({
   ids: z.array(z.string().min(1)).min(1).max(50),

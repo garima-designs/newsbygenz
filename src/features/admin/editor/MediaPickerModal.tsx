@@ -28,12 +28,23 @@ export function MediaPickerModal({
 
   useEffect(() => {
     if (!open) return;
-    setLoading(true);
-    fetch("/api/admin/media?limit=30")
+    let active = true;
+    Promise.resolve()
+      .then(() => {
+        if (active) setLoading(true);
+        return fetch("/api/admin/media?limit=30");
+      })
       .then((r) => r.json())
-      .then((d: { items?: MediaOption[] }) => setItems(d.items ?? []))
+      .then((d: { items?: MediaOption[] }) => {
+        if (active) setItems(d.items ?? []);
+      })
       .catch(() => {})
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [open]);
 
   if (!open) return null;

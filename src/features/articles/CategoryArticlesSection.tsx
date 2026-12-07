@@ -1,6 +1,6 @@
 import { getMessages } from "@/i18n/messages";
 import { getRequestLocale } from "@/i18n/server";
-import { articlesRepository } from "@/services/articles.repository";
+import { getCachedCategoryArticles } from "@/services/cachedContent";
 import type { CategorySlug } from "@/types";
 import type { ArticlePillVariant } from "./ArticleCard";
 import { ArticleCarouselSection } from "./ArticleCarouselSection";
@@ -27,7 +27,7 @@ export async function CategoryArticlesSection({
   tone = "base",
 }: CategoryArticlesSectionProps) {
   const [articles, locale] = await Promise.all([
-    articlesRepository.getByCategory(category, { limit }),
+    getCachedCategoryArticles(category, limit),
     getRequestLocale(),
   ]);
   const messages = getMessages(locale);

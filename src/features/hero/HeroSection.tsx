@@ -1,13 +1,18 @@
 import { HERO_SIDE_CARD_COUNT } from "@/lib/constants";
-import { articlesRepository } from "@/services/articles.repository";
+import {
+  getCachedHeroArticles,
+  getCachedHeroSideArticles,
+  getCachedLatestArticles,
+  HERO_SIDE_FALLBACK_LIMIT,
+} from "@/services/cachedContent";
 import { resolveHeroSlides } from "./heroSlider.utils";
 import { HeroSlider } from "./HeroSlider";
 
 export async function HeroSection() {
   const [featured, sideCandidates, latestFallback] = await Promise.all([
-    articlesRepository.getHeroArticles(),
-    articlesRepository.getHeroSideArticles(),
-    articlesRepository.getLatest(HERO_SIDE_CARD_COUNT + 1),
+    getCachedHeroArticles(),
+    getCachedHeroSideArticles(),
+    getCachedLatestArticles(HERO_SIDE_FALLBACK_LIMIT),
   ]);
 
   const slides = resolveHeroSlides(featured, latestFallback);

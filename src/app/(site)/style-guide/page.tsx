@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Logo, type LogoVariant } from "@/components/brand/Logo";
-import { MotionShowcase } from "@/app/style-guide/MotionShowcase";
+import { MotionShowcase } from "./MotionShowcase";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { TokenValue } from "./TokenValue";
 

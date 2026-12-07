@@ -106,10 +106,10 @@ export function MediaManagerClient({
   async function handleDelete(item: MediaItem) {
     const ok = await confirmAction({
       title: `Delete "${item.filename}"?`,
-      description:
+      message:
         "Deletion is blocked automatically if this image is used by any article or category.",
       confirmLabel: "Delete Asset",
-      danger: true,
+      destructive: true,
     });
     if (!ok) return;
     const res = await fetch(`/api/admin/media/${item.id}`, { method: "DELETE" });
@@ -202,6 +202,7 @@ export function MediaManagerClient({
                   src={item.thumbUrl || item.url}
                   alt={item.alt || item.filename}
                   fill
+                  unoptimized={(item.thumbUrl || item.url).startsWith("/uploads/")}
                   sizes="(max-width: 768px) 100vw, 25vw"
                   className="object-cover"
                 />

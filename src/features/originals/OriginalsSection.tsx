@@ -1,6 +1,6 @@
 import { getMessages } from "@/i18n/messages";
 import { getRequestLocale } from "@/i18n/server";
-import { articlesRepository } from "@/services/articles.repository";
+import { getCachedOriginals } from "@/services/cachedContent";
 import { OriginalsCarousel } from "./OriginalsCarousel";
 
 interface OriginalsSectionProps {
@@ -16,10 +16,7 @@ export async function OriginalsSection({
   subtitle,
   tone = "elevated",
 }: OriginalsSectionProps) {
-  const [videos, locale] = await Promise.all([
-    articlesRepository.getOriginals(),
-    getRequestLocale(),
-  ]);
+  const [videos, locale] = await Promise.all([getCachedOriginals(), getRequestLocale()]);
   const messages = getMessages(locale);
 
   return (

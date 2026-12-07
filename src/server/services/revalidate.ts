@@ -22,7 +22,7 @@ export function invalidateContentTags(params: {
 
   for (const tag of tagsToInvalidate) {
     try {
-      revalidateTag(tag, "max");
+      revalidateTag(tag, { expire: 0 });
     } catch {
       // Safe no-op outside active Next.js cache store
     }

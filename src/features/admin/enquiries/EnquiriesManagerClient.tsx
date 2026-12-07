@@ -22,7 +22,7 @@ interface EnquiryItem {
   email: string;
   subject: string;
   message: string;
-  category: "general" | "tip" | "contribution" | "press" | "career";
+  category: "contribution" | "press" | "correction" | "careers" | "partnership" | "general";
   status: "new" | "in_progress" | "resolved";
   receivedAt: string;
   notes: string;
@@ -47,21 +47,25 @@ const CATEGORY_BADGE_MAP: Record<EnquiryItem["category"], { label: string; class
     label: "General",
     className: "bg-[var(--admin-status-blue-bg)] text-[var(--admin-status-blue-text)]",
   },
-  tip: {
-    label: "News Tip",
-    className: "bg-[var(--admin-status-red-bg)] text-[var(--admin-status-red-text)]",
-  },
   contribution: {
-    label: "Contribution",
+    label: "Contribution / Tip",
     className: "bg-[var(--admin-status-purple-bg)] text-[var(--admin-status-purple-text)]",
   },
   press: {
     label: "Press",
     className: "bg-[var(--admin-status-amber-bg)] text-[var(--admin-status-amber-text)]",
   },
-  career: {
-    label: "Career",
+  correction: {
+    label: "Correction",
+    className: "bg-[var(--admin-status-red-bg)] text-[var(--admin-status-red-text)]",
+  },
+  careers: {
+    label: "Careers",
     className: "bg-[var(--admin-status-green-bg)] text-[var(--admin-status-green-text)]",
+  },
+  partnership: {
+    label: "Partnership",
+    className: "bg-[var(--admin-status-blue-bg)] text-[var(--admin-status-blue-text)]",
   },
 };
 
@@ -152,9 +156,9 @@ export function EnquiriesManagerClient({ initialData }: { initialData: Enquiries
     if (action === "delete") {
       const ok = await confirmAction({
         title: `Delete ${ids.length} enquiries?`,
-        description: "Deleted enquiries cannot be recovered.",
+        message: "Deleted enquiries cannot be recovered.",
         confirmLabel: "Delete selected",
-        danger: true,
+        destructive: true,
       });
       if (!ok) return;
     }

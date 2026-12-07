@@ -94,20 +94,24 @@ export function ArticleEditorClient({
 
   const storageKey = `kbg-admin-draft-${initialArticle.id || "new"}`;
 
-  // Restore local draft on initial mount for unsaved edits
+  // Restore local draft asynchronously after hydration for unsaved new articles
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(storageKey);
-      if (saved && mode === "create") {
-        const parsed = JSON.parse(saved) as EditorInitialArticle;
-        if (parsed.title || parsed.body) {
-          setForm(parsed);
-          setAutosaveStatus("Restored local draft");
+    if (mode !== "create") return;
+    const timer = setTimeout(() => {
+      try {
+        const saved = localStorage.getItem(storageKey);
+        if (saved) {
+          const parsed = JSON.parse(saved) as EditorInitialArticle;
+          if (parsed.title || parsed.body) {
+            setForm(parsed);
+            setAutosaveStatus("Restored local draft");
+          }
         }
+      } catch {
+        // Ignore storage failures safely
       }
-    } catch {
-      // Ignore storage failures safely
-    }
+    }, 0);
+    return () => clearTimeout(timer);
   }, [mode, storageKey]);
 
   // Autosave draft periodically & warn on unload when dirty

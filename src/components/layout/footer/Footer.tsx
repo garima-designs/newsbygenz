@@ -28,6 +28,7 @@ export function Footer({ locale = "en" }: FooterProps) {
 
   const bottomLinks: ReadonlyArray<{ label: string; href: string }> = [
     { label: footer.about, href: "/about" },
+    { label: footer.contact, href: "/contact" },
     { label: footer.privacy, href: "/privacy" },
     { label: footer.terms, href: "/terms" },
   ];

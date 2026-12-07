@@ -1,0 +1,212 @@
+import { cacheLife, cacheTag } from "next/cache";
+import { CATEGORIES, isCategorySlug } from "@/lib/categories.config";
+import { HERO_SIDE_CARD_COUNT, SECTION_CAROUSEL_LIMIT } from "@/lib/constants";
+import { connectToDatabase, isDatabaseConfigured } from "@/server/db/connect";
+import { ArticleModel, CategoryModel } from "@/server/models";
+import {
+  getAuthorBySlugWithArticles,
+  getCachedPublicCategoryMeta,
+  getTrendingArticles,
+  mapMongoDocToArticle,
+  rankRelatedArticles,
+} from "@/server/repositories/mongoArticles.repository";
+import { articlesRepository } from "@/services/articles.repository";
+import type { Article, CategoryConfig, CategorySlug, Show, Video } from "@/types";
+
+function tagCache(life: "minutes" | "hours", ...tags: string[]) {
+  if (process.env.NODE_ENV === "test") return;
+  try {
+    cacheLife(
+      life === "hours"
+        ? { stale: 300, revalidate: 3600, expire: 86400 }
+        : { stale: 60, revalidate: 300, expire: 3600 }
+    );
+    cacheTag(...tags);
+  } catch {
+    // Safe no-op outside Next runtime cache context
+  }
+}
+
+export async function getCachedHeroArticles(): Promise<Article[]> {
+  "use cache";
+  tagCache("minutes", "articles");
+  return articlesRepository.getHeroArticles();
+}
+
+export async function getCachedHeroSideArticles(): Promise<Article[]> {
+  "use cache";
+  tagCache("minutes", "articles");
+  return articlesRepository.getHeroSideArticles();
+}
+
+export async function getCachedLatestArticles(
+  limit: number = SECTION_CAROUSEL_LIMIT
+): Promise<Article[]> {
+  "use cache";
+  tagCache("minutes", "articles");
+  return articlesRepository.getLatest(limit);
+}
+
+export async function getCachedCategoryArticles(
+  slug: CategorySlug,
+  limit = 12,
+  offset = 0
+): Promise<Article[]> {
+  "use cache";
+  tagCache("minutes", "articles", `category:${slug}`);
+  return articlesRepository.getByCategory(slug, { limit, offset });
+}
+
+export async function getCachedCategoryTotal(slug: CategorySlug): Promise<number> {
+  "use cache";
+  tagCache("minutes", "articles", `category:${slug}`);
+  const all = await articlesRepository.getByCategory(slug, { limit: 200, offset: 0 });
+  return all.length;
+}
+
+export async function getCachedArticleBySlug(slug: string): Promise<Article | null> {
+  "use cache";
+  tagCache("minutes", "articles", `article:${slug}`);
+  return articlesRepository.getBySlug(slug);
+}
+
+export async function getUncachedArticleForPreview(slug: string): Promise<Article | null> {
+  if (isDatabaseConfigured()) {
+    try {
+      await connectToDatabase();
+      const doc = await ArticleModel.findOne({ slug })
+        .populate("author", "name slug avatar bio authorTitle")
+        .lean();
+      if (doc) {
+        return mapMongoDocToArticle(doc as unknown as Record<string, unknown>);
+      }
+    } catch {
+      // Fallback below
+    }
+  }
+  return articlesRepository.getBySlug(slug);
+}
+
+export async function getCachedRelatedArticles(article: Article, limit = 6): Promise<Article[]> {
+  "use cache";
+  tagCache("minutes", "articles", `article:${article.slug}`, `category:${article.category}`);
+  const pool = await articlesRepository.getLatest(60);
+  const ranked = rankRelatedArticles(article, pool, limit);
+  return ranked.length > 0 ? ranked : articlesRepository.getRelated(article, limit);
+}
+
+export async function getCachedTrendingArticles(limit = 5): Promise<Article[]> {
+  "use cache";
+  tagCache("minutes", "articles");
+  return getTrendingArticles(articlesRepository, limit);
+}
+
+export async function getCachedShows(): Promise<Show[]> {
+  "use cache";
+  tagCache("hours", "articles", "shows");
+  return articlesRepository.getShows();
+}
+
+export async function getCachedOriginals(limit?: number): Promise<Video[]> {
+  "use cache";
+  tagCache("hours", "articles", "originals");
+  return articlesRepository.getOriginals(limit);
+}
+
+export async function getCachedActiveCategories(): Promise<CategoryConfig[]> {
+  "use cache";
+  tagCache("hours", "categories");
+
+  if (isDatabaseConfigured()) {
+    try {
+      await connectToDatabase();
+      const docs = await CategoryModel.find({ status: "active" }).sort({ order: 1 }).lean();
+      if (docs.length > 0) {
+        return docs
+          .filter((d) => isCategorySlug(d.slug))
+          .map((d) => ({
+            id: d.slug as CategorySlug,
+            slug: d.slug as CategorySlug,
+            label: d.label,
+            description: d.description,
+            subTopics: d.subTags,
+          }));
+      }
+    } catch {
+      // Fallback cleanly to config categories
+    }
+  }
+  return [...CATEGORIES];
+}
+
+export async function getCachedCategoryMeta(
+  slug: string,
+  fallback: CategoryConfig | undefined
+): Promise<CategoryConfig | undefined> {
+  "use cache";
+  tagCache("minutes", "categories", `category:${slug}`);
+  return getCachedPublicCategoryMeta(slug, fallback);
+}
+
+export async function getCachedArticlesByTagSlug(
+  tagSlug: string,
+  page = 1,
+  limit = 12
+): Promise<{ items: Article[]; total: number; displayLabel: string }> {
+  "use cache";
+  tagCache("minutes", "articles", "tags", `tag:${tagSlug.toLowerCase()}`);
+
+  const normalized = tagSlug.trim().toLowerCase();
+  const normalizedWords = normalized.replace(/-/g, " ");
+
+  const all = await articlesRepository.getLatest(200);
+  const matched = all.filter((article) => {
+    const primary = (article.tag || "").trim().toLowerCase();
+    const extraTags = (article.tags ?? []).map((t) => t.trim().toLowerCase());
+    return (
+      primary === normalized ||
+      primary === normalizedWords ||
+      primary.replace(/\s+/g, "-") === normalized ||
+      extraTags.some(
+        (t) => t === normalized || t === normalizedWords || t.replace(/\s+/g, "-") === normalized
+      )
+    );
+  });
+
+  const displayLabel =
+    matched[0]?.tags?.find((t) => t.toLowerCase().replace(/\s+/g, "-") === normalized) ||
+    matched[0]?.tag ||
+    tagSlug
+      .split("-")
+      .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : ""))
+      .join(" ");
+
+  const offset = (Math.max(1, page) - 1) * limit;
+  return {
+    items: matched.slice(offset, offset + limit),
+    total: matched.length,
+    displayLabel,
+  };
+}
+
+export async function getCachedAuthorProfile(slug: string, page = 1, limit = 12) {
+  "use cache";
+  tagCache("minutes", "articles", `author:${slug}`);
+  return getAuthorBySlugWithArticles(slug, articlesRepository, page, limit);
+}
+
+export async function getCachedAdjacentCategoryArticles(
+  current: Article
+): Promise<{ prev: Article | null; next: Article | null }> {
+  "use cache";
+  tagCache("minutes", "articles", `category:${current.category}`);
+  const list = await articlesRepository.getByCategory(current.category, { limit: 100 });
+  const idx = list.findIndex((a) => a.slug === current.slug);
+  if (idx === -1) return { prev: null, next: null };
+  return {
+    prev: idx > 0 ? list[idx - 1] : null,
+    next: idx < list.length - 1 ? list[idx + 1] : null,
+  };
+}
+
+export const HERO_SIDE_FALLBACK_LIMIT = HERO_SIDE_CARD_COUNT + 1;

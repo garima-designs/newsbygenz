@@ -3,11 +3,11 @@ import { Carousel } from "@/components/ui/Carousel";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { getMessages } from "@/i18n/messages";
 import { getRequestLocale } from "@/i18n/server";
-import { articlesRepository } from "@/services/articles.repository";
+import { getCachedShows } from "@/services/cachedContent";
 import { ShowCard } from "./ShowCard";
 
 export async function ShowsSection() {
-  const [shows, locale] = await Promise.all([articlesRepository.getShows(), getRequestLocale()]);
+  const [shows, locale] = await Promise.all([getCachedShows(), getRequestLocale()]);
 
   if (shows.length === 0) return null;
 

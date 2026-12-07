@@ -17,7 +17,7 @@ import {
   List,
   ListOrdered,
   Quote,
-  Youtube as YoutubeIcon,
+  Video as YoutubeIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 

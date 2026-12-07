@@ -4,6 +4,7 @@ import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Container } from "@/components/ui/Container";
 import { getPillClassName } from "@/components/ui/Pill";
 import { SectionTitle } from "@/components/ui/SectionTitle";
+import { EnquiryForm } from "@/features/contact/EnquiryForm";
 import { getMessages } from "@/i18n/messages";
 import { getRequestLocale } from "@/i18n/server";
 import { SITE_CONFIG } from "@/lib/site.config";
@@ -49,6 +50,20 @@ async function EditorialInfoBody({ pageKey }: { pageKey: StaticPageKey }) {
             </Link>
           </div>
         </article>
+
+        {pageKey === "tips" && (
+          <div className="mt-8">
+            <EnquiryForm
+              defaultCategory="contribution"
+              title={locale === "hi" ? "सीधे न्यूज़ टिप या पिच भेजें" : "Submit a Tip or Pitch"}
+              description={
+                locale === "hi"
+                  ? "आपकी जानकारी गोपनीयता के साथ संपादकीय डेस्क तक पहुंचती है।"
+                  : "Send newsroom tips, campus leads, or story pitches directly to our editorial desk."
+              }
+            />
+          </div>
+        )}
       </Container>
     </div>
   );

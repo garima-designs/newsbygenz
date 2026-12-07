@@ -4,10 +4,15 @@ import { Suspense } from "react";
 import { Container } from "@/components/ui/Container";
 import { CategoryPageView } from "@/features/articles/CategoryPageView";
 import { CATEGORIES, getCategoryBySlug } from "@/lib/categories.config";
+import { isCategorySlug } from "@/lib/categories.config";
+import { getCachedCategoryArticles, getCachedCategoryMeta } from "@/services/cachedContent";
 
 interface CategoryPageProps {
   params: Promise<{ category: string }>;
+  searchParams?: Promise<{ page?: string; tag?: string }>;
 }
+
+const PAGE_SIZE = 12;
 
 export function generateStaticParams() {
   return CATEGORIES.map((category) => ({
@@ -17,7 +22,8 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: CategoryPageProps): Promise<Metadata> {
   const { category: slug } = await params;
-  const category = getCategoryBySlug(slug);
+  const fallback = getCategoryBySlug(slug);
+  const category = await getCachedCategoryMeta(slug, fallback);
 
   if (!category) {
     return {
@@ -44,21 +50,52 @@ function CategorySkeleton() {
   );
 }
 
-async function CategoryLoader({ params }: CategoryPageProps) {
-  const { category: slug } = await params;
-  const category = getCategoryBySlug(slug);
+async function CategoryLoader({ params, searchParams }: CategoryPageProps) {
+  const [{ category: slug }, query] = await Promise.all([
+    params,
+    searchParams ? searchParams : Promise.resolve<{ page?: string; tag?: string }>({}),
+  ]);
+  const fallback = getCategoryBySlug(slug);
+  const category = await getCachedCategoryMeta(slug, fallback);
 
-  if (!category) {
+  if (!category || !isCategorySlug(slug)) {
     notFound();
   }
 
-  return <CategoryPageView category={category} />;
+  const allInCategory = await getCachedCategoryArticles(slug, 200, 0);
+  const activeTag = query?.tag?.trim() || undefined;
+  const filtered = activeTag
+    ? allInCategory.filter((item) => {
+        const lower = activeTag.toLowerCase();
+        return (
+          item.tag?.toLowerCase() === lower ||
+          (item.tags ?? []).some((t) => t.toLowerCase() === lower)
+        );
+      })
+    : allInCategory;
+
+  const page = Math.max(1, Number.parseInt(query?.page || "1", 10) || 1);
+  const total = filtered.length;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const offset = (safePage - 1) * PAGE_SIZE;
+
+  return (
+    <CategoryPageView
+      category={category}
+      articles={filtered.slice(offset, offset + PAGE_SIZE)}
+      total={total}
+      page={safePage}
+      totalPages={totalPages}
+      activeTag={activeTag}
+    />
+  );
 }
 
-export default function CategoryPage({ params }: CategoryPageProps) {
+export default function CategoryPage({ params, searchParams }: CategoryPageProps) {
   return (
     <Suspense fallback={<CategorySkeleton />}>
-      <CategoryLoader params={params} />
+      <CategoryLoader params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
