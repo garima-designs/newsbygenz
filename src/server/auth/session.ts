@@ -79,6 +79,12 @@ export function buildSessionCookieOptions(maxAgeSeconds: number = getSessionMaxA
   };
 }
 
+export interface UserSocialLinks {
+  x?: string;
+  instagram?: string;
+  linkedin?: string;
+}
+
 export interface UserDto {
   id: string;
   name: string;
@@ -89,6 +95,8 @@ export interface UserDto {
   avatar: string;
   bio: string;
   authorTitle: string;
+  socials?: UserSocialLinks;
+  mustChangePassword?: boolean;
   joinedAt: string;
 }
 
@@ -99,10 +107,16 @@ export function toUserDto(doc: {
   email: string;
   role: SessionRole;
   status: "active" | "pending" | "inactive";
-  avatar?: string;
-  bio?: string;
-  authorTitle?: string;
-  joinedAt?: Date | string;
+  avatar?: string | null;
+  bio?: string | null;
+  authorTitle?: string | null;
+  socials?: {
+    x?: string | null;
+    instagram?: string | null;
+    linkedin?: string | null;
+  } | null;
+  mustChangePassword?: boolean | null;
+  joinedAt?: Date | string | null;
 }): UserDto {
   return {
     id: doc._id.toString(),
@@ -114,6 +128,12 @@ export function toUserDto(doc: {
     avatar: doc.avatar || "/mock/authors/aanya-sharma-192.webp",
     bio: doc.bio || "",
     authorTitle: doc.authorTitle || "Contributor",
+    socials: {
+      x: doc.socials?.x || "",
+      instagram: doc.socials?.instagram || "",
+      linkedin: doc.socials?.linkedin || "",
+    },
+    mustChangePassword: Boolean(doc.mustChangePassword),
     joinedAt: doc.joinedAt ? new Date(doc.joinedAt).toISOString() : new Date().toISOString(),
   };
 }

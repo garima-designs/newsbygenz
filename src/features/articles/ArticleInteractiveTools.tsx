@@ -40,7 +40,7 @@ export function ArticleReadingProgressBar() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-x-0 top-[72px] z-[35] h-[3px] bg-border/40"
+      className="pointer-events-none fixed inset-x-0 top-0 z-[55] h-[3px] bg-transparent"
     >
       <div
         className="h-full w-full origin-left bg-brand-red transition-transform duration-100 ease-out motion-reduce:hidden"
@@ -194,7 +194,7 @@ export function ArticleEngagementControls({
       {/* Desktop Sticky Vertical Engage Rail */}
       <aside
         aria-label="Article engagement tools"
-        className="hidden xl:sticky xl:top-28 xl:flex xl:flex-col xl:items-center xl:gap-3"
+        className="hidden xl:sticky xl:top-44 xl:flex xl:flex-col xl:items-center xl:gap-3 xl:self-start"
       >
         <button
           type="button"

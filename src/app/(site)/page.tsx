@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { ArticleCarouselSkeleton } from "@/features/articles/ArticleCarouselSkeleton";
 import { CategoryArticlesSection } from "@/features/articles/CategoryArticlesSection";
 import { LatestNewsSection } from "@/features/articles/LatestNewsSection";
+import { BreakingTickerBar } from "@/features/hero/BreakingTickerBar";
 import { HeroSection } from "@/features/hero/HeroSection";
 import { HeroSkeleton } from "@/features/hero/HeroSkeleton";
 import { HOME_SECTIONS, type HomeSectionConfig } from "@/features/home/sections.config";
@@ -9,6 +10,7 @@ import { OriginalsSection } from "@/features/originals/OriginalsSection";
 import { OriginalsSkeleton } from "@/features/originals/OriginalsSkeleton";
 import { ShowsSection } from "@/features/shows/ShowsSection";
 import { ShowsSkeleton } from "@/features/shows/ShowsSkeleton";
+import { getCachedHomepageConfig } from "@/services/cachedContent";
 
 function renderSection(section: HomeSectionConfig) {
   switch (section.type) {
@@ -69,6 +71,40 @@ function renderSection(section: HomeSectionConfig) {
   }
 }
 
+async function OrderedHomeContent() {
+  const config = await getCachedHomepageConfig();
+  const overrides = new Map(config.sections.map((s) => [s.id, s]));
+
+  const visibleSections = [...HOME_SECTIONS]
+    .filter((section) => {
+      const rule = overrides.get(section.id);
+      return rule ? rule.visible !== false : true;
+    })
+    .sort((a, b) => {
+      const orderA = overrides.get(a.id)?.order ?? HOME_SECTIONS.indexOf(a);
+      const orderB = overrides.get(b.id)?.order ?? HOME_SECTIONS.indexOf(b);
+      return orderA - orderB;
+    });
+
+  return (
+    <>
+      {config.breakingTicker.enabled && config.breakingTicker.text.trim() && (
+        <BreakingTickerBar
+          text={config.breakingTicker.text}
+          textHi={config.breakingTicker.textHi}
+          href={config.breakingTicker.href}
+          expiresAt={config.breakingTicker.expiresAt}
+        />
+      )}
+      {visibleSections.map((section) => renderSection(section))}
+    </>
+  );
+}
+
 export default function HomePage() {
-  return <>{HOME_SECTIONS.map((section) => renderSection(section))}</>;
+  return (
+    <Suspense fallback={<HeroSkeleton />}>
+      <OrderedHomeContent />
+    </Suspense>
+  );
 }

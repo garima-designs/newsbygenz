@@ -27,6 +27,8 @@ interface CategoryItem {
   labelHi: string;
   description: string;
   coverImage: string;
+  color?: string;
+  showInNav?: boolean;
   status: "active" | "inactive";
   order: number;
   subTags: string[];
@@ -61,6 +63,8 @@ export function CategoriesManagerClient({ initialData }: { initialData: Categori
   const [coverImage, setCoverImage] = useState(
     "/mock/cards/g20-climate-compact-india-proposal-card.webp"
   );
+  const [color, setColor] = useState("#0d44dc");
+  const [showInNav, setShowInNav] = useState(true);
   const [status, setStatus] = useState<"active" | "inactive">("active");
   const [order, setOrder] = useState(1);
   const [subTags, setSubTags] = useState<string[]>([]);
@@ -83,6 +87,8 @@ export function CategoriesManagerClient({ initialData }: { initialData: Categori
     setSlug("");
     setDescription("");
     setCoverImage("/mock/cards/g20-climate-compact-india-proposal-card.webp");
+    setColor("#0d44dc");
+    setShowInNav(true);
     setStatus("active");
     setOrder(data.items.length + 1);
     setSubTags([]);
@@ -96,6 +102,8 @@ export function CategoriesManagerClient({ initialData }: { initialData: Categori
     setSlug(cat.slug);
     setDescription(cat.description);
     setCoverImage(cat.coverImage);
+    setColor(cat.color || "#0d44dc");
+    setShowInNav(cat.showInNav !== false);
     setStatus(cat.status);
     setOrder(cat.order);
     setSubTags(cat.subTags);
@@ -117,6 +125,8 @@ export function CategoriesManagerClient({ initialData }: { initialData: Categori
           slug: slug || slugify(label),
           description,
           coverImage,
+          color,
+          showInNav,
           status,
           order,
           subTags,
@@ -146,6 +156,8 @@ export function CategoriesManagerClient({ initialData }: { initialData: Categori
         labelHi: cat.labelHi,
         description: cat.description,
         coverImage: cat.coverImage,
+        color: cat.color || "#0d44dc",
+        showInNav: cat.showInNav !== false,
         status: cat.status,
         order: nextOrder,
         subTags: cat.subTags,
@@ -165,6 +177,8 @@ export function CategoriesManagerClient({ initialData }: { initialData: Categori
         labelHi: cat.labelHi,
         description: cat.description,
         coverImage: cat.coverImage,
+        color: cat.color || "#0d44dc",
+        showInNav: cat.showInNav !== false,
         status: nextStatus,
         order: cat.order,
         subTags: cat.subTags,
@@ -477,6 +491,37 @@ export function CategoriesManagerClient({ initialData }: { initialData: Categori
                 onChange={(e) => setDescription(e.target.value)}
                 className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text"
               />
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-text">Accent Color</label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="color"
+                    value={color}
+                    onChange={(e) => setColor(e.target.value)}
+                    className="h-9 w-11 cursor-pointer rounded-lg border border-border bg-transparent p-0.5"
+                  />
+                  <input
+                    value={color}
+                    onChange={(e) => setColor(e.target.value)}
+                    placeholder="#0d44dc"
+                    className="flex-1 rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 font-mono text-xs text-text"
+                  />
+                </div>
+              </div>
+              <div className="flex items-end pb-1.5">
+                <label className="flex items-center gap-2 text-xs font-semibold text-text">
+                  <input
+                    type="checkbox"
+                    checked={showInNav}
+                    onChange={(e) => setShowInNav(e.target.checked)}
+                    className="h-4 w-4 rounded accent-brand-blue"
+                  />
+                  <span>Show in header navigation bar</span>
+                </label>
+              </div>
             </div>
 
             <div>

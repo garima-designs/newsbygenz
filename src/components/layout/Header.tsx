@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { memo, useCallback, useRef, useState } from "react";
 import { Logo } from "@/components/brand/Logo";
+import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
 import { Container } from "@/components/ui/Container";
 import { IconButton } from "@/components/ui/IconButton";
 import { getPillClassName } from "@/components/ui/Pill";
@@ -38,9 +39,11 @@ const HeaderDesktopMeta = memo(function HeaderDesktopMeta({ hidden }: { hidden: 
 
 const HeaderDesktopActions = memo(function HeaderDesktopActions({
   subscribeLabel,
+  subscribeUrl,
   onExpandedChange,
 }: {
   subscribeLabel: string;
+  subscribeUrl: string;
   onExpandedChange: (expanded: boolean) => void;
 }) {
   return (
@@ -48,8 +51,8 @@ const HeaderDesktopActions = memo(function HeaderDesktopActions({
       <ExpandableSearch onExpandedChange={onExpandedChange} />
       <LanguageSwitcher />
       <ThemeToggle />
-      <button
-        type="button"
+      <Link
+        href={subscribeUrl || "/contact"}
         className={getPillClassName(
           "red",
           "md",
@@ -57,7 +60,7 @@ const HeaderDesktopActions = memo(function HeaderDesktopActions({
         )}
       >
         {subscribeLabel}
-      </button>
+      </Link>
     </div>
   );
 });
@@ -65,6 +68,7 @@ const HeaderDesktopActions = memo(function HeaderDesktopActions({
 export function Header() {
   const pathname = usePathname();
   const messages = useMessages();
+  const { settings } = useSiteSettings();
   const scrolled = useScrolledHeader();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
@@ -142,7 +146,14 @@ export function Header() {
                   scrolled && "scale-[0.94]"
                 )}
               >
-                <Logo variant="horizontal" width={118} darkSurface="glow" priority />
+                <Logo
+                  variant="horizontal"
+                  width={118}
+                  darkSurface="glow"
+                  customSrc={settings.logoLightUrl}
+                  customDarkSrc={settings.logoDarkUrl}
+                  priority
+                />
               </Link>
 
               <div className="flex items-center gap-2">
@@ -219,16 +230,31 @@ export function Header() {
                 )}
               >
                 <span className="hidden xl:inline-flex">
-                  <Logo variant="horizontal" width={172} darkSurface="glow" priority />
+                  <Logo
+                    variant="horizontal"
+                    width={172}
+                    darkSurface="glow"
+                    customSrc={settings.logoLightUrl}
+                    customDarkSrc={settings.logoDarkUrl}
+                    priority
+                  />
                 </span>
                 <span className="inline-flex xl:hidden">
-                  <Logo variant="horizontal" width={154} darkSurface="glow" priority />
+                  <Logo
+                    variant="horizontal"
+                    width={154}
+                    darkSurface="glow"
+                    customSrc={settings.logoLightUrl}
+                    customDarkSrc={settings.logoDarkUrl}
+                    priority
+                  />
                 </span>
               </Link>
             </div>
 
             <HeaderDesktopActions
-              subscribeLabel={messages.header.subscribe}
+              subscribeLabel={settings.subscribeText || messages.header.subscribe}
+              subscribeUrl={settings.subscribeUrl || "/contact"}
               onExpandedChange={setSearchExpanded}
             />
           </div>

@@ -189,7 +189,7 @@ export function CategoryPageView({
               {page < totalPages ? (
                 <Link
                   href={pageHref(page + 1)}
-                  className="hover:bg-brand-navy rounded-pill bg-brand-blue px-4 py-2 text-on-brand"
+                  className="rounded-pill bg-brand-blue px-4 py-2 text-on-brand hover:bg-brand-navy"
                 >
                   Next
                 </Link>

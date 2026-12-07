@@ -21,6 +21,13 @@ async function NewArticleContent() {
   ]);
 
   const firstCat = catsData.items[0];
+  const preferredAuthor =
+    user.role === "author"
+      ? user.id
+      : (authorsData.items.find((a) => a.role !== "super_admin" && a.slug !== "super-admin")?.id ??
+        authorsData.items[0]?.id ??
+        user.id);
+
   return (
     <ArticleEditorClient
       mode="create"
@@ -31,12 +38,16 @@ async function NewArticleContent() {
         slug: "",
         excerpt: "",
         excerptHi: "",
+        language: settings.defaultLanguage === "hi" ? "hi" : "en",
         body: "<p></p>",
+        bodyHi: "",
         keyPoints: [],
+        pullQuote: "",
+        pullQuoteHi: "",
         category: firstCat?.slug ?? "politiq",
         tag: firstCat?.subTags[0] ?? "",
         tags: [],
-        authorId: user.id,
+        authorId: preferredAuthor,
         heroImage: {
           src: "/mock/articles/youth-push-digital-privacy-bill-hero.webp",
           alt: "",
@@ -44,11 +55,14 @@ async function NewArticleContent() {
           credit: "Khabar By GenZ Desk",
           focalPoint: { x: 50, y: 45 },
         },
+        thumbnailSrc: "",
         status: "draft",
         scheduledAt: "",
+        publishedAt: "",
+        readTimeMinutes: "",
         isFeatured: false,
         featuredOrder: 0,
-        seo: { title: "", description: "" },
+        seo: { title: "", description: "", ogImage: "" },
       }}
       categories={catsData.items.map((c) => ({
         slug: c.slug,

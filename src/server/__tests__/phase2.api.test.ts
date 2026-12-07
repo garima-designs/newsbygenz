@@ -2,12 +2,17 @@ import bcrypt from "bcryptjs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { POST as loginHandler } from "@/app/api/auth/login/route";
 import { POST as logoutHandler } from "@/app/api/auth/logout/route";
+import { POST as changePasswordHandler } from "@/app/api/auth/change-password/route";
 import { GET as sessionHandler } from "@/app/api/auth/session/route";
+import { POST as bulkArticlesHandler } from "@/app/api/admin/articles/bulk/route";
+import { POST as duplicateArticleHandler } from "@/app/api/admin/articles/[id]/duplicate/route";
 import { POST as createArticleHandler } from "@/app/api/admin/articles/route";
 import {
   DELETE as deleteArticleHandler,
   PATCH as patchArticleHandler,
 } from "@/app/api/admin/articles/[id]/route";
+import { POST as createShowHandler } from "@/app/api/admin/shows/route";
+import { POST as resetUserPwHandler } from "@/app/api/admin/users/[id]/reset-password/route";
 import {
   POST as likePostHandler,
   DELETE as likeDeleteHandler,
@@ -22,6 +27,12 @@ import {
   MongoArticleRepository,
   rankRelatedArticles,
 } from "@/server/repositories/mongoArticles.repository";
+import {
+  CloudinaryStorageProvider,
+  getStorageProvider,
+  LocalStorageProvider,
+  R2StorageProvider,
+} from "@/server/services/storage";
 import { MockArticleRepository } from "@/services/articles.repository";
 import type { Article } from "@/types";
 
@@ -407,5 +418,163 @@ describe("Phase 2: Auth, Security, Sanitization, Uploads, CRUD & Engagement APIs
     expect(badMime.valid).toBe(false);
     const fakePng = validateImageUpload(Buffer.from("FAKE_BYTES_HERE"), "image/png");
     expect(fakePng.valid).toBe(false);
+  });
+
+  it("supports duplicate article, bulk changeCategory, shows RBAC, temp-password reset flow, and storage provider selection", async () => {
+    const { authorA } = await seedActorsAndCategories();
+    const adminLogin = await loginAs("admin@khabarbygenz.in", "AdminSecret!2026", "4.4.4.1");
+    const authorLogin = await loginAs("authora@khabarbygenz.in", "AdminSecret!2026", "4.4.4.2");
+
+    const createRes = await createArticleHandler(
+      new Request("http://localhost:3000/api/admin/articles", {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie: authorLogin.cookiePair },
+        body: JSON.stringify({
+          title: "Phase 3 Complete Editorial Report",
+          slug: "phase-3-complete-editorial-report",
+          excerpt: "Testing bilingual HTML body, duplication, and bulk move.",
+          language: "en",
+          body: "<p>Original body text.</p>",
+          bodyHi: "<p>हिंदी अनुवाद पाठ।</p>",
+          category: "politiq",
+          tag: "Policy",
+          authorId: authorA._id.toString(),
+          heroImage: {
+            src: "/mock/articles/youth-push-digital-privacy-bill-hero.webp",
+            alt: "Parliament",
+          },
+          status: "published",
+        }),
+      })
+    );
+    expect(createRes.status).toBe(201);
+    const { id: originalId } = await createRes.json();
+
+    // Duplicate as draft
+    const dupRes = await duplicateArticleHandler(
+      new Request(`http://localhost:3000/api/admin/articles/${originalId}/duplicate`, {
+        method: "POST",
+        headers: { cookie: authorLogin.cookiePair },
+      }),
+      { params: Promise.resolve({ id: originalId }) }
+    );
+    expect(dupRes.status).toBe(201);
+    const { id: dupId } = await dupRes.json();
+    const dupDoc = await ArticleModel.findById(dupId).lean();
+    expect(dupDoc?.status).toBe("draft");
+    expect(dupDoc?.title).toContain("(Copy)");
+
+    // Bulk changeCategory
+    const bulkRes = await bulkArticlesHandler(
+      new Request("http://localhost:3000/api/admin/articles/bulk", {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie: adminLogin.cookiePair },
+        body: JSON.stringify({ ids: [dupId], action: "changeCategory", category: "genz" }),
+      })
+    );
+    expect(bulkRes.status).toBe(200);
+    expect((await ArticleModel.findById(dupId).lean())?.category).toBe("genz");
+
+    // Shows RBAC: author blocked (403), super_admin succeeds (201)
+    const authorShowRes = await createShowHandler(
+      new Request("http://localhost:3000/api/admin/shows", {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie: authorLogin.cookiePair },
+        body: JSON.stringify({
+          title: "Unauthorized Show",
+          slug: "unauthorized-show",
+          coverImage: "/mock/shows/desk-brief-card.webp",
+          gradient: "show-gradient-purple",
+          order: 1,
+        }),
+      })
+    );
+    expect(authorShowRes.status).toBe(403);
+
+    const adminShowRes = await createShowHandler(
+      new Request("http://localhost:3000/api/admin/shows", {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie: adminLogin.cookiePair },
+        body: JSON.stringify({
+          title: "Youth Roundtable",
+          slug: "youth-roundtable",
+          coverImage: "/mock/shows/desk-brief-card.webp",
+          gradient: "show-gradient-crimson",
+          order: 1,
+        }),
+      })
+    );
+    expect(adminShowRes.status).toBe(201);
+
+    // Password reset flow sets mustChangePassword=true & change-password clears it
+    const nonAdminReset = await resetUserPwHandler(
+      new Request(`http://localhost:3000/api/admin/users/${authorA._id}/reset-password`, {
+        method: "POST",
+        headers: { cookie: authorLogin.cookiePair },
+      }),
+      { params: Promise.resolve({ id: authorA._id.toString() }) }
+    );
+    expect(nonAdminReset.status).toBe(403);
+
+    const adminReset = await resetUserPwHandler(
+      new Request(`http://localhost:3000/api/admin/users/${authorA._id}/reset-password`, {
+        method: "POST",
+        headers: { cookie: adminLogin.cookiePair },
+      }),
+      { params: Promise.resolve({ id: authorA._id.toString() }) }
+    );
+    expect(adminReset.status).toBe(200);
+    const { temporaryPassword } = await adminReset.json();
+    expect(typeof temporaryPassword).toBe("string");
+    expect((await UserModel.findById(authorA._id).lean())?.mustChangePassword).toBe(true);
+
+    const tempLogin = await loginAs("authora@khabarbygenz.in", temporaryPassword, "4.4.4.3");
+    expect(tempLogin.res.status).toBe(200);
+    const pwChangeRes = await changePasswordHandler(
+      new Request("http://localhost:3000/api/auth/change-password", {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie: tempLogin.cookiePair },
+        body: JSON.stringify({
+          currentPassword: temporaryPassword,
+          newPassword: "UpdatedStrongPassword!99",
+        }),
+      })
+    );
+    expect(pwChangeRes.status).toBe(200);
+    expect((await UserModel.findById(authorA._id).lean())?.mustChangePassword).toBe(false);
+
+    // Storage driver factory checks
+    const prevDriver = process.env.STORAGE_DRIVER;
+    const prevCloud = process.env.CLOUDINARY_CLOUD_NAME;
+    const prevKey = process.env.CLOUDINARY_API_KEY;
+    const prevSecret = process.env.CLOUDINARY_API_SECRET;
+    try {
+      delete process.env.STORAGE_DRIVER;
+      delete process.env.CLOUDINARY_CLOUD_NAME;
+      expect(getStorageProvider()).toBeInstanceOf(LocalStorageProvider);
+
+      process.env.STORAGE_DRIVER = "cloudinary";
+      process.env.CLOUDINARY_CLOUD_NAME = "demo";
+      process.env.CLOUDINARY_API_KEY = "123";
+      process.env.CLOUDINARY_API_SECRET = "sec";
+      expect(getStorageProvider()).toBeInstanceOf(CloudinaryStorageProvider);
+
+      process.env.STORAGE_DRIVER = "r2";
+      process.env.R2_ENDPOINT = "https://acct.r2.cloudflarestorage.com";
+      process.env.R2_BUCKET = "kbg";
+      process.env.R2_ACCESS_KEY_ID = "key";
+      process.env.R2_SECRET_ACCESS_KEY = "sec";
+      process.env.R2_PUBLIC_BASE_URL = "https://cdn.khabarbygenz.in";
+      expect(getStorageProvider()).toBeInstanceOf(R2StorageProvider);
+    } finally {
+      if (prevDriver === undefined) delete process.env.STORAGE_DRIVER;
+      else process.env.STORAGE_DRIVER = prevDriver;
+      if (prevCloud === undefined) delete process.env.CLOUDINARY_CLOUD_NAME;
+      else process.env.CLOUDINARY_CLOUD_NAME = prevCloud;
+      if (prevKey === undefined) delete process.env.CLOUDINARY_API_KEY;
+      else process.env.CLOUDINARY_API_KEY = prevKey;
+      if (prevSecret === undefined) delete process.env.CLOUDINARY_API_SECRET;
+      else process.env.CLOUDINARY_API_SECRET = prevSecret;
+    }
   });
 });

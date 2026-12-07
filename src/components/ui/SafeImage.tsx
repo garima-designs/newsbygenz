@@ -4,17 +4,29 @@ import Image, { type ImageProps } from "next/image";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 
+const DEFAULT_BLUR_DATA_URL =
+  "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxMCIgdmlld0JveD0iMCAwIDE2IDEwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgwPSIwIiB5MT0iMCIgeDE9IjEiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjZDJkYmVjIi8+PHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjZTVlOWYyIi8+PC9saW5lYUdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMTYiIGhlaWdodD0iMTAiIGZpbGw9InVybCgjZykiLz48L3N2Zz4=";
+
 interface SafeImageProps extends Omit<ImageProps, "onError"> {
   fallbackClassName?: string;
 }
 
 /**
- * Image wrapper that gracefully falls back to a branded gradient backdrop
- * when an editorial asset fails to load, and skips optimizer overhead on SVGs.
+ * Image wrapper with instant SVG blur placeholder fallback to prevent layout shift (CLS)
+ * and a branded gradient fallback when an editorial asset fails to load.
  */
-export function SafeImage({ src, alt, className, fallbackClassName, ...props }: SafeImageProps) {
+export function SafeImage({
+  src,
+  alt,
+  className,
+  fallbackClassName,
+  placeholder,
+  blurDataURL,
+  ...props
+}: SafeImageProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const srcKey = typeof src === "string" ? src : "";
+  const isSvg = srcKey.endsWith(".svg") || srcKey.startsWith("data:image/svg");
   const isError = Boolean(srcKey) && failedSrc === srcKey;
 
   if (!srcKey || isError) {
@@ -23,7 +35,7 @@ export function SafeImage({ src, alt, className, fallbackClassName, ...props }: 
         role="img"
         aria-label={alt}
         className={cn(
-          "h-full w-full bg-gradient-to-br from-brand-blue/40 via-surface to-brand-red/30",
+          "h-full w-full bg-gradient-to-br from-brand-blue/35 via-surface to-brand-red/25",
           fallbackClassName,
           className
         )}
@@ -35,7 +47,9 @@ export function SafeImage({ src, alt, className, fallbackClassName, ...props }: 
     <Image
       src={src}
       alt={alt}
-      unoptimized={srcKey.endsWith(".svg") || srcKey.startsWith("/uploads/")}
+      unoptimized={isSvg || srcKey.startsWith("/uploads/")}
+      placeholder={isSvg ? undefined : (placeholder ?? "blur")}
+      blurDataURL={isSvg ? undefined : blurDataURL || DEFAULT_BLUR_DATA_URL}
       className={className}
       onError={() => setFailedSrc(srcKey)}
       {...props}

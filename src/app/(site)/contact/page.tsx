@@ -20,7 +20,7 @@ async function ContactPageBody() {
 
   return (
     <div className="bg-bg py-8 text-text md:py-14">
-      <Container className="max-w-[1120px]">
+      <Container className="pt-2">
         <Breadcrumbs
           items={[{ label: isHi ? "संपर्क करें" : "Contact Us" }]}
           separator=">"
@@ -119,7 +119,7 @@ export default function ContactPage() {
     <Suspense
       fallback={
         <div className="bg-bg py-12 text-text">
-          <Container className="max-w-[1120px]">
+          <Container className="pt-2">
             <h1 className="font-display text-4xl">Contact Us</h1>
           </Container>
         </div>

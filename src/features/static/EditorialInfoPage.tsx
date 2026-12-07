@@ -19,7 +19,7 @@ async function EditorialInfoBody({ pageKey }: { pageKey: StaticPageKey }) {
 
   return (
     <div className="bg-bg py-8 text-text md:py-14">
-      <Container className="max-w-[960px]">
+      <Container>
         <Breadcrumbs items={[{ label: copy.breadcrumb }]} separator=">" actionVariant="outlined" />
 
         <article className="mt-8 rounded-[24px] border border-border bg-surface p-7 shadow-card sm:p-10 dark:bg-surface-glass dark:shadow-glass">
@@ -79,7 +79,7 @@ export function EditorialInfoPage({ pageKey }: { pageKey: StaticPageKey }) {
     <Suspense
       fallback={
         <div className="bg-bg py-12 text-text">
-          <Container className="max-w-[960px]">
+          <Container>
             <h1 className="font-display text-4xl">{enCopy.title}</h1>
           </Container>
         </div>

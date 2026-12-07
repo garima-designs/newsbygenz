@@ -4,18 +4,23 @@ import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  AlertTriangle,
   Bell,
   ChevronDown,
   ChevronRight,
+  ClipboardList,
   ExternalLink,
   FileText,
+  Film,
   FolderKanban,
   Home,
   Image as ImageIcon,
+  LayoutTemplate,
   LogOut,
   Mail,
   Menu,
   Settings,
+  ShieldCheck,
   Tags,
   Users,
   X,
@@ -34,12 +39,16 @@ interface AdminShellProps {
 
 const NAV_ITEMS = [
   { href: "/admin", label: "Dashboard", icon: Home, exact: true },
+  { href: "/admin/homepage", label: "Homepage", icon: LayoutTemplate, exact: false },
   { href: "/admin/articles", label: "Articles", icon: FileText, exact: false },
+  { href: "/admin/shows", label: "Shows & Videos", icon: Film, exact: false },
   { href: "/admin/categories", label: "Categories", icon: FolderKanban, exact: false },
   { href: "/admin/authors", label: "Authors", icon: Users, exact: false },
   { href: "/admin/tags", label: "Tags", icon: Tags, exact: false },
   { href: "/admin/enquiries", label: "Enquiries", icon: Mail, exact: false },
   { href: "/admin/media", label: "Media", icon: ImageIcon, exact: false },
+  { href: "/admin/users", label: "Users", icon: ShieldCheck, exact: false },
+  { href: "/admin/audit-logs", label: "Audit Logs", icon: ClipboardList, exact: false },
   { href: "/admin/settings", label: "Settings", icon: Settings, exact: false },
 ] as const;
 
@@ -49,7 +58,9 @@ function buildBreadcrumb(pathname: string): Array<{ label: string; href?: string
   const parts = clean.split("/").filter(Boolean);
   const crumbs: Array<{ label: string; href?: string }> = [{ label: "Dashboard", href: "/admin" }];
   const map: Record<string, string> = {
+    homepage: "Homepage",
     articles: "Articles",
+    shows: "Shows & Videos",
     new: "New Article",
     edit: "Edit Article",
     categories: "Categories",
@@ -57,6 +68,8 @@ function buildBreadcrumb(pathname: string): Array<{ label: string; href?: string
     tags: "Tags",
     enquiries: "Enquiries",
     media: "Media Library",
+    users: "Users & Roles",
+    "audit-logs": "Audit Logs",
     settings: "Settings",
   };
   parts.forEach((part, idx) => {
@@ -78,6 +91,9 @@ export function AdminShell({ user, newEnquiriesCount, children }: AdminShellProp
   const visibleNav = NAV_ITEMS.filter((item) => {
     if (user.role === "author") {
       return ["/admin", "/admin/articles", "/admin/media", "/admin/settings"].includes(item.href);
+    }
+    if (user.role === "editor" && item.href === "/admin/users") {
+      return false;
     }
     return true;
   });
@@ -298,7 +314,26 @@ export function AdminShell({ user, newEnquiriesCount, children }: AdminShellProp
             </div>
           </header>
 
-          <main className="flex-1 p-4 md:p-7">{children}</main>
+          <main className="flex-1 p-4 md:p-7">
+            {user.mustChangePassword && (
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-red/30 bg-[var(--admin-status-red-bg)] px-4 py-3 text-xs text-text">
+                <div className="flex items-center gap-2 font-semibold text-brand-red">
+                  <AlertTriangle className="h-4 w-4 shrink-0" />
+                  <span>
+                    Temporary password active — please update your password in Settings to keep your
+                    account secure.
+                  </span>
+                </div>
+                <Link
+                  href="/admin/settings#password"
+                  className="rounded-lg bg-brand-red px-3 py-1.5 font-semibold text-on-brand hover:opacity-90"
+                >
+                  Change Password →
+                </Link>
+              </div>
+            )}
+            {children}
+          </main>
         </div>
       </div>
     </AdminFeedbackProvider>

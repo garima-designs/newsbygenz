@@ -16,6 +16,8 @@ const categorySchema = new Schema(
       default: "active",
       required: true,
     },
+    color: { type: String, trim: true, default: "brand-blue" },
+    showInNav: { type: Boolean, default: true },
     order: { type: Number, default: 0 },
     subTags: { type: [String], default: [] },
   },

@@ -28,6 +28,11 @@ interface AuthorRow {
   avatar: string;
   bio: string;
   authorTitle: string;
+  socials?: {
+    x?: string;
+    instagram?: string;
+    linkedin?: string;
+  };
   joinedAt: string;
   articleCount: number;
   totalViews: number;
@@ -59,11 +64,15 @@ export function AuthorsManagerClient({
   const [tempPasswordShown, setTempPasswordShown] = useState<string | null>(null);
 
   const [name, setName] = useState("");
+  const [slug, setSlug] = useState("");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<"super_admin" | "editor" | "author">("author");
   const [status, setStatus] = useState<"active" | "pending" | "inactive">("active");
   const [authorTitle, setAuthorTitle] = useState("Correspondent");
   const [bio, setBio] = useState("");
+  const [socialX, setSocialX] = useState("");
+  const [socialInstagram, setSocialInstagram] = useState("");
+  const [socialLinkedin, setSocialLinkedin] = useState("");
   const [saving, setSaving] = useState(false);
 
   async function refresh() {
@@ -74,11 +83,15 @@ export function AuthorsManagerClient({
   function openCreate() {
     setEditing(null);
     setName("");
+    setSlug("");
     setEmail("");
     setRole("author");
     setStatus("active");
     setAuthorTitle("Correspondent");
     setBio("");
+    setSocialX("");
+    setSocialInstagram("");
+    setSocialLinkedin("");
     setTempPasswordShown(null);
     setModalOpen(true);
   }
@@ -86,11 +99,15 @@ export function AuthorsManagerClient({
   function openEdit(author: AuthorRow) {
     setEditing(author);
     setName(author.name);
+    setSlug(author.slug);
     setEmail(author.email);
     setRole(author.role);
     setStatus(author.status);
     setAuthorTitle(author.authorTitle);
     setBio(author.bio);
+    setSocialX(author.socials?.x || "");
+    setSocialInstagram(author.socials?.instagram || "");
+    setSocialLinkedin(author.socials?.linkedin || "");
     setTempPasswordShown(null);
     setModalOpen(true);
   }
@@ -104,7 +121,20 @@ export function AuthorsManagerClient({
       const res = await fetch(url, {
         method,
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name, email, role, status, authorTitle, bio }),
+        body: JSON.stringify({
+          name,
+          slug: slug.trim() || undefined,
+          email,
+          role,
+          status,
+          authorTitle,
+          bio,
+          socials: {
+            x: socialX.trim(),
+            instagram: socialInstagram.trim(),
+            linkedin: socialLinkedin.trim(),
+          },
+        }),
       });
       const json = (await res.json()) as {
         temporaryPassword?: string;
@@ -433,6 +463,18 @@ export function AuthorsManagerClient({
                 </div>
 
                 <div>
+                  <label className="mb-1 block text-xs font-semibold text-text">
+                    Profile Slug (URL: /author/{slug || "name"})
+                  </label>
+                  <input
+                    value={slug}
+                    onChange={(e) => setSlug(e.target.value)}
+                    placeholder="auto-generated-from-name"
+                    className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 font-mono text-xs text-text"
+                  />
+                </div>
+
+                <div>
                   <label className="mb-1 block text-xs font-semibold text-text">Short Bio</label>
                   <textarea
                     rows={2}
@@ -440,6 +482,41 @@ export function AuthorsManagerClient({
                     onChange={(e) => setBio(e.target.value)}
                     className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text"
                   />
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-text">
+                      X / Twitter
+                    </label>
+                    <input
+                      type="url"
+                      value={socialX}
+                      onChange={(e) => setSocialX(e.target.value)}
+                      placeholder="https://x.com/..."
+                      className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-text">Instagram</label>
+                    <input
+                      type="url"
+                      value={socialInstagram}
+                      onChange={(e) => setSocialInstagram(e.target.value)}
+                      placeholder="https://instagram.com/..."
+                      className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-text">LinkedIn</label>
+                    <input
+                      type="url"
+                      value={socialLinkedin}
+                      onChange={(e) => setSocialLinkedin(e.target.value)}
+                      placeholder="https://linkedin.com/in/..."
+                      className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text"
+                    />
+                  </div>
                 </div>
 
                 <div className="flex justify-end gap-2 pt-2">

@@ -76,9 +76,21 @@ interface SocialLinksProps {
   socialAria: string;
   labels: Record<FooterSocialId, string>;
   careerLabel: string;
+  socialOverrides?: Partial<Record<FooterSocialId, string>>;
+  contactEmail?: string;
+  siteName?: string;
 }
 
-export function SocialLinks({ heading, socialAria, labels, careerLabel }: SocialLinksProps) {
+export function SocialLinks({
+  heading,
+  socialAria,
+  labels,
+  careerLabel,
+  socialOverrides,
+  contactEmail,
+  siteName = SITE_CONFIG.name,
+}: SocialLinksProps) {
+  const email = contactEmail?.trim() || SITE_CONFIG.contactEmail;
   return (
     <div className="space-y-6">
       <div className="space-y-4">
@@ -95,14 +107,16 @@ export function SocialLinks({ heading, socialAria, labels, careerLabel }: Social
         >
           {FOOTER_SOCIAL_ITEMS.map((item) => {
             const label = labels[item.id];
-            const ariaLabel = item.isExternal
-              ? `${SITE_CONFIG.name} — ${label}`
-              : `${label} (${SITE_CONFIG.contactEmail})`;
+            const href =
+              item.id === "gmail"
+                ? `mailto:${email}`
+                : socialOverrides?.[item.id]?.trim() || item.href;
+            const ariaLabel = item.isExternal ? `${siteName} — ${label}` : `${label} (${email})`;
 
             return (
               <li key={item.id}>
                 <a
-                  href={item.href}
+                  href={href}
                   aria-label={ariaLabel}
                   target={item.isExternal ? "_blank" : undefined}
                   rel={item.isExternal ? "noopener noreferrer" : undefined}

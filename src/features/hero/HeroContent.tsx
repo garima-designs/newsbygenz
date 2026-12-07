@@ -69,16 +69,16 @@ export function HeroContent({ article }: HeroContentProps) {
               return (
                 <span
                   key={segIdx}
-                  className="hero-word-mask relative inline-block text-brand-red italic"
+                  className="hero-word-mask relative inline-block overflow-visible pr-[0.14em] text-brand-red italic"
                 >
                   <span
-                    className="hero-word-inner relative inline-block pb-1"
+                    className="hero-word-inner relative inline-block pr-[0.06em] pb-1"
                     style={{ "--word-index": highlightIndex } as CSSProperties}
                   >
                     {segment.text}
                     <span
                       aria-hidden="true"
-                      className="hero-highlight-underline absolute right-0 bottom-0 left-0 h-[3px] rounded-full bg-brand-red"
+                      className="hero-highlight-underline absolute right-[0.08em] bottom-0 left-0 h-[3px] rounded-full bg-brand-red"
                     />
                   </span>
                 </span>

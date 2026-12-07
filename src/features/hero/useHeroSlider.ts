@@ -5,10 +5,15 @@ import { clampSlideIndex, getNextSlideIndex, getPrevSlideIndex } from "./heroSli
 
 interface UseHeroSliderOptions {
   totalSlides: number;
+  autoPlay?: boolean;
   autoPlayIntervalMs?: number;
 }
 
-export function useHeroSlider({ totalSlides, autoPlayIntervalMs = 6000 }: UseHeroSliderOptions) {
+export function useHeroSlider({
+  totalSlides,
+  autoPlay = true,
+  autoPlayIntervalMs = 6000,
+}: UseHeroSliderOptions) {
   const [rawIndex, setRawIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
@@ -58,7 +63,8 @@ export function useHeroSlider({ totalSlides, autoPlayIntervalMs = 6000 }: UseHer
     setRawIndex((prev) => getPrevSlideIndex(prev, totalSlides));
   }, [totalSlides]);
 
-  const isAutoplayPaused = isHovered || isFocused || isTabHidden || prefersReducedMotion;
+  const isAutoplayPaused =
+    !autoPlay || isHovered || isFocused || isTabHidden || prefersReducedMotion;
 
   useEffect(() => {
     if (totalSlides <= 1 || isAutoplayPaused) return;

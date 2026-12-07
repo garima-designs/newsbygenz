@@ -14,20 +14,7 @@ export const metadata: Metadata = {
 async function AdminSettingsContent() {
   await connection();
   const user = await requireSession();
-  const settings = (await getSiteSettings()) as {
-    siteName: string;
-    tagline: string;
-    contactEmail: string;
-    featuredCount: number;
-    defaultSeo: { title: string; description: string };
-    socialLinks: {
-      youtube?: string;
-      instagram?: string;
-      facebook?: string;
-      x?: string;
-      linkedin?: string;
-    };
-  };
+  const settings = await getSiteSettings();
 
   return (
     <SettingsManagerClient

@@ -10,7 +10,7 @@ export function invalidateContentTags(params: {
 }) {
   if (process.env.NODE_ENV === "test") return;
 
-  const tagsToInvalidate = new Set<string>(["articles", "categories", "tags"]);
+  const tagsToInvalidate = new Set<string>(["articles", "categories", "tags", "homepage"]);
   if (params.slug) tagsToInvalidate.add(`article:${params.slug}`);
   if (params.previousSlug) tagsToInvalidate.add(`article:${params.previousSlug}`);
   if (params.category) tagsToInvalidate.add(`category:${params.category}`);

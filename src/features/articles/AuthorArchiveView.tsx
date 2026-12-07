@@ -16,6 +16,11 @@ interface AuthorArchiveProfile {
   avatar: string;
   bio: string;
   title: string;
+  socials?: {
+    x?: string;
+    instagram?: string;
+    linkedin?: string;
+  };
 }
 
 export function AuthorArchiveView({
@@ -66,6 +71,40 @@ export function AuthorArchiveView({
                   ? "published story"
                   : "published stories"}
             </p>
+            {(author.socials?.x || author.socials?.instagram || author.socials?.linkedin) && (
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                {author.socials?.x && (
+                  <a
+                    href={author.socials.x}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-pill border border-border bg-bg px-3 py-1 text-xs font-semibold text-text transition-colors hover:border-brand-blue hover:text-brand-blue"
+                  >
+                    X / Twitter
+                  </a>
+                )}
+                {author.socials?.instagram && (
+                  <a
+                    href={author.socials.instagram}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-pill border border-border bg-bg px-3 py-1 text-xs font-semibold text-text transition-colors hover:border-brand-blue hover:text-brand-blue"
+                  >
+                    Instagram
+                  </a>
+                )}
+                {author.socials?.linkedin && (
+                  <a
+                    href={author.socials.linkedin}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-pill border border-border bg-bg px-3 py-1 text-xs font-semibold text-text transition-colors hover:border-brand-blue hover:text-brand-blue"
+                  >
+                    LinkedIn
+                  </a>
+                )}
+              </div>
+            )}
           </div>
         </div>
 

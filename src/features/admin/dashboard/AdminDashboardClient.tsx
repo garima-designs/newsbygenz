@@ -44,6 +44,20 @@ interface DashboardData {
     publishedAt: string | null;
     updatedAt: string;
   }>;
+  topArticles?: Array<{
+    id: string;
+    slug: string;
+    title: string;
+    categoryLabel: string;
+    views: number;
+  }>;
+  unreadEnquiries?: Array<{
+    id: string;
+    name: string;
+    category: string;
+    subject: string;
+    receivedAt: string;
+  }>;
   categoryBreakdown: Array<{
     slug: string;
     label: string;
@@ -410,6 +424,87 @@ export function AdminDashboardClient({
                 </div>
               );
             })}
+          </div>
+        </section>
+      </div>
+
+      {/* Top Articles by Reads & Unread Enquiries */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        <section className="rounded-2xl border border-border bg-[var(--admin-card)] p-5 shadow-card lg:col-span-6">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="font-heading text-lg font-bold text-text">Top Articles by Reads</h2>
+            <Link
+              href="/admin/articles?sortBy=views"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-brand-blue hover:underline"
+            >
+              <span>Explore</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+          <ol className="divide-y divide-border">
+            {(data.topArticles ?? []).length === 0 ? (
+              <li className="py-4 text-xs text-muted">No published reads tracked yet.</li>
+            ) : (
+              (data.topArticles ?? []).map((item, idx) => (
+                <li key={item.id} className="flex items-center justify-between gap-3 py-2.5">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[var(--admin-status-blue-bg)] text-xs font-bold text-[var(--admin-status-blue-text)]">
+                      {idx + 1}
+                    </span>
+                    <div className="min-w-0">
+                      <Link
+                        href={`/admin/articles/${item.id}/edit`}
+                        className="line-clamp-1 text-xs font-semibold text-text hover:text-brand-blue"
+                      >
+                        {item.title}
+                      </Link>
+                      <span className="text-[11px] text-muted">{item.categoryLabel}</span>
+                    </div>
+                  </div>
+                  <span className="shrink-0 text-xs font-bold text-text">
+                    {item.views.toLocaleString()}
+                  </span>
+                </li>
+              ))
+            )}
+          </ol>
+        </section>
+
+        <section className="rounded-2xl border border-border bg-[var(--admin-card)] p-5 shadow-card lg:col-span-6">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="font-heading text-lg font-bold text-text">
+              Unread Tips &amp; Enquiries ({data.stats.newEnquiriesCount})
+            </h2>
+            <Link
+              href="/admin/enquiries?status=new"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-brand-blue hover:underline"
+            >
+              <span>Inbox</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+          <div className="divide-y divide-border">
+            {(data.unreadEnquiries ?? []).length === 0 ? (
+              <p className="py-4 text-xs text-muted">All inbox messages and tips are triaged.</p>
+            ) : (
+              (data.unreadEnquiries ?? []).map((enq) => (
+                <Link
+                  key={enq.id}
+                  href="/admin/enquiries?status=new"
+                  className="block py-2.5 transition-colors hover:bg-[var(--admin-card-subtle)]"
+                >
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-semibold text-text">{enq.subject}</span>
+                    <span className="rounded-pill bg-[var(--admin-status-amber-bg)] px-2 py-0.5 text-[10px] font-bold text-[var(--admin-status-amber-text)] uppercase">
+                      {enq.category}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-[11px] text-muted">
+                    From {enq.name} • {formatRelative(enq.receivedAt, data.serverNowIso)}
+                  </p>
+                </Link>
+              ))
+            )}
           </div>
         </section>
       </div>

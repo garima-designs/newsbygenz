@@ -22,6 +22,8 @@ export async function getAdminDashboardData(activityRangeDays: 7 | 30 = 7) {
     prev30Count,
     curr30Count,
     recentDocs,
+    topDocs,
+    unreadEnquiryDocs,
     categoryCounts,
     categoryDocs,
   ] = await Promise.all([
@@ -54,6 +56,8 @@ export async function getAdminDashboardData(activityRangeDays: 7 | 30 = 7) {
       .limit(4)
       .populate("author", "name avatar authorTitle")
       .lean(),
+    ArticleModel.find({ status: "published" }).sort({ views: -1, publishedAt: -1 }).limit(5).lean(),
+    EnquiryModel.find({ status: "new" }).sort({ receivedAt: -1 }).limit(4).lean(),
     ArticleModel.aggregate([{ $group: { _id: "$category", count: { $sum: 1 } } }]),
     CategoryModel.find().sort({ order: 1 }).lean(),
   ]);
@@ -151,6 +155,20 @@ export async function getAdminDashboardData(activityRangeDays: 7 | 30 = 7) {
       thumbnailSrc: doc.thumbnail?.src || doc.heroImage?.src || "",
       publishedAt: doc.publishedAt ? new Date(doc.publishedAt).toISOString() : null,
       updatedAt: doc.updatedAt ? new Date(doc.updatedAt).toISOString() : new Date().toISOString(),
+    })),
+    topArticles: topDocs.map((doc) => ({
+      id: doc._id.toString(),
+      slug: doc.slug,
+      title: doc.title,
+      categoryLabel: catLabelMap.get(doc.category) ?? doc.category,
+      views: doc.views ?? 0,
+    })),
+    unreadEnquiries: unreadEnquiryDocs.map((e) => ({
+      id: e._id.toString(),
+      name: e.name,
+      category: e.category,
+      subject: e.subject,
+      receivedAt: new Date(e.receivedAt).toISOString(),
     })),
     categoryBreakdown,
     activitySeries,

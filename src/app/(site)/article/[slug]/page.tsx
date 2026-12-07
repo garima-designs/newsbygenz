@@ -117,6 +117,7 @@ async function ArticleLoader({ params, searchParams }: ArticlePageProps) {
 
   const authorSlug = article.author.slug || slugify(article.author.name);
   const { html: safeBodyHtml, toc } = buildSafeArticleHtmlAndToc(article.bodyHtml, article.body);
+  const hiParsed = article.bodyHi?.trim() ? buildSafeArticleHtmlAndToc(article.bodyHi, []) : null;
 
   const [relatedArticles, trendingArticles, categoryArticles, authorData, adjacent, activeCats] =
     await Promise.all([
@@ -186,6 +187,8 @@ async function ArticleLoader({ params, searchParams }: ArticlePageProps) {
         article={article}
         safeBodyHtml={safeBodyHtml}
         toc={toc}
+        safeBodyHtmlHi={hiParsed?.html}
+        tocHi={hiParsed?.toc}
         relatedArticles={relatedArticles}
         trendingArticles={trendingArticles}
         moreInCategory={moreInCategory}

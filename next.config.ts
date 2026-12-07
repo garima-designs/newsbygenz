@@ -13,6 +13,10 @@ const nextConfig: NextConfig = {
       { pathname: "/about/**", search: "" },
       { pathname: "/uploads/**", search: "" },
     ],
+    remotePatterns: [
+      { protocol: "https", hostname: "res.cloudinary.com" },
+      { protocol: "https", hostname: "**.r2.dev" },
+    ],
   },
   webpack: (config) => {
     for (const rule of config.module.rules) {

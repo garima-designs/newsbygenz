@@ -9,6 +9,7 @@ import {
   SettingModel,
 } from "@/server/models";
 import { recordAuditLog } from "@/server/services/audit.service";
+import { invalidateContentTags } from "@/server/services/revalidate";
 import { getStorageProvider } from "@/server/services/storage";
 import {
   bulkEnquiryActionSchema,
@@ -146,19 +147,66 @@ export async function bulkAdminEnquiries(actor: UserDto, rawInput: unknown) {
   return { ok: true };
 }
 
-export async function listMediaLibrary(page = 1, limit = 24) {
+function escapeCsvCell(value: unknown): string {
+  const str = String(value ?? "");
+  const safe = /^[=+\-@]/.test(str) ? `'${str}` : str;
+  if (/[",\r\n]/.test(safe)) {
+    return `"${safe.replace(/"/g, '""')}"`;
+  }
+  return safe;
+}
+
+export async function exportEnquiriesCsv(): Promise<string> {
+  await connectToDatabase();
+  const items = await EnquiryModel.find().sort({ receivedAt: -1 }).limit(1000).lean();
+  const header = [
+    "ID",
+    "Name",
+    "Email",
+    "Category",
+    "Status",
+    "Subject",
+    "Message",
+    "Notes",
+    "ReceivedAt",
+  ];
+  const rows = items.map((e) =>
+    [
+      e._id.toString(),
+      e.name,
+      e.email,
+      e.category,
+      e.status,
+      e.subject,
+      e.message,
+      e.notes || "",
+      new Date(e.receivedAt).toISOString(),
+    ]
+      .map(escapeCsvCell)
+      .join(",")
+  );
+  return [header.join(","), ...rows].join("\r\n");
+}
+
+export async function listMediaLibrary(page = 1, limit = 24, search?: string) {
   await connectToDatabase();
   const safePage = Math.max(1, page);
   const safeLimit = Math.min(60, Math.max(1, limit));
+  const filter: Record<string, unknown> = {};
+  if (search?.trim()) {
+    const escaped = search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const rx = new RegExp(escaped, "i");
+    filter.$or = [{ filename: rx }, { alt: rx }];
+  }
 
   const [items, total] = await Promise.all([
-    MediaModel.find()
+    MediaModel.find(filter)
       .sort({ createdAt: -1 })
       .skip((safePage - 1) * safeLimit)
       .limit(safeLimit)
       .populate("uploadedBy", "name email")
       .lean(),
-    MediaModel.countDocuments(),
+    MediaModel.countDocuments(filter),
   ]);
 
   return {
@@ -299,29 +347,68 @@ export async function deleteMediaSafely(actor: UserDto, mediaId: string) {
   return { ok: true };
 }
 
-export async function getSiteSettings() {
+import type { SiteSettingsDto } from "@/types/settings";
+export type { SiteSettingsDto };
+
+export const DEFAULT_SITE_SETTINGS: SiteSettingsDto = {
+  siteName: "Khabar By GenZ",
+  tagline: "Fresh facts. Real voices. Youth-first journalism.",
+  contactEmail: "contact@khabarbygenz.in",
+  featuredCount: 4,
+  logoLightUrl: "/brand/logo-horizontal.png?v=3",
+  logoDarkUrl: "/brand/logo-horizontal.png?v=3",
+  faviconUrl: "/brand/logo-app-icon.png",
+  subscribeText: "Subscribe now",
+  subscribeUrl: "/contact",
+  defaultWeatherCity: "Mohali",
+  defaultWeatherLat: 30.7046,
+  defaultWeatherLon: 76.7179,
+  defaultLanguage: "en" as const,
+  analyticsId: "",
+  maintenanceMode: false,
+  announcementBanner: { enabled: false, text: "", href: "" },
+  navItems: [],
+  footerLinks: [],
+  defaultSeo: {
+    title: "Khabar By GenZ — Youth-First Indian News & Culture",
+    description:
+      "Independent youth journalism covering Indian politics, startups, social change, personal finance, heritage, and sports.",
+    ogImage: "",
+  },
+  socialLinks: {
+    youtube: "https://www.youtube.com/@khabarbygenz",
+    instagram: "",
+    facebook: "",
+    x: "",
+    linkedin: "",
+  },
+};
+
+export async function getSiteSettings(): Promise<SiteSettingsDto> {
   await connectToDatabase();
   const doc = await SettingModel.findOne({ key: "site" }).lean();
-  return (
-    (doc?.value as Record<string, unknown> | undefined) ?? {
-      siteName: "Khabar By GenZ",
-      tagline: "Fresh facts. Real voices. Youth-first journalism.",
-      contactEmail: "contact@khabarbygenz.in",
-      featuredCount: 4,
-      defaultSeo: {
-        title: "Khabar By GenZ — Youth-First Indian News & Culture",
-        description:
-          "Independent youth journalism covering Indian politics, startups, social change, personal finance, heritage, and sports.",
-      },
-      socialLinks: {
-        youtube: "https://www.youtube.com/@khabarbygenz",
-        instagram: "",
-        facebook: "",
-        x: "",
-        linkedin: "",
-      },
-    }
-  );
+  const raw = (doc?.value as Record<string, unknown> | undefined) ?? {};
+  return {
+    ...DEFAULT_SITE_SETTINGS,
+    ...raw,
+    defaultLanguage: raw.defaultLanguage === "hi" ? "hi" : "en",
+    navItems: Array.isArray(raw.navItems) ? raw.navItems : DEFAULT_SITE_SETTINGS.navItems,
+    footerLinks: Array.isArray(raw.footerLinks)
+      ? raw.footerLinks
+      : DEFAULT_SITE_SETTINGS.footerLinks,
+    announcementBanner: {
+      ...DEFAULT_SITE_SETTINGS.announcementBanner,
+      ...((raw.announcementBanner as Record<string, unknown> | undefined) ?? {}),
+    },
+    defaultSeo: {
+      ...DEFAULT_SITE_SETTINGS.defaultSeo,
+      ...((raw.defaultSeo as Record<string, unknown> | undefined) ?? {}),
+    },
+    socialLinks: {
+      ...DEFAULT_SITE_SETTINGS.socialLinks,
+      ...((raw.socialLinks as Record<string, unknown> | undefined) ?? {}),
+    },
+  };
 }
 
 export async function updateSiteSettings(actor: UserDto, rawInput: unknown) {
@@ -342,5 +429,6 @@ export async function updateSiteSettings(actor: UserDto, rawInput: unknown) {
     targetId: "site",
     summary: `Updated global site settings`,
   });
+  invalidateContentTags({});
   return parsed.data;
 }

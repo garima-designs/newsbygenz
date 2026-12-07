@@ -7,6 +7,7 @@
 @theme inline {
   /* Brand colors */
   --color-brand-blue: var(--brand-blue);
+  --color-brand-navy: var(--brand-navy);
   --color-brand-red: var(--brand-red);
   --color-brand-yellow: var(--brand-yellow);
   --color-brand-white: var(--brand-white);
@@ -80,7 +81,14 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    scroll-padding-top: 112px;
     overflow-x: clip;
+  }
+
+  @media (min-width: 768px) {
+    html {
+      scroll-padding-top: 156px;
+    }
   }
 
   @media (min-width: 1024px) {

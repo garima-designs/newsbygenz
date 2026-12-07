@@ -71,6 +71,8 @@ export interface CategoryConfig {
   label: string;
   description: string;
   subTopics?: readonly string[];
+  color?: string;
+  showInNav?: boolean;
 }
 
 export const CATEGORIES: readonly CategoryConfig[] = [

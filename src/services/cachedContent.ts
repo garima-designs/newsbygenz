@@ -1,8 +1,15 @@
 import { cacheLife, cacheTag } from "next/cache";
+import { resolveHeroSlidesAndPool } from "@/features/hero/heroSlider.utils";
 import { CATEGORIES, isCategorySlug } from "@/lib/categories.config";
 import { HERO_SIDE_CARD_COUNT, SECTION_CAROUSEL_LIMIT } from "@/lib/constants";
 import { connectToDatabase, isDatabaseConfigured } from "@/server/db/connect";
 import { ArticleModel, CategoryModel } from "@/server/models";
+import {
+  DEFAULT_SITE_SETTINGS,
+  getSiteSettings,
+  type SiteSettingsDto,
+} from "@/server/repositories/adminOperations.service";
+import { getHomepageConfig, type HomepageConfig } from "@/server/repositories/homepage.service";
 import {
   getAuthorBySlugWithArticles,
   getCachedPublicCategoryMeta,
@@ -25,6 +32,51 @@ function tagCache(life: "minutes" | "hours", ...tags: string[]) {
   } catch {
     // Safe no-op outside Next runtime cache context
   }
+}
+
+export async function getCachedSiteSettings(): Promise<SiteSettingsDto> {
+  "use cache";
+  tagCache("minutes", "settings");
+  if (!isDatabaseConfigured()) {
+    return DEFAULT_SITE_SETTINGS;
+  }
+  try {
+    return await getSiteSettings();
+  } catch {
+    return DEFAULT_SITE_SETTINGS;
+  }
+}
+
+export async function getCachedHomepageConfig(): Promise<HomepageConfig> {
+  "use cache";
+  tagCache("minutes", "homepage", "articles");
+  return getHomepageConfig();
+}
+
+export async function getCachedHeroData(): Promise<{
+  slides: Article[];
+  extraPool: Article[];
+  autoplay: boolean;
+  intervalMs: number;
+}> {
+  "use cache";
+  tagCache("minutes", "articles", "homepage");
+  const [config, latestPublished] = await Promise.all([
+    getHomepageConfig(),
+    articlesRepository.getLatest(40),
+  ]);
+  const { slides, extraPool } = resolveHeroSlidesAndPool({
+    mode: config.heroMode,
+    slideCount: config.heroSlideCount,
+    pinnedIds: config.pinnedArticleIds,
+    latestPublished,
+  });
+  return {
+    slides,
+    extraPool,
+    autoplay: config.heroAutoplay,
+    intervalMs: config.heroIntervalMs,
+  };
 }
 
 export async function getCachedHeroArticles(): Promise<Article[]> {
@@ -97,7 +149,23 @@ export async function getCachedRelatedArticles(article: Article, limit = 6): Pro
 
 export async function getCachedTrendingArticles(limit = 5): Promise<Article[]> {
   "use cache";
-  tagCache("minutes", "articles");
+  tagCache("minutes", "articles", "homepage");
+  const config = await getHomepageConfig();
+  if (config.trendingMode === "manual" && config.manualTrendingIds.length > 0) {
+    const pool = await articlesRepository.getLatest(200);
+    const byId = new Map(pool.map((a) => [a.id, a]));
+    const pinned = config.manualTrendingIds
+      .map((id) => byId.get(id))
+      .filter((a): a is Article => Boolean(a));
+    if (pinned.length > 0) {
+      if (pinned.length >= limit) {
+        return pinned.slice(0, limit);
+      }
+      const seen = new Set(pinned.map((a) => a.id));
+      const fill = await getTrendingArticles(articlesRepository, limit + pinned.length);
+      return [...pinned, ...fill.filter((a) => !seen.has(a.id))].slice(0, limit);
+    }
+  }
   return getTrendingArticles(articlesRepository, limit);
 }
 
@@ -130,13 +198,22 @@ export async function getCachedActiveCategories(): Promise<CategoryConfig[]> {
             label: d.label,
             description: d.description,
             subTopics: d.subTags,
+            color: d.color,
+            showInNav: d.showInNav !== false,
           }));
       }
     } catch {
       // Fallback cleanly to config categories
     }
   }
-  return [...CATEGORIES];
+  return CATEGORIES.map((c) => ({ ...c, showInNav: true }));
+}
+
+export async function getCachedNavCategories(): Promise<CategoryConfig[]> {
+  "use cache";
+  tagCache("hours", "categories");
+  const all = await getCachedActiveCategories();
+  return all.filter((c) => c.showInNav !== false);
 }
 
 export async function getCachedCategoryMeta(

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   CheckCircle2,
   Clock,
+  Download,
   Eye,
   Inbox,
   Mail,
@@ -203,6 +204,14 @@ export function EnquiriesManagerClient({ initialData }: { initialData: Enquiries
             Review reader messages, news tips, pitch submissions, and career enquiries.
           </p>
         </div>
+        <a
+          href="/api/admin/enquiries/export"
+          download
+          className="inline-flex items-center gap-2 rounded-xl border border-border bg-[var(--admin-card)] px-4 py-2 text-xs font-semibold text-text shadow-card hover:bg-[var(--admin-card-subtle)]"
+        >
+          <Download className="h-4 w-4" />
+          <span>Export CSV</span>
+        </a>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

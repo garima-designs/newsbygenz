@@ -20,8 +20,10 @@ Web platform and newsroom CMS for **Khabar By GenZ**, a youth-focused Indian dig
   │        Admin CMS (/admin/*) + Route Handlers (/api/admin/*)  │
   │  • JWT Cookie Auth (jose HS256 HttpOnly, bcryptjs cost 12)   │
   │  • RBAC Guards (super_admin, editor, author)                 │
-  │  • Tiptap Rich Editor + sanitize-html XSS filter             │
-  │  • Sharp WebP/AVIF Image Pipeline (LocalStorageProvider)     │
+  │  • Homepage Manager (auto/pin Hero, Trending, Ticker)        │
+  │  • Tiptap EN/HI Editor + sanitize-html XSS filter            │
+  │  • Shows, Originals, Categories, Authors, Users & Audit Logs │
+  │  • Sharp WebP/AVIF Image Pipeline (Local / Cloudinary / R2)  │
   │  • Mongoose 12-Collection Store + AuditLog Trail             │
   └──────────────────────────────────────────────────────────────┘
 ```
@@ -88,7 +90,11 @@ Web platform and newsroom CMS for **Khabar By GenZ**, a youth-focused Indian dig
 - `npm run test:api` — Run DB & backend API integration tests only
 - `npm run format` / `npm run format:check` — Format or check code with Prettier
 
-## Swapping Storage & Scaling Later
+## Swapping Storage & Deploying to Production
 
-- **Media Storage (`src/server/services/storage.ts`):** `getStorageProvider()` currently returns `LocalStorageProvider`, which writes WebP/AVIF/thumbnail assets under `public/uploads/YYYY/MM/`. Implement the `StorageProvider` interface (`saveImage` and `deleteImage`) for S3 / R2 / Cloudinary and return it from `getStorageProvider()` without changing any API route or editor code.
+- **Media Storage (`src/server/services/storage.ts`):** `getStorageProvider()` supports three drivers behind `StorageProvider`:
+  - `local` (default dev): writes WebP/AVIF/thumbnail assets to `public/uploads/YYYY/MM/` (served via `/uploads/[...path]`).
+  - `cloudinary`: set `STORAGE_DRIVER=cloudinary`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, and optional `CLOUDINARY_FOLDER`.
+  - `r2`: set `STORAGE_DRIVER=r2`, `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_PUBLIC_BASE_URL`, and optional `R2_REGION=auto` (AWS SigV4 compatible with Cloudflare R2 & S3).
+- **Production Database Safety:** In `NODE_ENV=production` runtime, if `MONGODB_URI` is configured and fails, queries fail loudly instead of masking real outages with mock data (`ALLOW_MOCK_FALLBACK=true` can override temporarily during setup). Ensure your host/Vercel egress IPs are whitelisted in MongoDB Atlas Network Access.
 - **External APIs / Read Replicas:** Public reads flow through `articlesRepository` (`src/services/articles.repository.ts`) and Next 16 tagged caches (`src/services/cachedContent.ts`). To point public reads or search to an external headless API or Atlas Search index, swap the `ArticleRepository` implementation injected in `createArticleRepository()`.

@@ -31,6 +31,7 @@ export async function POST(request: Request) {
     }
 
     user.passwordHash = await bcrypt.hash(parsed.data.newPassword, 12);
+    user.mustChangePassword = false;
     await user.save();
 
     return NextResponse.json({ ok: true });

@@ -51,7 +51,11 @@ export interface Article {
   body: string[];
   /** Sanitized rich HTML body from CMS (falls back to `body` paragraphs on legacy mock entries). */
   bodyHtml?: string;
+  bodyHi?: string;
+  language?: "en" | "hi";
   keyPoints?: string[];
+  pullQuote?: string;
+  pullQuoteHi?: string;
   category: CategorySlug;
   /** Optional sub-topic tag validated against the article's category. */
   tag?: CategoryTag | string;

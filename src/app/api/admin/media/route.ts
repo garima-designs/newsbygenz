@@ -8,7 +8,8 @@ export async function GET(request: Request) {
     await requireSession(request);
     const { searchParams } = new URL(request.url);
     const page = Number.parseInt(searchParams.get("page") || "1", 10) || 1;
-    const data = await listMediaLibrary(page);
+    const search = searchParams.get("search") || undefined;
+    const data = await listMediaLibrary(page, 24, search);
     return NextResponse.json(data);
   } catch (error) {
     return authErrorResponse(error);

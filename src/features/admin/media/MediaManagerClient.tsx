@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useState, type ChangeEvent, type DragEvent } from "react";
-import { Check, Copy, Edit3, ImagePlus, Trash2, UploadCloud } from "lucide-react";
+import { Check, Copy, Edit3, ImagePlus, Search, Trash2, UploadCloud } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAdminFeedback } from "../components/AdminToast";
 
@@ -43,9 +43,12 @@ export function MediaManagerClient({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [editingAltId, setEditingAltId] = useState<string | null>(null);
   const [altDraft, setAltDraft] = useState("");
+  const [search, setSearch] = useState("");
 
-  async function refresh(page = data.page) {
-    const res = await fetch(`/api/admin/media?page=${page}`);
+  async function refresh(page = data.page, query = search) {
+    const qs = new URLSearchParams({ page: String(page) });
+    if (query.trim()) qs.set("search", query.trim());
+    const res = await fetch(`/api/admin/media?${qs.toString()}`);
     if (res.ok) {
       setData((await res.json()) as MediaPayload);
     }
@@ -144,9 +147,25 @@ export function MediaManagerClient({
             WebP + AVIF with blur placeholders.
           </p>
         </div>
-        <span className="rounded-pill bg-[var(--admin-status-blue-bg)] px-3 py-1 text-xs font-semibold text-[var(--admin-status-blue-text)]">
-          {data.total} asset(s)
-        </span>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative w-56">
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => {
+                const next = e.target.value;
+                setSearch(next);
+                void refresh(1, next);
+              }}
+              placeholder="Search filename or alt..."
+              className="w-full rounded-xl border border-border bg-[var(--admin-card)] py-1.5 pr-3 pl-9 text-xs text-text focus:border-brand-blue focus:outline-none"
+            />
+          </div>
+          <span className="rounded-pill bg-[var(--admin-status-blue-bg)] px-3 py-1 text-xs font-semibold text-[var(--admin-status-blue-text)]">
+            {data.total} asset(s)
+          </span>
+        </div>
       </div>
 
       <label

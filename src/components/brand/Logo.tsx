@@ -71,6 +71,8 @@ export interface LogoProps {
    * - "none" (default for other variants): no dark filter
    */
   darkSurface?: LogoDarkSurface;
+  customSrc?: string;
+  customDarkSrc?: string;
   className?: string;
 }
 
@@ -80,6 +82,8 @@ export function Logo({
   size,
   priority = false,
   darkSurface,
+  customSrc,
+  customDarkSrc,
   className,
 }: LogoProps) {
   const spec = VARIANT_SPECS[variant];
@@ -89,25 +93,45 @@ export function Logo({
     darkSurface ?? (variant === "horizontal" ? "glow" : "none");
 
   const applyDarkDropShadow = resolvedDarkSurface === "glow";
+  const lightSrc = customSrc?.trim() || spec.src;
+  const darkSrc = customDarkSrc?.trim() || lightSrc;
+  const hasDistinctDark = Boolean(customDarkSrc?.trim() && darkSrc !== lightSrc);
+  const usesCustom = lightSrc !== spec.src || darkSrc !== spec.src;
 
   return (
     <span
       className={cn(
         "relative inline-flex shrink-0 items-center justify-center",
-        applyDarkDropShadow && "dark:[filter:var(--filter-logo-dark)]",
+        applyDarkDropShadow && !hasDistinctDark && "dark:[filter:var(--filter-logo-dark)]",
         className
       )}
       style={{ width: resolvedWidth, height: resolvedHeight }}
     >
-      <span className={cn("relative block h-full w-full", spec.frameClassName)}>
+      <span className={cn("relative block h-full w-full", !usesCustom && spec.frameClassName)}>
         <Image
-          src={spec.src}
+          src={lightSrc}
           alt="Khabar By GenZ"
           width={resolvedWidth}
           height={resolvedHeight}
           priority={priority}
-          className={cn("h-full w-full select-none", spec.imageClassName)}
+          unoptimized={lightSrc.startsWith("http") || lightSrc.startsWith("/uploads/")}
+          className={cn(
+            "h-full w-full select-none",
+            usesCustom ? "object-contain" : spec.imageClassName,
+            hasDistinctDark && "dark:hidden"
+          )}
         />
+        {hasDistinctDark && (
+          <Image
+            src={darkSrc}
+            alt="Khabar By GenZ"
+            width={resolvedWidth}
+            height={resolvedHeight}
+            priority={priority}
+            unoptimized={darkSrc.startsWith("http") || darkSrc.startsWith("/uploads/")}
+            className="hidden h-full w-full object-contain select-none dark:block"
+          />
+        )}
       </span>
     </span>
   );

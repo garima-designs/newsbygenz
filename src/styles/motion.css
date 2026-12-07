@@ -442,10 +442,13 @@
 
   .hero-word-mask {
     display: inline-block;
-    overflow: hidden;
+    overflow-x: visible;
+    overflow-y: hidden;
     vertical-align: bottom;
-    padding-bottom: 0.04em;
-    margin-bottom: -0.04em;
+    padding-bottom: 0.06em;
+    padding-right: 0.08em;
+    margin-right: -0.08em;
+    margin-bottom: -0.06em;
   }
 
   .hero-word-inner {

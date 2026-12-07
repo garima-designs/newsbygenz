@@ -36,8 +36,12 @@ export interface EditorInitialArticle {
   slug: string;
   excerpt: string;
   excerptHi: string;
+  language?: "en" | "hi";
   body: string;
+  bodyHi?: string;
   keyPoints: string[];
+  pullQuote?: string;
+  pullQuoteHi?: string;
   category: string;
   tag: string;
   tags: string[];
@@ -49,13 +53,17 @@ export interface EditorInitialArticle {
     credit: string;
     focalPoint: { x: number; y: number };
   };
+  thumbnailSrc?: string;
   status: "draft" | "published" | "scheduled" | "archived";
   scheduledAt: string;
+  publishedAt?: string;
+  readTimeMinutes?: number | "";
   isFeatured: boolean;
   featuredOrder: number;
   seo: {
     title: string;
     description: string;
+    ogImage?: string;
   };
 }
 
@@ -245,6 +253,17 @@ export function ArticleEditorClient({
           effectiveStatus === "scheduled" && form.scheduledAt
             ? new Date(form.scheduledAt).toISOString()
             : null,
+        publishedAt: form.publishedAt ? new Date(form.publishedAt).toISOString() : undefined,
+        readTimeMinutes:
+          typeof form.readTimeMinutes === "number" && form.readTimeMinutes > 0
+            ? form.readTimeMinutes
+            : undefined,
+        thumbnail: form.thumbnailSrc?.trim()
+          ? {
+              src: form.thumbnailSrc.trim(),
+              alt: form.heroImage.alt || form.title || "Article thumbnail",
+            }
+          : undefined,
         featuredOrder: form.isFeatured ? Math.max(1, form.featuredOrder || 1) : 0,
       };
 
@@ -482,6 +501,24 @@ export function ArticleEditorClient({
                 </ul>
               )}
             </div>
+
+            {/* Optional Pull-Quote */}
+            <div>
+              <label
+                htmlFor="art-pullquote"
+                className="mb-1.5 block text-xs font-semibold text-text"
+              >
+                Pull-Quote (optional editorial highlight, separate from standfirst)
+              </label>
+              <textarea
+                id="art-pullquote"
+                rows={2}
+                value={form.pullQuote || ""}
+                onChange={(e) => updateField("pullQuote", e.target.value)}
+                placeholder="One memorable quote or takeaway line to spotlight in a callout..."
+                className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
+              />
+            </div>
           </div>
 
           {/* Bilingual (Hindi optional) + SEO Live Preview */}
@@ -505,6 +542,16 @@ export function ArticleEditorClient({
                   className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
                 />
               </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-muted">
+                  Hindi Article Body (Optional)
+                </label>
+                <TiptapEditor
+                  value={form.bodyHi || ""}
+                  onChange={(html) => updateField("bodyHi", html)}
+                  onPickMediaImage={(cb) => setMediaModalCallback(() => cb)}
+                />
+              </div>
             </div>
 
             <div className="space-y-3">
@@ -522,6 +569,30 @@ export function ArticleEditorClient({
                 placeholder="Meta description (defaults to Excerpt)"
                 className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
               />
+              <div>
+                <label className="mb-1 block text-xs font-medium text-muted">
+                  OG Share Image Override
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    value={form.seo.ogImage || ""}
+                    onChange={(e) => updateField("seo", { ...form.seo, ogImage: e.target.value })}
+                    placeholder="Optional social share URL (defaults to Hero image)"
+                    className="flex-1 rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setMediaModalCallback(() => (url: string) => {
+                        updateField("seo", { ...form.seo, ogImage: url });
+                      })
+                    }
+                    className="rounded-xl border border-border px-2.5 py-2 text-xs font-semibold text-text hover:bg-[var(--admin-card-subtle)]"
+                  >
+                    Library
+                  </button>
+                </div>
+              </div>
               <div className="rounded-xl border border-border bg-[var(--admin-card-subtle)] p-3">
                 <p className="truncate text-[11px] text-muted">
                   khabarbygenz.in/article/{form.slug || "your-slug"}
@@ -560,6 +631,59 @@ export function ArticleEditorClient({
                 <option value="scheduled">Scheduled</option>
                 <option value="archived">Archived</option>
               </select>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="art-lang" className="mb-1 block text-xs font-semibold text-text">
+                  Primary Language
+                </label>
+                <select
+                  id="art-lang"
+                  value={form.language || "en"}
+                  onChange={(e) => updateField("language", e.target.value === "hi" ? "hi" : "en")}
+                  className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs font-medium text-text focus:border-brand-blue focus:outline-none"
+                >
+                  <option value="en">English (EN)</option>
+                  <option value="hi">Hindi (HI)</option>
+                </select>
+              </div>
+              <div>
+                <label
+                  htmlFor="art-readtime"
+                  className="mb-1 block text-xs font-semibold text-text"
+                >
+                  Read Time Override (min)
+                </label>
+                <input
+                  id="art-readtime"
+                  type="number"
+                  min={1}
+                  max={120}
+                  value={form.readTimeMinutes ?? ""}
+                  onChange={(e) =>
+                    updateField(
+                      "readTimeMinutes",
+                      e.target.value ? Number.parseInt(e.target.value, 10) : ""
+                    )
+                  }
+                  placeholder={`Auto (${readingTime}m)`}
+                  className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="art-pubdate" className="mb-1 block text-xs font-semibold text-text">
+                Published Date &amp; Time (Optional Override)
+              </label>
+              <input
+                id="art-pubdate"
+                type="datetime-local"
+                value={form.publishedAt || ""}
+                onChange={(e) => updateField("publishedAt", e.target.value)}
+                className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
+              />
             </div>
 
             {form.status === "scheduled" && (
@@ -834,6 +958,31 @@ export function ArticleEditorClient({
                 placeholder="Photo caption displayed under article image"
                 className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
               />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-muted">
+                Card Cover Image Override (Optional)
+              </label>
+              <div className="flex gap-2">
+                <input
+                  value={form.thumbnailSrc || ""}
+                  onChange={(e) => updateField("thumbnailSrc", e.target.value)}
+                  placeholder="Optional card thumbnail (defaults to Hero image)"
+                  className="flex-1 rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    setMediaModalCallback(() => (url: string) => {
+                      updateField("thumbnailSrc", url);
+                    })
+                  }
+                  className="rounded-xl border border-border px-2.5 py-2 text-xs font-semibold text-text hover:bg-[var(--admin-card-subtle)]"
+                >
+                  Library
+                </button>
+              </div>
             </div>
           </div>
         </div>

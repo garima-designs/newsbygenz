@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
 import { Container } from "@/components/ui/Container";
 import { HomeIcon } from "@/components/ui/HomeIcon";
 import { getPillClassName } from "@/components/ui/Pill";
@@ -26,6 +27,7 @@ export function CategoryNav() {
   const pathname = usePathname();
   const { locale } = useLocale();
   const messages = useMessages();
+  const { settings, navCategories } = useSiteSettings();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [indicator, setIndicator] = useState<PillIndicatorState>({
     ready: false,
@@ -36,13 +38,35 @@ export function CategoryNav() {
   });
 
   const categoryLabels = Object.fromEntries(
-    CATEGORIES.map((category) => [
+    (navCategories ?? CATEGORIES).map((category) => [
       category.slug,
       messages.categories[category.id]?.label ?? category.label,
     ])
   ) as Partial<Record<CategorySlug, string>>;
 
-  const navItems = getPrimaryNavItems(messages.nav.home, categoryLabels);
+  const visibleSlugs = navCategories ? new Set(navCategories.map((c) => c.slug)) : null;
+
+  const baseNavItems = getPrimaryNavItems(messages.nav.home, categoryLabels).filter((item) =>
+    item.isHome || !visibleSlugs ? true : visibleSlugs.has(item.id as CategorySlug)
+  );
+
+  const customNavItems =
+    settings.navItems && settings.navItems.length > 0
+      ? [
+          baseNavItems[0],
+          ...settings.navItems
+            .filter((n) => n.visible !== false && n.href.trim() && n.label.trim())
+            .sort((a, b) => a.order - b.order)
+            .map((n, idx) => ({
+              id: `custom-${idx}` as unknown as "home",
+              href: n.href.trim(),
+              label: n.label.trim(),
+              isHome: n.href.trim() === "/",
+            })),
+        ]
+      : baseNavItems;
+
+  const navItems = customNavItems;
 
   useEffect(() => {
     const container = scrollContainerRef.current;

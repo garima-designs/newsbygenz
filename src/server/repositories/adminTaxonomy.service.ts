@@ -47,6 +47,8 @@ export async function listAdminCategories(params?: {
       description: c.description,
       coverImage: c.coverImage,
       status: c.status,
+      color: c.color ?? "brand-blue",
+      showInNav: c.showInNav !== false,
       order: c.order,
       subTags: c.subTags ?? [],
       articleCount: metrics.count,
@@ -208,7 +210,7 @@ export async function createAdminAuthor(actor: UserDto, rawInput: unknown) {
   const dup = await UserModel.exists({ email: data.email });
   if (dup) throw new Error("An account with this email already exists.");
 
-  const baseSlug = slugify(data.name) || "contributor";
+  const baseSlug = slugify(data.slug || data.name) || "contributor";
   let slug = baseSlug;
   let n = 2;
   while (await UserModel.exists({ slug })) {
@@ -228,6 +230,8 @@ export async function createAdminAuthor(actor: UserDto, rawInput: unknown) {
     authorTitle: data.authorTitle,
     bio: data.bio,
     avatar: data.avatar,
+    socials: data.socials ?? { x: "", instagram: "", linkedin: "" },
+    mustChangePassword: data.mustChangePassword ?? !data.password,
     joinedAt: new Date(),
   });
 
@@ -261,11 +265,24 @@ export async function updateAdminAuthor(actor: UserDto, userId: string, rawInput
     existing.email = data.email;
   }
   if (data.name !== undefined) existing.name = data.name;
+  if (data.slug && data.slug !== existing.slug) {
+    const slugDup = await UserModel.exists({ slug: data.slug, _id: { $ne: existing._id } });
+    if (slugDup) throw new Error(`Author slug "${data.slug}" is already used.`);
+    existing.slug = data.slug;
+  }
   if (data.role !== undefined) existing.role = data.role;
   if (data.status !== undefined) existing.status = data.status;
   if (data.authorTitle !== undefined) existing.authorTitle = data.authorTitle;
   if (data.bio !== undefined) existing.bio = data.bio;
   if (data.avatar !== undefined) existing.avatar = data.avatar;
+  if (data.socials !== undefined) {
+    existing.socials = {
+      x: data.socials.x ?? existing.socials?.x ?? "",
+      instagram: data.socials.instagram ?? existing.socials?.instagram ?? "",
+      linkedin: data.socials.linkedin ?? existing.socials?.linkedin ?? "",
+    };
+  }
+  if (data.mustChangePassword !== undefined) existing.mustChangePassword = data.mustChangePassword;
   if (data.password) {
     existing.passwordHash = await bcrypt.hash(data.password, 12);
   }
@@ -280,6 +297,35 @@ export async function updateAdminAuthor(actor: UserDto, userId: string, rawInput
   });
   invalidateContentTags({ authorSlug: existing.slug });
   return { user: toUserDto(existing) };
+}
+
+export async function resetAdminUserPassword(
+  actor: UserDto,
+  userId: string,
+  customPassword?: string
+) {
+  await connectToDatabase();
+  const target = await UserModel.findById(userId);
+  if (!target) throw new Error("User not found.");
+
+  const nextPassword =
+    customPassword && customPassword.trim().length >= 8
+      ? customPassword.trim()
+      : crypto.randomBytes(10).toString("base64url");
+
+  target.passwordHash = await bcrypt.hash(nextPassword, 12);
+  target.mustChangePassword = true;
+  await target.save();
+
+  await recordAuditLog({
+    actor,
+    action: "update",
+    targetType: "user",
+    targetId: target._id.toString(),
+    summary: `Reset password for "${target.email}" (force change on next login)`,
+  });
+
+  return { ok: true, email: target.email, temporaryPassword: nextPassword };
 }
 
 export async function listAdminTags(params?: { search?: string; tab?: "all" | "used" | "unused" }) {

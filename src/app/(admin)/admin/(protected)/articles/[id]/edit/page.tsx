@@ -37,6 +37,11 @@ async function EditArticleContent({ params }: { params: Promise<{ id: string }> 
         .toISOString()
         .slice(0, 16)
     : "";
+  const localPublished = doc.publishedAt
+    ? new Date(doc.publishedAt.getTime() - doc.publishedAt.getTimezoneOffset() * 60000)
+        .toISOString()
+        .slice(0, 16)
+    : "";
 
   return (
     <ArticleEditorClient
@@ -49,8 +54,12 @@ async function EditArticleContent({ params }: { params: Promise<{ id: string }> 
         slug: doc.slug,
         excerpt: doc.excerpt,
         excerptHi: doc.excerptHi ?? "",
+        language: doc.language === "hi" ? "hi" : "en",
         body: doc.body,
+        bodyHi: doc.bodyHi ?? "",
         keyPoints: doc.keyPoints ?? [],
+        pullQuote: doc.pullQuote ?? "",
+        pullQuoteHi: doc.pullQuoteHi ?? "",
         category: doc.category,
         tag: doc.tag ?? "",
         tags: doc.tags ?? [],
@@ -65,13 +74,18 @@ async function EditArticleContent({ params }: { params: Promise<{ id: string }> 
             y: doc.heroImage?.focalPoint?.y ?? 45,
           },
         },
+        thumbnailSrc:
+          doc.thumbnail?.src && doc.thumbnail.src !== doc.heroImage?.src ? doc.thumbnail.src : "",
         status: doc.status as "draft" | "published" | "scheduled" | "archived",
         scheduledAt: localScheduled,
+        publishedAt: localPublished,
+        readTimeMinutes: doc.readTimeMinutes || "",
         isFeatured: Boolean(doc.isFeatured),
         featuredOrder: doc.featuredOrder ?? 0,
         seo: {
           title: doc.seo?.title ?? "",
           description: doc.seo?.description ?? "",
+          ogImage: doc.seo?.ogImage ?? "",
         },
       }}
       categories={catsData.items.map((c) => ({

@@ -23,23 +23,41 @@ export const loginSchema = z.object({
 
 export const createUserSchema = z.object({
   name: z.string().trim().min(2, "Name is required.").max(80),
+  slug: z.string().trim().regex(slugPattern).max(80).optional(),
   email: z.string().trim().email("Valid email required.").toLowerCase(),
   role: z.enum(USER_ROLES),
   status: z.enum(USER_STATUSES).default("active"),
   authorTitle: z.string().trim().max(80).default("Contributor"),
   bio: z.string().trim().max(500).default(""),
   avatar: z.string().trim().max(500).default("/mock/authors/aanya-sharma-192.webp"),
+  socials: z
+    .object({
+      x: z.string().trim().max(300).optional().or(z.literal("")),
+      instagram: z.string().trim().max(300).optional().or(z.literal("")),
+      linkedin: z.string().trim().max(300).optional().or(z.literal("")),
+    })
+    .optional(),
+  mustChangePassword: z.boolean().optional(),
   password: z.string().min(8, "Password must be at least 8 characters.").max(128).optional(),
 });
 
 export const updateUserSchema = z.object({
   name: z.string().trim().min(2).max(80).optional(),
+  slug: z.string().trim().regex(slugPattern).max(80).optional(),
   email: z.string().trim().email().toLowerCase().optional(),
   role: z.enum(USER_ROLES).optional(),
   status: z.enum(USER_STATUSES).optional(),
   authorTitle: z.string().trim().max(80).optional(),
   bio: z.string().trim().max(500).optional(),
   avatar: z.string().trim().max(500).optional(),
+  socials: z
+    .object({
+      x: z.string().trim().max(300).optional().or(z.literal("")),
+      instagram: z.string().trim().max(300).optional().or(z.literal("")),
+      linkedin: z.string().trim().max(300).optional().or(z.literal("")),
+    })
+    .optional(),
+  mustChangePassword: z.boolean().optional(),
   password: z.string().min(8).max(128).optional(),
 });
 
@@ -66,6 +84,9 @@ const articleCoreFields = {
   excerpt: z.string().trim().min(10, "Excerpt is required.").max(420),
   excerptHi: z.string().trim().max(500).optional().or(z.literal("")),
   body: z.string().trim().min(10, "Article content is required."),
+  bodyHi: z.string().trim().optional().or(z.literal("")),
+  language: z.enum(["en", "hi"]).default("en"),
+  readTimeMinutes: z.number().int().min(1).max(60).optional(),
   category: z.string().trim().regex(slugPattern, "Select a valid category."),
   tag: z.string().trim().max(60).optional().or(z.literal("")),
   tagHi: z.string().trim().max(60).optional().or(z.literal("")),
@@ -105,26 +126,86 @@ const articleCoreFields = {
 export const cmsArticleInputSchema = z.object({
   ...articleCoreFields,
   keyPoints: z.array(z.string().trim().min(1).max(200)).max(6).default([]),
+  pullQuote: z.string().trim().max(320).optional().or(z.literal("")),
+  pullQuoteHi: z.string().trim().max(360).optional().or(z.literal("")),
   tags: z.array(z.string().trim().min(1).max(40)).max(12).default([]),
   status: z.enum(ARTICLE_STATUSES).default("draft"),
   isFeatured: z.boolean().default(false),
-  featuredOrder: z.number().int().min(0).max(4).default(0),
+  featuredOrder: z.number().int().min(0).max(6).default(0),
 });
 
 export const cmsArticlePatchSchema = z
   .object({
-    ...articleCoreFields,
+    title: articleCoreFields.title,
+    titleHi: articleCoreFields.titleHi,
+    titleHighlight: articleCoreFields.titleHighlight,
+    titleHighlightHi: articleCoreFields.titleHighlightHi,
+    slug: articleCoreFields.slug,
+    excerpt: articleCoreFields.excerpt,
+    excerptHi: articleCoreFields.excerptHi,
+    body: articleCoreFields.body,
+    bodyHi: articleCoreFields.bodyHi,
+    language: z.enum(["en", "hi"]),
+    readTimeMinutes: articleCoreFields.readTimeMinutes,
+    category: articleCoreFields.category,
+    tag: articleCoreFields.tag,
+    tagHi: articleCoreFields.tagHi,
+    authorId: articleCoreFields.authorId,
+    heroImage: articleCoreFields.heroImage,
+    thumbnail: articleCoreFields.thumbnail,
+    publishedAt: articleCoreFields.publishedAt,
+    scheduledAt: articleCoreFields.scheduledAt,
+    latestOrder: articleCoreFields.latestOrder,
+    seo: articleCoreFields.seo,
     keyPoints: z.array(z.string().trim().min(1).max(200)).max(6),
+    pullQuote: z.string().trim().max(320).optional().or(z.literal("")),
+    pullQuoteHi: z.string().trim().max(360).optional().or(z.literal("")),
     tags: z.array(z.string().trim().min(1).max(40)).max(12),
     status: z.enum(ARTICLE_STATUSES),
     isFeatured: z.boolean(),
-    featuredOrder: z.number().int().min(0).max(4),
+    featuredOrder: z.number().int().min(0).max(6),
   })
   .partial();
 
+export const homepageSettingsSchema = z.object({
+  heroMode: z.enum(["auto", "manual"]).default("auto"),
+  heroSlideCount: z.number().int().min(1).max(6).default(4),
+  heroAutoplay: z.boolean().default(true),
+  heroIntervalMs: z.number().int().min(2000).max(15000).default(6000),
+  pinnedArticleIds: z.array(z.string().trim().min(1)).max(6).default([]),
+  trendingMode: z.enum(["auto", "manual"]).default("auto"),
+  manualTrendingIds: z.array(z.string().trim().min(1)).max(8).default([]),
+  breakingTicker: z
+    .object({
+      enabled: z.boolean().default(false),
+      text: z.string().trim().max(180).default(""),
+      textHi: z.string().trim().max(220).default(""),
+      href: z.string().trim().max(300).default(""),
+      expiresAt: z.string().datetime({ offset: true }).optional().nullable().or(z.literal("")),
+    })
+    .default({
+      enabled: false,
+      text: "",
+      textHi: "",
+      href: "",
+      expiresAt: "",
+    }),
+  sections: z
+    .array(
+      z.object({
+        id: z.string().trim().min(1).max(48),
+        visible: z.boolean().default(true),
+        order: z.number().int().min(0).max(30),
+      })
+    )
+    .max(20)
+    .default([]),
+});
+
 export const bulkArticleActionSchema = z.object({
   ids: z.array(z.string().min(1)).min(1).max(50),
-  action: z.enum(["publish", "archive", "draft", "delete"]),
+  action: z.enum(["publish", "archive", "draft", "delete", "changeCategory"]),
+  category: z.string().trim().regex(slugPattern).optional(),
 });
 
 export const categoryInputSchema = z.object({
@@ -137,9 +218,40 @@ export const categoryInputSchema = z.object({
     .trim()
     .max(500)
     .default("/mock/cards/g20-climate-compact-india-proposal-card.webp"),
+  color: z.string().trim().max(40).default("brand-blue"),
+  showInNav: z.boolean().default(true),
   status: z.enum(CATEGORY_STATUSES).default("active"),
   order: z.number().int().min(0).default(0),
   subTags: z.array(z.string().trim().min(1).max(40)).max(24).default([]),
+});
+
+export const showInputSchema = z.object({
+  slug: z.string().trim().regex(slugPattern, "Valid lowercase slug required.").max(80),
+  title: z.string().trim().min(2).max(120),
+  titleHi: z.string().trim().max(140).optional().or(z.literal("")),
+  coverImage: z.string().trim().min(1).max(500),
+  gradient: z
+    .enum([
+      "show-gradient-purple",
+      "show-gradient-crimson",
+      "show-gradient-amber",
+      "show-gradient-sunset",
+      "show-gradient-violet",
+    ])
+    .default("show-gradient-purple"),
+  order: z.number().int().min(1).max(50).default(1),
+});
+
+export const videoInputSchema = z.object({
+  slug: z.string().trim().regex(slugPattern, "Valid lowercase slug required.").max(80),
+  title: z.string().trim().min(2).max(140),
+  titleHi: z.string().trim().max(160).optional().or(z.literal("")),
+  tag: z.string().trim().min(1).max(60).default("KHABAR ORIGINALS"),
+  tagHi: z.string().trim().max(60).optional().or(z.literal("")),
+  thumbnail: z.string().trim().min(1).max(500),
+  youtubeUrl: z.string().trim().url("Valid YouTube URL required.").max(300),
+  durationLabel: z.string().trim().max(24).optional().or(z.literal("")),
+  order: z.number().int().min(0).max(50).default(0),
 });
 
 export const categoryDeleteSchema = z.object({
@@ -184,9 +296,50 @@ export const siteSettingsSchema = z.object({
   tagline: z.string().trim().min(4).max(160),
   contactEmail: z.string().trim().email(),
   featuredCount: z.number().int().min(1).max(6).default(4),
+  logoLightUrl: z.string().trim().max(300).optional().default("/brand/logo-horizontal.png?v=3"),
+  logoDarkUrl: z.string().trim().max(300).optional().default("/brand/logo-horizontal.png?v=3"),
+  faviconUrl: z.string().trim().max(300).optional().default("/brand/logo-app-icon.png"),
+  subscribeText: z.string().trim().max(40).optional().default("Subscribe now"),
+  subscribeUrl: z.string().trim().max(300).optional().default("/contact"),
+  defaultWeatherCity: z.string().trim().max(80).optional().default("Mohali"),
+  defaultWeatherLat: z.number().min(-90).max(90).optional().default(30.7046),
+  defaultWeatherLon: z.number().min(-180).max(180).optional().default(76.7179),
+  defaultLanguage: z.enum(["en", "hi"]).optional().default("en"),
+  analyticsId: z.string().trim().max(80).optional().default(""),
+  maintenanceMode: z.boolean().optional().default(false),
+  announcementBanner: z
+    .object({
+      enabled: z.boolean().default(false),
+      text: z.string().trim().max(200).default(""),
+      href: z.string().trim().max(300).default(""),
+    })
+    .optional()
+    .default({ enabled: false, text: "", href: "" }),
+  navItems: z
+    .array(
+      z.object({
+        label: z.string().trim().min(1).max(40),
+        href: z.string().trim().min(1).max(200),
+        visible: z.boolean().default(true),
+      })
+    )
+    .max(15)
+    .optional()
+    .default([]),
+  footerLinks: z
+    .array(
+      z.object({
+        label: z.string().trim().min(1).max(40),
+        href: z.string().trim().min(1).max(200),
+      })
+    )
+    .max(15)
+    .optional()
+    .default([]),
   defaultSeo: z.object({
     title: z.string().trim().max(120),
     description: z.string().trim().max(220),
+    ogImage: z.string().trim().max(300).optional().default(""),
   }),
   socialLinks: z.object({
     youtube: z.string().trim().max(300).optional().or(z.literal("")),

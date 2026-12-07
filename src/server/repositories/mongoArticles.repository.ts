@@ -46,7 +46,11 @@ export function mapMongoDocToArticle(doc: Record<string, unknown>): Article {
     excerptHi: doc.excerptHi ? String(doc.excerptHi) : undefined,
     body: bodyParagraphs.length > 0 ? bodyParagraphs : [String(doc.excerpt ?? "")],
     bodyHtml,
+    bodyHi: doc.bodyHi ? String(doc.bodyHi) : undefined,
+    language: doc.language === "hi" ? "hi" : "en",
     keyPoints: Array.isArray(doc.keyPoints) ? doc.keyPoints.map(String) : undefined,
+    pullQuote: doc.pullQuote ? String(doc.pullQuote) : undefined,
+    pullQuoteHi: doc.pullQuoteHi ? String(doc.pullQuoteHi) : undefined,
     category: String(doc.category ?? "politiq") as CategorySlug,
     tag: doc.tag ? String(doc.tag) : undefined,
     tagHi: doc.tagHi ? String(doc.tagHi) : undefined,
@@ -158,6 +162,16 @@ export class MongoArticleRepository implements ArticleRepository {
       return await dbFn();
     } catch (error) {
       const msg = error instanceof Error ? error.message : "Database unavailable";
+      const isProdRuntime =
+        process.env.NODE_ENV === "production" &&
+        process.env.NEXT_PHASE !== "phase-production-build" &&
+        process.env.ALLOW_MOCK_FALLBACK !== "true";
+
+      if (isProdRuntime) {
+        console.error(`[Khabar By GenZ] CRITICAL MongoDB failure in production: ${msg}`);
+        throw error;
+      }
+
       warnMockFallbackOnce(msg);
       return fallbackFn();
     }
@@ -459,6 +473,7 @@ export async function getAuthorBySlugWithArticles(
             avatar: user.avatar,
             bio: user.bio,
             title: user.authorTitle,
+            socials: user.socials || {},
           },
           articles: docs.map((d) => mapMongoDocToArticle(d as unknown as Record<string, unknown>)),
           total,

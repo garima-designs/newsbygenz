@@ -21,6 +21,12 @@ const userSchema = new Schema(
     avatar: { type: String, default: "/mock/authors/aanya-sharma-192.webp" },
     bio: { type: String, default: "" },
     authorTitle: { type: String, default: "Contributor" },
+    socials: {
+      x: { type: String, trim: true, default: "" },
+      instagram: { type: String, trim: true, default: "" },
+      linkedin: { type: String, trim: true, default: "" },
+    },
+    mustChangePassword: { type: Boolean, default: false },
     joinedAt: { type: Date, default: () => new Date() },
   },
   { timestamps: true }

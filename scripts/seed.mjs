@@ -33,17 +33,12 @@ function escapeHtml(text) {
     .replace(/"/g, "&quot;");
 }
 
-function bodyArrayToHtml(paragraphs, keyPoints) {
+function bodyArrayToHtml(paragraphs) {
   const blocks = (Array.isArray(paragraphs) ? paragraphs : [String(paragraphs)])
     .filter(Boolean)
     .map((p) => `<p>${escapeHtml(p)}</p>`);
   if (blocks.length >= 2) {
-    blocks.splice(
-      1,
-      0,
-      `<h2>On the Ground: What Comes Next</h2>`,
-      `<blockquote><p>${escapeHtml(keyPoints?.[0] || paragraphs[0])}</p></blockquote>`
-    );
+    blocks.splice(1, 0, `<h2>On the Ground: What Comes Next</h2>`);
   }
   return blocks.join("\n");
 }
@@ -371,7 +366,11 @@ async function runSeed() {
         bio: "Newsroom administrator managing Khabar By GenZ editorial workflows.",
         updatedAt: now,
       },
-      $setOnInsert: { joinedAt: new Date("2025-01-01T00:00:00Z"), createdAt: now },
+      $setOnInsert: {
+        joinedAt: new Date("2025-01-01T00:00:00Z"),
+        createdAt: now,
+        mustChangePassword: !envPassword,
+      },
     },
     { upsert: true }
   );

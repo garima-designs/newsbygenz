@@ -423,6 +423,7 @@ export interface ResolveWeatherOptions {
   fallbackWeatherProvider?: WeatherProvider;
   ipGeoProvider?: IpGeoProvider;
   allowDevFallback?: boolean;
+  defaultLocation?: { city: string; lat: number; lon: number };
 }
 
 export interface ResolvedWeatherResult {
@@ -436,9 +437,9 @@ function getHeader(headers: Headers | undefined, name: string): string | null {
 }
 
 export async function resolveLocationFromRequest(
-  options: Pick<ResolveWeatherOptions, "coords" | "headers" | "ipGeoProvider">
+  options: Pick<ResolveWeatherOptions, "coords" | "headers" | "ipGeoProvider" | "defaultLocation">
 ): Promise<{ lat: number; lon: number; fallbackCity: string; source: WeatherLocationSource }> {
-  const defaultLoc = getDefaultWeatherLocation();
+  const defaultLoc = options.defaultLocation ?? getDefaultWeatherLocation();
 
   if (options.coords) {
     return {

@@ -1,38 +1,21 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Globe, KeyRound, Save, Share2 } from "lucide-react";
+import { Globe, KeyRound, Plus, Save, Share2, Trash2 } from "lucide-react";
+import type { SiteSettingsDto } from "@/types/settings";
 import { useAdminFeedback } from "../components/AdminToast";
-
-interface SiteSettingsData {
-  siteName: string;
-  tagline: string;
-  contactEmail: string;
-  featuredCount: number;
-  defaultSeo: {
-    title: string;
-    description: string;
-  };
-  socialLinks: {
-    youtube?: string;
-    instagram?: string;
-    facebook?: string;
-    x?: string;
-    linkedin?: string;
-  };
-}
 
 export function SettingsManagerClient({
   initialSettings,
   canEditSiteSettings,
   userEmail,
 }: {
-  initialSettings: SiteSettingsData;
+  initialSettings: SiteSettingsDto;
   canEditSiteSettings: boolean;
   userEmail: string;
 }) {
   const { notify } = useAdminFeedback();
-  const [settings, setSettings] = useState<SiteSettingsData>(initialSettings);
+  const [settings, setSettings] = useState<SiteSettingsDto>(initialSettings);
   const [savingSettings, setSavingSettings] = useState(false);
 
   const [currentPassword, setCurrentPassword] = useState("");
@@ -207,6 +190,384 @@ export function SettingsManagerClient({
                 className="w-full rounded-xl border border-border bg-surface p-3 text-sm text-text disabled:opacity-60"
               />
             </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-muted">
+                Default Social OG Image URL
+              </label>
+              <input
+                type="text"
+                disabled={!canEditSiteSettings}
+                value={settings.defaultSeo.ogImage || ""}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    defaultSeo: { ...settings.defaultSeo, ogImage: e.target.value },
+                  })
+                }
+                placeholder="/brand/logo-app-icon.png"
+                className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-text disabled:opacity-60"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-3 border-t border-border pt-4">
+            <h3 className="text-xs font-semibold tracking-wide text-muted uppercase">
+              Brand Identity, CTA &amp; Localization
+            </h3>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-muted">Logo (Light)</label>
+                <input
+                  type="text"
+                  disabled={!canEditSiteSettings}
+                  value={settings.logoLightUrl}
+                  onChange={(e) => setSettings({ ...settings, logoLightUrl: e.target.value })}
+                  className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-xs text-text disabled:opacity-60"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-muted">Logo (Dark)</label>
+                <input
+                  type="text"
+                  disabled={!canEditSiteSettings}
+                  value={settings.logoDarkUrl}
+                  onChange={(e) => setSettings({ ...settings, logoDarkUrl: e.target.value })}
+                  className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-xs text-text disabled:opacity-60"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-muted">Favicon URL</label>
+                <input
+                  type="text"
+                  disabled={!canEditSiteSettings}
+                  value={settings.faviconUrl}
+                  onChange={(e) => setSettings({ ...settings, faviconUrl: e.target.value })}
+                  className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-xs text-text disabled:opacity-60"
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-muted">
+                  Subscribe Button Text
+                </label>
+                <input
+                  type="text"
+                  disabled={!canEditSiteSettings}
+                  value={settings.subscribeText}
+                  onChange={(e) => setSettings({ ...settings, subscribeText: e.target.value })}
+                  className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-xs text-text disabled:opacity-60"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-muted">
+                  Subscribe Link URL
+                </label>
+                <input
+                  type="text"
+                  disabled={!canEditSiteSettings}
+                  value={settings.subscribeUrl}
+                  onChange={(e) => setSettings({ ...settings, subscribeUrl: e.target.value })}
+                  className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-xs text-text disabled:opacity-60"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-muted">
+                  Default Language
+                </label>
+                <select
+                  disabled={!canEditSiteSettings}
+                  value={settings.defaultLanguage}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      defaultLanguage: e.target.value === "hi" ? "hi" : "en",
+                    })
+                  }
+                  className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-xs text-text disabled:opacity-60"
+                >
+                  <option value="en">English (EN)</option>
+                  <option value="hi">Hindi (HI)</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-4">
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-xs font-semibold text-muted">
+                  Default Weather City
+                </label>
+                <input
+                  type="text"
+                  disabled={!canEditSiteSettings}
+                  value={settings.defaultWeatherCity}
+                  onChange={(e) => setSettings({ ...settings, defaultWeatherCity: e.target.value })}
+                  className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-xs text-text disabled:opacity-60"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-muted">Latitude</label>
+                <input
+                  type="number"
+                  step="0.0001"
+                  disabled={!canEditSiteSettings}
+                  value={settings.defaultWeatherLat}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      defaultWeatherLat: Number.parseFloat(e.target.value || "30.7046"),
+                    })
+                  }
+                  className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-xs text-text disabled:opacity-60"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-muted">Longitude</label>
+                <input
+                  type="number"
+                  step="0.0001"
+                  disabled={!canEditSiteSettings}
+                  value={settings.defaultWeatherLon}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      defaultWeatherLon: Number.parseFloat(e.target.value || "76.7179"),
+                    })
+                  }
+                  className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-xs text-text disabled:opacity-60"
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-muted">
+                  Google Analytics ID (GA4 G-...)
+                </label>
+                <input
+                  type="text"
+                  disabled={!canEditSiteSettings}
+                  value={settings.analyticsId}
+                  onChange={(e) => setSettings({ ...settings, analyticsId: e.target.value })}
+                  placeholder="G-XXXXXXXXXX"
+                  className="w-full rounded-xl border border-border bg-surface px-3 py-2 font-mono text-xs text-text disabled:opacity-60"
+                />
+              </div>
+              <div className="flex items-end pb-2">
+                <label className="flex items-center gap-2 text-xs font-semibold text-brand-red">
+                  <input
+                    type="checkbox"
+                    disabled={!canEditSiteSettings}
+                    checked={settings.maintenanceMode}
+                    onChange={(e) =>
+                      setSettings({ ...settings, maintenanceMode: e.target.checked })
+                    }
+                    className="h-4 w-4 rounded accent-brand-red"
+                  />
+                  <span>Enable Maintenance Mode (public site gated)</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-3 border-t border-border pt-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-semibold tracking-wide text-muted uppercase">
+                Announcement Banner
+              </h3>
+              <label className="flex items-center gap-2 text-xs font-semibold text-text">
+                <input
+                  type="checkbox"
+                  disabled={!canEditSiteSettings}
+                  checked={settings.announcementBanner.enabled}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      announcementBanner: {
+                        ...settings.announcementBanner,
+                        enabled: e.target.checked,
+                      },
+                    })
+                  }
+                  className="h-4 w-4 rounded accent-brand-blue"
+                />
+                <span>Visible</span>
+              </label>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <input
+                type="text"
+                disabled={!canEditSiteSettings}
+                value={settings.announcementBanner.text}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    announcementBanner: { ...settings.announcementBanner, text: e.target.value },
+                  })
+                }
+                placeholder="Banner text shown above header..."
+                className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-xs text-text disabled:opacity-60"
+              />
+              <input
+                type="text"
+                disabled={!canEditSiteSettings}
+                value={settings.announcementBanner.href}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    announcementBanner: { ...settings.announcementBanner, href: e.target.value },
+                  })
+                }
+                placeholder="Optional link (/about, /contact, etc.)"
+                className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-xs text-text disabled:opacity-60"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-3 border-t border-border pt-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-semibold tracking-wide text-muted uppercase">
+                Custom Header Nav Override (Leave empty for Categories)
+              </h3>
+              {canEditSiteSettings && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSettings({
+                      ...settings,
+                      navItems: [
+                        ...settings.navItems,
+                        {
+                          label: "",
+                          href: "/",
+                          order: settings.navItems.length + 1,
+                          visible: true,
+                        },
+                      ],
+                    })
+                  }
+                  className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-xs font-semibold text-brand-blue"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Add Nav Item
+                </button>
+              )}
+            </div>
+            {settings.navItems.map((item, idx) => (
+              <div key={idx} className="grid grid-cols-[1fr_1fr_auto_auto] items-center gap-2">
+                <input
+                  disabled={!canEditSiteSettings}
+                  value={item.label}
+                  onChange={(e) => {
+                    const next = [...settings.navItems];
+                    next[idx] = { ...item, label: e.target.value };
+                    setSettings({ ...settings, navItems: next });
+                  }}
+                  placeholder="Label"
+                  className="rounded-xl border border-border bg-surface px-3 py-1.5 text-xs text-text"
+                />
+                <input
+                  disabled={!canEditSiteSettings}
+                  value={item.href}
+                  onChange={(e) => {
+                    const next = [...settings.navItems];
+                    next[idx] = { ...item, href: e.target.value };
+                    setSettings({ ...settings, navItems: next });
+                  }}
+                  placeholder="/politiq"
+                  className="rounded-xl border border-border bg-surface px-3 py-1.5 font-mono text-xs text-text"
+                />
+                <label className="flex items-center gap-1 text-xs text-muted">
+                  <input
+                    type="checkbox"
+                    disabled={!canEditSiteSettings}
+                    checked={item.visible}
+                    onChange={(e) => {
+                      const next = [...settings.navItems];
+                      next[idx] = { ...item, visible: e.target.checked };
+                      setSettings({ ...settings, navItems: next });
+                    }}
+                  />
+                  Show
+                </label>
+                <button
+                  type="button"
+                  disabled={!canEditSiteSettings}
+                  onClick={() =>
+                    setSettings({
+                      ...settings,
+                      navItems: settings.navItems.filter((_, i) => i !== idx),
+                    })
+                  }
+                  className="rounded-lg p-1.5 text-muted hover:text-brand-red"
+                  aria-label="Remove nav item"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+
+          <div className="space-y-3 border-t border-border pt-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-semibold tracking-wide text-muted uppercase">
+                Custom Footer Legal Links (Leave empty for defaults)
+              </h3>
+              {canEditSiteSettings && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSettings({
+                      ...settings,
+                      footerLinks: [...settings.footerLinks, { label: "", href: "/about" }],
+                    })
+                  }
+                  className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-xs font-semibold text-brand-blue"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Add Footer Link
+                </button>
+              )}
+            </div>
+            {settings.footerLinks.map((link, idx) => (
+              <div key={idx} className="grid grid-cols-[1fr_1fr_auto] items-center gap-2">
+                <input
+                  disabled={!canEditSiteSettings}
+                  value={link.label}
+                  onChange={(e) => {
+                    const next = [...settings.footerLinks];
+                    next[idx] = { ...link, label: e.target.value };
+                    setSettings({ ...settings, footerLinks: next });
+                  }}
+                  placeholder="Link label"
+                  className="rounded-xl border border-border bg-surface px-3 py-1.5 text-xs text-text"
+                />
+                <input
+                  disabled={!canEditSiteSettings}
+                  value={link.href}
+                  onChange={(e) => {
+                    const next = [...settings.footerLinks];
+                    next[idx] = { ...link, href: e.target.value };
+                    setSettings({ ...settings, footerLinks: next });
+                  }}
+                  placeholder="/privacy"
+                  className="rounded-xl border border-border bg-surface px-3 py-1.5 font-mono text-xs text-text"
+                />
+                <button
+                  type="button"
+                  disabled={!canEditSiteSettings}
+                  onClick={() =>
+                    setSettings({
+                      ...settings,
+                      footerLinks: settings.footerLinks.filter((_, i) => i !== idx),
+                    })
+                  }
+                  className="rounded-lg p-1.5 text-muted hover:text-brand-red"
+                  aria-label="Remove footer link"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))}
           </div>
 
           <div className="space-y-3 border-t border-border pt-4">
@@ -255,6 +616,7 @@ export function SettingsManagerClient({
         </form>
 
         <form
+          id="password"
           onSubmit={(e) => void changePassword(e)}
           className="h-fit space-y-4 rounded-2xl border border-border bg-[var(--admin-card)] p-5 shadow-card"
         >

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowUpDown, Edit3, Eye, Plus, RotateCcw, Search, Trash2 } from "lucide-react";
+import { ArrowUpDown, Copy, Edit3, Eye, Plus, RotateCcw, Search, Trash2 } from "lucide-react";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { cn } from "@/lib/utils";
 import { AdminCategoryPill, AdminStatusBadge } from "../components/AdminBadges";
@@ -68,6 +68,7 @@ export function ArticlesManagerClient({
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkCategory, setBulkCategory] = useState(categoryOptions[0]?.value ?? "");
   const [loading, setLoading] = useState(false);
 
   const loadArticles = useCallback(
@@ -159,7 +160,10 @@ export function ArticlesManagerClient({
     });
   }
 
-  async function handleBulk(action: "publish" | "archive" | "draft" | "delete") {
+  async function handleBulk(
+    action: "publish" | "archive" | "draft" | "delete" | "changeCategory",
+    targetCategory?: string
+  ) {
     if (selected.size === 0) return;
     if (action === "delete") {
       const ok = await confirmAction({
@@ -174,7 +178,11 @@ export function ArticlesManagerClient({
     const res = await fetch("/api/admin/articles/bulk", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ ids: Array.from(selected), action }),
+      body: JSON.stringify({
+        ids: Array.from(selected),
+        action,
+        ...(action === "changeCategory" && targetCategory ? { category: targetCategory } : {}),
+      }),
     });
     if (res.ok) {
       notify(`Updated ${selected.size} article(s).`, "success");
@@ -182,6 +190,19 @@ export function ArticlesManagerClient({
     } else {
       const err = (await res.json().catch(() => ({}))) as { error?: string };
       notify(err.error || "Bulk action failed.", "error");
+    }
+  }
+
+  async function handleDuplicate(item: AdminArticleRow) {
+    const res = await fetch(`/api/admin/articles/${item.id}/duplicate`, {
+      method: "POST",
+    });
+    if (res.ok) {
+      notify(`Duplicated "${item.title}" as draft.`, "success");
+      await loadArticles();
+    } else {
+      const err = (await res.json().catch(() => ({}))) as { error?: string };
+      notify(err.error || "Could not duplicate article.", "error");
     }
   }
 
@@ -272,6 +293,29 @@ export function ArticlesManagerClient({
               >
                 Archive
               </button>
+              {categoryOptions.length > 0 && (
+                <div className="flex items-center gap-1 rounded-lg border border-border bg-[var(--admin-card-subtle)] p-0.5 pl-2">
+                  <select
+                    aria-label="Move selected articles to category"
+                    value={bulkCategory}
+                    onChange={(e) => setBulkCategory(e.target.value)}
+                    className="bg-transparent text-xs font-medium text-text focus:outline-none"
+                  >
+                    {categoryOptions.map((c) => (
+                      <option key={c.value} value={c.value}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => handleBulk("changeCategory", bulkCategory)}
+                    className="rounded-md bg-brand-blue px-2 py-0.5 text-[11px] font-semibold text-on-brand"
+                  >
+                    Move
+                  </button>
+                </div>
+              )}
               <button
                 type="button"
                 onClick={() => handleBulk("delete")}
@@ -480,6 +524,15 @@ export function ArticlesManagerClient({
                           </Link>
                           <button
                             type="button"
+                            onClick={() => handleDuplicate(item)}
+                            title="Duplicate as draft"
+                            aria-label={`Duplicate ${item.title}`}
+                            className="rounded-lg p-1.5 text-muted hover:bg-[var(--admin-card-subtle)] hover:text-brand-blue"
+                          >
+                            <Copy className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => handleDeleteSingle(item)}
                             title="Delete article"
                             aria-label={`Delete ${item.title}`}
@@ -529,6 +582,13 @@ export function ArticlesManagerClient({
                 >
                   Preview
                 </Link>
+                <button
+                  type="button"
+                  onClick={() => handleDuplicate(item)}
+                  className="rounded-lg border border-border px-2.5 py-1 text-xs font-semibold text-text"
+                >
+                  Duplicate
+                </button>
                 <button
                   type="button"
                   onClick={() => handleDeleteSingle(item)}

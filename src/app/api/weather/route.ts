@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getCachedSiteSettings } from "@/services/cachedContent";
 import {
   getDefaultWeatherLocation,
   resolveWeatherForRequest,
@@ -22,12 +23,24 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const defaultLocation = getDefaultWeatherLocation();
+  const fallbackDefault = getDefaultWeatherLocation();
+  const siteSettings = await getCachedSiteSettings().catch(() => null);
+  const defaultLocation =
+    siteSettings?.defaultWeatherCity?.trim() &&
+    typeof siteSettings.defaultWeatherLat === "number" &&
+    typeof siteSettings.defaultWeatherLon === "number"
+      ? {
+          city: siteSettings.defaultWeatherCity.trim(),
+          lat: siteSettings.defaultWeatherLat,
+          lon: siteSettings.defaultWeatherLon,
+        }
+      : fallbackDefault;
 
   try {
     const result = await resolveWeatherForRequest({
       coords: validation.coords,
       headers: request.headers,
+      defaultLocation,
     });
 
     const headers: HeadersInit = validation.coords

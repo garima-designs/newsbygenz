@@ -216,8 +216,9 @@ export async function createAdminArticle(actor: UserDto, rawInput: unknown) {
   if (!sanitizedBody) {
     throw new Error("Article body cannot be empty after sanitization.");
   }
+  const sanitizedBodyHi = data.bodyHi ? sanitizeArticleHtml(data.bodyHi) : "";
 
-  const readTimeMinutes = computeReadTimeMinutes(sanitizedBody);
+  const readTimeMinutes = data.readTimeMinutes || computeReadTimeMinutes(sanitizedBody);
   const now = new Date();
   let publishedAt: Date | null = data.publishedAt ? new Date(data.publishedAt) : null;
   const scheduledAt: Date | null = data.scheduledAt ? new Date(data.scheduledAt) : null;
@@ -241,7 +242,11 @@ export async function createAdminArticle(actor: UserDto, rawInput: unknown) {
     excerpt: data.excerpt,
     excerptHi: data.excerptHi || undefined,
     body: sanitizedBody,
+    bodyHi: sanitizedBodyHi,
+    language: data.language ?? "en",
     keyPoints: data.keyPoints,
+    pullQuote: data.pullQuote || "",
+    pullQuoteHi: data.pullQuoteHi || "",
     category: data.category,
     tag: data.tag || undefined,
     tagHi: data.tagHi || undefined,
@@ -316,7 +321,16 @@ export async function updateAdminArticle(actor: UserDto, articleId: string, rawI
     const clean = sanitizeArticleHtml(data.body);
     if (!clean) throw new Error("Article body cannot be empty.");
     existing.body = clean;
-    existing.readTimeMinutes = computeReadTimeMinutes(clean);
+    if (data.readTimeMinutes === undefined) {
+      existing.readTimeMinutes = computeReadTimeMinutes(clean);
+    }
+  }
+  if (data.bodyHi !== undefined) {
+    existing.bodyHi = data.bodyHi ? sanitizeArticleHtml(data.bodyHi) : "";
+  }
+  if (data.language !== undefined) existing.language = data.language;
+  if (data.readTimeMinutes !== undefined && data.readTimeMinutes > 0) {
+    existing.readTimeMinutes = data.readTimeMinutes;
   }
 
   if (data.title !== undefined) existing.title = data.title;
@@ -328,6 +342,8 @@ export async function updateAdminArticle(actor: UserDto, articleId: string, rawI
   if (data.excerpt !== undefined) existing.excerpt = data.excerpt;
   if (data.excerptHi !== undefined) existing.excerptHi = data.excerptHi || undefined;
   if (data.keyPoints !== undefined) existing.keyPoints = data.keyPoints;
+  if (data.pullQuote !== undefined) existing.pullQuote = data.pullQuote || "";
+  if (data.pullQuoteHi !== undefined) existing.pullQuoteHi = data.pullQuoteHi || "";
   existing.category = nextCategory;
   if (data.tag !== undefined) existing.tag = data.tag || undefined;
   if (data.tagHi !== undefined) existing.tagHi = data.tagHi || undefined;
@@ -436,7 +452,11 @@ export async function bulkAdminArticles(actor: UserDto, rawInput: unknown) {
   if (!parsed.success) {
     throw new Error(parsed.error.issues[0]?.message ?? "Invalid bulk payload.");
   }
-  const { ids, action } = parsed.data;
+  const { ids, action, category } = parsed.data;
+  if (action === "changeCategory") {
+    if (!category) throw new Error("Select a target category for bulk reassignment.");
+    await assertCategoryAndSubTag(category);
+  }
   const docs = await ArticleModel.find({ _id: { $in: ids } });
   for (const doc of docs) {
     if (!canAccessArticle(actor, doc.author.toString())) {
@@ -461,6 +481,19 @@ export async function bulkAdminArticles(actor: UserDto, rawInput: unknown) {
       doc.status = "draft";
       doc.isFeatured = false;
       await doc.save();
+    } else if (action === "changeCategory" && category) {
+      const prevCat = doc.category;
+      doc.category = category;
+      doc.tag = undefined;
+      await doc.save();
+      invalidateContentTags({
+        slug: doc.slug,
+        category,
+        previousCategory: prevCat,
+        tags: doc.tags,
+      });
+      updated++;
+      continue;
     }
     invalidateContentTags({ slug: doc.slug, category: doc.category, tags: doc.tags });
     updated++;
@@ -482,4 +515,58 @@ export async function bulkAdminArticles(actor: UserDto, rawInput: unknown) {
   });
 
   return { ok: true, count: updated };
+}
+
+export async function duplicateAdminArticle(actor: UserDto, articleId: string) {
+  await connectToDatabase();
+  const source = await ArticleModel.findById(articleId).lean();
+  if (!source) throw new Error("Source article not found.");
+  if (!canAccessArticle(actor, source.author.toString())) {
+    throw new Error("Forbidden: authors may only duplicate their own articles.");
+  }
+
+  let copySlug = `${source.slug}-copy`.slice(0, 100);
+  let suffix = 2;
+  while (await ArticleModel.exists({ slug: copySlug })) {
+    copySlug = `${source.slug}-copy-${suffix}`.slice(0, 105);
+    suffix++;
+  }
+
+  const created = await ArticleModel.create({
+    title: `${source.title} (Copy)`.slice(0, 180),
+    titleHi: source.titleHi,
+    titleHighlight: source.titleHighlight,
+    titleHighlightHi: source.titleHighlightHi,
+    slug: copySlug,
+    excerpt: source.excerpt,
+    excerptHi: source.excerptHi,
+    body: source.body,
+    bodyHi: source.bodyHi ?? "",
+    language: source.language ?? "en",
+    keyPoints: source.keyPoints ?? [],
+    pullQuote: source.pullQuote ?? "",
+    pullQuoteHi: source.pullQuoteHi ?? "",
+    category: source.category,
+    tag: source.tag,
+    tagHi: source.tagHi,
+    tags: source.tags ?? [],
+    author: actor.role === "author" ? actor.id : source.author,
+    heroImage: source.heroImage,
+    thumbnail: source.thumbnail,
+    status: "draft",
+    isFeatured: false,
+    featuredOrder: 0,
+    readTimeMinutes: source.readTimeMinutes ?? 4,
+    seo: source.seo,
+  });
+
+  await recordAuditLog({
+    actor,
+    action: "create",
+    targetType: "article",
+    targetId: created._id.toString(),
+    summary: `Duplicated "${source.title}" -> "${created.title}"`,
+  });
+
+  return { id: created._id.toString(), slug: created.slug, title: created.title };
 }

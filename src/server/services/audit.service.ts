@@ -5,7 +5,17 @@ export async function recordAuditLog(params: {
   actor: UserDto;
   action:
     "create" | "update" | "delete" | "publish" | "archive" | "schedule" | "settings" | "media";
-  targetType: "article" | "category" | "author" | "tag" | "enquiry" | "media" | "setting";
+  targetType:
+    | "article"
+    | "category"
+    | "author"
+    | "tag"
+    | "enquiry"
+    | "media"
+    | "setting"
+    | "show"
+    | "video"
+    | "user";
   targetId: string;
   summary: string;
   meta?: Record<string, unknown>;
