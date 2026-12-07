@@ -1,8 +1,8 @@
 import { createElement, Suspense } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import ArticlePage from "@/app/article/[slug]/page";
-import CategoryPage from "@/app/[category]/page";
+import ArticlePage from "@/app/(site)/article/[slug]/page";
+import CategoryPage from "@/app/(site)/[category]/page";
 
 describe("Dynamic route Suspense wrappers (Cache Components safe)", () => {
   it("renders synchronous Suspense shells for /article/[slug] and /[category] without awaiting params outside Suspense", () => {

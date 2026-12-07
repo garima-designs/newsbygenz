@@ -3,8 +3,12 @@ import type { CategorySlug, CategoryTag } from "@/lib/categories.config";
 export type ArticleStatus = "draft" | "published";
 
 export interface ArticleAuthor {
+  id?: string;
   name: string;
+  slug?: string;
   avatar: string;
+  bio?: string;
+  title?: string;
   blurDataURL?: string;
 }
 
@@ -16,6 +20,8 @@ export interface FocalPoint {
 export interface ArticleHeroImage {
   src: string;
   alt: string;
+  caption?: string;
+  credit?: string;
   focalPoint: FocalPoint;
   blurDataURL?: string;
 }
@@ -24,6 +30,12 @@ export interface ArticleThumbnail {
   src: string;
   alt: string;
   blurDataURL?: string;
+}
+
+export interface ArticleSeo {
+  title?: string;
+  description?: string;
+  ogImage?: string;
 }
 
 export interface Article {
@@ -37,18 +49,28 @@ export interface Article {
   excerpt: string;
   excerptHi?: string;
   body: string[];
+  /** Sanitized rich HTML body from CMS (falls back to `body` paragraphs on legacy mock entries). */
+  bodyHtml?: string;
+  keyPoints?: string[];
   category: CategorySlug;
   /** Optional sub-topic tag validated against the article's category. */
   tag?: CategoryTag | string;
   tagHi?: string;
+  tags?: string[];
   author: ArticleAuthor;
   authorHi?: string;
   readTimeMinutes: number;
   publishedAt: string;
+  updatedAt?: string;
   heroImage: ArticleHeroImage;
   thumbnail: ArticleThumbnail;
   isFeatured: boolean;
   featuredOrder: number;
   latestOrder?: number;
-  status: ArticleStatus;
+  status: ArticleStatus | "scheduled" | "archived";
+  scheduledAt?: string;
+  views?: number;
+  likes?: number;
+  shares?: number;
+  seo?: ArticleSeo;
 }

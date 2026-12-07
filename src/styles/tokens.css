@@ -117,6 +117,33 @@
   --z-header: 40;
   --z-drawer: 50;
   --z-popover: 60;
+
+  /* Admin CMS Tokens */
+  --admin-sidebar-bg: linear-gradient(180deg, #0b2460 0%, #071946 58%, #04102f 100%);
+  --admin-sidebar-active: linear-gradient(90deg, #1d64f2 0%, #1551cc 100%);
+  --admin-sidebar-border: rgba(255, 255, 255, 0.12);
+  --admin-canvas: #f3f6fb;
+  --admin-card: #ffffff;
+  --admin-card-subtle: #f8fafc;
+  --admin-status-green-bg: rgba(22, 163, 74, 0.12);
+  --admin-status-green-text: #15803d;
+  --admin-status-amber-bg: rgba(217, 119, 6, 0.14);
+  --admin-status-amber-text: #b45309;
+  --admin-status-purple-bg: rgba(124, 58, 237, 0.12);
+  --admin-status-purple-text: #6d28d9;
+  --admin-status-blue-bg: rgba(37, 99, 235, 0.12);
+  --admin-status-blue-text: #1d4ed8;
+  --admin-status-red-bg: rgba(220, 38, 38, 0.12);
+  --admin-status-red-text: #b91c1c;
+  --admin-status-gray-bg: rgba(100, 116, 139, 0.14);
+  --admin-status-gray-text: #475569;
+  --admin-chart-1: #0b3aa4;
+  --admin-chart-2: #1551cc;
+  --admin-chart-3: #2563eb;
+  --admin-chart-4: #4f85f6;
+  --admin-chart-5: #7aa5fa;
+  --admin-chart-6: #a8c5fc;
+  --admin-chart-7: #cfdffb;
 }
 
 .dark {
@@ -175,6 +202,23 @@
   /* Effects */
   --shadow-card: 0 12px 28px rgba(0, 0, 0, 0.36);
   --shadow-glass: 0 16px 40px rgba(0, 0, 0, 0.48);
+
+  /* Admin CMS Dark Tokens */
+  --admin-canvas: #060b17;
+  --admin-card: #0d162b;
+  --admin-card-subtle: #131f3a;
+  --admin-status-green-bg: rgba(34, 197, 94, 0.16);
+  --admin-status-green-text: #4ade80;
+  --admin-status-amber-bg: rgba(251, 191, 36, 0.16);
+  --admin-status-amber-text: #fbbf24;
+  --admin-status-purple-bg: rgba(167, 139, 250, 0.18);
+  --admin-status-purple-text: #c4b5fd;
+  --admin-status-blue-bg: rgba(96, 165, 250, 0.18);
+  --admin-status-blue-text: #93c5fd;
+  --admin-status-red-bg: rgba(248, 113, 113, 0.16);
+  --admin-status-red-text: #fca5a5;
+  --admin-status-gray-bg: rgba(148, 163, 184, 0.16);
+  --admin-status-gray-text: #cbd5e1;
   --filter-logo-dark: drop-shadow(0 0 1px rgba(255, 255, 255, 0.9))
     drop-shadow(0 0 6px rgba(255, 255, 255, 0.25));
   --blur-glass: 16px;

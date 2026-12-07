@@ -1,44 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense, type ReactNode } from "react";
-import { BackToTopButton } from "@/components/layout/BackToTopButton";
-import { CategoryNav } from "@/components/layout/CategoryNav";
-import { Footer } from "@/components/layout/Footer";
-import { Header } from "@/components/layout/Header";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
-import { LocaleProvider } from "@/i18n/context";
-import { RouteTransitionController } from "@/components/providers/RouteTransitionController";
-import { getMessages } from "@/i18n/messages";
-import { getRequestLocale } from "@/i18n/server";
 import { fontVariablesClassName } from "@/lib/fonts";
 import { SITE_CONFIG } from "@/lib/site.config";
 import "@/styles/globals.css";
 
 const LOCALE_INIT_SCRIPT = `(function(){try{var m=document.cookie.match(/(?:^|; )kbg-locale=([^;]+)/);if(m&&decodeURIComponent(m[1]).toLowerCase().indexOf('hi')===0){document.documentElement.lang='hi';}else{document.documentElement.lang='en';}}catch(e){}})();`;
 const MOTION_INIT_SCRIPT = `(function(){try{var r=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;if(!r){document.documentElement.dataset.motion='js';if(!sessionStorage.getItem('kbg-intro-seen')){document.documentElement.dataset.intro='play';sessionStorage.setItem('kbg-intro-seen','1');}else{document.documentElement.dataset.intro='skip';}}else{document.documentElement.dataset.intro='skip';}}catch(e){document.documentElement.dataset.intro='skip';}})();`;
-
-async function LocaleShell({ children }: { children: ReactNode }) {
-  const locale = await getRequestLocale();
-  const messages = getMessages(locale);
-
-  return (
-    <LocaleProvider initialLocale={locale}>
-      <a
-        href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-pill focus:bg-brand-blue focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-on-brand focus:shadow-glass"
-      >
-        {messages.header.skipToContent}
-      </a>
-      <Header />
-      <CategoryNav />
-      <RouteTransitionController />
-      <main id="main" className="flex-1 overflow-x-clip">
-        {children}
-      </main>
-      <Footer locale={locale} />
-      <BackToTopButton />
-    </LocaleProvider>
-  );
-}
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_CONFIG.url),
@@ -72,7 +40,7 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="en"
@@ -92,9 +60,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         className="flex min-h-screen flex-col bg-bg font-sans text-text antialiased"
       >
         <ThemeProvider>
-          <Suspense fallback={<div className="min-h-screen bg-bg" />}>
-            <LocaleShell>{children}</LocaleShell>
-          </Suspense>
+          <Suspense fallback={<div className="min-h-screen bg-bg" />}>{children}</Suspense>
         </ThemeProvider>
       </body>
     </html>

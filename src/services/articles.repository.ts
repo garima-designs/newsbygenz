@@ -4,6 +4,7 @@ import rawVideos from "@/data/mock/videos.json";
 import { filterArticlesByQuery, type SearchFilterOptions } from "@/features/search/search.utils";
 import { HERO_FEATURED_SLOTS, HERO_SIDE_CARD_COUNT, SECTION_CAROUSEL_LIMIT } from "@/lib/constants";
 import { parseArticlesData, parseShowsData, parseVideosData } from "@/lib/schemas/article.schema";
+import { MongoArticleRepository } from "@/server/repositories/mongoArticles.repository";
 import type { Article, CategorySlug, Show, Video } from "@/types";
 
 export interface CategoryQueryOptions {
@@ -141,7 +142,8 @@ export class MockArticleRepository implements ArticleRepository {
 }
 
 export function createArticleRepository(): ArticleRepository {
-  return new MockArticleRepository();
+  const mock = new MockArticleRepository();
+  return new MongoArticleRepository(mock);
 }
 
 export const articlesRepository: ArticleRepository = createArticleRepository();

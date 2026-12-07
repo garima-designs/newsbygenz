@@ -1,0 +1,481 @@
+import { computeReadTimeMinutes, slugify } from "@/lib/editorial";
+import type { UserDto } from "@/server/auth/session";
+import { canAccessArticle } from "@/server/auth/guards";
+import { sanitizeArticleHtml } from "@/server/auth/security";
+import { connectToDatabase } from "@/server/db/connect";
+import { ArticleModel, CategoryModel, SettingModel, TagModel, UserModel } from "@/server/models";
+import { recordAuditLog } from "@/server/services/audit.service";
+import { invalidateContentTags } from "@/server/services/revalidate";
+import { bulkArticleActionSchema, cmsArticleInputSchema } from "@/server/validation/cms.schemas";
+import { publishDueScheduledArticles } from "./mongoArticles.repository";
+
+export interface AdminArticleListParams {
+  tab?: "all" | "published" | "draft" | "scheduled" | "archived";
+  search?: string;
+  category?: string;
+  authorId?: string;
+  status?: string;
+  sortBy?: "views" | "publishedAt" | "updatedAt";
+  sortDir?: "asc" | "desc";
+  page?: number;
+  limit?: number;
+}
+
+export async function listAdminArticles(actor: UserDto, params: AdminArticleListParams = {}) {
+  await connectToDatabase();
+  await publishDueScheduledArticles();
+
+  const baseScope: Record<string, unknown> = {};
+  if (actor.role === "author") {
+    baseScope.author = actor.id;
+  }
+
+  const filter: Record<string, unknown> = { ...baseScope };
+  const effectiveStatus =
+    params.tab && params.tab !== "all"
+      ? params.tab
+      : params.status && params.status !== "all"
+        ? params.status
+        : null;
+  if (effectiveStatus) {
+    filter.status = effectiveStatus;
+  }
+  if (params.category && params.category !== "all") {
+    filter.category = params.category;
+  }
+  if (params.authorId && params.authorId !== "all" && actor.role !== "author") {
+    filter.author = params.authorId;
+  }
+  if (params.search?.trim()) {
+    const escaped = params.search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const matchingAuthors = await UserModel.find({ name: new RegExp(escaped, "i") })
+      .select("_id")
+      .lean();
+    const authorIds = matchingAuthors.map((a) => a._id);
+    filter.$or = [
+      { title: new RegExp(escaped, "i") },
+      { excerpt: new RegExp(escaped, "i") },
+      { slug: new RegExp(escaped, "i") },
+      ...(authorIds.length > 0 ? [{ author: { $in: authorIds } }] : []),
+    ];
+  }
+
+  const page = Math.max(1, params.page ?? 1);
+  const limit = Math.min(50, Math.max(1, params.limit ?? 10));
+  const sortField =
+    params.sortBy === "views"
+      ? "views"
+      : params.sortBy === "publishedAt"
+        ? "publishedAt"
+        : "updatedAt";
+  const sortOrder = params.sortDir === "asc" ? 1 : -1;
+
+  const [docs, totalFiltered, allCount, pubCount, draftCount, schedCount, archCount, categories] =
+    await Promise.all([
+      ArticleModel.find(filter)
+        .sort({ [sortField]: sortOrder, _id: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .populate("author", "name avatar authorTitle slug")
+        .lean(),
+      ArticleModel.countDocuments(filter),
+      ArticleModel.countDocuments(baseScope),
+      ArticleModel.countDocuments({ ...baseScope, status: "published" }),
+      ArticleModel.countDocuments({ ...baseScope, status: "draft" }),
+      ArticleModel.countDocuments({ ...baseScope, status: "scheduled" }),
+      ArticleModel.countDocuments({ ...baseScope, status: "archived" }),
+      CategoryModel.find().sort({ order: 1 }).lean(),
+    ]);
+
+  const catMap = new Map(categories.map((c) => [c.slug, c.label]));
+
+  return {
+    items: docs.map((d) => {
+      const authorObj = d.author as unknown as {
+        _id?: { toString(): string };
+        name?: string;
+        avatar?: string;
+        authorTitle?: string;
+      };
+      return {
+        id: d._id.toString(),
+        title: d.title,
+        slug: d.slug,
+        excerpt: d.excerpt,
+        category: d.category,
+        categoryLabel: catMap.get(d.category) ?? d.category,
+        tag: d.tag || "",
+        tags: d.tags || [],
+        authorId: authorObj?._id?.toString() ?? "",
+        authorName: authorObj?.name || "Unknown",
+        authorAvatar: authorObj?.avatar || "",
+        views: d.views ?? 0,
+        likes: d.likes ?? 0,
+        status: d.status,
+        isFeatured: Boolean(d.isFeatured),
+        featuredOrder: d.featuredOrder ?? 0,
+        publishedAt: d.publishedAt ? new Date(d.publishedAt).toISOString() : null,
+        scheduledAt: d.scheduledAt ? new Date(d.scheduledAt).toISOString() : null,
+        updatedAt: d.updatedAt ? new Date(d.updatedAt).toISOString() : new Date().toISOString(),
+        thumbnailSrc: d.thumbnail?.src || d.heroImage?.src || "",
+      };
+    }),
+    total: totalFiltered,
+    page,
+    limit,
+    totalPages: Math.max(1, Math.ceil(totalFiltered / limit)),
+    counts: {
+      all: allCount,
+      published: pubCount,
+      draft: draftCount,
+      scheduled: schedCount,
+      archived: archCount,
+    },
+  };
+}
+
+async function validateFeaturedSlots(
+  isFeatured: boolean,
+  featuredOrder: number,
+  excludeArticleId?: string
+): Promise<void> {
+  if (!isFeatured) return;
+  const settingsDoc = await SettingModel.findOne({ key: "site" }).lean();
+  const maxFeatured = Number(
+    (settingsDoc?.value as Record<string, unknown> | undefined)?.featuredCount ?? 4
+  );
+
+  const count = await ArticleModel.countDocuments({
+    isFeatured: true,
+    status: { $in: ["published", "scheduled"] },
+    ...(excludeArticleId ? { _id: { $ne: excludeArticleId } } : {}),
+  });
+
+  if (count >= maxFeatured) {
+    throw new Error(
+      `Hero is limited to ${maxFeatured} featured stories. Unfeature an existing story before adding another.`
+    );
+  }
+  if (featuredOrder < 1 || featuredOrder > maxFeatured) {
+    throw new Error(`Featured slot order must be between 1 and ${maxFeatured}.`);
+  }
+}
+
+async function syncTagsRegistry(tagNames: readonly string[]): Promise<void> {
+  const now = new Date();
+  for (const name of tagNames) {
+    const clean = name.trim();
+    if (!clean) continue;
+    const tSlug = slugify(clean);
+    if (!tSlug) continue;
+    await TagModel.updateOne(
+      { slug: tSlug },
+      { $set: { name: clean, slug: tSlug, lastUsedAt: now }, $setOnInsert: { createdAt: now } },
+      { upsert: true }
+    );
+  }
+}
+
+async function assertCategoryAndSubTag(categorySlug: string, subTag?: string): Promise<void> {
+  const category = await CategoryModel.findOne({ slug: categorySlug }).lean();
+  if (!category) {
+    throw new Error(`Category "${categorySlug}" does not exist.`);
+  }
+  if (subTag?.trim() && category.subTags.length > 0) {
+    const normalized = subTag.trim().toLowerCase();
+    const valid = category.subTags.some((t) => t.toLowerCase() === normalized);
+    if (!valid) {
+      throw new Error(`Sub-tag "${subTag}" is not valid for category "${category.label}".`);
+    }
+  }
+}
+
+export async function createAdminArticle(actor: UserDto, rawInput: unknown) {
+  await connectToDatabase();
+  const parsed = cmsArticleInputSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    throw new Error(parsed.error.issues[0]?.message ?? "Invalid article payload.");
+  }
+
+  const data = parsed.data;
+  const effectiveAuthorId = actor.role === "author" ? actor.id : data.authorId;
+
+  const existingSlug = await ArticleModel.exists({ slug: data.slug });
+  if (existingSlug) {
+    throw new Error(`Slug "${data.slug}" is already used by another article.`);
+  }
+
+  await assertCategoryAndSubTag(data.category, data.tag);
+  await validateFeaturedSlots(data.isFeatured, data.featuredOrder);
+
+  const sanitizedBody = sanitizeArticleHtml(data.body);
+  if (!sanitizedBody) {
+    throw new Error("Article body cannot be empty after sanitization.");
+  }
+
+  const readTimeMinutes = computeReadTimeMinutes(sanitizedBody);
+  const now = new Date();
+  let publishedAt: Date | null = data.publishedAt ? new Date(data.publishedAt) : null;
+  const scheduledAt: Date | null = data.scheduledAt ? new Date(data.scheduledAt) : null;
+
+  if (data.status === "published" && !publishedAt) {
+    publishedAt = now;
+  }
+  if (data.status === "scheduled" && !scheduledAt) {
+    throw new Error("Scheduled articles require a future publish date and time.");
+  }
+
+  const allTags = Array.from(new Set([data.tag, ...data.tags].filter(Boolean) as string[]));
+  await syncTagsRegistry(allTags);
+
+  const created = await ArticleModel.create({
+    title: data.title,
+    titleHi: data.titleHi || undefined,
+    titleHighlight: data.titleHighlight || undefined,
+    titleHighlightHi: data.titleHighlightHi || undefined,
+    slug: data.slug,
+    excerpt: data.excerpt,
+    excerptHi: data.excerptHi || undefined,
+    body: sanitizedBody,
+    keyPoints: data.keyPoints,
+    category: data.category,
+    tag: data.tag || undefined,
+    tagHi: data.tagHi || undefined,
+    tags: allTags,
+    author: effectiveAuthorId,
+    heroImage: data.heroImage,
+    thumbnail: data.thumbnail ?? {
+      src: data.heroImage.src,
+      alt: data.heroImage.alt,
+      blurDataURL: data.heroImage.blurDataURL,
+    },
+    status: data.status,
+    publishedAt,
+    scheduledAt,
+    isFeatured: data.isFeatured,
+    featuredOrder: data.isFeatured ? data.featuredOrder : 0,
+    latestOrder: data.latestOrder ?? null,
+    readTimeMinutes,
+    seo: {
+      title: data.seo?.title || data.title,
+      description: data.seo?.description || data.excerpt,
+      ogImage: data.seo?.ogImage || data.heroImage.src,
+    },
+  });
+
+  await recordAuditLog({
+    actor,
+    action:
+      data.status === "published" ? "publish" : data.status === "scheduled" ? "schedule" : "create",
+    targetType: "article",
+    targetId: created._id.toString(),
+    summary: `${data.status.toUpperCase()}: "${created.title}"`,
+  });
+
+  invalidateContentTags({ slug: created.slug, category: created.category, tags: allTags });
+  return { id: created._id.toString(), slug: created.slug, status: created.status };
+}
+
+export async function updateAdminArticle(actor: UserDto, articleId: string, rawInput: unknown) {
+  await connectToDatabase();
+  const existing = await ArticleModel.findById(articleId);
+  if (!existing) {
+    throw new Error("Article not found.");
+  }
+  if (!canAccessArticle(actor, existing.author.toString())) {
+    throw new Error("Forbidden: authors may only edit their own articles.");
+  }
+
+  const parsed = cmsArticleInputSchema.partial().safeParse(rawInput);
+  if (!parsed.success) {
+    throw new Error(parsed.error.issues[0]?.message ?? "Invalid article update.");
+  }
+
+  const data = parsed.data;
+  const previousSlug = existing.slug;
+  const previousCategory = existing.category;
+
+  if (data.slug && data.slug !== existing.slug) {
+    const dup = await ArticleModel.exists({ slug: data.slug, _id: { $ne: existing._id } });
+    if (dup) throw new Error(`Slug "${data.slug}" is already taken.`);
+  }
+
+  const nextCategory = data.category ?? existing.category;
+  const nextSubTag = data.tag !== undefined ? data.tag : (existing.tag ?? undefined);
+  await assertCategoryAndSubTag(nextCategory, nextSubTag);
+
+  const nextFeatured = data.isFeatured ?? existing.isFeatured;
+  const nextOrder = data.featuredOrder ?? existing.featuredOrder;
+  await validateFeaturedSlots(nextFeatured, nextOrder, existing._id.toString());
+
+  if (data.body !== undefined) {
+    const clean = sanitizeArticleHtml(data.body);
+    if (!clean) throw new Error("Article body cannot be empty.");
+    existing.body = clean;
+    existing.readTimeMinutes = computeReadTimeMinutes(clean);
+  }
+
+  if (data.title !== undefined) existing.title = data.title;
+  if (data.titleHi !== undefined) existing.titleHi = data.titleHi || undefined;
+  if (data.titleHighlight !== undefined) existing.titleHighlight = data.titleHighlight || undefined;
+  if (data.titleHighlightHi !== undefined)
+    existing.titleHighlightHi = data.titleHighlightHi || undefined;
+  if (data.slug !== undefined) existing.slug = data.slug;
+  if (data.excerpt !== undefined) existing.excerpt = data.excerpt;
+  if (data.excerptHi !== undefined) existing.excerptHi = data.excerptHi || undefined;
+  if (data.keyPoints !== undefined) existing.keyPoints = data.keyPoints;
+  existing.category = nextCategory;
+  if (data.tag !== undefined) existing.tag = data.tag || undefined;
+  if (data.tagHi !== undefined) existing.tagHi = data.tagHi || undefined;
+  if (data.tags !== undefined) {
+    const mergedTags = Array.from(
+      new Set([existing.tag, ...data.tags].filter(Boolean) as string[])
+    );
+    existing.tags = mergedTags;
+    await syncTagsRegistry(mergedTags);
+  }
+  if (data.authorId && actor.role !== "author") {
+    existing.author = data.authorId as unknown as typeof existing.author;
+  }
+  if (data.heroImage) {
+    existing.heroImage = {
+      ...data.heroImage,
+      caption: data.heroImage.caption ?? "",
+      credit: data.heroImage.credit ?? "",
+    };
+    if (!data.thumbnail) {
+      existing.thumbnail = {
+        src: data.heroImage.src,
+        alt: data.heroImage.alt,
+        blurDataURL: data.heroImage.blurDataURL,
+      };
+    }
+  }
+  if (data.thumbnail) {
+    existing.thumbnail = data.thumbnail;
+  }
+
+  const nextStatus = data.status ?? existing.status;
+  existing.status = nextStatus;
+  if (nextStatus === "published" && !existing.publishedAt) {
+    existing.publishedAt = data.publishedAt ? new Date(data.publishedAt) : new Date();
+  } else if (data.publishedAt !== undefined) {
+    existing.publishedAt = data.publishedAt ? new Date(data.publishedAt) : null;
+  }
+  if (data.scheduledAt !== undefined) {
+    existing.scheduledAt = data.scheduledAt ? new Date(data.scheduledAt) : null;
+  }
+  if (nextStatus === "scheduled" && !existing.scheduledAt) {
+    throw new Error("Scheduled articles require a scheduled date/time.");
+  }
+
+  existing.isFeatured = nextFeatured;
+  existing.featuredOrder = nextFeatured ? nextOrder : 0;
+  if (data.latestOrder !== undefined) existing.latestOrder = data.latestOrder ?? null;
+  if (data.seo) {
+    existing.seo = {
+      title: data.seo.title ?? existing.seo?.title ?? "",
+      description: data.seo.description ?? existing.seo?.description ?? "",
+      ogImage: data.seo.ogImage ?? existing.seo?.ogImage ?? "",
+    };
+  }
+
+  await existing.save();
+
+  await recordAuditLog({
+    actor,
+    action:
+      nextStatus === "published" ? "publish" : nextStatus === "archived" ? "archive" : "update",
+    targetType: "article",
+    targetId: existing._id.toString(),
+    summary: `Updated "${existing.title}" (${nextStatus})`,
+  });
+
+  invalidateContentTags({
+    slug: existing.slug,
+    previousSlug,
+    category: existing.category,
+    previousCategory,
+    tags: existing.tags,
+  });
+
+  return { id: existing._id.toString(), slug: existing.slug, status: existing.status };
+}
+
+export async function deleteAdminArticle(actor: UserDto, articleId: string) {
+  await connectToDatabase();
+  const existing = await ArticleModel.findById(articleId);
+  if (!existing) throw new Error("Article not found.");
+  if (!canAccessArticle(actor, existing.author.toString())) {
+    throw new Error("Forbidden: authors may only delete their own articles.");
+  }
+
+  await ArticleModel.deleteOne({ _id: existing._id });
+  await recordAuditLog({
+    actor,
+    action: "delete",
+    targetType: "article",
+    targetId: articleId,
+    summary: `Deleted "${existing.title}"`,
+  });
+  invalidateContentTags({
+    slug: existing.slug,
+    category: existing.category,
+    tags: existing.tags,
+  });
+  return { ok: true };
+}
+
+export async function bulkAdminArticles(actor: UserDto, rawInput: unknown) {
+  await connectToDatabase();
+  const parsed = bulkArticleActionSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    throw new Error(parsed.error.issues[0]?.message ?? "Invalid bulk payload.");
+  }
+  const { ids, action } = parsed.data;
+  const docs = await ArticleModel.find({ _id: { $in: ids } });
+  for (const doc of docs) {
+    if (!canAccessArticle(actor, doc.author.toString())) {
+      throw new Error("Forbidden: you cannot modify another author's article.");
+    }
+  }
+
+  const now = new Date();
+  let updated = 0;
+  for (const doc of docs) {
+    if (action === "delete") {
+      await ArticleModel.deleteOne({ _id: doc._id });
+    } else if (action === "publish") {
+      doc.status = "published";
+      if (!doc.publishedAt) doc.publishedAt = now;
+      await doc.save();
+    } else if (action === "archive") {
+      doc.status = "archived";
+      doc.isFeatured = false;
+      await doc.save();
+    } else if (action === "draft") {
+      doc.status = "draft";
+      doc.isFeatured = false;
+      await doc.save();
+    }
+    invalidateContentTags({ slug: doc.slug, category: doc.category, tags: doc.tags });
+    updated++;
+  }
+
+  await recordAuditLog({
+    actor,
+    action:
+      action === "delete"
+        ? "delete"
+        : action === "publish"
+          ? "publish"
+          : action === "archive"
+            ? "archive"
+            : "update",
+    targetType: "article",
+    targetId: ids.join(","),
+    summary: `Bulk ${action} on ${updated} article(s)`,
+  });
+
+  return { ok: true, count: updated };
+}

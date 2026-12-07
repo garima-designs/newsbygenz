@@ -1,0 +1,435 @@
+import crypto from "node:crypto";
+import bcrypt from "bcryptjs";
+import { slugify } from "@/lib/editorial";
+import { toUserDto, type UserDto } from "@/server/auth/session";
+import { connectToDatabase } from "@/server/db/connect";
+import { ArticleModel, CategoryModel, TagModel, UserModel } from "@/server/models";
+import { recordAuditLog } from "@/server/services/audit.service";
+import { invalidateContentTags } from "@/server/services/revalidate";
+import {
+  categoryInputSchema,
+  createUserSchema,
+  mergeTagsSchema,
+  tagInputSchema,
+  updateUserSchema,
+} from "@/server/validation/cms.schemas";
+
+export async function listAdminCategories(params?: {
+  search?: string;
+  status?: "all" | "active" | "inactive";
+}) {
+  await connectToDatabase();
+  const [cats, articleAgg] = await Promise.all([
+    CategoryModel.find().sort({ order: 1, label: 1 }).lean(),
+    ArticleModel.aggregate([
+      {
+        $group: {
+          _id: "$category",
+          count: { $sum: 1 },
+          views: { $sum: "$views" },
+        },
+      },
+    ]),
+  ]);
+
+  const aggMap = new Map<string, { count: number; views: number }>();
+  for (const row of articleAgg) {
+    aggMap.set(String(row._id), { count: Number(row.count), views: Number(row.views) });
+  }
+
+  const allItems = cats.map((c) => {
+    const metrics = aggMap.get(c.slug) ?? { count: 0, views: 0 };
+    return {
+      id: c._id.toString(),
+      slug: c.slug,
+      label: c.label,
+      labelHi: c.labelHi,
+      description: c.description,
+      coverImage: c.coverImage,
+      status: c.status,
+      order: c.order,
+      subTags: c.subTags ?? [],
+      articleCount: metrics.count,
+      totalViews: metrics.views,
+    };
+  });
+
+  const q = params?.search?.trim().toLowerCase() ?? "";
+  const filtered = allItems.filter((item) => {
+    if (params?.status && params.status !== "all" && item.status !== params.status) return false;
+    if (q && !item.label.toLowerCase().includes(q) && !item.slug.toLowerCase().includes(q))
+      return false;
+    return true;
+  });
+
+  return {
+    items: filtered,
+    stats: {
+      totalCategories: allItems.length,
+      activeCategories: allItems.filter((c) => c.status === "active").length,
+      inactiveCategories: allItems.filter((c) => c.status === "inactive").length,
+      totalSubcategories: allItems.reduce((sum, c) => sum + c.subTags.length, 0),
+      totalArticles: allItems.reduce((sum, c) => sum + c.articleCount, 0),
+      totalViews: allItems.reduce((sum, c) => sum + c.totalViews, 0),
+    },
+  };
+}
+
+export async function createOrUpdateCategory(
+  actor: UserDto,
+  rawInput: unknown,
+  categoryId?: string
+) {
+  await connectToDatabase();
+  const parsed = categoryInputSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    throw new Error(parsed.error.issues[0]?.message ?? "Invalid category data.");
+  }
+  const data = parsed.data;
+
+  if (categoryId) {
+    const existing = await CategoryModel.findById(categoryId);
+    if (!existing) throw new Error("Category not found.");
+    const prevSlug = existing.slug;
+    if (data.slug !== existing.slug) {
+      const conflict = await CategoryModel.exists({ slug: data.slug, _id: { $ne: existing._id } });
+      if (conflict) throw new Error(`Slug "${data.slug}" is already used.`);
+      await ArticleModel.updateMany({ category: prevSlug }, { $set: { category: data.slug } });
+    }
+    Object.assign(existing, data);
+    await existing.save();
+    await recordAuditLog({
+      actor,
+      action: "update",
+      targetType: "category",
+      targetId: existing._id.toString(),
+      summary: `Updated category "${existing.label}"`,
+    });
+    invalidateContentTags({ category: existing.slug, previousCategory: prevSlug });
+    return { id: existing._id.toString(), slug: existing.slug };
+  }
+
+  const dup = await CategoryModel.exists({ slug: data.slug });
+  if (dup) throw new Error(`Category slug "${data.slug}" already exists.`);
+  const created = await CategoryModel.create(data);
+  await recordAuditLog({
+    actor,
+    action: "create",
+    targetType: "category",
+    targetId: created._id.toString(),
+    summary: `Created category "${created.label}"`,
+  });
+  invalidateContentTags({ category: created.slug });
+  return { id: created._id.toString(), slug: created.slug };
+}
+
+export async function deleteCategorySafely(
+  actor: UserDto,
+  categoryId: string,
+  reassignToSlug?: string
+) {
+  await connectToDatabase();
+  const category = await CategoryModel.findById(categoryId);
+  if (!category) throw new Error("Category not found.");
+
+  const attachedCount = await ArticleModel.countDocuments({ category: category.slug });
+  if (attachedCount > 0) {
+    if (!reassignToSlug || reassignToSlug === category.slug) {
+      throw new Error(
+        `Cannot delete "${category.label}" while ${attachedCount} article(s) belong to it. Select a reassignment category first.`
+      );
+    }
+    const target = await CategoryModel.findOne({ slug: reassignToSlug }).lean();
+    if (!target) throw new Error("Reassignment category does not exist.");
+    await ArticleModel.updateMany({ category: category.slug }, { $set: { category: target.slug } });
+  }
+
+  await CategoryModel.deleteOne({ _id: category._id });
+  await recordAuditLog({
+    actor,
+    action: "delete",
+    targetType: "category",
+    targetId: categoryId,
+    summary: `Deleted category "${category.label}"`,
+  });
+  invalidateContentTags({ category: category.slug, previousCategory: reassignToSlug });
+  return { ok: true };
+}
+
+export async function listAdminAuthors(params?: {
+  search?: string;
+  status?: "all" | "active" | "pending" | "inactive";
+}) {
+  await connectToDatabase();
+  const [users, agg] = await Promise.all([
+    UserModel.find().sort({ joinedAt: 1, createdAt: 1 }).lean(),
+    ArticleModel.aggregate([
+      { $group: { _id: "$author", count: { $sum: 1 }, views: { $sum: "$views" } } },
+    ]),
+  ]);
+
+  const metricsMap = new Map<string, { count: number; views: number }>();
+  for (const row of agg) {
+    metricsMap.set(String(row._id), { count: Number(row.count), views: Number(row.views) });
+  }
+
+  const allItems = users.map((u) => {
+    const dto = toUserDto(u);
+    const m = metricsMap.get(dto.id) ?? { count: 0, views: 0 };
+    return { ...dto, articleCount: m.count, totalViews: m.views };
+  });
+
+  const q = params?.search?.trim().toLowerCase() ?? "";
+  const filtered = allItems.filter((item) => {
+    if (params?.status && params.status !== "all" && item.status !== params.status) return false;
+    if (q && !item.name.toLowerCase().includes(q) && !item.email.toLowerCase().includes(q))
+      return false;
+    return true;
+  });
+
+  return {
+    items: filtered,
+    stats: {
+      totalAuthors: allItems.length,
+      activeAuthors: allItems.filter((u) => u.status === "active").length,
+      pendingAuthors: allItems.filter((u) => u.status === "pending").length,
+      inactiveAuthors: allItems.filter((u) => u.status === "inactive").length,
+    },
+  };
+}
+
+export async function createAdminAuthor(actor: UserDto, rawInput: unknown) {
+  await connectToDatabase();
+  const parsed = createUserSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    throw new Error(parsed.error.issues[0]?.message ?? "Invalid author input.");
+  }
+  const data = parsed.data;
+  const dup = await UserModel.exists({ email: data.email });
+  if (dup) throw new Error("An account with this email already exists.");
+
+  const baseSlug = slugify(data.name) || "contributor";
+  let slug = baseSlug;
+  let n = 2;
+  while (await UserModel.exists({ slug })) {
+    slug = `${baseSlug}-${n++}`;
+  }
+
+  const temporaryPassword = data.password || crypto.randomBytes(10).toString("base64url");
+  const passwordHash = await bcrypt.hash(temporaryPassword, 12);
+
+  const created = await UserModel.create({
+    name: data.name,
+    slug,
+    email: data.email,
+    passwordHash,
+    role: data.role,
+    status: data.status,
+    authorTitle: data.authorTitle,
+    bio: data.bio,
+    avatar: data.avatar,
+    joinedAt: new Date(),
+  });
+
+  await recordAuditLog({
+    actor,
+    action: "create",
+    targetType: "author",
+    targetId: created._id.toString(),
+    summary: `Invited author "${created.name}" (${created.role})`,
+  });
+
+  return {
+    user: toUserDto(created),
+    temporaryPassword: data.password ? undefined : temporaryPassword,
+  };
+}
+
+export async function updateAdminAuthor(actor: UserDto, userId: string, rawInput: unknown) {
+  await connectToDatabase();
+  const existing = await UserModel.findById(userId);
+  if (!existing) throw new Error("Author not found.");
+
+  const parsed = updateUserSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    throw new Error(parsed.error.issues[0]?.message ?? "Invalid author update.");
+  }
+  const data = parsed.data;
+  if (data.email && data.email !== existing.email) {
+    const dup = await UserModel.exists({ email: data.email, _id: { $ne: existing._id } });
+    if (dup) throw new Error("Email already in use.");
+    existing.email = data.email;
+  }
+  if (data.name !== undefined) existing.name = data.name;
+  if (data.role !== undefined) existing.role = data.role;
+  if (data.status !== undefined) existing.status = data.status;
+  if (data.authorTitle !== undefined) existing.authorTitle = data.authorTitle;
+  if (data.bio !== undefined) existing.bio = data.bio;
+  if (data.avatar !== undefined) existing.avatar = data.avatar;
+  if (data.password) {
+    existing.passwordHash = await bcrypt.hash(data.password, 12);
+  }
+
+  await existing.save();
+  await recordAuditLog({
+    actor,
+    action: "update",
+    targetType: "author",
+    targetId: existing._id.toString(),
+    summary: `Updated author "${existing.name}" (${existing.status})`,
+  });
+  invalidateContentTags({ authorSlug: existing.slug });
+  return { user: toUserDto(existing) };
+}
+
+export async function listAdminTags(params?: { search?: string; tab?: "all" | "used" | "unused" }) {
+  await connectToDatabase();
+  const [tags, articles] = await Promise.all([
+    TagModel.find().sort({ name: 1 }).lean(),
+    ArticleModel.find().select("tag tags updatedAt publishedAt").lean(),
+  ]);
+
+  const usageMap = new Map<string, { count: number; lastUsed: Date | null }>();
+  for (const art of articles) {
+    const dt = art.publishedAt ? new Date(art.publishedAt) : new Date(art.updatedAt);
+    const names = new Set([art.tag, ...(art.tags ?? [])].filter(Boolean) as string[]);
+    for (const rawName of names) {
+      const key = rawName.toLowerCase();
+      const prev = usageMap.get(key) ?? { count: 0, lastUsed: null };
+      prev.count += 1;
+      if (!prev.lastUsed || dt > prev.lastUsed) prev.lastUsed = dt;
+      usageMap.set(key, prev);
+    }
+  }
+
+  const allItems = tags.map((t) => {
+    const usage = usageMap.get(t.name.toLowerCase()) ??
+      usageMap.get(t.slug) ?? { count: 0, lastUsed: null };
+    return {
+      id: t._id.toString(),
+      name: t.name,
+      slug: t.slug,
+      articleCount: usage.count,
+      lastUsedAt: usage.lastUsed
+        ? usage.lastUsed.toISOString()
+        : t.lastUsedAt
+          ? new Date(t.lastUsedAt).toISOString()
+          : null,
+      status: usage.count > 0 ? ("used" as const) : ("unused" as const),
+    };
+  });
+
+  const q = params?.search?.trim().toLowerCase() ?? "";
+  const filtered = allItems.filter((t) => {
+    if (params?.tab === "used" && t.articleCount === 0) return false;
+    if (params?.tab === "unused" && t.articleCount > 0) return false;
+    if (q && !t.name.toLowerCase().includes(q) && !t.slug.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  return {
+    items: filtered,
+    stats: {
+      totalTags: allItems.length,
+      usedTags: allItems.filter((t) => t.articleCount > 0).length,
+      unusedTags: allItems.filter((t) => t.articleCount === 0).length,
+      growthPct: 18,
+    },
+  };
+}
+
+export async function createOrUpdateTag(actor: UserDto, rawInput: unknown, tagId?: string) {
+  await connectToDatabase();
+  const parsed = tagInputSchema.safeParse(rawInput);
+  if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Invalid tag data.");
+  const name = parsed.data.name;
+  const slug = parsed.data.slug || slugify(name);
+  if (!slug) throw new Error("Invalid tag slug.");
+
+  if (tagId) {
+    const existing = await TagModel.findById(tagId);
+    if (!existing) throw new Error("Tag not found.");
+    const oldName = existing.name;
+    existing.name = name;
+    existing.slug = slug;
+    await existing.save();
+    if (oldName !== name) {
+      await ArticleModel.updateMany({ tags: oldName }, { $set: { "tags.$": name } });
+      await ArticleModel.updateMany({ tag: oldName }, { $set: { tag: name } });
+    }
+    invalidateContentTags({ tags: [slug, oldName] });
+    return { id: existing._id.toString(), name: existing.name, slug: existing.slug };
+  }
+
+  const dup = await TagModel.exists({ slug });
+  if (dup) throw new Error(`Tag "${slug}" already exists.`);
+  const created = await TagModel.create({ name, slug });
+  await recordAuditLog({
+    actor,
+    action: "create",
+    targetType: "tag",
+    targetId: created._id.toString(),
+    summary: `Created tag #${created.name}`,
+  });
+  return { id: created._id.toString(), name: created.name, slug: created.slug };
+}
+
+export async function mergeAdminTags(actor: UserDto, rawInput: unknown) {
+  await connectToDatabase();
+  const parsed = mergeTagsSchema.safeParse(rawInput);
+  if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Invalid merge payload.");
+  const target = await TagModel.findById(parsed.data.targetId);
+  if (!target) throw new Error("Target tag not found.");
+
+  const sources = await TagModel.find({
+    _id: { $in: parsed.data.sourceIds.filter((id) => id !== target._id.toString()) },
+  });
+
+  for (const src of sources) {
+    const articles = await ArticleModel.find({
+      $or: [{ tags: src.name }, { tag: src.name }],
+    });
+    for (const art of articles) {
+      const nextTags = Array.from(
+        new Set([...(art.tags ?? []).filter((t) => t !== src.name), target.name])
+      );
+      art.tags = nextTags;
+      if (art.tag === src.name) art.tag = target.name;
+      await art.save();
+    }
+    await TagModel.deleteOne({ _id: src._id });
+  }
+
+  await recordAuditLog({
+    actor,
+    action: "update",
+    targetType: "tag",
+    targetId: target._id.toString(),
+    summary: `Merged ${sources.length} tag(s) into #${target.name}`,
+  });
+  invalidateContentTags({ tags: [target.slug] });
+  return { ok: true, mergedCount: sources.length };
+}
+
+export async function deleteAdminTag(actor: UserDto, tagId: string) {
+  await connectToDatabase();
+  const existing = await TagModel.findById(tagId);
+  if (!existing) throw new Error("Tag not found.");
+  const used = await ArticleModel.exists({
+    $or: [{ tags: existing.name }, { tag: existing.name }],
+  });
+  if (used) {
+    throw new Error(
+      `Cannot delete tag "#${existing.name}" because it is used by existing articles. Merge it instead.`
+    );
+  }
+  await TagModel.deleteOne({ _id: existing._id });
+  await recordAuditLog({
+    actor,
+    action: "delete",
+    targetType: "tag",
+    targetId: tagId,
+    summary: `Deleted unused tag #${existing.name}`,
+  });
+  return { ok: true };
+}

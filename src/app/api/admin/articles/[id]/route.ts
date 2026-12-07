@@ -1,0 +1,90 @@
+import { NextResponse } from "next/server";
+import {
+  ApiAuthError,
+  authErrorResponse,
+  canAccessArticle,
+  requireRole,
+  requireSession,
+} from "@/server/auth/guards";
+import { assertSameOrigin } from "@/server/auth/security";
+import { connectToDatabase } from "@/server/db/connect";
+import { ArticleModel } from "@/server/models";
+import {
+  deleteAdminArticle,
+  updateAdminArticle,
+} from "@/server/repositories/adminArticles.service";
+
+export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
+  try {
+    const user = await requireSession(request);
+    const { id } = await context.params;
+    await connectToDatabase();
+    const doc = await ArticleModel.findById(id).lean();
+    if (!doc) {
+      return NextResponse.json({ error: "Article not found." }, { status: 404 });
+    }
+    if (!canAccessArticle(user, doc.author.toString())) {
+      throw new ApiAuthError("Forbidden: authors may only access their own articles.", 403);
+    }
+    return NextResponse.json({
+      id: doc._id.toString(),
+      title: doc.title,
+      titleHi: doc.titleHi ?? "",
+      titleHighlight: doc.titleHighlight ?? "",
+      titleHighlightHi: doc.titleHighlightHi ?? "",
+      slug: doc.slug,
+      excerpt: doc.excerpt,
+      excerptHi: doc.excerptHi ?? "",
+      body: doc.body,
+      keyPoints: doc.keyPoints ?? [],
+      category: doc.category,
+      tag: doc.tag ?? "",
+      tagHi: doc.tagHi ?? "",
+      tags: doc.tags ?? [],
+      authorId: doc.author.toString(),
+      heroImage: doc.heroImage,
+      thumbnail: doc.thumbnail,
+      status: doc.status,
+      publishedAt: doc.publishedAt ? new Date(doc.publishedAt).toISOString() : null,
+      scheduledAt: doc.scheduledAt ? new Date(doc.scheduledAt).toISOString() : null,
+      isFeatured: Boolean(doc.isFeatured),
+      featuredOrder: doc.featuredOrder ?? 0,
+      latestOrder: doc.latestOrder ?? null,
+      readTimeMinutes: doc.readTimeMinutes ?? 1,
+      seo: doc.seo ?? {},
+    });
+  } catch (error) {
+    return authErrorResponse(error);
+  }
+}
+
+export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
+  try {
+    assertSameOrigin(request);
+    const user = await requireRole(["super_admin", "editor", "author"], request);
+    const { id } = await context.params;
+    const body = await request.json().catch(() => null);
+    const result = await updateAdminArticle(user, id, body);
+    return NextResponse.json(result);
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith("Forbidden")) {
+      return NextResponse.json({ error: error.message }, { status: 403 });
+    }
+    return authErrorResponse(error);
+  }
+}
+
+export async function DELETE(request: Request, context: { params: Promise<{ id: string }> }) {
+  try {
+    assertSameOrigin(request);
+    const user = await requireRole(["super_admin", "editor", "author"], request);
+    const { id } = await context.params;
+    const result = await deleteAdminArticle(user, id);
+    return NextResponse.json(result);
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith("Forbidden")) {
+      return NextResponse.json({ error: error.message }, { status: 403 });
+    }
+    return authErrorResponse(error);
+  }
+}
