@@ -8,7 +8,7 @@ const categorySchema = new Schema(
     description: { type: String, required: true, trim: true },
     coverImage: {
       type: String,
-      default: "/mock/cards/g20-climate-compact-india-proposal-card.webp",
+      default: "/brand/logo-app-icon.png",
     },
     status: {
       type: String,

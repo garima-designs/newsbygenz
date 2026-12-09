@@ -10,10 +10,27 @@ import {
 } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, ArrowLeft, Eye, Plus, Save, Send, Upload } from "lucide-react";
-import { computeReadTimeMinutes, slugify, stripHtmlToText } from "@/lib/editorial";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Copy,
+  Eye,
+  History,
+  Languages,
+  Plus,
+  Save,
+  Send,
+  Upload,
+} from "lucide-react";
+import {
+  computeReadTimeMinutes,
+  istDateTimeToUtcIso,
+  slugify,
+  stripHtmlToText,
+} from "@/lib/editorial";
 import { cn } from "@/lib/utils";
 import { useAdminFeedback } from "../components/AdminToast";
+import { LivePreviewModal, RevisionHistoryModal } from "./EditorWorkflowModals";
 import { MediaPickerModal } from "./MediaPickerModal";
 import { TiptapEditor } from "./TiptapEditor";
 
@@ -26,6 +43,13 @@ export interface EditorCategoryOption {
 export interface EditorAuthorOption {
   id: string;
   name: string;
+}
+
+export interface EditorRelatedCandidate {
+  id: string;
+  title: string;
+  slug: string;
+  category: string;
 }
 
 export interface EditorInitialArticle {
@@ -46,6 +70,7 @@ export interface EditorInitialArticle {
   tag: string;
   tags: string[];
   authorId: string;
+  coAuthorIds?: string[];
   heroImage: {
     src: string;
     alt: string;
@@ -55,6 +80,10 @@ export interface EditorInitialArticle {
   };
   thumbnailSrc?: string;
   status: "draft" | "published" | "scheduled" | "archived";
+  reviewRequested?: boolean;
+  showInHero?: boolean;
+  allowComments?: boolean;
+  relatedArticleIds?: string[];
   scheduledAt: string;
   publishedAt?: string;
   readTimeMinutes?: number | "";
@@ -64,6 +93,7 @@ export interface EditorInitialArticle {
     title: string;
     description: string;
     ogImage?: string;
+    canonicalUrl?: string;
   };
 }
 
@@ -75,6 +105,8 @@ export function ArticleEditorClient({
   availableTags,
   canChooseAuthor,
   maxFeatured,
+  currentUserRole = "editor",
+  relatedCandidates = [],
 }: {
   mode: "create" | "edit";
   initialArticle: EditorInitialArticle;
@@ -83,6 +115,8 @@ export function ArticleEditorClient({
   availableTags: string[];
   canChooseAuthor: boolean;
   maxFeatured: number;
+  currentUserRole?: "super_admin" | "editor" | "author";
+  relatedCandidates?: EditorRelatedCandidate[];
 }) {
   const router = useRouter();
   const { notify } = useAdminFeedback();
@@ -99,6 +133,10 @@ export function ArticleEditorClient({
   const [mediaModalCallback, setMediaModalCallback] = useState<
     ((url: string, alt: string) => void) | null
   >(null);
+  const [editorLangTab, setEditorLangTab] = useState<"en" | "hi">("en");
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [revisionsOpen, setRevisionsOpen] = useState(false);
+  const [duplicating, setDuplicating] = useState(false);
 
   const storageKey = `kbg-admin-draft-${initialArticle.id || "new"}`;
 
@@ -149,8 +187,9 @@ export function ArticleEditorClient({
   const currentCategory = categories.find((c) => c.slug === form.category) ?? categories[0];
   const subTagOptions = currentCategory?.subTags ?? [];
 
-  const plainText = stripHtmlToText(form.body);
+  const plainText = stripHtmlToText(editorLangTab === "hi" ? form.bodyHi || "" : form.body);
   const wordCount = plainText ? plainText.split(/\s+/).filter(Boolean).length : 0;
+  const charCount = plainText.length;
   const readingTime = computeReadTimeMinutes(form.body);
 
   function updateField<K extends keyof EditorInitialArticle>(key: K, val: EditorInitialArticle[K]) {
@@ -242,18 +281,60 @@ export function ArticleEditorClient({
     setNewKeyPoint("");
   }
 
-  async function submitSave(overrideStatus?: EditorInitialArticle["status"]) {
+  async function handleDuplicateArticle() {
+    if (!form.id) return;
+    setDuplicating(true);
+    try {
+      const res = await fetch(`/api/admin/articles/${form.id}/duplicate`, { method: "POST" });
+      const json = (await res.json()) as { id?: string; error?: string };
+      if (!res.ok || !json.id) {
+        notify(json.error || "Failed to duplicate article.", "error");
+        return;
+      }
+      notify("Article duplicated as draft.", "success");
+      router.push(`/admin/articles/${json.id}/edit`);
+    } finally {
+      setDuplicating(false);
+    }
+  }
+
+  async function submitSave(
+    overrideStatus?: EditorInitialArticle["status"],
+    extraFlags?: { reviewRequested?: boolean }
+  ) {
     const effectiveStatus = overrideStatus ?? form.status;
+    if (
+      currentUserRole === "author" &&
+      (effectiveStatus === "published" || effectiveStatus === "scheduled")
+    ) {
+      notify("Authors submit drafts for editorial review before publishing.", "error");
+      return;
+    }
+    let scheduledUtcIso: string | null = null;
+    if (effectiveStatus === "scheduled") {
+      if (!form.scheduledAt?.trim()) {
+        notify("Select a future date and time in IST to schedule.", "error");
+        return;
+      }
+      scheduledUtcIso = istDateTimeToUtcIso(form.scheduledAt);
+      if (!scheduledUtcIso || new Date(scheduledUtcIso).getTime() <= Date.now()) {
+        notify("Scheduled IST date and time must be in the future.", "error");
+        return;
+      }
+    }
+
+    const publishedUtcIso = form.publishedAt?.trim()
+      ? istDateTimeToUtcIso(form.publishedAt)
+      : undefined;
+
     setSaving(true);
     try {
       const payload = {
         ...form,
         status: effectiveStatus,
-        scheduledAt:
-          effectiveStatus === "scheduled" && form.scheduledAt
-            ? new Date(form.scheduledAt).toISOString()
-            : null,
-        publishedAt: form.publishedAt ? new Date(form.publishedAt).toISOString() : undefined,
+        reviewRequested: extraFlags?.reviewRequested ?? form.reviewRequested ?? false,
+        scheduledAt: effectiveStatus === "scheduled" ? scheduledUtcIso : null,
+        publishedAt: publishedUtcIso || undefined,
         readTimeMinutes:
           typeof form.readTimeMinutes === "number" && form.readTimeMinutes > 0
             ? form.readTimeMinutes
@@ -322,42 +403,72 @@ export function ArticleEditorClient({
               {mode === "create" ? "Create New Article" : "Edit Article"}
             </h1>
             <p className="text-xs text-muted">
-              {wordCount} words • {readingTime} min read
-              {autosaveStatus ? ` • ${autosaveStatus}` : ""}
+              {wordCount} words · {charCount} chars · {readingTime} min read
+              {autosaveStatus ? ` · ${autosaveStatus}` : ""}
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {form.slug && (
-            <Link
-              href={`/article/${form.slug}?preview=1`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-[var(--admin-card)] px-3.5 py-2 text-xs font-semibold text-text hover:bg-[var(--admin-card-subtle)]"
-            >
-              <Eye className="h-3.5 w-3.5" />
-              <span>Preview</span>
-            </Link>
+          <button
+            type="button"
+            onClick={() => setPreviewOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-[var(--admin-card)] px-3 py-2 text-xs font-semibold text-text hover:bg-[var(--admin-card-subtle)]"
+          >
+            <Eye className="h-3.5 w-3.5" />
+            <span>Live Preview</span>
+          </button>
+          {mode === "edit" && form.id && (
+            <>
+              <button
+                type="button"
+                onClick={() => setRevisionsOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-[var(--admin-card)] px-3 py-2 text-xs font-semibold text-text hover:bg-[var(--admin-card-subtle)]"
+              >
+                <History className="h-3.5 w-3.5" />
+                <span>Revisions</span>
+              </button>
+              <button
+                type="button"
+                disabled={duplicating}
+                onClick={() => void handleDuplicateArticle()}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-[var(--admin-card)] px-3 py-2 text-xs font-semibold text-text hover:bg-[var(--admin-card-subtle)] disabled:opacity-50"
+              >
+                <Copy className="h-3.5 w-3.5" />
+                <span>{duplicating ? "Copying..." : "Duplicate"}</span>
+              </button>
+            </>
           )}
           <button
             type="button"
             disabled={saving}
-            onClick={() => submitSave("draft")}
+            onClick={() => submitSave("draft", { reviewRequested: false })}
             className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-[var(--admin-card)] px-3.5 py-2 text-xs font-semibold text-text hover:bg-[var(--admin-card-subtle)] disabled:opacity-50"
           >
             <Save className="h-3.5 w-3.5" />
             <span>Save Draft</span>
           </button>
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => submitSave("published")}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-blue px-4 py-2 text-xs font-semibold text-on-brand shadow-card hover:opacity-95 disabled:opacity-50"
-          >
-            <Send className="h-3.5 w-3.5" />
-            <span>{saving ? "Saving..." : "Publish"}</span>
-          </button>
+          {currentUserRole === "author" ? (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => submitSave("draft", { reviewRequested: true })}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-red px-4 py-2 text-xs font-semibold text-on-brand shadow-card hover:opacity-95 disabled:opacity-50"
+            >
+              <Send className="h-3.5 w-3.5" />
+              <span>{saving ? "Submitting..." : "Submit for Review"}</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => submitSave("published", { reviewRequested: false })}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-blue px-4 py-2 text-xs font-semibold text-on-brand shadow-card hover:opacity-95 disabled:opacity-50"
+            >
+              <Send className="h-3.5 w-3.5" />
+              <span>{saving ? "Saving..." : "Publish"}</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -365,19 +476,72 @@ export function ArticleEditorClient({
         {/* Main Editorial Column */}
         <div className="space-y-5 lg:col-span-8">
           <div className="space-y-4 rounded-2xl border border-border bg-[var(--admin-card)] p-5 shadow-card">
-            <div>
-              <label htmlFor="art-title" className="mb-1.5 block text-xs font-semibold text-text">
-                Headline *
-              </label>
-              <input
-                id="art-title"
-                required
-                value={form.title}
-                onChange={(e) => handleTitleChange(e.target.value)}
-                placeholder="Enter a sharp, youth-first editorial headline..."
-                className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2.5 font-heading text-base font-bold text-text focus:border-brand-blue focus:outline-none"
-              />
+            {/* Bilingual Language Switcher (English / Hindi Devanagari) */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-text">
+                <Languages className="h-4 w-4 text-brand-blue" />
+                Writing Edition
+              </span>
+              <div className="flex items-center gap-1 rounded-xl border border-border bg-[var(--admin-card-subtle)] p-1 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setEditorLangTab("en")}
+                  className={cn(
+                    "rounded-lg px-3 py-1 font-semibold transition",
+                    editorLangTab === "en"
+                      ? "bg-brand-blue text-on-brand"
+                      : "text-muted hover:text-text"
+                  )}
+                >
+                  English
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditorLangTab("hi")}
+                  className={cn(
+                    "rounded-lg px-3 py-1 font-semibold transition",
+                    editorLangTab === "hi"
+                      ? "bg-brand-blue text-on-brand"
+                      : "text-muted hover:text-text"
+                  )}
+                >
+                  Hindi (हिंदी / देवनागरी)
+                </button>
+              </div>
             </div>
+
+            {editorLangTab === "en" ? (
+              <div>
+                <label htmlFor="art-title" className="mb-1.5 block text-xs font-semibold text-text">
+                  Headline *
+                </label>
+                <input
+                  id="art-title"
+                  required
+                  value={form.title}
+                  onChange={(e) => handleTitleChange(e.target.value)}
+                  placeholder="Enter a sharp, youth-first editorial headline..."
+                  className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2.5 font-heading text-base font-bold text-text focus:border-brand-blue focus:outline-none"
+                />
+              </div>
+            ) : (
+              <div>
+                <label
+                  htmlFor="art-title-hi"
+                  className="mb-1.5 block text-xs font-semibold text-text"
+                >
+                  शीर्षक (Hindi Headline — Optional)
+                </label>
+                <input
+                  id="art-title-hi"
+                  lang="hi"
+                  value={form.titleHi}
+                  onChange={(e) => updateField("titleHi", e.target.value)}
+                  placeholder="हिंदी शीर्षक लिखें..."
+                  className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2.5 [font-family:var(--font-devanagari),sans-serif] text-base font-bold text-text focus:border-brand-blue focus:outline-none"
+                />
+              </div>
+            )}
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
@@ -425,29 +589,71 @@ export function ArticleEditorClient({
               </div>
             </div>
 
-            <div>
-              <label htmlFor="art-excerpt" className="mb-1.5 block text-xs font-semibold text-text">
-                Dek / Excerpt *
-              </label>
-              <textarea
-                id="art-excerpt"
-                required
-                rows={2}
-                value={form.excerpt}
-                onChange={(e) => updateField("excerpt", e.target.value)}
-                placeholder="Two crisp sentences summarizing why this story matters..."
-                className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2 text-sm text-text focus:border-brand-blue focus:outline-none"
-              />
-            </div>
+            {editorLangTab === "en" ? (
+              <>
+                <div>
+                  <label
+                    htmlFor="art-excerpt"
+                    className="mb-1.5 block text-xs font-semibold text-text"
+                  >
+                    Dek / Excerpt *
+                  </label>
+                  <textarea
+                    id="art-excerpt"
+                    required
+                    rows={2}
+                    value={form.excerpt}
+                    onChange={(e) => updateField("excerpt", e.target.value)}
+                    placeholder="Two crisp sentences summarizing why this story matters..."
+                    className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2 text-sm text-text focus:border-brand-blue focus:outline-none"
+                  />
+                </div>
 
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold text-text">Story Body *</label>
-              <TiptapEditor
-                value={form.body}
-                onChange={(html) => updateField("body", html)}
-                onPickMediaImage={(cb) => setMediaModalCallback(() => cb)}
-              />
-            </div>
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-text">
+                    Story Body *
+                  </label>
+                  <TiptapEditor
+                    lang="en"
+                    value={form.body}
+                    onChange={(html) => updateField("body", html)}
+                    onPickMediaImage={(cb) => setMediaModalCallback(() => cb)}
+                  />
+                </div>
+              </>
+            ) : (
+              <>
+                <div>
+                  <label
+                    htmlFor="art-excerpt-hi"
+                    className="mb-1.5 block text-xs font-semibold text-text"
+                  >
+                    संक्षिप्त विवरण (Hindi Excerpt — Optional)
+                  </label>
+                  <textarea
+                    id="art-excerpt-hi"
+                    lang="hi"
+                    rows={2}
+                    value={form.excerptHi}
+                    onChange={(e) => updateField("excerptHi", e.target.value)}
+                    placeholder="दो वाक्यों में मुख्य सारांश लिखें..."
+                    className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2 [font-family:var(--font-devanagari),sans-serif] text-sm text-text focus:border-brand-blue focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-text">
+                    पूरी रिपोर्ट (Hindi Story Body — Optional)
+                  </label>
+                  <TiptapEditor
+                    lang="hi"
+                    value={form.bodyHi || ""}
+                    onChange={(html) => updateField("bodyHi", html)}
+                    onPickMediaImage={(cb) => setMediaModalCallback(() => cb)}
+                  />
+                </div>
+              </>
+            )}
 
             {/* Key Takeaways */}
             <div>
@@ -524,33 +730,47 @@ export function ArticleEditorClient({
           {/* Bilingual (Hindi optional) + SEO Live Preview */}
           <div className="grid gap-5 rounded-2xl border border-border bg-[var(--admin-card)] p-5 shadow-card md:grid-cols-2">
             <div className="space-y-3">
-              <h2 className="font-heading text-sm font-bold text-text">Hindi Edition (Optional)</h2>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-muted">Title (HI)</label>
-                <input
-                  value={form.titleHi}
-                  onChange={(e) => updateField("titleHi", e.target.value)}
-                  className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-muted">Excerpt (HI)</label>
-                <textarea
-                  rows={2}
-                  value={form.excerptHi}
-                  onChange={(e) => updateField("excerptHi", e.target.value)}
-                  className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-muted">
-                  Hindi Article Body (Optional)
-                </label>
-                <TiptapEditor
-                  value={form.bodyHi || ""}
-                  onChange={(html) => updateField("bodyHi", html)}
-                  onPickMediaImage={(cb) => setMediaModalCallback(() => cb)}
-                />
+              <h2 className="font-heading text-sm font-bold text-text">
+                Related Stories Override (Optional)
+              </h2>
+              <p className="text-xs text-muted">
+                Leave unselected to automatically rank by category, shared tags, and recency. Select
+                up to 4 stories below to pin manually.
+              </p>
+              <div className="max-h-56 space-y-1.5 overflow-y-auto rounded-xl border border-border bg-[var(--admin-card-subtle)] p-2.5 text-xs">
+                {relatedCandidates
+                  .filter((c) => c.id !== form.id)
+                  .slice(0, 30)
+                  .map((cand) => {
+                    const selected = (form.relatedArticleIds ?? []).includes(cand.id);
+                    return (
+                      <label
+                        key={cand.id}
+                        className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 hover:bg-[var(--admin-card)]"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={selected}
+                          onChange={() => {
+                            const cur = form.relatedArticleIds ?? [];
+                            const next = selected
+                              ? cur.filter((id) => id !== cand.id)
+                              : [...cur, cand.id].slice(0, 6);
+                            updateField("relatedArticleIds", next);
+                          }}
+                        />
+                        <span className="min-w-0 flex-1 truncate font-medium text-text">
+                          {cand.title}
+                        </span>
+                        <span className="text-[10px] font-bold text-muted uppercase">
+                          {cand.category}
+                        </span>
+                      </label>
+                    );
+                  })}
+                {relatedCandidates.length === 0 && (
+                  <p className="p-2 text-muted">Publish more articles to pick manually.</p>
+                )}
               </div>
             </div>
 
@@ -567,6 +787,13 @@ export function ArticleEditorClient({
                 value={form.seo.description}
                 onChange={(e) => updateField("seo", { ...form.seo, description: e.target.value })}
                 placeholder="Meta description (defaults to Excerpt)"
+                className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
+              />
+              <input
+                type="url"
+                value={form.seo.canonicalUrl || ""}
+                onChange={(e) => updateField("seo", { ...form.seo, canonicalUrl: e.target.value })}
+                placeholder="Canonical URL override (optional, defaults to khabarbygenz.in/article/...)"
                 className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
               />
               <div>
@@ -610,13 +837,42 @@ export function ArticleEditorClient({
 
         {/* Right Settings Column */}
         <div className="space-y-5 lg:col-span-4">
-          {/* Publishing Box */}
+          {/* Publishing & Schedule Box (Asia/Kolkata IST) */}
           <div className="space-y-3.5 rounded-2xl border border-border bg-[var(--admin-card)] p-5 shadow-card">
-            <h2 className="font-heading text-sm font-bold text-text">Publishing & Placement</h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-heading text-sm font-bold text-text">Publish &amp; Schedule</h2>
+              <span className="rounded-pill bg-[var(--admin-status-blue-bg)] px-2 py-0.5 text-[10px] font-bold text-[var(--admin-status-blue-text)]">
+                IST (Asia/Kolkata)
+              </span>
+            </div>
+
+            <div className="grid grid-cols-3 gap-1.5">
+              {(
+                [
+                  { id: "published", label: "Publish now" },
+                  { id: "draft", label: "Draft" },
+                  { id: "scheduled", label: "Schedule" },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => updateField("status", opt.id)}
+                  className={cn(
+                    "rounded-xl border px-2 py-1.5 text-[11px] font-semibold transition-colors",
+                    form.status === opt.id
+                      ? "border-brand-blue bg-[var(--admin-status-blue-bg)] text-[var(--admin-status-blue-text)]"
+                      : "border-border bg-[var(--admin-card-subtle)] text-muted hover:text-text"
+                  )}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
 
             <div>
               <label htmlFor="art-status" className="mb-1 block text-xs font-semibold text-text">
-                Status
+                Workflow Status
               </label>
               <select
                 id="art-status"
@@ -628,7 +884,7 @@ export function ArticleEditorClient({
               >
                 <option value="draft">Draft</option>
                 <option value="published">Published</option>
-                <option value="scheduled">Scheduled</option>
+                <option value="scheduled">Scheduled (Future IST)</option>
                 <option value="archived">Archived</option>
               </select>
             </div>
@@ -673,32 +929,74 @@ export function ArticleEditorClient({
               </div>
             </div>
 
-            <div>
-              <label htmlFor="art-pubdate" className="mb-1 block text-xs font-semibold text-text">
-                Published Date &amp; Time (Optional Override)
-              </label>
-              <input
-                id="art-pubdate"
-                type="datetime-local"
-                value={form.publishedAt || ""}
-                onChange={(e) => updateField("publishedAt", e.target.value)}
-                className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
-              />
-            </div>
+            {form.status !== "scheduled" && (
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-text">
+                  Published Date &amp; Time (IST — optional override)
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    aria-label="Published date in IST"
+                    type="date"
+                    value={(form.publishedAt || "").split("T")[0] || ""}
+                    onChange={(e) => {
+                      const t = (form.publishedAt || "").split("T")[1] || "09:00";
+                      updateField("publishedAt", e.target.value ? `${e.target.value}T${t}` : "");
+                    }}
+                    className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-2.5 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
+                  />
+                  <input
+                    aria-label="Published time in IST"
+                    type="time"
+                    value={(form.publishedAt || "").split("T")[1]?.slice(0, 5) || ""}
+                    onChange={(e) => {
+                      const d =
+                        (form.publishedAt || "").split("T")[0] ||
+                        new Date().toISOString().slice(0, 10);
+                      updateField("publishedAt", e.target.value ? `${d}T${e.target.value}` : d);
+                    }}
+                    className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-2.5 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
+                  />
+                </div>
+              </div>
+            )}
 
             {form.status === "scheduled" && (
-              <div>
-                <label htmlFor="art-sched" className="mb-1 block text-xs font-semibold text-text">
-                  Schedule Date & Time *
+              <div className="space-y-2 rounded-xl border border-[var(--admin-status-purple-text)]/25 bg-[var(--admin-status-purple-bg)]/40 p-3">
+                <label className="block text-xs font-semibold text-text">
+                  Go-Live Date &amp; Time (IST, Asia/Kolkata) *
                 </label>
-                <input
-                  id="art-sched"
-                  type="datetime-local"
-                  required
-                  value={form.scheduledAt}
-                  onChange={(e) => updateField("scheduledAt", e.target.value)}
-                  className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
-                />
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    id="art-sched-date"
+                    aria-label="Schedule date in IST"
+                    type="date"
+                    required
+                    value={(form.scheduledAt || "").split("T")[0] || ""}
+                    onChange={(e) => {
+                      const t = (form.scheduledAt || "").split("T")[1] || "09:00";
+                      updateField("scheduledAt", e.target.value ? `${e.target.value}T${t}` : "");
+                    }}
+                    className="w-full rounded-xl border border-border bg-[var(--admin-card)] px-2.5 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
+                  />
+                  <input
+                    id="art-sched-time"
+                    aria-label="Schedule time in IST"
+                    type="time"
+                    required
+                    value={(form.scheduledAt || "").split("T")[1]?.slice(0, 5) || ""}
+                    onChange={(e) => {
+                      const d =
+                        (form.scheduledAt || "").split("T")[0] ||
+                        new Date().toISOString().slice(0, 10);
+                      updateField("scheduledAt", e.target.value ? `${d}T${e.target.value}` : "");
+                    }}
+                    className="w-full rounded-xl border border-border bg-[var(--admin-card)] px-2.5 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
+                  />
+                </div>
+                <p className="text-[11px] text-muted">
+                  Stored safely in UTC. Invisible publicly until this exact IST minute arrives.
+                </p>
               </div>
             )}
 
@@ -747,24 +1045,88 @@ export function ArticleEditorClient({
             </div>
 
             {canChooseAuthor && (
-              <div>
-                <label htmlFor="art-author" className="mb-1 block text-xs font-semibold text-text">
-                  Author
-                </label>
-                <select
-                  id="art-author"
-                  value={form.authorId}
-                  onChange={(e) => updateField("authorId", e.target.value)}
-                  className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs font-medium text-text focus:border-brand-blue focus:outline-none"
-                >
-                  {authors.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name}
-                    </option>
-                  ))}
-                </select>
+              <div className="space-y-3">
+                <div>
+                  <label
+                    htmlFor="art-author"
+                    className="mb-1 block text-xs font-semibold text-text"
+                  >
+                    Lead Author
+                  </label>
+                  <select
+                    id="art-author"
+                    value={form.authorId}
+                    onChange={(e) => updateField("authorId", e.target.value)}
+                    className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs font-medium text-text focus:border-brand-blue focus:outline-none"
+                  >
+                    {authors.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {authors.length > 1 && (
+                  <div>
+                    <span className="mb-1 block text-xs font-semibold text-text">
+                      Co-Authors (Optional)
+                    </span>
+                    <div className="flex max-h-24 flex-wrap gap-1.5 overflow-y-auto">
+                      {authors
+                        .filter((a) => a.id !== form.authorId)
+                        .map((a) => {
+                          const active = (form.coAuthorIds ?? []).includes(a.id);
+                          return (
+                            <button
+                              key={a.id}
+                              type="button"
+                              onClick={() => {
+                                const cur = form.coAuthorIds ?? [];
+                                updateField(
+                                  "coAuthorIds",
+                                  active
+                                    ? cur.filter((id) => id !== a.id)
+                                    : [...cur, a.id].slice(0, 5)
+                                );
+                              }}
+                              className={cn(
+                                "rounded-pill px-2.5 py-0.5 text-[11px] font-semibold",
+                                active
+                                  ? "bg-brand-blue text-on-brand"
+                                  : "bg-[var(--admin-card-subtle)] text-muted hover:text-text"
+                              )}
+                            >
+                              {a.name}
+                            </button>
+                          );
+                        })}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
+
+            <div className="space-y-2 rounded-xl border border-border bg-[var(--admin-card-subtle)] p-3 text-xs">
+              <label className="flex items-center justify-between gap-2 font-semibold text-text">
+                <span>Show in Hero Carousel</span>
+                <input
+                  type="checkbox"
+                  checked={form.showInHero ?? true}
+                  onChange={(e) => updateField("showInHero", e.target.checked)}
+                  className="h-4 w-4 rounded accent-brand-blue"
+                />
+              </label>
+              <label className="flex items-center justify-between gap-2 font-semibold text-text">
+                <span>Allow Reader Reactions / Feedback</span>
+                <input
+                  type="checkbox"
+                  checked={form.allowComments ?? true}
+                  onChange={(e) => updateField("allowComments", e.target.checked)}
+                  className="h-4 w-4 rounded accent-brand-blue"
+                />
+              </label>
+            </div>
           </div>
 
           {/* Taxonomy Box */}
@@ -993,6 +1355,37 @@ export function ArticleEditorClient({
         onClose={() => setMediaModalCallback(null)}
         onSelect={(url, alt) => {
           mediaModalCallback?.(url, alt);
+        }}
+      />
+
+      <LivePreviewModal
+        open={previewOpen}
+        onClose={() => setPreviewOpen(false)}
+        title={editorLangTab === "hi" && form.titleHi ? form.titleHi : form.title}
+        excerpt={editorLangTab === "hi" && form.excerptHi ? form.excerptHi : form.excerpt}
+        bodyHtml={editorLangTab === "hi" && form.bodyHi ? form.bodyHi : form.body}
+        heroSrc={form.heroImage.src}
+        heroAlt={form.heroImage.alt}
+        categoryLabel={currentCategory?.label || form.category}
+        authorName={authors.find((a) => a.id === form.authorId)?.name || "Khabar Desk"}
+        locale={editorLangTab}
+      />
+
+      <RevisionHistoryModal
+        articleId={form.id}
+        open={revisionsOpen}
+        onClose={() => setRevisionsOpen(false)}
+        onRestore={(restored) => {
+          setForm((prev) => ({
+            ...prev,
+            title: restored.title,
+            excerpt: restored.excerpt,
+            body: restored.body,
+            bodyHi: restored.bodyHi,
+          }));
+          setDirty(false);
+          notify("Revision restored cleanly.", "success");
+          router.refresh();
         }}
       />
     </form>

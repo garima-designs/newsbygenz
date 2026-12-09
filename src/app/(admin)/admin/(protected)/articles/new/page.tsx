@@ -3,6 +3,8 @@ import { connection } from "next/server";
 import { AdminPageSkeleton } from "@/features/admin/components/AdminPageSkeleton";
 import { ArticleEditorClient } from "@/features/admin/editor/ArticleEditorClient";
 import { requireSession } from "@/server/auth/guards";
+import { connectToDatabase } from "@/server/db/connect";
+import { ArticleModel } from "@/server/models";
 import { getSiteSettings } from "@/server/repositories/adminOperations.service";
 import {
   listAdminAuthors,
@@ -13,20 +15,22 @@ import {
 async function NewArticleContent() {
   await connection();
   const user = await requireSession();
-  const [catsData, authorsData, tagsData, settings] = await Promise.all([
+  await connectToDatabase();
+  const [catsData, authorsData, tagsData, settings, recentDocs] = await Promise.all([
     listAdminCategories({ status: "active" }),
     listAdminAuthors({ status: "active" }),
     listAdminTags(),
     getSiteSettings(),
+    ArticleModel.find({ status: "published" })
+      .sort({ publishedAt: -1 })
+      .limit(30)
+      .select("title slug category")
+      .lean(),
   ]);
 
   const firstCat = catsData.items[0];
   const preferredAuthor =
-    user.role === "author"
-      ? user.id
-      : (authorsData.items.find((a) => a.role !== "super_admin" && a.slug !== "super-admin")?.id ??
-        authorsData.items[0]?.id ??
-        user.id);
+    authorsData.items.find((a) => a.id === user.id)?.id ?? authorsData.items[0]?.id ?? user.id;
 
   return (
     <ArticleEditorClient
@@ -49,7 +53,7 @@ async function NewArticleContent() {
         tags: [],
         authorId: preferredAuthor,
         heroImage: {
-          src: "/mock/articles/youth-push-digital-privacy-bill-hero.webp",
+          src: "",
           alt: "",
           caption: "",
           credit: "Khabar By GenZ Desk",
@@ -73,6 +77,13 @@ async function NewArticleContent() {
       availableTags={tagsData.items.map((t) => t.name)}
       canChooseAuthor={user.role !== "author"}
       maxFeatured={Number(settings.featuredCount ?? 4)}
+      currentUserRole={user.role}
+      relatedCandidates={recentDocs.map((d) => ({
+        id: d._id.toString(),
+        title: d.title,
+        slug: d.slug,
+        category: d.category,
+      }))}
     />
   );
 }

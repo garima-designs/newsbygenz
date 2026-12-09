@@ -16,7 +16,7 @@ export function HeroPagination({ slides, activeIndex, onSelect }: HeroPagination
   const { locale } = useLocale();
   const messages = useMessages();
 
-  if (slides.length === 0) return null;
+  if (slides.length <= 1) return null;
 
   return (
     <div

@@ -105,5 +105,16 @@ describe("hero slider index helpers", () => {
     const small = deriveHeroSecondaryCards([articles[0], articles[1]], 0, []);
     expect(small.nextSlide?.id).toBe("a2");
     expect(small.sideArticles.map((s) => s.id)).toEqual(["a2"]);
+
+    // Edge case: strictly 1 published article
+    const singleOnly = resolveHeroSlidesAndPool({
+      mode: "auto",
+      slideCount: 4,
+      latestPublished: [articles[0]],
+    });
+    expect(singleOnly.slides).toHaveLength(1);
+    const singleSecondary = deriveHeroSecondaryCards(singleOnly.slides, 0, singleOnly.extraPool);
+    expect(singleSecondary.nextSlide).toBeUndefined();
+    expect(singleSecondary.sideArticles).toEqual([]);
   });
 });

@@ -1,8 +1,10 @@
 import sanitizeHtml from "sanitize-html";
+import { isAllowedEmbedIframeSrc } from "@/lib/embeds";
 
 const ALLOWED_HTML_TAGS = [
   "p",
   "br",
+  "h1",
   "h2",
   "h3",
   "h4",
@@ -12,62 +14,145 @@ const ALLOWED_HTML_TAGS = [
   "i",
   "u",
   "s",
+  "sub",
+  "sup",
+  "mark",
+  "span",
+  "pre",
+  "code",
   "blockquote",
   "ul",
   "ol",
   "li",
+  "label",
+  "input",
   "a",
   "img",
   "figure",
   "figcaption",
   "hr",
   "iframe",
+  "div",
+  "section",
+  "details",
+  "summary",
+  "table",
+  "thead",
+  "tbody",
+  "tr",
+  "th",
+  "td",
+  "video",
+  "audio",
+  "source",
+];
+
+const BLOCK_DATA_ATTRS = [
+  "data-kbg-block",
+  "data-provider",
+  "data-url",
+  "data-id",
+  "data-iframe-src",
+  "data-embed-type",
+  "data-aspect",
+  "data-caption",
+  "data-align",
+  "data-width",
+  "data-credit",
+  "data-size",
+  "data-layout",
+  "data-items",
+  "data-variant",
+  "data-title",
+  "data-subtitle",
+  "data-slug",
+  "data-category",
+  "data-image",
+  "data-rows",
+  "data-stat",
+  "data-label",
+  "data-cta-text",
+  "data-cta-href",
+  "data-type",
+  "data-checked",
 ];
 
 /**
- * Strictly sanitizes rich-text article HTML on the server using an explicit tag/attribute allowlist.
- * Strips `<script>`, event handlers, `javascript:` URLs, and embeds outside YouTube.
+ * Strict XSS sanitization for CMS rich text HTML before persistence and public rendering.
  */
 export function sanitizeArticleHtml(dirtyHtml: string): string {
   return sanitizeHtml(dirtyHtml, {
     allowedTags: ALLOWED_HTML_TAGS,
     allowedAttributes: {
       a: ["href", "target", "rel"],
-      img: ["src", "alt", "width", "height", "loading"],
+      img: [
+        "src",
+        "alt",
+        "width",
+        "height",
+        "loading",
+        "data-align",
+        "data-size",
+        "data-caption",
+        "data-credit",
+        "data-blur",
+      ],
+      figure: ["data-kbg-block", "data-align", "data-size", "data-caption", "data-credit"],
       iframe: ["src", "width", "height", "title", "allow", "allowfullscreen", "frameborder"],
+      video: ["src", "controls", "poster", "preload", "playsinline", "width", "height"],
+      audio: ["src", "controls", "preload"],
+      source: ["src", "type"],
+      ul: ["data-type"],
+      li: ["data-type", "data-checked"],
+      input: ["type", "checked", "disabled"],
+      td: ["colspan", "rowspan", "colwidth"],
+      th: ["colspan", "rowspan", "colwidth"],
+      span: ["style", "data-footnote", "data-id", ...BLOCK_DATA_ATTRS],
+      p: ["style"],
+      h1: ["style", "id"],
+      h2: ["style", "id"],
+      h3: ["style", "id"],
+      h4: ["style", "id"],
+      blockquote: ["style", "data-kbg-block", "data-credit"],
+      div: ["id", "style", ...BLOCK_DATA_ATTRS],
+      section: ["id", "style", ...BLOCK_DATA_ATTRS],
       "*": ["class"],
     },
-    allowedSchemes: ["http", "https"],
+    allowedStyles: {
+      "*": {
+        color: [/^#[0-9a-fA-F]{3,6}$/, /^rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)$/],
+        "background-color": [/^#[0-9a-fA-F]{3,6}$/, /^rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)$/],
+        "text-align": [/^(left|center|right|justify)$/],
+        "margin-left": [/^\d+(px|rem|em)$/],
+      },
+    },
+    allowedSchemes: ["http", "https", "mailto"],
     allowedSchemesByTag: {
       img: ["http", "https"],
+      video: ["http", "https"],
+      audio: ["http", "https"],
+      source: ["http", "https"],
     },
     allowProtocolRelative: false,
     exclusiveFilter: (frame) => {
       if (frame.tag === "iframe") {
         const src = frame.attribs?.src || "";
-        return !/^https:\/\/(www\.youtube\.com|youtube\.com|www\.youtube-nocookie\.com)\/embed\/[A-Za-z0-9_-]+/i.test(
-          src
-        );
+        return !isAllowedEmbedIframeSrc(src);
+      }
+      if (frame.tag === "input") {
+        return frame.attribs?.type !== "checkbox";
       }
       return false;
     },
     transformTags: {
-      a: (tagName, attribs) => {
-        const href = attribs.href || "";
-        const isExternal = /^https?:\/\//i.test(href);
-        return {
-          tagName,
-          attribs: {
-            ...attribs,
-            ...(isExternal ? { target: "_blank", rel: "noopener noreferrer" } : {}),
-          },
-        };
-      },
-      iframe: (_tagName, attribs): sanitizeHtml.Tag => ({
-        tagName: "iframe",
+      a: sanitizeHtml.simpleTransform("a", {
+        rel: "noopener noreferrer nofollow",
+      }),
+      iframe: (tagName, attribs) => ({
+        tagName,
         attribs: {
           src: attribs.src || "",
-          title: attribs.title || "Embedded video",
+          title: attribs.title || "Embedded media",
           width: attribs.width || "560",
           height: attribs.height || "315",
           allowfullscreen: "true",
@@ -89,8 +174,6 @@ export function assertSameOrigin(request: Request): void {
 
   if (!origin && !referer) {
     if (process.env.NODE_ENV === "test") return;
-    // Allow CLI/curl with explicit JSON calls only if bearer secret isn't relied upon for session CSRF;
-    // browser form/fetch requests always include Origin on state-changing requests.
     return;
   }
 
@@ -121,11 +204,23 @@ export function assertSameOrigin(request: Request): void {
   }
 }
 
-export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
-const ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
+export function getMaxUploadBytes(): number {
+  const parsedMb = Number.parseInt(process.env.UPLOAD_MAX_MB || "10", 10);
+  const mb = Number.isFinite(parsedMb) && parsedMb > 0 && parsedMb <= 50 ? parsedMb : 10;
+  return mb * 1024 * 1024;
+}
+
+export const MAX_UPLOAD_BYTES = getMaxUploadBytes();
+const ALLOWED_MIME_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/avif",
+  "image/gif",
+]);
 
 /**
- * Validates file size <= 5MB, allowed MIME type, and actual binary magic bytes.
+ * Validates file size <= UPLOAD_MAX_MB (default 10 MB), allowed MIME type, and actual binary magic bytes.
  */
 export function validateImageUpload(
   buffer: Buffer,
@@ -134,14 +229,16 @@ export function validateImageUpload(
   if (!ALLOWED_MIME_TYPES.has(declaredMime)) {
     return {
       valid: false,
-      reason: "Unsupported file type. Upload JPG, PNG, WebP, or AVIF images only.",
+      reason: "Unsupported file type. Upload JPG, PNG, WebP, AVIF, or GIF images only.",
     };
   }
   if (buffer.length === 0) {
     return { valid: false, reason: "Empty file uploaded." };
   }
-  if (buffer.length > MAX_UPLOAD_BYTES) {
-    return { valid: false, reason: "Image exceeds 5 MB upload limit." };
+  const maxBytes = getMaxUploadBytes();
+  if (buffer.length > maxBytes) {
+    const maxMb = Math.round(maxBytes / (1024 * 1024));
+    return { valid: false, reason: `Image exceeds ${maxMb} MB upload limit.` };
   }
 
   const isJpeg =
@@ -160,11 +257,16 @@ export function validateImageUpload(
     buffer.length >= 12 &&
     buffer.subarray(4, 8).toString("ascii") === "ftyp" &&
     ["avif", "avis", "mif1"].includes(buffer.subarray(8, 12).toString("ascii"));
+  const isGif =
+    buffer.length >= 6 &&
+    (buffer.subarray(0, 6).toString("ascii") === "GIF87a" ||
+      buffer.subarray(0, 6).toString("ascii") === "GIF89a");
 
   if (isJpeg) return { valid: true, detectedMime: "image/jpeg" };
   if (isPng) return { valid: true, detectedMime: "image/png" };
   if (isWebp) return { valid: true, detectedMime: "image/webp" };
   if (isAvif) return { valid: true, detectedMime: "image/avif" };
+  if (isGif) return { valid: true, detectedMime: "image/gif" };
 
   return {
     valid: false,

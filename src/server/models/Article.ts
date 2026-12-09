@@ -20,6 +20,7 @@ const articleSchema = new Schema(
     tagHi: { type: String, trim: true },
     tags: { type: [String], default: [] },
     author: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    coAuthors: [{ type: Schema.Types.ObjectId, ref: "User" }],
     authorHi: { type: String, trim: true },
     heroImage: {
       src: { type: String, required: true },
@@ -43,6 +44,10 @@ const articleSchema = new Schema(
       default: "draft",
       required: true,
     },
+    reviewRequested: { type: Boolean, default: false },
+    showInHero: { type: Boolean, default: true },
+    allowComments: { type: Boolean, default: true },
+    relatedArticleIds: [{ type: Schema.Types.ObjectId, ref: "Article" }],
     publishedAt: { type: Date, default: null },
     scheduledAt: { type: Date, default: null },
     isFeatured: { type: Boolean, default: false },
@@ -56,6 +61,7 @@ const articleSchema = new Schema(
       title: { type: String, trim: true, default: "" },
       description: { type: String, trim: true, default: "" },
       ogImage: { type: String, trim: true, default: "" },
+      canonicalUrl: { type: String, trim: true, default: "" },
     },
   },
   { timestamps: true }

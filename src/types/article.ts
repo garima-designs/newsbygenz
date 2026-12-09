@@ -36,6 +36,7 @@ export interface ArticleSeo {
   title?: string;
   description?: string;
   ogImage?: string;
+  canonicalUrl?: string;
 }
 
 export interface Article {
@@ -62,6 +63,7 @@ export interface Article {
   tagHi?: string;
   tags?: string[];
   author: ArticleAuthor;
+  coAuthors?: ArticleAuthor[];
   authorHi?: string;
   readTimeMinutes: number;
   publishedAt: string;
@@ -70,6 +72,10 @@ export interface Article {
   thumbnail: ArticleThumbnail;
   isFeatured: boolean;
   featuredOrder: number;
+  showInHero?: boolean;
+  allowComments?: boolean;
+  reviewRequested?: boolean;
+  relatedArticleIds?: string[];
   latestOrder?: number;
   status: ArticleStatus | "scheduled" | "archived";
   scheduledAt?: string;

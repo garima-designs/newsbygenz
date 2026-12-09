@@ -23,6 +23,7 @@ export async function getAdminDashboardData(activityRangeDays: 7 | 30 = 7) {
     curr30Count,
     recentDocs,
     topDocs,
+    scheduledQueueDocs,
     unreadEnquiryDocs,
     categoryCounts,
     categoryDocs,
@@ -57,6 +58,7 @@ export async function getAdminDashboardData(activityRangeDays: 7 | 30 = 7) {
       .populate("author", "name avatar authorTitle")
       .lean(),
     ArticleModel.find({ status: "published" }).sort({ views: -1, publishedAt: -1 }).limit(5).lean(),
+    ArticleModel.find({ status: "scheduled" }).sort({ scheduledAt: 1 }).limit(10).lean(),
     EnquiryModel.find({ status: "new" }).sort({ receivedAt: -1 }).limit(4).lean(),
     ArticleModel.aggregate([{ $group: { _id: "$category", count: { $sum: 1 } } }]),
     CategoryModel.find().sort({ order: 1 }).lean(),
@@ -162,6 +164,12 @@ export async function getAdminDashboardData(activityRangeDays: 7 | 30 = 7) {
       title: doc.title,
       categoryLabel: catLabelMap.get(doc.category) ?? doc.category,
       views: doc.views ?? 0,
+    })),
+    upcomingScheduled: scheduledQueueDocs.map((doc) => ({
+      id: doc._id.toString(),
+      title: doc.title,
+      categoryLabel: catLabelMap.get(doc.category) ?? doc.category,
+      scheduledAt: doc.scheduledAt ? new Date(doc.scheduledAt).toISOString() : "",
     })),
     unreadEnquiries: unreadEnquiryDocs.map((e) => ({
       id: e._id.toString(),

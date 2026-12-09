@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { AdminPageSkeleton } from "@/features/admin/components/AdminPageSkeleton";
 import { ArticleEditorClient } from "@/features/admin/editor/ArticleEditorClient";
+import { utcToIstDateAndTime } from "@/lib/editorial";
 import { canAccessArticle, requireSession } from "@/server/auth/guards";
 import { connectToDatabase } from "@/server/db/connect";
 import { ArticleModel } from "@/server/models";
@@ -25,23 +26,20 @@ async function EditArticleContent({ params }: { params: Promise<{ id: string }> 
     notFound();
   }
 
-  const [catsData, authorsData, tagsData, settings] = await Promise.all([
+  const [catsData, authorsData, tagsData, settings, recentDocs] = await Promise.all([
     listAdminCategories(),
     listAdminAuthors(),
     listAdminTags(),
     getSiteSettings(),
+    ArticleModel.find({ status: "published" })
+      .sort({ publishedAt: -1 })
+      .limit(30)
+      .select("title slug category")
+      .lean(),
   ]);
 
-  const localScheduled = doc.scheduledAt
-    ? new Date(doc.scheduledAt.getTime() - doc.scheduledAt.getTimezoneOffset() * 60000)
-        .toISOString()
-        .slice(0, 16)
-    : "";
-  const localPublished = doc.publishedAt
-    ? new Date(doc.publishedAt.getTime() - doc.publishedAt.getTimezoneOffset() * 60000)
-        .toISOString()
-        .slice(0, 16)
-    : "";
+  const localScheduled = utcToIstDateAndTime(doc.scheduledAt).combined;
+  const localPublished = utcToIstDateAndTime(doc.publishedAt).combined;
 
   return (
     <ArticleEditorClient
@@ -64,6 +62,13 @@ async function EditArticleContent({ params }: { params: Promise<{ id: string }> 
         tag: doc.tag ?? "",
         tags: doc.tags ?? [],
         authorId: doc.author.toString(),
+        coAuthorIds: Array.isArray(doc.coAuthors) ? doc.coAuthors.map((c) => String(c)) : [],
+        reviewRequested: Boolean(doc.reviewRequested),
+        showInHero: doc.showInHero === undefined ? true : Boolean(doc.showInHero),
+        allowComments: doc.allowComments === undefined ? true : Boolean(doc.allowComments),
+        relatedArticleIds: Array.isArray(doc.relatedArticleIds)
+          ? doc.relatedArticleIds.map((r) => String(r))
+          : [],
         heroImage: {
           src: doc.heroImage?.src ?? "",
           alt: doc.heroImage?.alt ?? "",
@@ -86,6 +91,7 @@ async function EditArticleContent({ params }: { params: Promise<{ id: string }> 
           title: doc.seo?.title ?? "",
           description: doc.seo?.description ?? "",
           ogImage: doc.seo?.ogImage ?? "",
+          canonicalUrl: doc.seo?.canonicalUrl ?? "",
         },
       }}
       categories={catsData.items.map((c) => ({
@@ -97,6 +103,13 @@ async function EditArticleContent({ params }: { params: Promise<{ id: string }> 
       availableTags={tagsData.items.map((t) => t.name)}
       canChooseAuthor={user.role !== "author"}
       maxFeatured={Number(settings.featuredCount ?? 4)}
+      currentUserRole={user.role}
+      relatedCandidates={recentDocs.map((d) => ({
+        id: d._id.toString(),
+        title: d.title,
+        slug: d.slug,
+        category: d.category,
+      }))}
     />
   );
 }

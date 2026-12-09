@@ -456,10 +456,7 @@ export function ArticlesManagerClient({
                         <div className="flex items-center gap-3">
                           <div className="relative h-11 w-16 shrink-0 overflow-hidden rounded-lg bg-[var(--admin-card-subtle)]">
                             <SafeImage
-                              src={
-                                item.thumbnailSrc ||
-                                "/mock/cards/g20-climate-compact-india-proposal-card.webp"
-                              }
+                              src={item.thumbnailSrc || "/brand/logo-app-icon.png"}
                               alt={item.title}
                               fill
                               sizes="64px"
@@ -487,6 +484,7 @@ export function ArticlesManagerClient({
                       <td className="px-4 py-3 text-xs text-muted">
                         <span className="block font-medium text-text">
                           {dt.toLocaleDateString("en-IN", {
+                            timeZone: "Asia/Kolkata",
                             month: "short",
                             day: "numeric",
                             year: "numeric",
@@ -494,9 +492,11 @@ export function ArticlesManagerClient({
                         </span>
                         <span>
                           {dt.toLocaleTimeString("en-IN", {
+                            timeZone: "Asia/Kolkata",
                             hour: "2-digit",
                             minute: "2-digit",
-                          })}
+                          })}{" "}
+                          IST
                         </span>
                       </td>
                       <td className="px-4 py-3">

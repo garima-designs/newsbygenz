@@ -1,9 +1,13 @@
 "use client";
 
+import Link from "next/link";
+import { Logo } from "@/components/brand/Logo";
 import { Container } from "@/components/ui/Container";
+import { getPillClassName } from "@/components/ui/Pill";
 import { useLocale, useMessages } from "@/i18n/context";
 import { localized } from "@/i18n/localized";
 import { formatMessage } from "@/i18n/messages";
+import { cn } from "@/lib/utils";
 import type { Article } from "@/types";
 import { deriveHeroSecondaryCards } from "./heroSlider.utils";
 import { HeroBackground } from "./HeroBackground";
@@ -19,6 +23,7 @@ interface HeroSliderProps {
   sideArticles?: readonly Article[];
   autoplay?: boolean;
   intervalMs?: number;
+  dbUnavailable?: boolean;
 }
 
 export function HeroSlider({
@@ -27,6 +32,7 @@ export function HeroSlider({
   sideArticles: legacySideArticles,
   autoplay = true,
   intervalMs = 6000,
+  dbUnavailable = false,
 }: HeroSliderProps) {
   const { locale } = useLocale();
   const messages = useMessages();
@@ -37,7 +43,44 @@ export function HeroSlider({
   });
 
   if (slides.length === 0) {
-    return null;
+    return (
+      <section
+        aria-label={messages.hero.carouselAria}
+        className="relative overflow-hidden bg-gradient-to-br from-brand-blue/10 via-bg to-brand-red/10 py-14 lg:-mt-[138px] lg:pt-[200px] lg:pb-16"
+      >
+        <Container>
+          <div className="mx-auto max-w-2xl rounded-card border border-border bg-surface-glass p-8 text-center shadow-glass backdrop-blur-glass sm:p-10">
+            <Logo variant="primary" width={120} className="mx-auto" />
+            <h1 className="mt-5 font-display text-3xl text-text uppercase sm:text-4xl">
+              {dbUnavailable
+                ? locale === "hi"
+                  ? "डेटाबेस अस्थायी रूप से अनुपलब्ध है"
+                  : "Newsroom Feed Temporarily Unavailable"
+                : locale === "hi"
+                  ? "ताज़ा खबरें जल्द आ रही हैं"
+                  : "Fresh Stories Coming Soon"}
+            </h1>
+            <p className="mt-3 text-sm leading-relaxed text-muted sm:text-base">
+              {dbUnavailable
+                ? locale === "hi"
+                  ? "हम न्यूज़ सर्वर से पुनः जुड़ने का प्रयास कर रहे हैं। कृपया थोड़ी देर में पुनः प्रयास करें।"
+                  : "We are having trouble reaching the editorial database right now. No cached demo copy is shown — please check back shortly."
+                : locale === "hi"
+                  ? "संपादकीय डेस्क से अगली रिपोर्ट प्रकाशित होते ही यहाँ दिखाई देगी।"
+                  : "Our newsroom is preparing the next dispatch. Published stories will appear here immediately."}
+            </p>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <Link href="/about" className={getPillClassName("blue", "md")}>
+                {locale === "hi" ? "हमारे बारे में" : "About Khabar By GenZ"}
+              </Link>
+              <Link href="/tips" className={getPillClassName("glass", "md")}>
+                {locale === "hi" ? "टिप भेजें" : "Send a News Tip"}
+              </Link>
+            </div>
+          </div>
+        </Container>
+      </section>
+    );
   }
 
   const activeSlide = slides[activeIndex];
@@ -48,6 +91,7 @@ export function HeroSlider({
       ? derived.sideArticles
       : (legacySideArticles ?? []).filter((item) => item.id !== activeSlide.id).slice(0, 3);
   const activeLocalized = localized(activeSlide, locale);
+  const hasSideRail = resolvedSideArticles.length > 0;
 
   return (
     <section
@@ -72,7 +116,12 @@ export function HeroSlider({
       {/* Main Hero Grid */}
       <Container className="relative z-30 -mt-8 flex flex-1 flex-col justify-center gap-8 md:-mt-12 lg:mt-0 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
         {/* Left Column: Story Content + Pagination + balanced Next Preview */}
-        <div className="flex flex-col justify-center gap-6 lg:w-[50%] xl:w-[46%]">
+        <div
+          className={cn(
+            "flex flex-col justify-center gap-6",
+            hasSideRail ? "lg:w-[50%] xl:w-[46%]" : "max-w-3xl lg:w-[70%] xl:w-[62%]"
+          )}
+        >
           <div className="space-y-5">
             <HeroContent article={activeSlide} />
             <HeroPagination slides={slides} activeIndex={activeIndex} onSelect={goTo} />
@@ -82,7 +131,7 @@ export function HeroSlider({
         </div>
 
         {/* Right Column: 1 Large Card + 2 Compact Cards derived dynamically */}
-        <HeroSideCards articles={resolvedSideArticles} />
+        {hasSideRail && <HeroSideCards articles={resolvedSideArticles} />}
       </Container>
     </section>
   );

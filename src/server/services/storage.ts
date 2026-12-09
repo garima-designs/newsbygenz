@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
+import { del, put } from "@vercel/blob";
 import sharp from "sharp";
 
 export interface StoredImageResult {
@@ -49,6 +50,7 @@ async function optimizeImageAssets(
       .slice(0, 48) || "image";
   const uniqueId = `${safeStem}-${crypto.randomBytes(5).toString("hex")}`;
 
+  // Auto-rotate and omit .withMetadata() so EXIF/GPS tags are stripped cleanly by Sharp.
   const image = sharp(buffer).rotate();
   const resizedMain = image.clone().resize({ width: 1920, withoutEnlargement: true });
   const webpBuffer = await resizedMain.clone().webp({ quality: 84 }).toBuffer();
@@ -360,8 +362,70 @@ export class R2StorageProvider implements StorageProvider {
   }
 }
 
+/**
+ * Production Vercel Blob uploader (`STORAGE_PROVIDER=blob` or `STORAGE_DRIVER=blob`).
+ * Stores optimized WebP, AVIF, and thumbnail variants on Vercel Blob public CDN.
+ */
+export class VercelBlobStorageProvider implements StorageProvider {
+  readonly name = "blob";
+  private readonly token: string;
+
+  constructor(token: string) {
+    this.token = token;
+  }
+
+  async saveImage(buffer: Buffer, originalName: string): Promise<StoredImageResult> {
+    const assets = await optimizeImageAssets(buffer, originalName);
+    const prefix = `uploads/${assets.year}/${assets.month}/${assets.uniqueId}`;
+
+    const [mainBlob, avifBlob, thumbBlob] = await Promise.all([
+      put(`${prefix}.webp`, assets.webpBuffer, {
+        access: "public",
+        contentType: "image/webp",
+        addRandomSuffix: false,
+        token: this.token,
+      }),
+      put(`${prefix}.avif`, assets.avifBuffer, {
+        access: "public",
+        contentType: "image/avif",
+        addRandomSuffix: false,
+        token: this.token,
+      }),
+      put(`${prefix}-thumb.webp`, assets.thumbBuffer, {
+        access: "public",
+        contentType: "image/webp",
+        addRandomSuffix: false,
+        token: this.token,
+      }),
+    ]);
+
+    return {
+      url: mainBlob.url,
+      avifUrl: avifBlob.url,
+      thumbUrl: thumbBlob.url,
+      blurDataURL: assets.blurDataURL,
+      width: assets.width,
+      height: assets.height,
+      size: assets.webpBuffer.length,
+      mime: "image/webp",
+    };
+  }
+
+  async deleteImage(publicUrl: string): Promise<void> {
+    if (!publicUrl.includes("blob.vercel-storage.com")) return;
+    const stem = publicUrl.replace(/\.webp(?:\?.*)?$/, "");
+    await del([publicUrl, `${stem}.avif`, `${stem}-thumb.webp`], {
+      token: this.token,
+    }).catch(() => {});
+  }
+}
+
 export function getStorageProvider(): StorageProvider {
-  const driver = process.env.STORAGE_DRIVER?.trim().toLowerCase();
+  const driver = (process.env.STORAGE_PROVIDER || process.env.STORAGE_DRIVER || "")
+    .trim()
+    .toLowerCase();
+
+  const blobToken = process.env.BLOB_READ_WRITE_TOKEN?.trim();
 
   const r2Endpoint = process.env.R2_ENDPOINT?.trim();
   const r2Bucket = process.env.R2_BUCKET?.trim();
@@ -372,6 +436,17 @@ export function getStorageProvider(): StorageProvider {
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
   const cloudKey = process.env.CLOUDINARY_API_KEY?.trim();
   const cloudSecret = process.env.CLOUDINARY_API_SECRET?.trim();
+
+  if (driver === "local") {
+    return new LocalStorageProvider();
+  }
+
+  if (driver === "blob" || (!driver && blobToken)) {
+    if (!blobToken) {
+      throw new Error("STORAGE_PROVIDER=blob requires BLOB_READ_WRITE_TOKEN.");
+    }
+    return new VercelBlobStorageProvider(blobToken);
+  }
 
   if (driver === "r2" || (!driver && r2Endpoint && r2Bucket && r2Access && r2Secret && r2BaseUrl)) {
     if (!r2Endpoint || !r2Bucket || !r2Access || !r2Secret || !r2BaseUrl) {

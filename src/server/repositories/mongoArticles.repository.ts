@@ -2,17 +2,26 @@ import { normalizeBodyToParagraphs } from "@/lib/editorial";
 import { filterArticlesByQuery, type SearchFilterOptions } from "@/features/search/search.utils";
 import { HERO_FEATURED_SLOTS, HERO_SIDE_CARD_COUNT, SECTION_CAROUSEL_LIMIT } from "@/lib/constants";
 import { connectToDatabase, isDatabaseConfigured } from "@/server/db/connect";
-import { ArticleModel, CategoryModel, ShowModel, UserModel, VideoModel } from "@/server/models";
+import {
+  ArticleModel,
+  AuditLogModel,
+  CategoryModel,
+  ShowModel,
+  UserModel,
+  VideoModel,
+} from "@/server/models";
 import type { ArticleRepository, CategoryQueryOptions } from "@/services/articles.repository";
 import type { Article, CategoryConfig, CategorySlug, Show, Video } from "@/types";
 import { invalidateContentTags } from "@/server/services/revalidate";
 
-let loggedFallbackWarning = false;
+let loggedDbWarning = false;
 
-function warnMockFallbackOnce(reason: string) {
-  if (!loggedFallbackWarning && process.env.NODE_ENV !== "test") {
-    loggedFallbackWarning = true;
-    console.warn(`[Khabar By GenZ] Falling back to MockArticleRepository: ${reason}`);
+function warnDbUnavailableOnce(reason: string) {
+  if (!loggedDbWarning && process.env.NODE_ENV !== "test") {
+    loggedDbWarning = true;
+    console.warn(
+      `[Khabar By GenZ] MongoDB unavailable (serving empty state, no fake articles): ${reason}`
+    );
   }
 }
 
@@ -27,6 +36,7 @@ interface PopulatedAuthor {
 
 export function mapMongoDocToArticle(doc: Record<string, unknown>): Article {
   const authorRaw = doc.author as PopulatedAuthor | undefined;
+  const coAuthorsRaw = Array.isArray(doc.coAuthors) ? (doc.coAuthors as PopulatedAuthor[]) : [];
   const bodyHtml = typeof doc.body === "string" ? doc.body : "";
   const bodyParagraphs = normalizeBodyToParagraphs(bodyHtml);
 
@@ -59,10 +69,20 @@ export function mapMongoDocToArticle(doc: Record<string, unknown>): Article {
       id: authorRaw?._id ? authorRaw._id.toString() : undefined,
       name: authorRaw?.name || "Khabar Desk",
       slug: authorRaw?.slug || undefined,
-      avatar: authorRaw?.avatar || "/mock/authors/aanya-sharma-192.webp",
+      avatar: authorRaw?.avatar || "/brand/logo-app-icon.png",
       bio: authorRaw?.bio || undefined,
       title: authorRaw?.authorTitle || undefined,
     },
+    coAuthors: coAuthorsRaw
+      .filter((c) => c && typeof c === "object" && c.name)
+      .map((c) => ({
+        id: c._id ? c._id.toString() : undefined,
+        name: c.name || "Contributor",
+        slug: c.slug || undefined,
+        avatar: c.avatar || "/brand/logo-app-icon.png",
+        bio: c.bio || undefined,
+        title: c.authorTitle || undefined,
+      })),
     authorHi: doc.authorHi ? String(doc.authorHi) : undefined,
     readTimeMinutes: Number(doc.readTimeMinutes ?? 4),
     publishedAt: doc.publishedAt
@@ -72,7 +92,7 @@ export function mapMongoDocToArticle(doc: Record<string, unknown>): Article {
         : "1970-01-01T00:00:00.000Z",
     updatedAt: doc.updatedAt ? new Date(doc.updatedAt as string | Date).toISOString() : undefined,
     heroImage: {
-      src: String(hero.src ?? "/mock/articles/youth-push-digital-privacy-bill-hero.webp"),
+      src: String(hero.src ?? ""),
       alt: String(hero.alt ?? doc.title ?? ""),
       caption: hero.caption ? String(hero.caption) : undefined,
       credit: hero.credit ? String(hero.credit) : undefined,
@@ -83,12 +103,18 @@ export function mapMongoDocToArticle(doc: Record<string, unknown>): Article {
       blurDataURL: hero.blurDataURL ? String(hero.blurDataURL) : undefined,
     },
     thumbnail: {
-      src: String(thumb.src ?? hero.src ?? "/mock/cards/youth-push-digital-privacy-bill-card.webp"),
+      src: String(thumb.src ?? hero.src ?? ""),
       alt: String(thumb.alt ?? doc.title ?? ""),
       blurDataURL: thumb.blurDataURL ? String(thumb.blurDataURL) : undefined,
     },
     isFeatured: Boolean(doc.isFeatured),
     featuredOrder: Number(doc.featuredOrder ?? 0),
+    showInHero: doc.showInHero === undefined ? true : Boolean(doc.showInHero),
+    allowComments: doc.allowComments === undefined ? true : Boolean(doc.allowComments),
+    reviewRequested: Boolean(doc.reviewRequested),
+    relatedArticleIds: Array.isArray(doc.relatedArticleIds)
+      ? doc.relatedArticleIds.map((r) => String(r))
+      : [],
     latestOrder: typeof doc.latestOrder === "number" ? doc.latestOrder : undefined,
     status: String(doc.status ?? "published") as Article["status"],
     scheduledAt: doc.scheduledAt
@@ -101,6 +127,7 @@ export function mapMongoDocToArticle(doc: Record<string, unknown>): Article {
       title: seo.title ? String(seo.title) : undefined,
       description: seo.description ? String(seo.description) : undefined,
       ogImage: seo.ogImage ? String(seo.ogImage) : undefined,
+      canonicalUrl: seo.canonicalUrl ? String(seo.canonicalUrl) : undefined,
     },
   };
 }
@@ -115,21 +142,30 @@ export async function publishDueScheduledArticles(): Promise<number> {
       status: "scheduled",
       scheduledAt: { $lte: now },
     })
-      .select("_id slug category tags")
+      .select("_id author title slug category tags scheduledAt")
       .lean();
 
     if (dueDocs.length === 0) return 0;
 
     for (const doc of dueDocs) {
+      const effectivePubAt = doc.scheduledAt ? new Date(doc.scheduledAt) : now;
       await ArticleModel.updateOne(
         { _id: doc._id, status: "scheduled" },
         {
           $set: {
             status: "published",
-            publishedAt: now,
+            publishedAt: effectivePubAt,
           },
         }
       );
+      await AuditLogModel.create({
+        actorId: doc.author,
+        actorEmail: "cron@khabarbygenz.in",
+        action: "publish",
+        targetType: "article",
+        targetId: doc._id.toString(),
+        summary: `Auto-published scheduled article "${doc.title}"`,
+      }).catch(() => {});
       invalidateContentTags({
         slug: doc.slug,
         category: doc.category,
@@ -143,83 +179,71 @@ export async function publishDueScheduledArticles(): Promise<number> {
 }
 
 export class MongoArticleRepository implements ArticleRepository {
-  private readonly fallback: ArticleRepository;
-
-  constructor(fallback: ArticleRepository) {
-    this.fallback = fallback;
-  }
-
-  private async withDbOrFallback<T>(
-    dbFn: () => Promise<T>,
-    fallbackFn: () => Promise<T>
-  ): Promise<T> {
+  private async withDbOrEmpty<T>(dbFn: () => Promise<T>, emptyValue: T, label: string): Promise<T> {
     if (!isDatabaseConfigured()) {
-      warnMockFallbackOnce("MONGODB_URI is not configured.");
-      return fallbackFn();
+      warnDbUnavailableOnce("MONGODB_URI is not configured.");
+      return emptyValue;
     }
     try {
       await connectToDatabase();
       return await dbFn();
     } catch (error) {
       const msg = error instanceof Error ? error.message : "Database unavailable";
-      const isProdRuntime =
-        process.env.NODE_ENV === "production" &&
-        process.env.NEXT_PHASE !== "phase-production-build" &&
-        process.env.ALLOW_MOCK_FALLBACK !== "true";
-
-      if (isProdRuntime) {
-        console.error(`[Khabar By GenZ] CRITICAL MongoDB failure in production: ${msg}`);
-        throw error;
-      }
-
-      warnMockFallbackOnce(msg);
-      return fallbackFn();
+      console.error(`[Khabar By GenZ] MongoDB query "${label}" failed: ${msg}`);
+      return emptyValue;
     }
   }
 
   async getHeroArticles(): Promise<Article[]> {
-    return this.withDbOrFallback(
+    return this.withDbOrEmpty(
       async () => {
-        const docs = await ArticleModel.find({ status: "published", isFeatured: true })
+        const docs = await ArticleModel.find({
+          status: "published",
+          publishedAt: { $lte: new Date() },
+          isFeatured: true,
+        })
           .sort({ featuredOrder: 1, publishedAt: -1 })
           .limit(HERO_FEATURED_SLOTS)
           .populate("author", "name slug avatar bio authorTitle")
           .lean();
-        if (docs.length === 0) return this.fallback.getHeroArticles();
         return docs.map((d) => mapMongoDocToArticle(d as unknown as Record<string, unknown>));
       },
-      () => this.fallback.getHeroArticles()
+      [],
+      "getHeroArticles"
     );
   }
 
   async getHeroSideArticles(): Promise<Article[]> {
-    return this.withDbOrFallback(
+    return this.withDbOrEmpty(
       async () => {
         const hero = await this.getHeroArticles();
         const heroSlugs = hero.map((a) => a.slug);
         const docs = await ArticleModel.find({
           status: "published",
+          publishedAt: { $lte: new Date() },
           slug: { $nin: heroSlugs },
         })
           .sort({ publishedAt: -1 })
           .limit(HERO_SIDE_CARD_COUNT)
           .populate("author", "name slug avatar bio authorTitle")
           .lean();
-        if (docs.length === 0) return this.fallback.getHeroSideArticles();
         return docs.map((d) => mapMongoDocToArticle(d as unknown as Record<string, unknown>));
       },
-      () => this.fallback.getHeroSideArticles()
+      [],
+      "getHeroSideArticles"
     );
   }
 
   async getLatest(limit: number = SECTION_CAROUSEL_LIMIT): Promise<Article[]> {
     const safeLimit = Math.max(0, limit);
-    return this.withDbOrFallback(
+    return this.withDbOrEmpty(
       async () => {
-        const docs = await ArticleModel.find({ status: "published" })
+        const docs = await ArticleModel.find({
+          status: "published",
+          publishedAt: { $lte: new Date() },
+        })
           .populate("author", "name slug avatar bio authorTitle")
           .lean();
-        if (docs.length === 0) return this.fallback.getLatest(safeLimit);
 
         return docs
           .map((d) => mapMongoDocToArticle(d as unknown as Record<string, unknown>))
@@ -231,7 +255,8 @@ export class MongoArticleRepository implements ArticleRepository {
           })
           .slice(0, safeLimit);
       },
-      () => this.fallback.getLatest(safeLimit)
+      [],
+      "getLatest"
     );
   }
 
@@ -241,9 +266,13 @@ export class MongoArticleRepository implements ArticleRepository {
   ): Promise<Article[]> {
     const offset = Math.max(0, options.offset ?? 0);
     const limit = options.limit !== undefined ? Math.max(0, options.limit) : undefined;
-    return this.withDbOrFallback(
+    return this.withDbOrEmpty(
       async () => {
-        const query = ArticleModel.find({ status: "published", category: slug })
+        const query = ArticleModel.find({
+          status: "published",
+          publishedAt: { $lte: new Date() },
+          category: slug,
+        })
           .sort({ publishedAt: -1 })
           .skip(offset)
           .populate("author", "name slug avatar bio authorTitle");
@@ -251,7 +280,8 @@ export class MongoArticleRepository implements ArticleRepository {
         const docs = await query.lean();
         return docs.map((d) => mapMongoDocToArticle(d as unknown as Record<string, unknown>));
       },
-      () => this.fallback.getByCategory(slug as CategorySlug, options)
+      [],
+      "getByCategory"
     );
   }
 
@@ -261,11 +291,12 @@ export class MongoArticleRepository implements ArticleRepository {
     category?: CategorySlug
   ): Promise<Article[]> {
     const safeLimit = Math.max(0, limit);
-    return this.withDbOrFallback(
+    return this.withDbOrEmpty(
       async () => {
         const escaped = tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
         const filter: Record<string, unknown> = {
           status: "published",
+          publishedAt: { $lte: new Date() },
           $or: [
             { tag: { $regex: new RegExp(`^${escaped}$`, "i") } },
             { tags: { $regex: new RegExp(`^${escaped}$`, "i") } },
@@ -279,35 +310,65 @@ export class MongoArticleRepository implements ArticleRepository {
           .lean();
         return docs.map((d) => mapMongoDocToArticle(d as unknown as Record<string, unknown>));
       },
-      () => this.fallback.getByTag(tag, limit, category)
+      [],
+      "getByTag"
     );
   }
 
   async getBySlug(slug: string, allowDraftPreview = false): Promise<Article | null> {
-    return this.withDbOrFallback(
+    return this.withDbOrEmpty(
       async () => {
         const filter: Record<string, unknown> = { slug };
         if (!allowDraftPreview) {
           filter.status = "published";
+          filter.publishedAt = { $lte: new Date() };
         }
         const doc = await ArticleModel.findOne(filter)
           .populate("author", "name slug avatar bio authorTitle")
+          .populate("coAuthors", "name slug avatar bio authorTitle")
           .lean();
-        if (!doc) {
-          return allowDraftPreview ? null : this.fallback.getBySlug(slug);
-        }
+        if (!doc) return null;
         return mapMongoDocToArticle(doc as unknown as Record<string, unknown>);
       },
-      () => this.fallback.getBySlug(slug)
+      null,
+      "getBySlug"
     );
   }
 
   async getRelated(article: Article, limit: number = 4): Promise<Article[]> {
     const safeLimit = Math.max(0, limit);
-    return this.withDbOrFallback(
+    return this.withDbOrEmpty(
       async () => {
+        const manualIds = article.relatedArticleIds ?? [];
+        let manualRelated: Article[] = [];
+        if (manualIds.length > 0) {
+          const manualDocs = await ArticleModel.find({
+            _id: { $in: manualIds },
+            status: "published",
+            publishedAt: { $lte: new Date() },
+            slug: { $ne: article.slug },
+          })
+            .populate("author", "name slug avatar bio authorTitle")
+            .lean();
+          const byId = new Map(
+            manualDocs.map((d) => [
+              d._id.toString(),
+              mapMongoDocToArticle(d as unknown as Record<string, unknown>),
+            ])
+          );
+          manualRelated = manualIds
+            .map((id) => byId.get(id))
+            .filter((item): item is Article => Boolean(item));
+        }
+
+        if (manualRelated.length >= safeLimit) {
+          return manualRelated.slice(0, safeLimit);
+        }
+
+        const excludeIds = new Set(manualRelated.map((a) => a.id));
         const docs = await ArticleModel.find({
           status: "published",
+          publishedAt: { $lte: new Date() },
           slug: { $ne: article.slug },
         })
           .sort({ publishedAt: -1 })
@@ -315,20 +376,25 @@ export class MongoArticleRepository implements ArticleRepository {
           .populate("author", "name slug avatar bio authorTitle")
           .lean();
 
-        const candidates = docs.map((d) =>
-          mapMongoDocToArticle(d as unknown as Record<string, unknown>)
+        const candidates = docs
+          .map((d) => mapMongoDocToArticle(d as unknown as Record<string, unknown>))
+          .filter((a) => !excludeIds.has(a.id));
+        const autoRanked = rankRelatedArticles(
+          article,
+          candidates,
+          Math.max(0, safeLimit - manualRelated.length)
         );
-        return rankRelatedArticles(article, candidates, safeLimit);
+        return [...manualRelated, ...autoRanked];
       },
-      () => this.fallback.getRelated(article, limit)
+      [],
+      "getRelated"
     );
   }
 
   async getShows(): Promise<Show[]> {
-    return this.withDbOrFallback(
+    return this.withDbOrEmpty(
       async () => {
         const docs = await ShowModel.find().sort({ order: 1 }).lean();
-        if (docs.length === 0) return this.fallback.getShows();
         return docs.map((d) => ({
           id: d._id.toString(),
           slug: d.slug,
@@ -340,17 +406,17 @@ export class MongoArticleRepository implements ArticleRepository {
           order: d.order,
         }));
       },
-      () => this.fallback.getShows()
+      [],
+      "getShows"
     );
   }
 
   async getOriginals(limit?: number): Promise<Video[]> {
-    return this.withDbOrFallback(
+    return this.withDbOrEmpty(
       async () => {
         const q = VideoModel.find().sort({ order: 1 });
         if (limit !== undefined) q.limit(Math.max(0, limit));
         const docs = await q.lean();
-        if (docs.length === 0) return this.fallback.getOriginals(limit);
         return docs.map((d) => ({
           id: d._id.toString(),
           slug: d.slug,
@@ -364,7 +430,8 @@ export class MongoArticleRepository implements ArticleRepository {
           durationLabel: d.durationLabel ?? undefined,
         }));
       },
-      () => this.fallback.getOriginals(limit)
+      [],
+      "getOriginals"
     );
   }
 
@@ -408,100 +475,87 @@ export function rankRelatedArticles(
 }
 
 export async function getTrendingArticles(repo: ArticleRepository, limit = 5): Promise<Article[]> {
-  if (isDatabaseConfigured()) {
-    try {
-      await connectToDatabase();
-      const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-      const recent = await ArticleModel.find({
-        status: "published",
-        publishedAt: { $gte: sevenDaysAgo },
-      })
-        .sort({ views: -1, publishedAt: -1 })
-        .limit(limit)
-        .populate("author", "name slug avatar bio authorTitle")
-        .lean();
+  if (!isDatabaseConfigured()) return [];
+  try {
+    await connectToDatabase();
+    const now = new Date();
+    const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const recent = await ArticleModel.find({
+      status: "published",
+      publishedAt: { $gte: sevenDaysAgo, $lte: now },
+    })
+      .sort({ views: -1, publishedAt: -1 })
+      .limit(limit)
+      .populate("author", "name slug avatar bio authorTitle")
+      .lean();
 
-      if (recent.length > 0) {
-        return recent.map((d) => mapMongoDocToArticle(d as unknown as Record<string, unknown>));
-      }
-
-      const topEver = await ArticleModel.find({ status: "published" })
-        .sort({ views: -1, publishedAt: -1 })
-        .limit(limit)
-        .populate("author", "name slug avatar bio authorTitle")
-        .lean();
-      if (topEver.length > 0) {
-        return topEver.map((d) => mapMongoDocToArticle(d as unknown as Record<string, unknown>));
-      }
-    } catch {
-      // Fallback handled cleanly below
+    if (recent.length > 0) {
+      return recent.map((d) => mapMongoDocToArticle(d as unknown as Record<string, unknown>));
     }
+
+    const topEver = await ArticleModel.find({
+      status: "published",
+      publishedAt: { $lte: now },
+    })
+      .sort({ views: -1, publishedAt: -1 })
+      .limit(limit)
+      .populate("author", "name slug avatar bio authorTitle")
+      .lean();
+    if (topEver.length > 0) {
+      return topEver.map((d) => mapMongoDocToArticle(d as unknown as Record<string, unknown>));
+    }
+    return [];
+  } catch (error) {
+    console.error("[Khabar By GenZ] Failed loading trending articles:", error);
+    return repo.getLatest(limit).catch(() => []);
   }
-  return repo.getLatest(limit);
 }
 
 export async function getAuthorBySlugWithArticles(
   slug: string,
-  repo: ArticleRepository,
+  _repo: ArticleRepository,
   page = 1,
   limit = 12
 ) {
-  if (isDatabaseConfigured()) {
-    try {
-      await connectToDatabase();
-      const user = await UserModel.findOne({ slug }).lean();
-      if (user) {
-        const total = await ArticleModel.countDocuments({
-          author: user._id,
-          status: "published",
-        });
-        const docs = await ArticleModel.find({
-          author: user._id,
-          status: "published",
-        })
-          .sort({ publishedAt: -1 })
-          .skip((page - 1) * limit)
-          .limit(limit)
-          .populate("author", "name slug avatar bio authorTitle")
-          .lean();
+  if (!isDatabaseConfigured()) return null;
+  try {
+    await connectToDatabase();
+    const user = await UserModel.findOne({ slug }).lean();
+    if (!user) return null;
+    const nowFilter = { $lte: new Date() };
+    const total = await ArticleModel.countDocuments({
+      author: user._id,
+      status: "published",
+      publishedAt: nowFilter,
+    });
+    const docs = await ArticleModel.find({
+      author: user._id,
+      status: "published",
+      publishedAt: nowFilter,
+    })
+      .sort({ publishedAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .populate("author", "name slug avatar bio authorTitle")
+      .lean();
 
-        return {
-          author: {
-            id: user._id.toString(),
-            name: user.name,
-            slug: user.slug,
-            avatar: user.avatar,
-            bio: user.bio,
-            title: user.authorTitle,
-            socials: user.socials || {},
-          },
-          articles: docs.map((d) => mapMongoDocToArticle(d as unknown as Record<string, unknown>)),
-          total,
-        };
-      }
-    } catch {
-      // Fallback cleanly to mock list
-    }
+    return {
+      author: {
+        id: user._id.toString(),
+        name: user.name,
+        slug: user.slug,
+        avatar: user.avatar,
+        bio: user.bio,
+        title: user.authorTitle,
+        socials: user.socials || {},
+      },
+      articles: docs.map((d) => mapMongoDocToArticle(d as unknown as Record<string, unknown>)),
+      total,
+    };
+  } catch (error) {
+    console.error("[Khabar By GenZ] Failed loading author archive:", error);
+    return null;
   }
-
-  const all = await repo.getLatest(200);
-  const matching = all.filter(
-    (a) => (a.author.slug || a.author.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")) === slug
-  );
-  if (matching.length === 0) return null;
-  const first = matching[0].author;
-  return {
-    author: {
-      id: first.id ?? slug,
-      name: first.name,
-      slug,
-      avatar: first.avatar,
-      bio: first.bio ?? "Staff contributor at Khabar By GenZ.",
-      title: first.title ?? "Correspondent",
-    },
-    articles: matching.slice((page - 1) * limit, page * limit),
-    total: matching.length,
-  };
 }
 
 export async function getCachedPublicCategoryMeta(

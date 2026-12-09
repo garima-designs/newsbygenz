@@ -8,9 +8,6 @@ import { ShowCard } from "./ShowCard";
 
 export async function ShowsSection() {
   const [shows, locale] = await Promise.all([getCachedShows(), getRequestLocale()]);
-
-  if (shows.length === 0) return null;
-
   const messages = getMessages(locale);
 
   return (
@@ -26,17 +23,25 @@ export async function ShowsSection() {
         </div>
 
         <div className="min-w-0 flex-1 lg:w-[79%]">
-          <Carousel
-            ariaLabel={messages.sections.shows.title}
-            itemCount={shows.length}
-            controlsPlacement="bottom-center"
-            showDots
-            trackClassName="md:gap-3.5"
-          >
-            {shows.map((show) => (
-              <ShowCard key={show.id} show={show} />
-            ))}
-          </Carousel>
+          {shows.length === 0 ? (
+            <div className="rounded-card border border-border bg-surface/80 px-6 py-12 text-center text-sm text-muted">
+              {locale === "hi"
+                ? "हमारे ओरिजिनल शो जल्द आ रहे हैं।"
+                : "Original newsroom shows are coming soon."}
+            </div>
+          ) : (
+            <Carousel
+              ariaLabel={messages.sections.shows.title}
+              itemCount={shows.length}
+              controlsPlacement="bottom-center"
+              showDots
+              trackClassName="md:gap-3.5"
+            >
+              {shows.map((show) => (
+                <ShowCard key={show.id} show={show} />
+              ))}
+            </Carousel>
+          )}
         </div>
       </div>
     </ScreenSection>

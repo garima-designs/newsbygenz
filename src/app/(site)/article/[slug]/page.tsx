@@ -8,7 +8,6 @@ import { buildSafeArticleHtmlAndToc } from "@/features/articles/articleHtml.util
 import { slugify } from "@/lib/editorial";
 import { SITE_CONFIG } from "@/lib/site.config";
 import { canAccessArticle, getAuthenticatedUser } from "@/server/auth/guards";
-import { articlesRepository } from "@/services/articles.repository";
 import {
   getCachedActiveCategories,
   getCachedAdjacentCategoryArticles,
@@ -25,13 +24,6 @@ interface ArticlePageProps {
   searchParams?: Promise<{ preview?: string }>;
 }
 
-export async function generateStaticParams() {
-  const latest = await articlesRepository.getLatest(100);
-  return latest.map((article) => ({
-    slug: article.slug,
-  }));
-}
-
 export async function generateMetadata({ params }: ArticlePageProps): Promise<Metadata> {
   const { slug } = await params;
   const article = await getCachedArticleBySlug(slug);
@@ -40,7 +32,8 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
     return { title: "Article Not Found" };
   }
 
-  const canonical = `${SITE_CONFIG.url}/article/${article.slug}`;
+  const canonical =
+    article.seo?.canonicalUrl?.trim() || `${SITE_CONFIG.url}/article/${article.slug}`;
   const ogTitle = article.seo?.title || article.title;
   const ogDescription = article.seo?.description || article.excerpt;
   const ogImage = article.seo?.ogImage || article.heroImage.src;

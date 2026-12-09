@@ -17,6 +17,7 @@ import { formatPublishedDate, formatReadTime } from "@/lib/formatters";
 import type { Article, CategoryConfig } from "@/types";
 import type { TocHeading } from "./articleHtml.utils";
 import { ArticleCard } from "./ArticleCard";
+import { ArticleRichBody } from "./ArticleRichBody";
 import { ArticleEngagementControls, ArticleReadingProgressBar } from "./ArticleInteractiveTools";
 
 interface ArticlePageViewProps {
@@ -147,6 +148,9 @@ export function ArticlePageView({
               <div>
                 <p className="font-heading text-sm font-bold text-text transition-colors group-hover:text-brand-blue">
                   {localizedArticle.authorName}
+                  {article.coAuthors && article.coAuthors.length > 0
+                    ? ` & ${article.coAuthors.map((c) => c.name).join(", ")}`
+                    : ""}
                 </p>
                 <p className="text-xs text-muted">
                   {article.author.title ||
@@ -280,10 +284,7 @@ export function ArticlePageView({
             )}
 
             {/* Sanitized Rich Editorial Body */}
-            <div
-              className="article-prose max-w-[700px] space-y-5 font-sans text-[17.5px] leading-[1.78] text-text sm:text-[18.5px] [&_a]:font-semibold [&_a]:text-brand-blue [&_a]:underline [&_blockquote]:my-6 [&_blockquote]:rounded-r-xl [&_blockquote]:border-l-4 [&_blockquote]:border-brand-red [&_blockquote]:bg-surface [&_blockquote]:px-5 [&_blockquote]:py-4 [&_blockquote]:font-heading [&_blockquote]:text-lg [&_blockquote]:text-text [&_blockquote]:italic [&_h2]:mt-8 [&_h2]:scroll-mt-44 [&_h2]:font-heading [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-text [&_h3]:mt-6 [&_h3]:scroll-mt-44 [&_h3]:font-heading [&_h3]:text-xl [&_h3]:font-bold [&_h3]:text-text [&_iframe]:my-6 [&_iframe]:aspect-video [&_iframe]:w-full [&_iframe]:rounded-xl [&_img]:my-6 [&_img]:h-auto [&_img]:w-full [&_img]:rounded-xl [&_ol]:list-decimal [&_ol]:space-y-2 [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-6 md:[&>p:first-of-type::first-letter]:float-left md:[&>p:first-of-type::first-letter]:mt-[0.04em] md:[&>p:first-of-type::first-letter]:mr-[0.06em] md:[&>p:first-of-type::first-letter]:font-heading md:[&>p:first-of-type::first-letter]:text-[3.1rem] md:[&>p:first-of-type::first-letter]:leading-[0.82] md:[&>p:first-of-type::first-letter]:font-extrabold md:[&>p:first-of-type::first-letter]:text-brand-red"
-              dangerouslySetInnerHTML={{ __html: activeBodyHtml }}
-            />
+            <ArticleRichBody html={activeBodyHtml} locale={locale} />
 
             {/* Topic Tags Strip */}
             {allTagChips.length > 0 && (
@@ -449,14 +450,20 @@ export function ArticlePageView({
               )}
 
               {/* Trending Top 5 */}
-              {trendingArticles.length > 0 && (
-                <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
-                  <div className="flex items-center gap-2 border-b border-border pb-3">
-                    <TrendingUp className="h-4 w-4 text-brand-red" />
-                    <h2 className="font-heading text-sm font-bold tracking-wide text-text uppercase">
-                      {locale === "hi" ? "ट्रेंडिंग खबरें" : "Trending Now"}
-                    </h2>
-                  </div>
+              <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
+                <div className="flex items-center gap-2 border-b border-border pb-3">
+                  <TrendingUp className="h-4 w-4 text-brand-red" />
+                  <h2 className="font-heading text-sm font-bold tracking-wide text-text uppercase">
+                    {locale === "hi" ? "ट्रेंडिंग खबरें" : "Trending Now"}
+                  </h2>
+                </div>
+                {trendingArticles.length === 0 ? (
+                  <p className="mt-3 text-xs text-muted">
+                    {locale === "hi"
+                      ? "अभी कोई अन्य ट्रेंडिंग स्टोरी नहीं है।"
+                      : "No other trending stories published yet."}
+                  </p>
+                ) : (
                   <ol className="mt-3 divide-y divide-border">
                     {trendingArticles.map((item, idx) => (
                       <li key={item.id} className="py-3 first:pt-1 last:pb-0">
@@ -479,8 +486,8 @@ export function ArticlePageView({
                       </li>
                     ))}
                   </ol>
-                </div>
-              )}
+                )}
+              </div>
 
               {/* Categories Quick List */}
               <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
@@ -504,18 +511,24 @@ export function ArticlePageView({
         </div>
 
         {/* Related Articles Grid */}
-        {relatedArticles.length > 0 && (
-          <section className="mt-16 border-t border-border pt-12">
-            <SectionHeader
-              title={locale === "hi" ? "संबंधित खबरें" : "Related Stories"}
-              subtitle={
-                locale === "hi"
-                  ? "इसी विषय और अनुभाग से जुड़ी प्रमुख रिपोर्ट्स"
-                  : "Curated follow-up reads from the same beat and topics"
-              }
-              headingId="related-stories-heading"
-              className="mb-8"
-            />
+        <section className="mt-16 border-t border-border pt-12">
+          <SectionHeader
+            title={locale === "hi" ? "संबंधित खबरें" : "Related Stories"}
+            subtitle={
+              locale === "hi"
+                ? "इसी विषय और अनुभाग से जुड़ी प्रमुख रिपोर्ट्स"
+                : "Curated follow-up reads from the same beat and topics"
+            }
+            headingId="related-stories-heading"
+            className="mb-8"
+          />
+          {relatedArticles.length === 0 ? (
+            <div className="rounded-2xl border border-border bg-surface px-6 py-8 text-center text-sm text-muted">
+              {locale === "hi"
+                ? "अभी कोई अन्य संबंधित खबर उपलब्ध नहीं है।"
+                : "No related follow-up stories published yet."}
+            </div>
+          ) : (
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {relatedArticles.slice(0, 6).map((rel) => (
                 <ArticleCard
@@ -531,8 +544,8 @@ export function ArticlePageView({
                 />
               ))}
             </div>
-          </section>
-        )}
+          )}
+        </section>
 
         {/* More in Category Carousel */}
         {moreInCategory.length > 0 && (

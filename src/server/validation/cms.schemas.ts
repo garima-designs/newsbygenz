@@ -29,7 +29,7 @@ export const createUserSchema = z.object({
   status: z.enum(USER_STATUSES).default("active"),
   authorTitle: z.string().trim().max(80).default("Contributor"),
   bio: z.string().trim().max(500).default(""),
-  avatar: z.string().trim().max(500).default("/mock/authors/aanya-sharma-192.webp"),
+  avatar: z.string().trim().max(500).default("/brand/logo-app-icon.png"),
   socials: z
     .object({
       x: z.string().trim().max(300).optional().or(z.literal("")),
@@ -91,6 +91,11 @@ const articleCoreFields = {
   tag: z.string().trim().max(60).optional().or(z.literal("")),
   tagHi: z.string().trim().max(60).optional().or(z.literal("")),
   authorId: z.string().trim().min(1, "Author is required."),
+  coAuthorIds: z.array(z.string().trim().min(1)).max(5).default([]).optional(),
+  reviewRequested: z.boolean().default(false).optional(),
+  showInHero: z.boolean().default(true).optional(),
+  allowComments: z.boolean().default(true).optional(),
+  relatedArticleIds: z.array(z.string().trim().min(1)).max(8).default([]).optional(),
   heroImage: z.object({
     src: z.string().trim().min(1, "Hero image URL is required."),
     alt: z.string().trim().min(3, "Alt text is required.").max(200),
@@ -119,6 +124,7 @@ const articleCoreFields = {
       title: z.string().trim().max(120).optional().or(z.literal("")),
       description: z.string().trim().max(220).optional().or(z.literal("")),
       ogImage: z.string().trim().max(500).optional().or(z.literal("")),
+      canonicalUrl: z.string().trim().max(500).optional().or(z.literal("")),
     })
     .optional(),
 };
@@ -151,6 +157,11 @@ export const cmsArticlePatchSchema = z
     tag: articleCoreFields.tag,
     tagHi: articleCoreFields.tagHi,
     authorId: articleCoreFields.authorId,
+    coAuthorIds: articleCoreFields.coAuthorIds,
+    reviewRequested: articleCoreFields.reviewRequested,
+    showInHero: articleCoreFields.showInHero,
+    allowComments: articleCoreFields.allowComments,
+    relatedArticleIds: articleCoreFields.relatedArticleIds,
     heroImage: articleCoreFields.heroImage,
     thumbnail: articleCoreFields.thumbnail,
     publishedAt: articleCoreFields.publishedAt,
@@ -213,11 +224,7 @@ export const categoryInputSchema = z.object({
   label: z.string().trim().min(2).max(60),
   labelHi: z.string().trim().max(80).default(""),
   description: z.string().trim().min(4).max(240),
-  coverImage: z
-    .string()
-    .trim()
-    .max(500)
-    .default("/mock/cards/g20-climate-compact-india-proposal-card.webp"),
+  coverImage: z.string().trim().max(500).default("/brand/logo-app-icon.png"),
   color: z.string().trim().max(40).default("brand-blue"),
   showInNav: z.boolean().default(true),
   status: z.enum(CATEGORY_STATUSES).default("active"),

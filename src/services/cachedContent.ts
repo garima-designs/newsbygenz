@@ -25,8 +25,8 @@ function tagCache(life: "minutes" | "hours", ...tags: string[]) {
   try {
     cacheLife(
       life === "hours"
-        ? { stale: 300, revalidate: 3600, expire: 86400 }
-        : { stale: 60, revalidate: 300, expire: 3600 }
+        ? { stale: 60, revalidate: 300, expire: 3600 }
+        : { stale: 30, revalidate: 60, expire: 900 }
     );
     cacheTag(...tags);
   } catch {
@@ -58,9 +58,23 @@ export async function getCachedHeroData(): Promise<{
   extraPool: Article[];
   autoplay: boolean;
   intervalMs: number;
+  dbUnavailable: boolean;
 }> {
   "use cache";
   tagCache("minutes", "articles", "homepage");
+  let dbUnavailable = false;
+  if (!isDatabaseConfigured()) {
+    dbUnavailable = true;
+    return { slides: [], extraPool: [], autoplay: true, intervalMs: 6000, dbUnavailable };
+  }
+  try {
+    await connectToDatabase();
+  } catch (err) {
+    console.error("[Khabar By GenZ] Hero database connection failed:", err);
+    dbUnavailable = true;
+    return { slides: [], extraPool: [], autoplay: true, intervalMs: 6000, dbUnavailable };
+  }
+
   const [config, latestPublished] = await Promise.all([
     getHomepageConfig(),
     articlesRepository.getLatest(40),
@@ -76,6 +90,7 @@ export async function getCachedHeroData(): Promise<{
     extraPool,
     autoplay: config.heroAutoplay,
     intervalMs: config.heroIntervalMs,
+    dbUnavailable,
   };
 }
 

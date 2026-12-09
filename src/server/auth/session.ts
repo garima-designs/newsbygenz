@@ -125,7 +125,7 @@ export function toUserDto(doc: {
     email: doc.email,
     role: doc.role,
     status: doc.status,
-    avatar: doc.avatar || "/mock/authors/aanya-sharma-192.webp",
+    avatar: doc.avatar || "/brand/logo-app-icon.png",
     bio: doc.bio || "",
     authorTitle: doc.authorTitle || "Contributor",
     socials: {

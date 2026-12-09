@@ -1,4 +1,5 @@
 export { ArticleModel, type ArticleDocument } from "./Article";
+export { ArticleRevisionModel, type ArticleRevisionDocument } from "./ArticleRevision";
 export { AuditLogModel, type AuditLogDocument } from "./AuditLog";
 export { CategoryModel, type CategoryDocument } from "./Category";
 export { EnquiryModel, type EnquiryDocument } from "./Enquiry";

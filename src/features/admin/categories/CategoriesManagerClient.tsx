@@ -60,9 +60,7 @@ export function CategoriesManagerClient({ initialData }: { initialData: Categori
   const [labelHi, setLabelHi] = useState("");
   const [slug, setSlug] = useState("");
   const [description, setDescription] = useState("");
-  const [coverImage, setCoverImage] = useState(
-    "/mock/cards/g20-climate-compact-india-proposal-card.webp"
-  );
+  const [coverImage, setCoverImage] = useState("/brand/logo-app-icon.png");
   const [color, setColor] = useState("#0d44dc");
   const [showInNav, setShowInNav] = useState(true);
   const [status, setStatus] = useState<"active" | "inactive">("active");
@@ -86,7 +84,7 @@ export function CategoriesManagerClient({ initialData }: { initialData: Categori
     setLabelHi("");
     setSlug("");
     setDescription("");
-    setCoverImage("/mock/cards/g20-climate-compact-india-proposal-card.webp");
+    setCoverImage("/brand/logo-app-icon.png");
     setColor("#0d44dc");
     setShowInNav(true);
     setStatus("active");

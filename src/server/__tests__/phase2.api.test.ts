@@ -18,7 +18,14 @@ import {
   DELETE as likeDeleteHandler,
 } from "@/app/api/articles/[slug]/like/route";
 import { POST as viewPostHandler } from "@/app/api/articles/[slug]/view/route";
-import { POST as cronPublishHandler } from "@/app/api/cron/publish-scheduled/route";
+import {
+  GET as revisionsGetHandler,
+  POST as revisionsPostHandler,
+} from "@/app/api/admin/articles/[id]/revisions/route";
+import {
+  GET as cronPublishGetHandler,
+  POST as cronPublishHandler,
+} from "@/app/api/cron/publish-scheduled/route";
 import { rateLimiter } from "@/server/auth/rateLimit";
 import { sanitizeArticleHtml, validateImageUpload } from "@/server/auth/security";
 import { clearTestMongoCollections, startTestMongo, stopTestMongo } from "@/server/db/testHarness";
@@ -32,8 +39,8 @@ import {
   getStorageProvider,
   LocalStorageProvider,
   R2StorageProvider,
+  VercelBlobStorageProvider,
 } from "@/server/services/storage";
-import { MockArticleRepository } from "@/services/articles.repository";
 import type { Article } from "@/types";
 
 async function seedActorsAndCategories() {
@@ -196,7 +203,27 @@ describe("Phase 2: Auth, Security, Sanitization, Uploads, CRUD & Engagement APIs
     );
     expect(badTagRes.status).toBe(400);
 
-    // Create valid article with unsafe <script> inside body -> verify stripped & audit logged
+    // Author cannot directly publish -> 403
+    const authorPublishBlocked = await createArticleHandler(
+      new Request("http://localhost:3000/api/admin/articles", {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie: loginA.cookiePair },
+        body: JSON.stringify({
+          title: "Direct Publish Forbidden For Author",
+          slug: "author-direct-publish-blocked",
+          excerpt: "Authors submit drafts for review.",
+          body: "<p>Valid paragraph text here.</p>",
+          category: "politiq",
+          tag: "Parliament",
+          authorId: authorA._id.toString(),
+          heroImage: { src: "/brand/logo-app-icon.png", alt: "Thumb" },
+          status: "published",
+        }),
+      })
+    );
+    expect(authorPublishBlocked.status).toBe(403);
+
+    // Create valid draft submitted for review by Author A with unsafe <script> inside body -> verify stripped & audit logged
     const createRes = await createArticleHandler(
       new Request("http://localhost:3000/api/admin/articles", {
         method: "POST",
@@ -215,7 +242,8 @@ describe("Phase 2: Auth, Security, Sanitization, Uploads, CRUD & Engagement APIs
             alt: "Sansad Bhavan",
             focalPoint: { x: 50, y: 40 },
           },
-          status: "published",
+          status: "draft",
+          reviewRequested: true,
         }),
       })
     );
@@ -309,7 +337,7 @@ describe("Phase 2: Auth, Security, Sanitization, Uploads, CRUD & Engagement APIs
     const cronJson = await cronOk.json();
     expect(cronJson.published).toBe(1);
 
-    const repo = new MongoArticleRepository(new MockArticleRepository());
+    const repo = new MongoArticleRepository();
     const fetched = await repo.getBySlug(pastScheduled.slug);
     expect(fetched?.status).toBe("published");
 
@@ -443,7 +471,8 @@ describe("Phase 2: Auth, Security, Sanitization, Uploads, CRUD & Engagement APIs
             src: "/mock/articles/youth-push-digital-privacy-bill-hero.webp",
             alt: "Parliament",
           },
-          status: "published",
+          status: "draft",
+          reviewRequested: true,
         }),
       })
     );
@@ -545,13 +574,23 @@ describe("Phase 2: Auth, Security, Sanitization, Uploads, CRUD & Engagement APIs
 
     // Storage driver factory checks
     const prevDriver = process.env.STORAGE_DRIVER;
+    const prevProvider = process.env.STORAGE_PROVIDER;
+    const prevBlob = process.env.BLOB_READ_WRITE_TOKEN;
     const prevCloud = process.env.CLOUDINARY_CLOUD_NAME;
     const prevKey = process.env.CLOUDINARY_API_KEY;
     const prevSecret = process.env.CLOUDINARY_API_SECRET;
     try {
       delete process.env.STORAGE_DRIVER;
+      delete process.env.STORAGE_PROVIDER;
+      delete process.env.BLOB_READ_WRITE_TOKEN;
       delete process.env.CLOUDINARY_CLOUD_NAME;
       expect(getStorageProvider()).toBeInstanceOf(LocalStorageProvider);
+
+      process.env.STORAGE_PROVIDER = "blob";
+      process.env.BLOB_READ_WRITE_TOKEN = "vercel_blob_rw_test_token";
+      expect(getStorageProvider()).toBeInstanceOf(VercelBlobStorageProvider);
+      delete process.env.STORAGE_PROVIDER;
+      delete process.env.BLOB_READ_WRITE_TOKEN;
 
       process.env.STORAGE_DRIVER = "cloudinary";
       process.env.CLOUDINARY_CLOUD_NAME = "demo";
@@ -569,12 +608,221 @@ describe("Phase 2: Auth, Security, Sanitization, Uploads, CRUD & Engagement APIs
     } finally {
       if (prevDriver === undefined) delete process.env.STORAGE_DRIVER;
       else process.env.STORAGE_DRIVER = prevDriver;
+      if (prevProvider === undefined) delete process.env.STORAGE_PROVIDER;
+      else process.env.STORAGE_PROVIDER = prevProvider;
+      if (prevBlob === undefined) delete process.env.BLOB_READ_WRITE_TOKEN;
+      else process.env.BLOB_READ_WRITE_TOKEN = prevBlob;
       if (prevCloud === undefined) delete process.env.CLOUDINARY_CLOUD_NAME;
       else process.env.CLOUDINARY_CLOUD_NAME = prevCloud;
       if (prevKey === undefined) delete process.env.CLOUDINARY_API_KEY;
       else process.env.CLOUDINARY_API_KEY = prevKey;
       if (prevSecret === undefined) delete process.env.CLOUDINARY_API_SECRET;
       else process.env.CLOUDINARY_API_SECRET = prevSecret;
+    }
+  });
+
+  it("enforces future validation for scheduled articles, hides scheduled/future-published content from public queries, and flips due items via cron GET/POST with audit log", async () => {
+    const { authorA } = await seedActorsAndCategories();
+    const adminLogin = await loginAs("admin@khabarbygenz.in", "AdminSecret!2026", "5.5.5.1");
+
+    // 1. Reject past scheduled date when creating scheduled article
+    const pastCreate = await createArticleHandler(
+      new Request("http://localhost:3000/api/admin/articles", {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie: adminLogin.cookiePair },
+        body: JSON.stringify({
+          title: "Past Scheduled Reject Test",
+          slug: "past-scheduled-reject-test",
+          excerpt: "Should fail validation.",
+          body: "<p>Scheduled body.</p>",
+          category: "politiq",
+          tag: "Policy",
+          authorId: authorA._id.toString(),
+          heroImage: { src: "/brand/logo-app-icon.png", alt: "Thumb" },
+          status: "scheduled",
+          scheduledAt: new Date(Date.now() - 120_000).toISOString(),
+        }),
+      })
+    );
+    expect(pastCreate.status).toBe(400);
+
+    // 2. Create future scheduled article cleanly -> invisible everywhere publicly
+    const futureTime = new Date(Date.now() + 3_600_000).toISOString();
+    const futureCreate = await createArticleHandler(
+      new Request("http://localhost:3000/api/admin/articles", {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie: adminLogin.cookiePair },
+        body: JSON.stringify({
+          title: "Future Scheduled Article Hidden",
+          slug: "future-scheduled-article-hidden",
+          excerpt: "Should stay hidden until scheduled time.",
+          body: "<p>Future scheduled content.</p>",
+          category: "politiq",
+          tag: "Policy",
+          authorId: authorA._id.toString(),
+          heroImage: { src: "/brand/logo-app-icon.png", alt: "Thumb" },
+          status: "scheduled",
+          scheduledAt: futureTime,
+        }),
+      })
+    );
+    expect(futureCreate.status).toBe(201);
+
+    const repo = new MongoArticleRepository();
+    expect(await repo.getBySlug("future-scheduled-article-hidden")).toBeNull();
+    expect(
+      (await repo.getLatest(20)).some((a) => a.slug === "future-scheduled-article-hidden")
+    ).toBe(false);
+    expect(
+      (await repo.getByCategory("politiq")).some(
+        (a) => a.slug === "future-scheduled-article-hidden"
+      )
+    ).toBe(false);
+    expect(
+      (await repo.search("Future Scheduled")).some(
+        (a) => a.slug === "future-scheduled-article-hidden"
+      )
+    ).toBe(false);
+
+    // 3. Cron GET flips due scheduled articles + records AuditLog
+    await ArticleModel.create({
+      title: "Due Now Scheduled Article",
+      slug: "due-now-scheduled-article",
+      excerpt: "Ready to go live on cron.",
+      body: "<p>Live body.</p>",
+      category: "politiq",
+      tag: "Policy",
+      author: authorA._id,
+      heroImage: { src: "/brand/logo-app-icon.png", alt: "Thumb" },
+      thumbnail: { src: "/brand/logo-app-icon.png", alt: "Thumb" },
+      status: "scheduled",
+      scheduledAt: new Date(Date.now() - 10_000),
+      publishedAt: new Date(Date.now() - 10_000),
+    });
+
+    const cronGetOk = await cronPublishGetHandler(
+      new Request("http://localhost:3000/api/cron/publish-scheduled", {
+        method: "GET",
+        headers: { authorization: "Bearer test-cron-secret" },
+      })
+    );
+    expect(cronGetOk.status).toBe(200);
+    const cronPayload = await cronGetOk.json();
+    expect(cronPayload.published).toBe(1);
+
+    const dueLive = await repo.getBySlug("due-now-scheduled-article");
+    expect(dueLive?.status).toBe("published");
+    expect(await repo.getBySlug("future-scheduled-article-hidden")).toBeNull();
+
+    const cronLogs = await AuditLogModel.find({ actorEmail: "cron@khabarbygenz.in" }).lean();
+    expect(cronLogs.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("strips malicious scripts and non-whitelisted iframes while preserving normalized embeds", async () => {
+    const { sanitizeArticleHtml } = await import("@/server/auth/security");
+    const dirty = `
+      <p>Story body</p>
+      <script>alert("xss")</script>
+      <img src="https://cdn.example.com/photo.jpg" onerror="alert(1)" data-caption="Caption" />
+      <iframe src="https://evil.example.org/phish"></iframe>
+      <iframe src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"></iframe>
+      <div data-kbg-block="embed" data-provider="spotify" data-url="https://open.spotify.com/episode/5xyz" data-id="5xyz" data-iframe-src="https://open.spotify.com/embed/episode/5xyz" data-embed-type="iframe" data-aspect="compact">Spotify</div>
+    `;
+    const clean = sanitizeArticleHtml(dirty);
+    expect(clean).not.toContain("<script");
+    expect(clean).not.toContain("onerror");
+    expect(clean).not.toContain("evil.example.org");
+    expect(clean).toContain("youtube-nocookie.com/embed/dQw4w9WgXcQ");
+    expect(clean).toContain('data-kbg-block="embed"');
+    expect(clean).toContain('data-provider="spotify"');
+  });
+
+  it("records and restores article revision snapshots and honors manual relatedArticleIds order", async () => {
+    const { authorA } = await seedActorsAndCategories();
+    const adminLogin = await loginAs("admin@khabarbygenz.in", "AdminSecret!2026", "6.6.6.1");
+
+    const createRes = await createArticleHandler(
+      new Request("http://localhost:3000/api/admin/articles", {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie: adminLogin.cookiePair },
+        body: JSON.stringify({
+          title: "Revision Baseline Headline",
+          slug: "revision-baseline-story",
+          excerpt: "Initial version before editorial edits.",
+          body: '<p>Version one body</p><div data-kbg-block="stat" data-stat="91%" data-label="Verified" data-caption="Audit">Stat</div>',
+          category: "politiq",
+          tag: "Parliament",
+          authorId: authorA._id.toString(),
+          heroImage: { src: "/brand/logo-app-icon.png", alt: "Hero" },
+          status: "published",
+        }),
+      })
+    );
+    expect(createRes.status).toBe(201);
+    const created = await createRes.json();
+
+    const patchRes = await patchArticleHandler(
+      new Request(`http://localhost:3000/api/admin/articles/${created.id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json", cookie: adminLogin.cookiePair },
+        body: JSON.stringify({
+          title: "Revision Edited Headline",
+          body: "<p>Version two body</p>",
+        }),
+      }),
+      { params: Promise.resolve({ id: created.id }) }
+    );
+    expect(patchRes.status).toBe(200);
+
+    const revListRes = await revisionsGetHandler(
+      new Request(`http://localhost:3000/api/admin/articles/${created.id}/revisions`, {
+        headers: { cookie: adminLogin.cookiePair },
+      }),
+      { params: Promise.resolve({ id: created.id }) }
+    );
+    expect(revListRes.status).toBe(200);
+    const revList = await revListRes.json();
+    expect(revList.items.length).toBeGreaterThanOrEqual(2);
+    const oldestRev = revList.items[revList.items.length - 1];
+    expect(oldestRev.title).toBe("Revision Baseline Headline");
+
+    const restoreRes = await revisionsPostHandler(
+      new Request(`http://localhost:3000/api/admin/articles/${created.id}/revisions`, {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie: adminLogin.cookiePair },
+        body: JSON.stringify({ revisionId: oldestRev.id }),
+      }),
+      { params: Promise.resolve({ id: created.id }) }
+    );
+    expect(restoreRes.status).toBe(200);
+    const restored = await restoreRes.json();
+    expect(restored.title).toBe("Revision Baseline Headline");
+    expect(restored.body).toContain('data-kbg-block="stat"');
+
+    // Manual relatedArticleIds override order check
+    const pinnedTarget = await ArticleModel.create({
+      title: "Pinned Related Story",
+      slug: "pinned-related-story",
+      excerpt: "Pinned story summary.",
+      body: "<p>Pinned body.</p>",
+      category: "hustle",
+      author: authorA._id,
+      heroImage: { src: "/brand/logo-app-icon.png", alt: "Hero" },
+      thumbnail: { src: "/brand/logo-app-icon.png", alt: "Thumb" },
+      status: "published",
+      publishedAt: new Date(Date.now() - 10_000),
+    });
+
+    await ArticleModel.findByIdAndUpdate(created.id, {
+      $set: { relatedArticleIds: [pinnedTarget._id] },
+    });
+
+    const repo = new MongoArticleRepository();
+    const fetched = await repo.getBySlug("revision-baseline-story");
+    expect(fetched?.relatedArticleIds).toContain(pinnedTarget._id.toString());
+    if (fetched) {
+      const related = await repo.getRelated(fetched, 4);
+      expect(related[0]?.slug).toBe("pinned-related-story");
     }
   });
 });

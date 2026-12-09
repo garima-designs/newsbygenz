@@ -1,6 +1,3 @@
-import rawArticles from "@/data/mock/articles.json";
-import rawShows from "@/data/mock/shows.json";
-import rawVideos from "@/data/mock/videos.json";
 import { filterArticlesByQuery, type SearchFilterOptions } from "@/features/search/search.utils";
 import { HERO_FEATURED_SLOTS, HERO_SIDE_CARD_COUNT, SECTION_CAROUSEL_LIMIT } from "@/lib/constants";
 import { parseArticlesData, parseShowsData, parseVideosData } from "@/lib/schemas/article.schema";
@@ -29,25 +26,27 @@ function compareByPublishedDesc(a: Article, b: Article): number {
   return new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime();
 }
 
+/**
+ * In-memory repository reserved exclusively for automated tests with explicit synthetic fixtures.
+ * Never loaded in production runtime.
+ */
 export class MockArticleRepository implements ArticleRepository {
   private readonly articles: readonly Article[];
   private readonly shows: readonly Show[];
   private readonly videos: readonly Video[];
 
-  constructor(
-    articlesInput: unknown = rawArticles,
-    showsInput: unknown = rawShows,
-    videosInput: unknown = rawVideos
-  ) {
-    // Validate on instantiation so malformed JSON fails loudly in dev and tests.
+  constructor(articlesInput: unknown = [], showsInput: unknown = [], videosInput: unknown = []) {
     this.articles = parseArticlesData(articlesInput);
     this.shows = parseShowsData(showsInput);
     this.videos = parseVideosData(videosInput);
   }
 
-  private getPublishedSorted(): Article[] {
+  private getPublishedSorted(nowMs: number = Date.now()): Article[] {
     return this.articles
-      .filter((article) => article.status === "published")
+      .filter(
+        (article) =>
+          article.status === "published" && new Date(article.publishedAt).getTime() <= nowMs
+      )
       .sort(compareByPublishedDesc);
   }
 
@@ -142,8 +141,7 @@ export class MockArticleRepository implements ArticleRepository {
 }
 
 export function createArticleRepository(): ArticleRepository {
-  const mock = new MockArticleRepository();
-  return new MongoArticleRepository(mock);
+  return new MongoArticleRepository();
 }
 
 export const articlesRepository: ArticleRepository = createArticleRepository();

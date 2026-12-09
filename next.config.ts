@@ -1,4 +1,7 @@
 import type { NextConfig } from "next";
+import { CSP_FRAME_SRC_DOMAINS } from "./src/lib/embeds";
+
+const frameSrcDirective = `frame-src ${CSP_FRAME_SRC_DOMAINS.join(" ")};`;
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
@@ -9,14 +12,51 @@ const nextConfig: NextConfig = {
     localPatterns: [
       { pathname: "/brand/**", search: "?v=3" },
       { pathname: "/brand/**", search: "" },
-      { pathname: "/mock/**", search: "" },
       { pathname: "/about/**", search: "" },
       { pathname: "/uploads/**", search: "" },
     ],
     remotePatterns: [
+      { protocol: "https", hostname: "**.public.blob.vercel-storage.com" },
+      { protocol: "https", hostname: "**.blob.vercel-storage.com" },
       { protocol: "https", hostname: "res.cloudinary.com" },
       { protocol: "https", hostname: "**.r2.dev" },
     ],
+  },
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          {
+            key: "X-Frame-Options",
+            value: "SAMEORIGIN",
+          },
+          {
+            key: "Referrer-Policy",
+            value: "strict-origin-when-cross-origin",
+          },
+          {
+            key: "X-Content-Type-Options",
+            value: "nosniff",
+          },
+          {
+            key: "Content-Security-Policy",
+            value: [
+              "default-src 'self'",
+              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://platform.twitter.com https://www.instagram.com https://www.threads.net https://connect.facebook.net https://www.tiktok.com https://embed.reddit.com",
+              "style-src 'self' 'unsafe-inline'",
+              "img-src 'self' data: blob: https:",
+              "font-src 'self' data: https:",
+              "media-src 'self' blob: https:",
+              "connect-src 'self' https:",
+              frameSrcDirective,
+              "object-src 'none'",
+              "base-uri 'self'",
+            ].join("; "),
+          },
+        ],
+      },
+    ];
   },
   webpack: (config) => {
     for (const rule of config.module.rules) {

@@ -58,9 +58,12 @@ export function resolveHeroSlidesAndPool({
   pinnedIds = [],
   latestPublished,
 }: ResolveHeroDataOptions): { slides: Article[]; extraPool: Article[] } {
+  const nowMs = Date.now();
   const safeCount = Math.max(1, Math.min(6, Math.round(slideCount)));
   const publishedSorted = sortByPublishedDesc(
-    latestPublished.filter((a) => a.status === "published")
+    latestPublished.filter(
+      (a) => a.status === "published" && new Date(a.publishedAt).getTime() <= nowMs
+    )
   );
 
   if (publishedSorted.length === 0) {
@@ -86,10 +89,19 @@ export function resolveHeroSlidesAndPool({
     }
   }
 
-  // Fill remaining slots (or all slots in "auto" mode) with most recent published stories
+  // Fill remaining slots (or all slots in "auto" mode) with most recent published stories eligible for Hero
   for (const item of publishedSorted) {
     if (slides.length >= safeCount) break;
+    if (item.showInHero === false) continue;
     if (!usedKeys.has(item.id)) {
+      slides.push(item);
+      usedKeys.add(item.id);
+    }
+  }
+
+  // Fallback if all published articles had showInHero: false so hero isn't left empty when stories exist
+  if (slides.length === 0) {
+    for (const item of publishedSorted.slice(0, safeCount)) {
       slides.push(item);
       usedKeys.add(item.id);
     }

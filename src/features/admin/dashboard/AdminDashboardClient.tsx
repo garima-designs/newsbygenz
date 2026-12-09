@@ -51,6 +51,12 @@ interface DashboardData {
     categoryLabel: string;
     views: number;
   }>;
+  upcomingScheduled?: Array<{
+    id: string;
+    title: string;
+    categoryLabel: string;
+    scheduledAt: string;
+  }>;
   unreadEnquiries?: Array<{
     id: string;
     name: string;
@@ -227,10 +233,7 @@ export function AdminDashboardClient({
                 <div className="flex min-w-0 flex-1 items-center gap-3">
                   <div className="relative h-12 w-18 shrink-0 overflow-hidden rounded-lg bg-[var(--admin-card-subtle)]">
                     <SafeImage
-                      src={
-                        art.thumbnailSrc ||
-                        "/mock/cards/g20-climate-compact-india-proposal-card.webp"
-                      }
+                      src={art.thumbnailSrc || "/brand/logo-app-icon.png"}
                       alt={art.title}
                       fill
                       sizes="72px"
@@ -508,6 +511,76 @@ export function AdminDashboardClient({
           </div>
         </section>
       </div>
+
+      {/* Scheduled Publishing Calendar Queue (Next 10 in Asia/Kolkata IST) */}
+      <section className="rounded-2xl border border-border bg-[var(--admin-card)] p-5 shadow-card">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <div>
+            <h2 className="font-heading text-lg font-bold text-text">
+              Scheduled Publishing Queue (Next 10 — IST)
+            </h2>
+            <p className="text-xs text-muted">
+              Upcoming articles remain hidden publicly until their exact IST go-live timestamp.
+            </p>
+          </div>
+          <Link
+            href="/admin/articles?tab=scheduled"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-brand-blue hover:underline"
+          >
+            <span>Manage Scheduled</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        {(data.upcomingScheduled ?? []).length === 0 ? (
+          <p className="rounded-xl border border-dashed border-border bg-[var(--admin-card-subtle)] py-6 text-center text-xs text-muted">
+            No articles scheduled yet. Choose &ldquo;Schedule&rdquo; in the article editor to queue
+            a timed dispatch.
+          </p>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {(data.upcomingScheduled ?? []).map((item) => {
+              const dt = item.scheduledAt ? new Date(item.scheduledAt) : null;
+              const monthLabel = dt
+                ? dt.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", month: "short" })
+                : "—";
+              const dayLabel = dt
+                ? dt.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit" })
+                : "—";
+              const timeLabel = dt
+                ? dt.toLocaleTimeString("en-IN", {
+                    timeZone: "Asia/Kolkata",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    hour12: true,
+                  })
+                : "—";
+              return (
+                <Link
+                  key={item.id}
+                  href={`/admin/articles/${item.id}/edit`}
+                  className="flex items-center gap-3 rounded-xl border border-border bg-[var(--admin-card-subtle)] p-3 transition-colors hover:border-brand-blue"
+                >
+                  <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-brand-blue text-on-brand">
+                    <span className="text-[10px] font-bold uppercase">{monthLabel}</span>
+                    <span className="font-heading text-base leading-none font-bold">
+                      {dayLabel}
+                    </span>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="line-clamp-1 font-heading text-xs font-bold text-text">
+                      {item.title}
+                    </p>
+                    <p className="mt-1 text-[11px] text-muted">
+                      {timeLabel} IST • {item.categoryLabel}
+                    </p>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

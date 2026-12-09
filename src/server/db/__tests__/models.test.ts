@@ -4,7 +4,17 @@ import { promisify } from "node:util";
 import bcrypt from "bcryptjs";
 import { assertSafeScriptDatabase, extractDbNameFromUri } from "@/server/db/connect";
 import { clearTestMongoCollections, startTestMongo, stopTestMongo } from "@/server/db/testHarness";
-import { ArticleModel, CategoryModel, LikeModel, TagModel, UserModel } from "@/server/models";
+import {
+  ArticleModel,
+  CategoryModel,
+  EnquiryModel,
+  LikeModel,
+  SettingModel,
+  ShowModel,
+  TagModel,
+  UserModel,
+  VideoModel,
+} from "@/server/models";
 
 const execFileAsync = promisify(execFile);
 
@@ -89,7 +99,7 @@ describe("Phase 1: MongoDB connection, guards, models, indexes & idempotent seed
     ).rejects.toThrow(/duplicate key/i);
   });
 
-  it("runs scripts/seed.mjs twice idempotently on _test database without duplicates", async () => {
+  it("runs scripts/seed.mjs twice idempotently with essentials only and no demo data", async () => {
     const env = {
       ...process.env,
       MONGODB_URI: testUri,
@@ -104,15 +114,119 @@ describe("Phase 1: MongoDB connection, guards, models, indexes & idempotent seed
     const count1Articles = await ArticleModel.countDocuments();
     const count1Categories = await CategoryModel.countDocuments();
     const count1Users = await UserModel.countDocuments();
+    const count1Settings = await SettingModel.countDocuments();
 
     expect(count1Categories).toBe(7);
-    expect(count1Articles).toBeGreaterThanOrEqual(40);
+    expect(count1Users).toBe(1);
+    expect(count1Articles).toBe(0);
+    expect(count1Settings).toBeGreaterThanOrEqual(2);
 
     const run2 = await execFileAsync(process.execPath, ["scripts/seed.mjs"], { env });
     expect(run2.stdout).toContain('Seeded database "khabar_genz_test"');
 
-    expect(await ArticleModel.countDocuments()).toBe(count1Articles);
-    expect(await CategoryModel.countDocuments()).toBe(count1Categories);
-    expect(await UserModel.countDocuments()).toBe(count1Users);
+    expect(await ArticleModel.countDocuments()).toBe(0);
+    expect(await CategoryModel.countDocuments()).toBe(7);
+    expect(await UserModel.countDocuments()).toBe(1);
   }, 30000);
+
+  it("purges all demo content cleanly while keeping only Hasina article, super_admin, 7 categories, settings & referenced items", async () => {
+    const env = {
+      ...process.env,
+      MONGODB_URI: testUri,
+      MONGODB_DB: "khabar_genz_test",
+      ADMIN_SEED_EMAIL: "admin@khabarbygenz.in",
+      ADMIN_SEED_PASSWORD: "TestSeedPassword!99",
+    };
+    await execFileAsync(process.execPath, ["scripts/seed.mjs"], { env });
+
+    const passwordHash = await bcrypt.hash("Pass123!@#", 10);
+    const demoAuthor = await UserModel.create({
+      name: "Demo Author",
+      slug: "demo-author",
+      email: "demo@khabarbygenz.in",
+      passwordHash,
+      role: "author",
+    });
+
+    await TagModel.create([
+      { name: "Bangladesh", slug: "bangladesh" },
+      { name: "DemoUnusedTag", slug: "demo-unused-tag" },
+    ]);
+
+    await ArticleModel.create([
+      {
+        title: "Hasina says she is ready to risk death to return to Bangladesh",
+        slug: "hasina-says-she-is-ready-to-risk-death-to-return-to-bangladesh",
+        excerpt: "Real article to keep.",
+        body: "<p>Full body</p>",
+        category: "politiq",
+        tag: "Diplomacy",
+        tags: ["Bangladesh"],
+        author: demoAuthor._id,
+        heroImage: { src: "/brand/logo-app-icon.png", alt: "Hasina" },
+        thumbnail: { src: "/brand/logo-app-icon.png", alt: "Hasina" },
+        status: "published",
+        publishedAt: new Date(),
+      },
+      {
+        title: "Demo Story Should Be Deleted",
+        slug: "demo-story-deleted",
+        excerpt: "Demo",
+        body: "<p>Demo</p>",
+        category: "politiq",
+        author: demoAuthor._id,
+        heroImage: { src: "/brand/logo-app-icon.png", alt: "Demo" },
+        thumbnail: { src: "/brand/logo-app-icon.png", alt: "Demo" },
+        status: "published",
+        publishedAt: new Date(),
+      },
+    ]);
+
+    await ShowModel.create({
+      title: "Demo Show",
+      slug: "demo-show",
+      coverImage: "/brand/logo-app-icon.png",
+      gradient: "show-gradient-purple",
+      order: 1,
+    });
+    await VideoModel.create({
+      title: "Demo Video",
+      slug: "demo-video",
+      tag: "Demo",
+      thumbnail: "/brand/logo-app-icon.png",
+      youtubeUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    });
+    await EnquiryModel.create({
+      name: "Sample Sender",
+      email: "sample@example.com",
+      subject: "Sample Tip",
+      message: "Sample tip body text.",
+      category: "contribution",
+    });
+
+    // Dry run leaves counts unchanged
+    const dryRun = await execFileAsync(process.execPath, ["scripts/purge-demo-data.mjs"], { env });
+    expect(dryRun.stdout).toContain("DRY-RUN MODE");
+    expect(await ArticleModel.countDocuments()).toBe(2);
+
+    // Confirm purge executes cleanup cleanly
+    const confirmed = await execFileAsync(
+      process.execPath,
+      ["scripts/purge-demo-data.mjs", "--confirm"],
+      { env }
+    );
+    expect(confirmed.stdout).toContain("Purge complete");
+
+    const remainingArticles = await ArticleModel.find().lean();
+    expect(remainingArticles).toHaveLength(1);
+    expect(remainingArticles[0]?.slug).toBe(
+      "hasina-says-she-is-ready-to-risk-death-to-return-to-bangladesh"
+    );
+    expect(await ShowModel.countDocuments()).toBe(0);
+    expect(await VideoModel.countDocuments()).toBe(0);
+    expect(await EnquiryModel.countDocuments()).toBe(0);
+    expect(await CategoryModel.countDocuments()).toBe(7);
+    expect(await TagModel.countDocuments()).toBe(1);
+    expect(await UserModel.countDocuments()).toBe(2); // super_admin + referenced Hasina author
+  }, 45000);
 });

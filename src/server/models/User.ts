@@ -18,7 +18,7 @@ const userSchema = new Schema(
       default: "active",
       required: true,
     },
-    avatar: { type: String, default: "/mock/authors/aanya-sharma-192.webp" },
+    avatar: { type: String, default: "/brand/logo-app-icon.png" },
     bio: { type: String, default: "" },
     authorTitle: { type: String, default: "Contributor" },
     socials: {

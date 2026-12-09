@@ -20,7 +20,11 @@ export async function POST(request: Request, context: { params: Promise<{ slug: 
   try {
     await connectToDatabase();
     const { slug } = await context.params;
-    const article = await ArticleModel.findOne({ slug, status: "published" })
+    const article = await ArticleModel.findOne({
+      slug,
+      status: "published",
+      publishedAt: { $lte: new Date() },
+    })
       .select("_id views")
       .lean();
     if (!article) {

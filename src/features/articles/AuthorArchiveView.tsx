@@ -108,21 +108,29 @@ export function AuthorArchiveView({
           </div>
         </div>
 
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {articles.map((article) => (
-            <ArticleCard
-              key={article.id}
-              article={article}
-              badgeLabel={
-                localized(article, locale).tag ||
-                messages.categories[article.category]?.label ||
-                article.category
-              }
-              pillVariant="white-blue"
-              className="w-full sm:w-full lg:w-full xl:w-full"
-            />
-          ))}
-        </div>
+        {articles.length === 0 ? (
+          <div className="mt-8 rounded-2xl border border-border bg-surface p-10 text-center text-sm text-muted">
+            {locale === "hi"
+              ? "इस लेखक का अभी कोई प्रकाशित लेख नहीं है।"
+              : "No published stories from this author yet."}
+          </div>
+        ) : (
+          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {articles.map((article) => (
+              <ArticleCard
+                key={article.id}
+                article={article}
+                badgeLabel={
+                  localized(article, locale).tag ||
+                  messages.categories[article.category]?.label ||
+                  article.category
+                }
+                pillVariant="white-blue"
+                className="w-full sm:w-full lg:w-full xl:w-full"
+              />
+            ))}
+          </div>
+        )}
 
         {totalPages > 1 && (
           <div className="mt-10 flex items-center justify-between border-t border-border pt-6 text-xs font-semibold">

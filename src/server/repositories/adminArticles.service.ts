@@ -1,9 +1,16 @@
 import { computeReadTimeMinutes, slugify } from "@/lib/editorial";
 import type { UserDto } from "@/server/auth/session";
-import { canAccessArticle } from "@/server/auth/guards";
+import { ApiAuthError, canAccessArticle } from "@/server/auth/guards";
 import { sanitizeArticleHtml } from "@/server/auth/security";
 import { connectToDatabase } from "@/server/db/connect";
-import { ArticleModel, CategoryModel, SettingModel, TagModel, UserModel } from "@/server/models";
+import {
+  ArticleModel,
+  ArticleRevisionModel,
+  CategoryModel,
+  SettingModel,
+  TagModel,
+  UserModel,
+} from "@/server/models";
 import { recordAuditLog } from "@/server/services/audit.service";
 import { invalidateContentTags } from "@/server/services/revalidate";
 import {
@@ -116,6 +123,7 @@ export async function listAdminArticles(actor: UserDto, params: AdminArticleList
         views: d.views ?? 0,
         likes: d.likes ?? 0,
         status: d.status,
+        reviewRequested: Boolean((d as unknown as { reviewRequested?: boolean }).reviewRequested),
         isFeatured: Boolean(d.isFeatured),
         featuredOrder: d.featuredOrder ?? 0,
         publishedAt: d.publishedAt ? new Date(d.publishedAt).toISOString() : null,
@@ -202,6 +210,12 @@ export async function createAdminArticle(actor: UserDto, rawInput: unknown) {
   }
 
   const data = parsed.data;
+  if (actor.role === "author" && (data.status === "published" || data.status === "scheduled")) {
+    throw new ApiAuthError(
+      "Authors submit drafts for editorial review; an editor or admin must publish.",
+      403
+    );
+  }
   const effectiveAuthorId = actor.role === "author" ? actor.id : data.authorId;
 
   const existingSlug = await ArticleModel.exists({ slug: data.slug });
@@ -226,8 +240,14 @@ export async function createAdminArticle(actor: UserDto, rawInput: unknown) {
   if (data.status === "published" && !publishedAt) {
     publishedAt = now;
   }
-  if (data.status === "scheduled" && !scheduledAt) {
-    throw new Error("Scheduled articles require a future publish date and time.");
+  if (data.status === "scheduled") {
+    if (!scheduledAt || Number.isNaN(scheduledAt.getTime())) {
+      throw new Error("Scheduled articles require a valid publish date and time.");
+    }
+    if (scheduledAt.getTime() <= now.getTime()) {
+      throw new Error("Scheduled date and time must be strictly in the future (IST).");
+    }
+    publishedAt = scheduledAt;
   }
 
   const allTags = Array.from(new Set([data.tag, ...data.tags].filter(Boolean) as string[]));
@@ -252,6 +272,7 @@ export async function createAdminArticle(actor: UserDto, rawInput: unknown) {
     tagHi: data.tagHi || undefined,
     tags: allTags,
     author: effectiveAuthorId,
+    coAuthors: data.coAuthorIds ?? [],
     heroImage: data.heroImage,
     thumbnail: data.thumbnail ?? {
       src: data.heroImage.src,
@@ -259,6 +280,10 @@ export async function createAdminArticle(actor: UserDto, rawInput: unknown) {
       blurDataURL: data.heroImage.blurDataURL,
     },
     status: data.status,
+    reviewRequested: Boolean(data.reviewRequested),
+    showInHero: data.showInHero ?? true,
+    allowComments: data.allowComments ?? true,
+    relatedArticleIds: data.relatedArticleIds ?? [],
     publishedAt,
     scheduledAt,
     isFeatured: data.isFeatured,
@@ -269,8 +294,22 @@ export async function createAdminArticle(actor: UserDto, rawInput: unknown) {
       title: data.seo?.title || data.title,
       description: data.seo?.description || data.excerpt,
       ogImage: data.seo?.ogImage || data.heroImage.src,
+      canonicalUrl: data.seo?.canonicalUrl || "",
     },
   });
+
+  await saveArticleRevisionSnapshot(
+    created._id.toString(),
+    {
+      title: created.title,
+      excerpt: created.excerpt,
+      body: created.body,
+      bodyHi: created.bodyHi ?? "",
+      status: created.status,
+    },
+    actor,
+    `Initial ${created.status}`
+  );
 
   await recordAuditLog({
     actor,
@@ -301,6 +340,12 @@ export async function updateAdminArticle(actor: UserDto, articleId: string, rawI
   }
 
   const data = parsed.data;
+  if (actor.role === "author" && (data.status === "published" || data.status === "scheduled")) {
+    throw new ApiAuthError(
+      "Authors submit drafts for editorial review; an editor or admin must publish.",
+      403
+    );
+  }
   const previousSlug = existing.slug;
   const previousCategory = existing.category;
 
@@ -357,6 +402,16 @@ export async function updateAdminArticle(actor: UserDto, articleId: string, rawI
   if (data.authorId && actor.role !== "author") {
     existing.author = data.authorId as unknown as typeof existing.author;
   }
+  if (data.coAuthorIds !== undefined && actor.role !== "author") {
+    existing.coAuthors = data.coAuthorIds as unknown as typeof existing.coAuthors;
+  }
+  if (data.reviewRequested !== undefined) existing.reviewRequested = data.reviewRequested;
+  if (data.showInHero !== undefined) existing.showInHero = data.showInHero;
+  if (data.allowComments !== undefined) existing.allowComments = data.allowComments;
+  if (data.relatedArticleIds !== undefined) {
+    existing.relatedArticleIds =
+      data.relatedArticleIds as unknown as typeof existing.relatedArticleIds;
+  }
   if (data.heroImage) {
     existing.heroImage = {
       ...data.heroImage,
@@ -376,6 +431,9 @@ export async function updateAdminArticle(actor: UserDto, articleId: string, rawI
   }
 
   const nextStatus = data.status ?? existing.status;
+  const hadScheduledStatus = existing.status === "scheduled";
+  const previousScheduledMs = existing.scheduledAt ? existing.scheduledAt.getTime() : 0;
+
   existing.status = nextStatus;
   if (nextStatus === "published" && !existing.publishedAt) {
     existing.publishedAt = data.publishedAt ? new Date(data.publishedAt) : new Date();
@@ -385,8 +443,16 @@ export async function updateAdminArticle(actor: UserDto, articleId: string, rawI
   if (data.scheduledAt !== undefined) {
     existing.scheduledAt = data.scheduledAt ? new Date(data.scheduledAt) : null;
   }
-  if (nextStatus === "scheduled" && !existing.scheduledAt) {
-    throw new Error("Scheduled articles require a scheduled date/time.");
+  if (nextStatus === "scheduled") {
+    if (!existing.scheduledAt || Number.isNaN(existing.scheduledAt.getTime())) {
+      throw new Error("Scheduled articles require a scheduled date/time.");
+    }
+    const scheduledChanged =
+      !hadScheduledStatus || existing.scheduledAt.getTime() !== previousScheduledMs;
+    if (scheduledChanged && existing.scheduledAt.getTime() <= Date.now()) {
+      throw new Error("Scheduled date and time must be strictly in the future (IST).");
+    }
+    existing.publishedAt = existing.scheduledAt;
   }
 
   existing.isFeatured = nextFeatured;
@@ -397,10 +463,24 @@ export async function updateAdminArticle(actor: UserDto, articleId: string, rawI
       title: data.seo.title ?? existing.seo?.title ?? "",
       description: data.seo.description ?? existing.seo?.description ?? "",
       ogImage: data.seo.ogImage ?? existing.seo?.ogImage ?? "",
+      canonicalUrl: data.seo.canonicalUrl ?? existing.seo?.canonicalUrl ?? "",
     };
   }
 
   await existing.save();
+
+  await saveArticleRevisionSnapshot(
+    existing._id.toString(),
+    {
+      title: existing.title,
+      excerpt: existing.excerpt,
+      body: existing.body,
+      bodyHi: existing.bodyHi ?? "",
+      status: existing.status,
+    },
+    actor,
+    `Edited (${nextStatus})`
+  );
 
   await recordAuditLog({
     actor,
@@ -569,4 +649,110 @@ export async function duplicateAdminArticle(actor: UserDto, articleId: string) {
   });
 
   return { id: created._id.toString(), slug: created.slug, title: created.title };
+}
+
+async function saveArticleRevisionSnapshot(
+  articleId: string,
+  snap: { title: string; excerpt: string; body: string; bodyHi: string; status: string },
+  actor: UserDto,
+  summary: string
+): Promise<void> {
+  await ArticleRevisionModel.create({
+    articleId,
+    title: snap.title,
+    excerpt: snap.excerpt,
+    body: snap.body,
+    bodyHi: snap.bodyHi,
+    status: snap.status,
+    savedBy: actor.id,
+    savedByName: actor.name,
+    summary,
+  });
+
+  const older = await ArticleRevisionModel.find({ articleId })
+    .sort({ createdAt: -1 })
+    .skip(25)
+    .select("_id")
+    .lean();
+  if (older.length > 0) {
+    await ArticleRevisionModel.deleteMany({ _id: { $in: older.map((o) => o._id) } });
+  }
+}
+
+export async function listArticleRevisions(actor: UserDto, articleId: string) {
+  await connectToDatabase();
+  const article = await ArticleModel.findById(articleId).select("author").lean();
+  if (!article) throw new Error("Article not found.");
+  if (!canAccessArticle(actor, article.author.toString())) {
+    throw new ApiAuthError("Forbidden: authors may only view their own article revisions.", 403);
+  }
+  const docs = await ArticleRevisionModel.find({ articleId })
+    .sort({ createdAt: -1 })
+    .limit(25)
+    .lean();
+  return {
+    items: docs.map((r) => ({
+      id: r._id.toString(),
+      title: r.title,
+      excerpt: r.excerpt,
+      body: r.body,
+      bodyHi: r.bodyHi ?? "",
+      status: r.status,
+      savedByName: r.savedByName,
+      summary: r.summary,
+      createdAt: r.createdAt ? new Date(r.createdAt as string | Date).toISOString() : "",
+    })),
+  };
+}
+
+export async function restoreArticleRevision(
+  actor: UserDto,
+  articleId: string,
+  revisionId: string
+) {
+  await connectToDatabase();
+  const article = await ArticleModel.findById(articleId);
+  if (!article) throw new Error("Article not found.");
+  if (!canAccessArticle(actor, article.author.toString())) {
+    throw new ApiAuthError("Forbidden: authors may only restore their own articles.", 403);
+  }
+  const rev = await ArticleRevisionModel.findOne({ _id: revisionId, articleId }).lean();
+  if (!rev) throw new Error("Revision not found.");
+
+  article.title = rev.title;
+  article.excerpt = rev.excerpt;
+  article.body = sanitizeArticleHtml(rev.body);
+  article.bodyHi = rev.bodyHi ? sanitizeArticleHtml(rev.bodyHi) : "";
+  article.readTimeMinutes = computeReadTimeMinutes(article.body);
+  await article.save();
+
+  await saveArticleRevisionSnapshot(
+    article._id.toString(),
+    {
+      title: article.title,
+      excerpt: article.excerpt,
+      body: article.body,
+      bodyHi: article.bodyHi ?? "",
+      status: article.status,
+    },
+    actor,
+    `Restored revision (${new Date(rev.createdAt as string | Date).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST)`
+  );
+
+  await recordAuditLog({
+    actor,
+    action: "update",
+    targetType: "article",
+    targetId: article._id.toString(),
+    summary: `Restored revision "${rev.summary}" on "${article.title}"`,
+  });
+
+  invalidateContentTags({ slug: article.slug, category: article.category, tags: article.tags });
+  return {
+    id: article._id.toString(),
+    title: article.title,
+    excerpt: article.excerpt,
+    body: article.body,
+    bodyHi: article.bodyHi ?? "",
+  };
 }

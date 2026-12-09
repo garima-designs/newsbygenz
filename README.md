@@ -83,7 +83,10 @@ Web platform and newsroom CMS for **Khabar By GenZ**, a youth-focused Indian dig
 - `npm run build` / `npx next build --webpack` — Create production build
 - `npm run start` — Start production server
 - `npm run db:check` — Verify MongoDB connection against `_dev`/`_test`
-- `npm run db:seed` — Idempotently seed MongoDB collections (`_dev`/`_test` only)
+- `npm run db:seed` — Idempotently seed MongoDB categories, settings, and super admin
+- `npm run db:backup` — Export all MongoDB collections to `backups/` JSON before destructive operations
+- `npm run db:purge-demo` — Dry-run purge of demo data (pass `-- --confirm [--i-know-this-is-production]` to delete)
+- `node scripts/migrate-uploads.mjs` — Migrate local `public/uploads/` images to Vercel Blob and rewrite MongoDB URLs (`--confirm` to run)
 - `npm run lint` — Run ESLint
 - `npm run typecheck` — Run TypeScript compiler check (`tsc --noEmit`)
 - `npm test` — Run all Vitest unit, DB model, and API suites (uses `mongodb-memory-server`)
@@ -92,9 +95,11 @@ Web platform and newsroom CMS for **Khabar By GenZ**, a youth-focused Indian dig
 
 ## Swapping Storage & Deploying to Production
 
-- **Media Storage (`src/server/services/storage.ts`):** `getStorageProvider()` supports three drivers behind `StorageProvider`:
+- **Media Storage (`src/server/services/storage.ts`):** `getStorageProvider()` supports four drivers behind `StorageProvider` via `STORAGE_PROVIDER` (or `STORAGE_DRIVER`):
   - `local` (default dev): writes WebP/AVIF/thumbnail assets to `public/uploads/YYYY/MM/` (served via `/uploads/[...path]`).
-  - `cloudinary`: set `STORAGE_DRIVER=cloudinary`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, and optional `CLOUDINARY_FOLDER`.
-  - `r2`: set `STORAGE_DRIVER=r2`, `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_PUBLIC_BASE_URL`, and optional `R2_REGION=auto` (AWS SigV4 compatible with Cloudflare R2 & S3).
-- **Production Database Safety:** In `NODE_ENV=production` runtime, if `MONGODB_URI` is configured and fails, queries fail loudly instead of masking real outages with mock data (`ALLOW_MOCK_FALLBACK=true` can override temporarily during setup). Ensure your host/Vercel egress IPs are whitelisted in MongoDB Atlas Network Access.
+  - `blob` (recommended for Vercel production): set `STORAGE_PROVIDER=blob` and `BLOB_READ_WRITE_TOKEN` (Vercel Storage -> Blob). Uses `@vercel/blob` public CDN; EXIF/GPS tags are stripped automatically by Sharp before upload. Max upload size defaults to `UPLOAD_MAX_MB=10`.
+  - `cloudinary`: set `STORAGE_PROVIDER=cloudinary`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, and optional `CLOUDINARY_FOLDER`.
+  - `r2`: set `STORAGE_PROVIDER=r2`, `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_PUBLIC_BASE_URL`, and optional `R2_REGION=auto` (AWS SigV4 compatible with Cloudflare R2 & S3).
+- **Production Database Safety:** If `MONGODB_URI` is missing or unreachable, public queries log a server warning/error and render clean empty or unavailable states (never fake/demo articles). Ensure your host/Vercel egress IPs are whitelisted in MongoDB Atlas Network Access.
+- **Scheduled Publishing & Vercel Hobby Cron (`vercel.json`):** Public queries filter `{ status: "published", publishedAt: { $lte: new Date() } }` combined with short `cacheLife` (`60s` revalidate), so scheduled articles remain 404 / hidden until their exact scheduled UTC timestamp and go live on time automatically without requiring frequent background jobs. `vercel.json` configures Vercel's daily Hobby cron hitting `/api/cron/publish-scheduled` with `CRON_SECRET`; if you also want the database `status` flipped from `scheduled` to `published` within ~5 minutes on Vercel Hobby, add a free external pinger (e.g. cron-job.org or GitHub Actions) calling `GET/POST https://<domain>/api/cron/publish-scheduled` with `Authorization: Bearer <CRON_SECRET>`.
 - **External APIs / Read Replicas:** Public reads flow through `articlesRepository` (`src/services/articles.repository.ts`) and Next 16 tagged caches (`src/services/cachedContent.ts`). To point public reads or search to an external headless API or Atlas Search index, swap the `ArticleRepository` implementation injected in `createArticleRepository()`.

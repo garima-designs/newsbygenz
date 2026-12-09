@@ -56,7 +56,7 @@ export function ShowsManagerClient({
   const [sTitle, setSTitle] = useState("");
   const [sTitleHi, setSTitleHi] = useState("");
   const [sSlug, setSSlug] = useState("");
-  const [sCover, setSCover] = useState("/mock/shows/desk-brief-card.webp");
+  const [sCover, setSCover] = useState("/brand/logo-app-icon.png");
   const [sGradient, setSGradient] = useState<ShowGradientToken>("show-gradient-purple");
   const [sOrder, setSOrder] = useState(0);
 
@@ -67,7 +67,7 @@ export function ShowsManagerClient({
   const [vSlug, setVSlug] = useState("");
   const [vTag, setVTag] = useState("Originals");
   const [vTagHi, setVTagHi] = useState("");
-  const [vThumb, setVThumb] = useState("/mock/originals/tier2-creator-boom-thumb.webp");
+  const [vThumb, setVThumb] = useState("/brand/logo-app-icon.png");
   const [vYoutube, setVYoutube] = useState("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
   const [vDuration, setVDuration] = useState("08:30");
   const [vOrder, setVOrder] = useState(0);
@@ -95,7 +95,7 @@ export function ShowsManagerClient({
     setSTitle("");
     setSTitleHi("");
     setSSlug("");
-    setSCover("/mock/shows/desk-brief-card.webp");
+    setSCover("/brand/logo-app-icon.png");
     setSGradient("show-gradient-purple");
     setSOrder(shows.length + 1);
     setShowModal(true);
@@ -167,7 +167,7 @@ export function ShowsManagerClient({
     setVSlug("");
     setVTag("Explainer");
     setVTagHi("");
-    setVThumb("/mock/originals/tier2-creator-boom-thumb.webp");
+    setVThumb("/brand/logo-app-icon.png");
     setVYoutube("");
     setVDuration("06:45");
     setVOrder(videos.length + 1);

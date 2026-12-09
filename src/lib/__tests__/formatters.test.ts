@@ -1,3 +1,4 @@
+import { istDateTimeToUtcIso, utcToIstDateAndTime } from "@/lib/editorial";
 import { describe, expect, it } from "vitest";
 import { formatPublishedDate, formatReadTime, splitTitleForHighlight } from "@/lib/formatters";
 import { formatHeaderDate } from "@/lib/utils";
@@ -72,5 +73,20 @@ describe("splitTitleForHighlight", () => {
 
   it("returns empty array when title is empty", () => {
     expect(splitTitleForHighlight("", "huge")).toEqual([]);
+  });
+});
+
+describe("IST (Asia/Kolkata) scheduling conversion helpers", () => {
+  it("converts between UTC ISO strings and deterministic Asia/Kolkata IST inputs", () => {
+    // 2026-12-10 09:30 IST === 2026-12-10 04:00:00.000 UTC
+    const utcIso = istDateTimeToUtcIso("2026-12-10", "09:30");
+    expect(utcIso).toBe("2026-12-10T04:00:00.000Z");
+
+    const back = utcToIstDateAndTime(utcIso);
+    expect(back).toEqual({
+      date: "2026-12-10",
+      time: "09:30",
+      combined: "2026-12-10T09:30",
+    });
   });
 });

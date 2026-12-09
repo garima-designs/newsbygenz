@@ -38,3 +38,64 @@ export function normalizeBodyToParagraphs(body: string | readonly string[]): str
     .map((chunk) => stripHtmlToText(chunk))
     .filter(Boolean);
 }
+
+const IST_OFFSET_MS = 330 * 60 * 1000;
+
+/** Converts a UTC ISO/Date into Asia/Kolkata (IST) `YYYY-MM-DD`, `HH:mm`, and `YYYY-MM-DDTHH:mm`. */
+export function utcToIstDateAndTime(input?: string | Date | null): {
+  date: string;
+  time: string;
+  combined: string;
+} {
+  if (!input) return { date: "", time: "", combined: "" };
+  const dt = input instanceof Date ? input : new Date(input);
+  if (Number.isNaN(dt.getTime())) return { date: "", time: "", combined: "" };
+  const istShifted = new Date(dt.getTime() + IST_OFFSET_MS);
+  const iso = istShifted.toISOString();
+  const date = iso.slice(0, 10);
+  const time = iso.slice(11, 16);
+  return { date, time, combined: `${date}T${time}` };
+}
+
+/** Converts an Asia/Kolkata (IST) date + time (`YYYY-MM-DD`, `HH:mm` or `YYYY-MM-DDTHH:mm`) to a UTC ISO string. */
+export function istDateTimeToUtcIso(dateOrCombined: string, timeStr?: string): string | null {
+  const clean = dateOrCombined.trim();
+  if (!clean) return null;
+
+  let datePart = clean;
+  let timePart = (timeStr || "00:00").trim();
+  if (clean.includes("T")) {
+    const [d, t] = clean.split("T");
+    datePart = d;
+    timePart = t?.slice(0, 5) || timePart;
+  }
+
+  const mDate = datePart.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const mTime = timePart.match(/^(\d{2}):(\d{2})$/);
+  if (!mDate || !mTime) return null;
+
+  const [, y, mo, d] = mDate;
+  const [, h, mi] = mTime;
+  const utcMs =
+    Date.UTC(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi), 0) - IST_OFFSET_MS;
+  const out = new Date(utcMs);
+  return Number.isNaN(out.getTime()) ? null : out.toISOString();
+}
+
+/** Formats a UTC date clearly for editors in Asia/Kolkata (IST). */
+export function formatIstDisplay(input?: string | Date | null): string {
+  if (!input) return "—";
+  const dt = input instanceof Date ? input : new Date(input);
+  if (Number.isNaN(dt.getTime())) return "—";
+  return (
+    dt.toLocaleString("en-IN", {
+      timeZone: "Asia/Kolkata",
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    }) + " IST"
+  );
+}

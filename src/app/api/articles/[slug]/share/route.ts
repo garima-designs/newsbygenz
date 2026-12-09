@@ -12,7 +12,7 @@ export async function POST(request: Request, context: { params: Promise<{ slug: 
     await connectToDatabase();
     const { slug } = await context.params;
     const doc = await ArticleModel.findOneAndUpdate(
-      { slug, status: "published" },
+      { slug, status: "published", publishedAt: { $lte: new Date() } },
       { $inc: { shares: 1 } },
       { new: true }
     )

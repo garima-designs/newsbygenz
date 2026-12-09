@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CATEGORY_TAGS_MAP, isValidTagForCategory, POLITIQ_TAGS } from "@/lib/categories.config";
+import { isValidTagForCategory } from "@/lib/categories.config";
 import { parseArticlesData } from "@/lib/schemas/article.schema";
 import { articlesRepository, MockArticleRepository } from "@/services/articles.repository";
 import type { Article, Show, Video } from "@/types";
@@ -217,61 +217,64 @@ describe("MockArticleRepository (synthetic cases)", () => {
   });
 });
 
-describe("Default articlesRepository mock dataset", () => {
-  it("loads 24+ published articles, 4 featured hero items, 6 PoliticQ tags, 5 shows, and 6 originals", async () => {
-    const [hero, side, latestAll, politiq, shows, originals] = await Promise.all([
-      articlesRepository.getHeroArticles(),
-      articlesRepository.getHeroSideArticles(),
-      articlesRepository.getLatest(50),
-      articlesRepository.getByCategory("politiq"),
-      articlesRepository.getShows(),
-      articlesRepository.getOriginals(),
+describe("MockArticleRepository defaults & search utilities", () => {
+  it("defaults to empty arrays with zero embedded demo data when instantiated with no fixtures", async () => {
+    const emptyRepo = new MockArticleRepository();
+    const [hero, side, latest, shows, originals] = await Promise.all([
+      emptyRepo.getHeroArticles(),
+      emptyRepo.getHeroSideArticles(),
+      emptyRepo.getLatest(20),
+      emptyRepo.getShows(),
+      emptyRepo.getOriginals(),
     ]);
 
-    expect(latestAll.length).toBeGreaterThanOrEqual(24);
-    expect(latestAll.every((a) => a.status === "published")).toBe(true);
-    expect(hero.map((a) => a.featuredOrder)).toEqual([1, 2, 3, 4]);
-    expect(side).toHaveLength(3);
-    expect(side.every((s) => !hero.some((h) => h.id === s.id))).toBe(true);
-
-    const politiqTags = new Set(politiq.map((a) => a.tag));
-    for (const tag of POLITIQ_TAGS) {
-      expect(politiqTags.has(tag)).toBe(true);
-    }
-
-    expect(shows).toHaveLength(5);
-    expect(shows.map((s) => s.order)).toEqual([1, 2, 3, 4, 5]);
-
-    expect(originals).toHaveLength(6);
-    expect(originals[0]).toMatchObject({
-      id: expect.any(String),
-      slug: expect.any(String),
-      title: expect.any(String),
-      tag: expect.any(String),
-      thumbnail: expect.any(String),
-      youtubeUrl: expect.stringContaining("https://"),
-    });
+    expect(hero).toEqual([]);
+    expect(side).toEqual([]);
+    expect(latest).toEqual([]);
+    expect(shows).toEqual([]);
+    expect(originals).toEqual([]);
   });
 
-  it("returns 6 articles covering every tag for genz, samajik-vibe, hisaab-kitaab, and hustle", async () => {
-    const categories = ["genz", "samajik-vibe", "hisaab-kitaab", "hustle"] as const;
-
-    for (const category of categories) {
-      const items = await articlesRepository.getByCategory(category, { limit: 6 });
-      expect(items).toHaveLength(6);
-      const presentTags = new Set(items.map((item) => item.tag));
-      for (const expectedTag of CATEGORY_TAGS_MAP[category]) {
-        expect(presentTags.has(expectedTag)).toBe(true);
-      }
+  it("returns empty results cleanly when MongoDB is not configured in standalone test environments", async () => {
+    const prevUri = process.env.MONGODB_URI;
+    try {
+      delete process.env.MONGODB_URI;
+      const [latest, hero, single] = await Promise.all([
+        articlesRepository.getLatest(10),
+        articlesRepository.getHeroArticles(),
+        articlesRepository.getBySlug("nonexistent"),
+      ]);
+      expect(latest).toEqual([]);
+      expect(hero).toEqual([]);
+      expect(single).toBeNull();
+    } finally {
+      if (prevUri !== undefined) process.env.MONGODB_URI = prevUri;
     }
   });
 
-  it("searches published articles across localized titles, excerpts, and tags", async () => {
-    const matches = await articlesRepository.search("privacy");
+  it("searches synthetic fixtures across localized titles, excerpts, and tags", async () => {
+    const fixtureRepo = new MockArticleRepository(
+      [
+        makeArticle({
+          id: "priv-1",
+          slug: "youth-push-digital-privacy-bill",
+          title: "Youth Push Digital Privacy Bill",
+          titleHi: "युवाओं ने डिजिटल प्राइवेसी बिल की मांग की",
+          excerpt: "Students rally around stronger data consent protections.",
+          category: "politiq",
+          tag: "Policy",
+          publishedAt: "2026-12-01T08:00:00Z",
+        }),
+      ],
+      TEST_SHOWS,
+      TEST_VIDEOS
+    );
+
+    const matches = await fixtureRepo.search("privacy");
     expect(matches.length).toBeGreaterThan(0);
     expect(matches[0]?.slug).toBe("youth-push-digital-privacy-bill");
 
-    const hiMatches = await articlesRepository.search("प्राइवेसी", { locale: "hi" });
+    const hiMatches = await fixtureRepo.search("प्राइवेसी", { locale: "hi" });
     expect(hiMatches.length).toBeGreaterThan(0);
     expect(hiMatches[0]?.slug).toBe("youth-push-digital-privacy-bill");
   });

@@ -5,7 +5,7 @@ import { CarouselArrowButton } from "@/components/ui/Carousel";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { useCarousel } from "@/components/ui/useCarousel";
 import { useReveal } from "@/hooks/useReveal";
-import { useMessages } from "@/i18n/context";
+import { useLocale, useMessages } from "@/i18n/context";
 import { formatMessage } from "@/i18n/messages";
 import { SITE_CONFIG } from "@/lib/site.config";
 import { cn } from "@/lib/utils";
@@ -55,6 +55,7 @@ export function OriginalsCarousel({
   videos,
   tone = "elevated",
 }: OriginalsCarouselProps) {
+  const { locale } = useLocale();
   const messages = useMessages();
   const {
     trackRef,
@@ -68,9 +69,25 @@ export function OriginalsCarousel({
   } = useCarousel({ itemCount: videos.length });
   const { ref: revealRef, isVisible } = useReveal<HTMLDivElement>();
 
-  if (videos.length === 0) return null;
-
   const headingId = `${id}-heading`;
+
+  if (videos.length === 0) {
+    return (
+      <ScreenSection id={id} ariaLabelledBy={headingId} tone={tone} inverted>
+        <SectionHeader
+          title={title}
+          subtitle={subtitle}
+          headingId={headingId}
+          rightSlot={<WatchOnYouTubeCta label={messages.actions.watchOnYoutube} />}
+        />
+        <div className="mt-7 rounded-2xl border border-on-brand/15 bg-on-brand/5 px-6 py-10 text-center text-sm text-on-brand/75">
+          {locale === "hi"
+            ? "नए ओरिजिनल वीडियो और एक्सप्लेनर जल्द प्रकाशित होंगे।"
+            : "New Originals videos and deep-dive explainers will appear here soon."}
+        </div>
+      </ScreenSection>
+    );
+  }
 
   return (
     <ScreenSection id={id} ariaLabelledBy={headingId} tone={tone} inverted>
