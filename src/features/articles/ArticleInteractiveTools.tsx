@@ -77,6 +77,11 @@ export function ArticleEngagementControls({
   // Restore saved state + fetch live like state + log unique view once
   useEffect(() => {
     let active = true;
+    const isPreviewUrl =
+      typeof window !== "undefined" &&
+      (new URLSearchParams(window.location.search).has("preview") ||
+        window.location.pathname.startsWith("/admin/preview"));
+    const isPreviewContext = !trackView || isPreviewUrl;
 
     const timer = setTimeout(() => {
       try {
@@ -88,23 +93,22 @@ export function ArticleEngagementControls({
       }
     }, 0);
 
-    fetch(`/api/articles/${encodeURIComponent(slug)}/like`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d: { liked?: boolean; likes?: number } | null) => {
-        if (!active || !d) return;
-        if (typeof d.liked === "boolean") setLiked(d.liked);
-        if (typeof d.likes === "number") setLikeCount(d.likes);
-      })
-      .catch(() => {});
+    if (!isPreviewContext) {
+      fetch(`/api/articles/${encodeURIComponent(slug)}/like`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d: { liked?: boolean; likes?: number } | null) => {
+          if (!active || !d) return;
+          if (typeof d.liked === "boolean") setLiked(d.liked);
+          if (typeof d.likes === "number") setLikeCount(d.likes);
+        })
+        .catch(() => {});
+    }
 
     let viewTimer: ReturnType<typeof setTimeout> | null = null;
-    const isPreviewUrl =
-      typeof window !== "undefined" && new URLSearchParams(window.location.search).has("preview");
 
     const scheduleVisibleViewBeacon = () => {
       if (
-        !trackView ||
-        isPreviewUrl ||
+        isPreviewContext ||
         sentViewSlugs.has(slug) ||
         document.visibilityState !== "visible" ||
         viewTimer
@@ -141,7 +145,7 @@ export function ArticleEngagementControls({
   }, [slug, trackView]);
 
   async function toggleLike() {
-    if (likePending) return;
+    if (likePending || !trackView) return;
     setLikePending(true);
     const nextLiked = !liked;
     const prevLiked = liked;
@@ -186,6 +190,7 @@ export function ArticleEngagementControls({
 
   async function recordShare() {
     setShareCount((c) => c + 1);
+    if (!trackView) return;
     try {
       const res = await fetch(`/api/articles/${encodeURIComponent(slug)}/share`, {
         method: "POST",

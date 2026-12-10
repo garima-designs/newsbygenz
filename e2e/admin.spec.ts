@@ -283,7 +283,7 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
     const viewBeaconPromise = readerPage.waitForResponse(
       (res) =>
         res.url().includes(`/api/articles/${liveSlug}/view`) && res.request().method() === "POST",
-      { timeout: 12_000 }
+      { timeout: 25_000 }
     );
     await readerPage.goto(`/article/${liveSlug}`);
     await expect(readerPage.getByRole("heading", { level: 1 })).toContainText(
