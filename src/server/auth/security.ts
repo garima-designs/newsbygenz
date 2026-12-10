@@ -120,11 +120,14 @@ export function sanitizeArticleHtml(dirtyHtml: string): string {
     },
     allowedStyles: {
       "*": {
-        color: [/^#[0-9a-fA-F]{3,6}$/, /^rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)$/],
-        "background-color": [/^#[0-9a-fA-F]{3,6}$/, /^rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)$/],
         "text-align": [/^(left|center|right|justify)$/],
         "margin-left": [/^\d+(px|rem|em)$/],
       },
+    },
+    allowedClasses: {
+      span: [/^kbg-tone-(muted|red|blue|green|highlight)$/],
+      mark: [/^kbg-tone-(muted|red|blue|green|highlight)$/],
+      figure: [/^kbg-inline-figure$/],
     },
     allowedSchemes: ["http", "https", "mailto"],
     allowedSchemesByTag: {
@@ -145,6 +148,10 @@ export function sanitizeArticleHtml(dirtyHtml: string): string {
       return false;
     },
     transformTags: {
+      font: () => ({
+        tagName: "span",
+        attribs: {},
+      }),
       a: sanitizeHtml.simpleTransform("a", {
         rel: "noopener noreferrer nofollow",
       }),

@@ -5,6 +5,7 @@ import { fontVariablesClassName } from "@/lib/fonts";
 import { SITE_CONFIG } from "@/lib/site.config";
 import "@/styles/globals.css";
 
+const THEME_INIT_SCRIPT = `(function(){try{var p=localStorage.getItem('kbg-theme');if(!p){var m=document.cookie.match(/(?:^|; )kbg-theme=(light|dark|system)/);if(m)p=m[1];}var r=p==='dark'||p==='light'?p:(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');var el=document.documentElement;el.dataset.theme=r;el.classList.remove('light','dark');el.classList.add(r);el.style.colorScheme=r;}catch(e){}})();`;
 const LOCALE_INIT_SCRIPT = `(function(){try{var m=document.cookie.match(/(?:^|; )kbg-locale=([^;]+)/);if(m&&decodeURIComponent(m[1]).toLowerCase().indexOf('hi')===0){document.documentElement.lang='hi';}else{document.documentElement.lang='en';}}catch(e){}})();`;
 const MOTION_INIT_SCRIPT = `(function(){try{var r=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;if(!r){document.documentElement.dataset.motion='js';if(!sessionStorage.getItem('kbg-intro-seen')){document.documentElement.dataset.intro='play';sessionStorage.setItem('kbg-intro-seen','1');}else{document.documentElement.dataset.intro='skip';}}else{document.documentElement.dataset.intro='skip';}}catch(e){document.documentElement.dataset.intro='skip';}})();`;
 
@@ -49,6 +50,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       className={fontVariablesClassName}
     >
       <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: LOCALE_INIT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: MOTION_INIT_SCRIPT }} />
         <noscript>

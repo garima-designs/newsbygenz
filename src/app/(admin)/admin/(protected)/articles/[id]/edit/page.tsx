@@ -40,6 +40,26 @@ async function EditArticleContent({ params }: { params: Promise<{ id: string }> 
 
   const localScheduled = utcToIstDateAndTime(doc.scheduledAt).combined;
   const localPublished = utcToIstDateAndTime(doc.publishedAt).combined;
+  const hiDoc = (
+    doc as {
+      translations?: {
+        hi?: {
+          title?: string;
+          standfirst?: string;
+          body?: string;
+          heroHighlight?: string;
+          keyPoints?: string[];
+          pullQuote?: string;
+          coverAlt?: string;
+          coverCaption?: string;
+          seoTitle?: string;
+          seoDescription?: string;
+        };
+      };
+      displayMode?: string;
+    }
+  ).translations?.hi;
+  const rawDisplayMode = (doc as { displayMode?: string }).displayMode;
 
   return (
     <ArticleEditorClient
@@ -47,17 +67,26 @@ async function EditArticleContent({ params }: { params: Promise<{ id: string }> 
       initialArticle={{
         id: doc._id.toString(),
         title: doc.title,
-        titleHi: doc.titleHi ?? "",
+        titleHi: hiDoc?.title || doc.titleHi || "",
         titleHighlight: doc.titleHighlight ?? "",
         slug: doc.slug,
         excerpt: doc.excerpt,
-        excerptHi: doc.excerptHi ?? "",
+        excerptHi: hiDoc?.standfirst || doc.excerptHi || "",
         language: doc.language === "hi" ? "hi" : "en",
+        displayMode: rawDisplayMode === "stacked" ? "stacked" : "toggle",
         body: doc.body,
-        bodyHi: doc.bodyHi ?? "",
+        bodyHi: hiDoc?.body || doc.bodyHi || "",
         keyPoints: doc.keyPoints ?? [],
         pullQuote: doc.pullQuote ?? "",
-        pullQuoteHi: doc.pullQuoteHi ?? "",
+        pullQuoteHi: hiDoc?.pullQuote || doc.pullQuoteHi || "",
+        translationsHi: {
+          heroHighlight: hiDoc?.heroHighlight || doc.titleHighlightHi || "",
+          keyPoints: Array.isArray(hiDoc?.keyPoints) ? hiDoc.keyPoints : [],
+          coverAlt: hiDoc?.coverAlt || "",
+          coverCaption: hiDoc?.coverCaption || "",
+          seoTitle: hiDoc?.seoTitle || "",
+          seoDescription: hiDoc?.seoDescription || "",
+        },
         category: doc.category,
         tag: doc.tag ?? "",
         tags: doc.tags ?? [],

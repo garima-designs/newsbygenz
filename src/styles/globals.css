@@ -2,7 +2,7 @@
 @import "./tokens.css";
 @import "./motion.css";
 
-@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
   /* Brand colors */
@@ -17,12 +17,18 @@
   --color-bg-elevated: var(--bg-elevated);
   --color-background: var(--bg);
   --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
   --color-surface-glass: var(--surface-glass);
   --color-surface-glass-strong: var(--surface-glass-strong);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
 
   --color-text: var(--text);
   --color-foreground: var(--text);
   --color-muted: var(--text-muted);
+  --color-text-muted: var(--text-muted);
+  --color-link: var(--link);
+  --color-accent: var(--accent-ink);
   --color-on-brand: var(--text-on-brand);
 
   --color-border: var(--border);
@@ -322,5 +328,30 @@
       #000 95%,
       transparent 100%
     );
+  }
+
+  /* Theme-aware semantic rich-text editorial tones (WCAG AA compliant in Light & Dark) */
+  .kbg-tone-muted {
+    color: var(--tone-muted);
+  }
+  .kbg-tone-red {
+    color: var(--tone-red);
+  }
+  .kbg-tone-blue {
+    color: var(--tone-blue);
+  }
+  .kbg-tone-green {
+    color: var(--tone-green);
+  }
+  .kbg-tone-highlight {
+    background-color: var(--tone-highlight-bg);
+    color: var(--tone-highlight-ink);
+    padding: 0 0.2em;
+    border-radius: 0.25rem;
+  }
+
+  /* Safety net neutralizing any legacy inline hex color inside dark-theme articles */
+  :is(.dark, [data-theme="dark"]) .article-prose [style*="color"]:not([class*="kbg-tone-"]) {
+    color: inherit !important;
   }
 }

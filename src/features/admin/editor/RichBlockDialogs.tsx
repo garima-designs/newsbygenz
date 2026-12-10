@@ -45,7 +45,7 @@ export function EmbedDialog({ onClose, onInsert }: EmbedDialogProps) {
             type="button"
             onClick={onClose}
             aria-label="Close embed dialog"
-            className="hover:bg-surface-muted rounded-lg p-1 text-muted hover:text-text"
+            className="rounded-lg p-1 text-muted hover:bg-surface-muted hover:text-text"
           >
             <X className="h-4 w-4" />
           </button>
@@ -67,7 +67,7 @@ export function EmbedDialog({ onClose, onInsert }: EmbedDialogProps) {
           </div>
 
           {rawInput.trim() && (
-            <div className="bg-surface-muted/40 rounded-xl border border-border p-3 text-xs">
+            <div className="rounded-xl border border-border bg-surface-muted/40 p-3 text-xs">
               {parsed ? (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
@@ -139,7 +139,7 @@ export function EmbedDialog({ onClose, onInsert }: EmbedDialogProps) {
           <button
             type="button"
             onClick={onClose}
-            className="hover:bg-surface-muted rounded-xl border border-border px-4 py-2 text-xs font-semibold text-text"
+            className="rounded-xl border border-border px-4 py-2 text-xs font-semibold text-text hover:bg-surface-muted"
           >
             Cancel
           </button>
@@ -340,7 +340,7 @@ export function GalleryDialog({ onClose, onPickMediaImage, onInsert }: GalleryDi
                   setItems((prev) => [...prev, { src: url, alt: alt || "Gallery image" }]);
                 })
               }
-              className="hover:bg-surface-muted rounded-xl border border-border px-3.5 py-2 font-semibold text-text"
+              className="rounded-xl border border-border px-3.5 py-2 font-semibold text-text hover:bg-surface-muted"
             >
               Add from Media Library
             </button>

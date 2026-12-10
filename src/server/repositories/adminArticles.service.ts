@@ -202,6 +202,89 @@ async function assertCategoryAndSubTag(categorySlug: string, subTag?: string): P
   }
 }
 
+function resolveHindiTranslation(
+  data: {
+    titleHi?: string;
+    titleHighlightHi?: string;
+    excerptHi?: string;
+    bodyHi?: string;
+    pullQuoteHi?: string;
+    translations?: {
+      hi?: {
+        title?: string;
+        standfirst?: string;
+        body?: string;
+        keyPoints?: string[];
+        pullQuote?: string;
+        coverAlt?: string;
+        coverCaption?: string;
+        seoTitle?: string;
+        seoDescription?: string;
+        heroHighlight?: string;
+        status?: "empty" | "draft" | "ready";
+      };
+    };
+  },
+  fallback?: {
+    title?: string;
+    standfirst?: string;
+    body?: string;
+    keyPoints?: string[];
+    pullQuote?: string;
+    coverAlt?: string;
+    coverCaption?: string;
+    seoTitle?: string;
+    seoDescription?: string;
+    heroHighlight?: string;
+    status?: "empty" | "draft" | "ready";
+  }
+) {
+  const hiIn = data.translations?.hi;
+  const title = (hiIn?.title ?? data.titleHi ?? fallback?.title ?? "").trim();
+  const standfirst = (hiIn?.standfirst ?? data.excerptHi ?? fallback?.standfirst ?? "").trim();
+  const rawBody = hiIn?.body ?? data.bodyHi ?? fallback?.body ?? "";
+  if (rawBody && /src=["']data:image\//i.test(rawBody)) {
+    throw new Error(
+      "Inline base64 images are not supported in Hindi body. Upload images via the editor uploader or Media Library."
+    );
+  }
+  const body = rawBody.trim() ? sanitizeArticleHtml(rawBody) : "";
+  const keyPoints = hiIn?.keyPoints ?? fallback?.keyPoints ?? [];
+  const pullQuote = (hiIn?.pullQuote ?? data.pullQuoteHi ?? fallback?.pullQuote ?? "").trim();
+  const coverAlt = (hiIn?.coverAlt ?? fallback?.coverAlt ?? "").trim();
+  const coverCaption = (hiIn?.coverCaption ?? fallback?.coverCaption ?? "").trim();
+  const seoTitle = (hiIn?.seoTitle ?? fallback?.seoTitle ?? "").trim();
+  const seoDescription = (hiIn?.seoDescription ?? fallback?.seoDescription ?? "").trim();
+  const heroHighlight = (
+    hiIn?.heroHighlight ??
+    data.titleHighlightHi ??
+    fallback?.heroHighlight ??
+    ""
+  ).trim();
+
+  const plainHiBody = body.replace(/<[^>]*>/g, " ").trim();
+  const hasAny = Boolean(title || standfirst || plainHiBody);
+  const autoStatus: "empty" | "draft" | "ready" =
+    title && plainHiBody ? "ready" : hasAny ? "draft" : "empty";
+  const status = hiIn?.status && hasAny ? hiIn.status : autoStatus;
+  const readTimeMinutes = computeReadTimeMinutes(body, "hi");
+
+  return {
+    title,
+    standfirst,
+    body,
+    keyPoints,
+    pullQuote,
+    coverAlt,
+    coverCaption,
+    seoTitle,
+    seoDescription,
+    heroHighlight,
+    status,
+    readTimeMinutes,
+  };
+}
+
 export async function createAdminArticle(actor: UserDto, rawInput: unknown) {
   await connectToDatabase();
   const parsed = cmsArticleInputSchema.safeParse(rawInput);
@@ -226,13 +309,23 @@ export async function createAdminArticle(actor: UserDto, rawInput: unknown) {
   await assertCategoryAndSubTag(data.category, data.tag);
   await validateFeaturedSlots(data.isFeatured, data.featuredOrder);
 
-  const sanitizedBody = sanitizeArticleHtml(data.body);
-  if (!sanitizedBody) {
+  if (data.body && /src=["']data:image\//i.test(data.body)) {
+    throw new Error(
+      "Inline base64 images are not supported. Upload images via the editor uploader or Media Library."
+    );
+  }
+
+  const sanitizedBody = data.body?.trim() ? sanitizeArticleHtml(data.body) : "";
+  const hiBundle = resolveHindiTranslation(data);
+  if (!sanitizedBody && !hiBundle.body) {
     throw new Error("Article body cannot be empty after sanitization.");
   }
-  const sanitizedBodyHi = data.bodyHi ? sanitizeArticleHtml(data.bodyHi) : "";
 
-  const readTimeMinutes = data.readTimeMinutes || computeReadTimeMinutes(sanitizedBody);
+  const readTimeMinutes =
+    data.readTimeMinutes ||
+    (sanitizedBody ? computeReadTimeMinutes(sanitizedBody, "en") : hiBundle.readTimeMinutes);
+  const effectiveTitle = (data.title ?? "").trim() || hiBundle.title;
+  const effectiveExcerpt = (data.excerpt ?? "").trim() || hiBundle.standfirst || effectiveTitle;
   const now = new Date();
   let publishedAt: Date | null = data.publishedAt ? new Date(data.publishedAt) : null;
   const scheduledAt: Date | null = data.scheduledAt ? new Date(data.scheduledAt) : null;
@@ -254,19 +347,21 @@ export async function createAdminArticle(actor: UserDto, rawInput: unknown) {
   await syncTagsRegistry(allTags);
 
   const created = await ArticleModel.create({
-    title: data.title,
-    titleHi: data.titleHi || undefined,
+    title: effectiveTitle,
+    titleHi: hiBundle.title || undefined,
     titleHighlight: data.titleHighlight || undefined,
-    titleHighlightHi: data.titleHighlightHi || undefined,
+    titleHighlightHi: hiBundle.heroHighlight || undefined,
     slug: data.slug,
-    excerpt: data.excerpt,
-    excerptHi: data.excerptHi || undefined,
+    excerpt: effectiveExcerpt,
+    excerptHi: hiBundle.standfirst || undefined,
     body: sanitizedBody,
-    bodyHi: sanitizedBodyHi,
-    language: data.language ?? "en",
+    bodyHi: hiBundle.body,
+    language: data.language ?? (sanitizedBody ? "en" : "hi"),
+    displayMode: data.displayMode ?? "toggle",
+    translations: { hi: hiBundle },
     keyPoints: data.keyPoints,
     pullQuote: data.pullQuote || "",
-    pullQuoteHi: data.pullQuoteHi || "",
+    pullQuoteHi: hiBundle.pullQuote || "",
     category: data.category,
     tag: data.tag || undefined,
     tagHi: data.tagHi || undefined,
@@ -291,8 +386,8 @@ export async function createAdminArticle(actor: UserDto, rawInput: unknown) {
     latestOrder: data.latestOrder ?? null,
     readTimeMinutes,
     seo: {
-      title: data.seo?.title || data.title,
-      description: data.seo?.description || data.excerpt,
+      title: data.seo?.title || effectiveTitle,
+      description: data.seo?.description || effectiveExcerpt,
       ogImage: data.seo?.ogImage || data.heroImage.src,
       canonicalUrl: data.seo?.canonicalUrl || "",
     },
@@ -304,7 +399,10 @@ export async function createAdminArticle(actor: UserDto, rawInput: unknown) {
       title: created.title,
       excerpt: created.excerpt,
       body: created.body,
-      bodyHi: created.bodyHi ?? "",
+      titleHi: hiBundle.title,
+      excerptHi: hiBundle.standfirst,
+      bodyHi: hiBundle.body,
+      translationsHiJson: JSON.stringify(hiBundle),
       status: created.status,
     },
     actor,
@@ -362,16 +460,59 @@ export async function updateAdminArticle(actor: UserDto, articleId: string, rawI
   const nextOrder = data.featuredOrder ?? existing.featuredOrder;
   await validateFeaturedSlots(nextFeatured, nextOrder, existing._id.toString());
 
+  const prevHiRaw = (
+    existing as unknown as {
+      translations?: { hi?: Parameters<typeof resolveHindiTranslation>[1] };
+    }
+  ).translations?.hi;
+  const hiBundle = resolveHindiTranslation(data, {
+    title: prevHiRaw?.title || existing.titleHi || "",
+    standfirst: prevHiRaw?.standfirst || existing.excerptHi || "",
+    body: prevHiRaw?.body || existing.bodyHi || "",
+    keyPoints: prevHiRaw?.keyPoints ?? [],
+    pullQuote: prevHiRaw?.pullQuote || existing.pullQuoteHi || "",
+    coverAlt: prevHiRaw?.coverAlt || "",
+    coverCaption: prevHiRaw?.coverCaption || "",
+    seoTitle: prevHiRaw?.seoTitle || "",
+    seoDescription: prevHiRaw?.seoDescription || "",
+    heroHighlight: prevHiRaw?.heroHighlight || existing.titleHighlightHi || "",
+    status: prevHiRaw?.status ?? "empty",
+  });
+
   if (data.body !== undefined) {
-    const clean = sanitizeArticleHtml(data.body);
-    if (!clean) throw new Error("Article body cannot be empty.");
+    if (/src=["']data:image\//i.test(data.body)) {
+      throw new Error(
+        "Inline base64 images are not supported. Upload images via the editor uploader or Media Library."
+      );
+    }
+    const clean = data.body.trim() ? sanitizeArticleHtml(data.body) : "";
+    if (!clean && !hiBundle.body) {
+      throw new Error("Article body cannot be empty.");
+    }
     existing.body = clean;
     if (data.readTimeMinutes === undefined) {
-      existing.readTimeMinutes = computeReadTimeMinutes(clean);
+      existing.readTimeMinutes = clean
+        ? computeReadTimeMinutes(clean, "en")
+        : hiBundle.readTimeMinutes;
     }
   }
-  if (data.bodyHi !== undefined) {
-    existing.bodyHi = data.bodyHi ? sanitizeArticleHtml(data.bodyHi) : "";
+  if (
+    data.translations?.hi !== undefined ||
+    data.bodyHi !== undefined ||
+    data.titleHi !== undefined ||
+    data.excerptHi !== undefined ||
+    data.pullQuoteHi !== undefined ||
+    data.titleHighlightHi !== undefined
+  ) {
+    existing.bodyHi = hiBundle.body;
+    existing.titleHi = hiBundle.title || undefined;
+    existing.excerptHi = hiBundle.standfirst || undefined;
+    existing.pullQuoteHi = hiBundle.pullQuote || "";
+    existing.titleHighlightHi = hiBundle.heroHighlight || undefined;
+    existing.set("translations.hi", hiBundle);
+  }
+  if (data.displayMode !== undefined) {
+    existing.set("displayMode", data.displayMode);
   }
   if (data.language !== undefined) existing.language = data.language;
   if (data.readTimeMinutes !== undefined && data.readTimeMinutes > 0) {
@@ -435,12 +576,24 @@ export async function updateAdminArticle(actor: UserDto, articleId: string, rawI
   const previousScheduledMs = existing.scheduledAt ? existing.scheduledAt.getTime() : 0;
 
   existing.status = nextStatus;
-  if (nextStatus === "published" && !existing.publishedAt) {
-    existing.publishedAt = data.publishedAt ? new Date(data.publishedAt) : new Date();
+  if (nextStatus === "published") {
+    const submittedPubMs = data.publishedAt ? new Date(data.publishedAt).getTime() : 0;
+    const isInheritedScheduleTimestamp =
+      hadScheduledStatus &&
+      (submittedPubMs === 0 ||
+        submittedPubMs === previousScheduledMs ||
+        submittedPubMs > Date.now());
+    if (isInheritedScheduleTimestamp || !existing.publishedAt) {
+      existing.publishedAt =
+        data.publishedAt && !isInheritedScheduleTimestamp ? new Date(data.publishedAt) : new Date();
+    } else if (data.publishedAt !== undefined) {
+      existing.publishedAt = data.publishedAt ? new Date(data.publishedAt) : new Date();
+    }
+    existing.scheduledAt = null;
   } else if (data.publishedAt !== undefined) {
     existing.publishedAt = data.publishedAt ? new Date(data.publishedAt) : null;
   }
-  if (data.scheduledAt !== undefined) {
+  if (data.scheduledAt !== undefined && nextStatus !== "published") {
     existing.scheduledAt = data.scheduledAt ? new Date(data.scheduledAt) : null;
   }
   if (nextStatus === "scheduled") {
@@ -469,13 +622,22 @@ export async function updateAdminArticle(actor: UserDto, articleId: string, rawI
 
   await existing.save();
 
+  const savedHi = (
+    existing as unknown as {
+      translations?: { hi?: { title?: string; standfirst?: string; body?: string } };
+    }
+  ).translations?.hi;
+
   await saveArticleRevisionSnapshot(
     existing._id.toString(),
     {
       title: existing.title,
       excerpt: existing.excerpt,
       body: existing.body,
-      bodyHi: existing.bodyHi ?? "",
+      titleHi: savedHi?.title || existing.titleHi || "",
+      excerptHi: savedHi?.standfirst || existing.excerptHi || "",
+      bodyHi: savedHi?.body || existing.bodyHi || "",
+      translationsHiJson: savedHi ? JSON.stringify(savedHi) : "",
       status: existing.status,
     },
     actor,
@@ -653,7 +815,16 @@ export async function duplicateAdminArticle(actor: UserDto, articleId: string) {
 
 async function saveArticleRevisionSnapshot(
   articleId: string,
-  snap: { title: string; excerpt: string; body: string; bodyHi: string; status: string },
+  snap: {
+    title: string;
+    excerpt: string;
+    body: string;
+    titleHi?: string;
+    excerptHi?: string;
+    bodyHi: string;
+    translationsHiJson?: string;
+    status: string;
+  },
   actor: UserDto,
   summary: string
 ): Promise<void> {
@@ -662,7 +833,10 @@ async function saveArticleRevisionSnapshot(
     title: snap.title,
     excerpt: snap.excerpt,
     body: snap.body,
+    titleHi: snap.titleHi ?? "",
+    excerptHi: snap.excerptHi ?? "",
     bodyHi: snap.bodyHi,
+    translationsHiJson: snap.translationsHiJson ?? "",
     status: snap.status,
     savedBy: actor.id,
     savedByName: actor.name,
@@ -696,7 +870,10 @@ export async function listArticleRevisions(actor: UserDto, articleId: string) {
       title: r.title,
       excerpt: r.excerpt,
       body: r.body,
+      titleHi: r.titleHi ?? "",
+      excerptHi: r.excerptHi ?? "",
       bodyHi: r.bodyHi ?? "",
+      translationsHiJson: r.translationsHiJson ?? "",
       status: r.status,
       savedByName: r.savedByName,
       summary: r.summary,
@@ -721,9 +898,23 @@ export async function restoreArticleRevision(
 
   article.title = rev.title;
   article.excerpt = rev.excerpt;
-  article.body = sanitizeArticleHtml(rev.body);
+  article.body = rev.body ? sanitizeArticleHtml(rev.body) : "";
   article.bodyHi = rev.bodyHi ? sanitizeArticleHtml(rev.bodyHi) : "";
-  article.readTimeMinutes = computeReadTimeMinutes(article.body);
+  article.titleHi = rev.titleHi || undefined;
+  article.excerptHi = rev.excerptHi || undefined;
+
+  let parsedHi: Record<string, unknown> | null = null;
+  if (rev.translationsHiJson) {
+    try {
+      parsedHi = JSON.parse(rev.translationsHiJson) as Record<string, unknown>;
+      article.set("translations.hi", parsedHi);
+    } catch {
+      parsedHi = null;
+    }
+  }
+  article.readTimeMinutes = article.body
+    ? computeReadTimeMinutes(article.body, "en")
+    : computeReadTimeMinutes(article.bodyHi ?? "", "hi");
   await article.save();
 
   await saveArticleRevisionSnapshot(
@@ -732,7 +923,10 @@ export async function restoreArticleRevision(
       title: article.title,
       excerpt: article.excerpt,
       body: article.body,
+      titleHi: article.titleHi ?? "",
+      excerptHi: article.excerptHi ?? "",
       bodyHi: article.bodyHi ?? "",
+      translationsHiJson: rev.translationsHiJson ?? "",
       status: article.status,
     },
     actor,
@@ -753,6 +947,9 @@ export async function restoreArticleRevision(
     title: article.title,
     excerpt: article.excerpt,
     body: article.body,
+    titleHi: article.titleHi ?? "",
+    excerptHi: article.excerptHi ?? "",
     bodyHi: article.bodyHi ?? "",
+    translationsHi: parsedHi,
   };
 }

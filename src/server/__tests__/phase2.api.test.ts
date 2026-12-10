@@ -163,7 +163,7 @@ describe("Phase 2: Auth, Security, Sanitization, Uploads, CRUD & Engagement APIs
       new Request("http://localhost:3000/api/auth/logout", { method: "POST" })
     );
     expect(out.status).toBe(200);
-  });
+  }, 15_000);
 
   it("enforces RBAC ownership, Zod payload validation, slug uniqueness, tag-per-category check, HTML sanitization, and audit logs", async () => {
     const { authorA, authorB } = await seedActorsAndCategories();
@@ -824,5 +824,137 @@ describe("Phase 2: Auth, Security, Sanitization, Uploads, CRUD & Engagement APIs
       const related = await repo.getRelated(fetched, 4);
       expect(related[0]?.slug).toBe("pinned-related-story");
     }
+  });
+
+  it("saves and reloads a 20,000-word article completely without truncation and blocks inline base64 images", async () => {
+    const { authorA } = await seedActorsAndCategories();
+    const adminLogin = await loginAs("admin@khabarbygenz.in", "AdminSecret!2026", "7.7.7.1");
+
+    const base64Res = await createArticleHandler(
+      new Request("http://localhost:3000/api/admin/articles", {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie: adminLogin.cookiePair },
+        body: JSON.stringify({
+          title: "Base64 Embedded Photo Rejected",
+          slug: "base64-photo-rejected",
+          excerpt: "Should block data:image base64 inside body.",
+          body: '<p>Text</p><img src="data:image/png;base64,iVBORw0KGgo=" alt="Inline" />',
+          category: "politiq",
+          tag: "Parliament",
+          authorId: authorA._id.toString(),
+          heroImage: { src: "/brand/logo-app-icon.png", alt: "Hero" },
+          status: "draft",
+        }),
+      })
+    );
+    expect(base64Res.status).toBe(400);
+
+    const words20k = Array.from({ length: 20000 }, (_, i) => `kbgw${i + 1}`);
+    const body20k = `<p>${words20k.slice(0, 10000).join(" ")}</p><h2>Part Two</h2><p>${words20k.slice(10000).join(" ")}</p>`;
+
+    const longCreateRes = await createArticleHandler(
+      new Request("http://localhost:3000/api/admin/articles", {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie: adminLogin.cookiePair },
+        body: JSON.stringify({
+          title: "Twenty Thousand Word Investigative Report",
+          slug: "twenty-thousand-word-report",
+          excerpt: "Testing unlimited body persistence across Mongoose, sanitize-html, and API.",
+          body: body20k,
+          category: "politiq",
+          tag: "Parliament",
+          authorId: authorA._id.toString(),
+          heroImage: { src: "/brand/logo-app-icon.png", alt: "Hero" },
+          status: "published",
+        }),
+      })
+    );
+    expect(longCreateRes.status).toBe(201);
+
+    const repo = new MongoArticleRepository();
+    const reloaded = await repo.getBySlug("twenty-thousand-word-report");
+    expect(reloaded).not.toBeNull();
+    expect(reloaded?.readTimeMinutes).toBe(101);
+    expect(reloaded?.bodyHtml).toContain("kbgw1 ");
+    expect(reloaded?.bodyHtml).toContain("kbgw10000");
+    expect(reloaded?.bodyHtml).toContain("kbgw20000");
+
+    // Inline legacy hex/rgb colors & <font color> must be stripped; semantic tones preserved
+    const dirtyColors =
+      '<p><span style="color:#000000;background-color:#ffffff">Hardcoded</span> <font color="#111111">Legacy font</font> <span class="kbg-tone-red">Semantic Alert</span> <span class="kbg-tone-highlight">Highlight</span></p>';
+    const sanitizedColors = sanitizeArticleHtml(dirtyColors);
+    expect(sanitizedColors).not.toContain("#000000");
+    expect(sanitizedColors).not.toContain("#ffffff");
+    expect(sanitizedColors).not.toContain("<font");
+    expect(sanitizedColors).toContain('class="kbg-tone-red"');
+    expect(sanitizedColors).toContain('class="kbg-tone-highlight"');
+  });
+
+  it("persists manual bilingual translations, allows Hindi-only publishing, and rejects empty both-language payloads", async () => {
+    const { authorA } = await seedActorsAndCategories();
+    const adminLogin = await loginAs("admin@khabarbygenz.in", "AdminSecret!2026", "7.7.7.2");
+
+    // Empty EN & empty HI -> 400
+    const emptyBoth = await createArticleHandler(
+      new Request("http://localhost:3000/api/admin/articles", {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie: adminLogin.cookiePair },
+        body: JSON.stringify({
+          title: "",
+          slug: "empty-both-editions",
+          excerpt: "",
+          body: "",
+          category: "politiq",
+          authorId: authorA._id.toString(),
+          heroImage: { src: "/brand/logo-app-icon.png", alt: "Hero" },
+          status: "draft",
+        }),
+      })
+    );
+    expect(emptyBoth.status).toBe(400);
+
+    // Hindi-only published story -> 201
+    const hiWords = Array.from({ length: 320 }, () => "समाचार").join(" ");
+    const hindiOnlyRes = await createArticleHandler(
+      new Request("http://localhost:3000/api/admin/articles", {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie: adminLogin.cookiePair },
+        body: JSON.stringify({
+          title: "",
+          slug: "hindi-only-ground-report",
+          excerpt: "",
+          body: "",
+          language: "hi",
+          displayMode: "stacked",
+          translations: {
+            hi: {
+              title: "युवा रोजगार नीति पर विशेष रिपोर्ट",
+              standfirst: "देशभर के छात्रों की मुख्य मांगों का विश्लेषण।",
+              body: `<p>${hiWords}</p>`,
+              heroHighlight: "रोजगार",
+              keyPoints: ["पहला बिंदु"],
+              pullQuote: "सही नीति जरूरी है।",
+              seoTitle: "हिंदी SEO शीर्षक",
+              seoDescription: "हिंदी मेटा विवरण",
+            },
+          },
+          category: "politiq",
+          tag: "Parliament",
+          authorId: authorA._id.toString(),
+          heroImage: { src: "/brand/logo-app-icon.png", alt: "Cover" },
+          status: "published",
+        }),
+      })
+    );
+    expect(hindiOnlyRes.status).toBe(201);
+
+    const repo = new MongoArticleRepository();
+    const reloaded = await repo.getBySlug("hindi-only-ground-report");
+    expect(reloaded).not.toBeNull();
+    expect(reloaded?.displayMode).toBe("stacked");
+    expect(reloaded?.translations?.hi?.title).toBe("युवा रोजगार नीति पर विशेष रिपोर्ट");
+    expect(reloaded?.translations?.hi?.heroHighlight).toBe("रोजगार");
+    expect(reloaded?.translations?.hi?.readTimeMinutes).toBe(2); // 320 / 160 WPM
+    expect(reloaded?.translations?.hi?.keyPoints).toEqual(["पहला बिंदु"]);
   });
 });

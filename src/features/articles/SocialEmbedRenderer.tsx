@@ -132,7 +132,7 @@ export function SocialEmbedRenderer({
   return (
     <figure ref={containerRef} className={wrapperClasses}>
       <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-card print:hidden">
-        <div className="bg-surface-muted/50 flex items-center justify-between border-b border-border px-3.5 py-2 text-xs">
+        <div className="flex items-center justify-between border-b border-border bg-surface-muted/50 px-3.5 py-2 text-xs">
           <span className="inline-flex items-center gap-1.5 font-semibold text-text">
             <PlaySquare className="h-3.5 w-3.5 text-brand-red" />
             {label}
@@ -142,7 +142,7 @@ export function SocialEmbedRenderer({
               href={url}
               target="_blank"
               rel="noopener noreferrer nofollow"
-              className="inline-flex items-center gap-1 font-medium text-brand-blue hover:underline"
+              className="inline-flex items-center gap-1 font-medium text-link hover:underline"
             >
               Open original
               <ExternalLink className="h-3 w-3" />
@@ -151,11 +151,11 @@ export function SocialEmbedRenderer({
         </div>
 
         {hasSafeIframe && !failed && embedType !== "link-card" ? (
-          <div className={cn("bg-surface-muted/30 relative w-full", frameSizeClass)}>
+          <div className={cn("relative w-full bg-surface-muted/30", frameSizeClass)}>
             {(!inView || !loaded) && (
               <div
                 aria-hidden="true"
-                className="motion-shimmer bg-surface-muted/40 absolute inset-0 flex items-center justify-center p-4 text-xs text-muted"
+                className="motion-shimmer absolute inset-0 flex items-center justify-center bg-surface-muted/40 p-4 text-xs text-muted"
               >
                 Loading {label} embed...
               </div>
@@ -179,7 +179,7 @@ export function SocialEmbedRenderer({
             href={url || "#"}
             target="_blank"
             rel="noopener noreferrer nofollow"
-            className="hover:bg-surface-muted/40 flex flex-col gap-1.5 p-5 transition-colors"
+            className="flex flex-col gap-1.5 p-5 transition-colors hover:bg-surface-muted/40"
           >
             <span className="text-xs font-bold tracking-wider text-brand-red uppercase">
               {label} Embed
@@ -187,7 +187,7 @@ export function SocialEmbedRenderer({
             <span className="font-heading text-base font-bold break-all text-text">
               {url || id}
             </span>
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-blue">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-link">
               View post directly on {label}
               <ExternalLink className="h-3.5 w-3.5" />
             </span>

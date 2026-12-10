@@ -38,6 +38,8 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
       body: doc.body,
       bodyHi: doc.bodyHi ?? "",
       language: doc.language ?? "en",
+      displayMode: (doc as { displayMode?: string }).displayMode ?? "toggle",
+      translations: (doc as { translations?: unknown }).translations ?? undefined,
       keyPoints: doc.keyPoints ?? [],
       pullQuote: doc.pullQuote ?? "",
       pullQuoteHi: doc.pullQuoteHi ?? "",

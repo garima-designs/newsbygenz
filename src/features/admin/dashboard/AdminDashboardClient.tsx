@@ -419,7 +419,8 @@ export function AdminDashboardClient({
                     className="w-full max-w-[34px] rounded-t-lg transition-all duration-300"
                     style={{
                       height: `${barPct}%`,
-                      backgroundImage: "linear-gradient(180deg, #4f85f6 0%, #9ec0fb 100%)",
+                      backgroundImage:
+                        "linear-gradient(180deg, var(--admin-chart-3) 0%, var(--admin-chart-5) 100%)",
                     }}
                     title={`${pt.date}: ${pt.count} published`}
                   />

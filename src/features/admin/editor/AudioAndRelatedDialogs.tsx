@@ -198,7 +198,7 @@ export function RelatedArticleDialog({
                     image: item.thumbnailSrc || "",
                   })
                 }
-                className="hover:bg-surface-muted/40 flex w-full items-center gap-3 rounded-xl border border-transparent p-2 text-left transition hover:border-brand-blue"
+                className="flex w-full items-center gap-3 rounded-xl border border-transparent p-2 text-left transition hover:border-brand-blue hover:bg-surface-muted/40"
               >
                 {item.thumbnailSrc && (
                   /* eslint-disable-next-line @next/next/no-img-element */

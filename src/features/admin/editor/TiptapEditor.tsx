@@ -2,8 +2,6 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
-import Color from "@tiptap/extension-color";
-import Highlight from "@tiptap/extension-highlight";
 import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
 import Subscript from "@tiptap/extension-subscript";
@@ -12,7 +10,6 @@ import { TableKit } from "@tiptap/extension-table";
 import TaskItem from "@tiptap/extension-task-item";
 import TaskList from "@tiptap/extension-task-list";
 import TextAlign from "@tiptap/extension-text-align";
-import { TextStyle } from "@tiptap/extension-text-style";
 import { CharacterCount } from "@tiptap/extensions";
 import StarterKit from "@tiptap/starter-kit";
 import Youtube from "@tiptap/extension-youtube";
@@ -30,7 +27,6 @@ import {
   Heading2,
   Heading3,
   Heading4,
-  Highlighter,
   ImagePlus,
   Images,
   IndentDecrease,
@@ -60,6 +56,7 @@ import { cn } from "@/lib/utils";
 import { AudioDialog, RelatedArticleDialog } from "./AudioAndRelatedDialogs";
 import { EmbedDialog, GalleryDialog, VideoDialog } from "./RichBlockDialogs";
 import { uploadImageFileWithProgress } from "./uploadMedia";
+import { EDITORIAL_TONES, EditorialTone, type EditorialToneId } from "./extensions/EditorialTone";
 import {
   AudioBlockNode,
   EditorialImage,
@@ -119,6 +116,7 @@ export function TiptapEditor({
   const [slashIndex, setSlashIndex] = useState(0);
 
   const [showInsertMenu, setShowInsertMenu] = useState(false);
+  const [showToneMenu, setShowToneMenu] = useState(false);
   const [uploadPercent, setUploadPercent] = useState<number | null>(null);
   const [uploadError, setUploadError] = useState("");
 
@@ -133,20 +131,19 @@ export function TiptapEditor({
       }),
       Link.configure({
         openOnClick: false,
-        HTMLAttributes: { class: "text-brand-blue underline" },
+        HTMLAttributes: { class: "text-link underline" },
       }),
-      TextStyle,
-      Color,
-      Highlight.configure({ multicolor: true }),
+      EditorialTone,
       Subscript,
       Superscript,
       TextAlign.configure({ types: ["heading", "paragraph"] }),
       TaskList,
       TaskItem.configure({ nested: true }),
       TableKit.configure({ table: { resizable: true } }),
-      CharacterCount,
+      CharacterCount.configure({ limit: null }),
       EditorialIndent,
       EditorialImage.configure({
+        allowBase64: false,
         HTMLAttributes: { class: "my-4 rounded-xl border border-border max-w-full h-auto" },
       }),
       Youtube.configure({
@@ -603,22 +600,50 @@ export function TiptapEditor({
             onClick={() => editor.chain().focus().toggleStrike().run()}
             icon={<Strikethrough className="h-3.5 w-3.5" />}
           />
-          <ToolbarBtn
-            label="Highlight"
-            active={editor.isActive("highlight")}
-            onClick={() => editor.chain().focus().toggleHighlight({ color: "#fef08a" }).run()}
-            icon={<Highlighter className="h-3.5 w-3.5" />}
-          />
-          <ToolbarBtn
-            label="Toggle Brand Red Text Color"
-            active={editor.isActive("textStyle", { color: "#d6001c" })}
-            onClick={() =>
-              editor.isActive("textStyle", { color: "#d6001c" })
-                ? editor.chain().focus().unsetColor().run()
-                : editor.chain().focus().setColor("#d6001c").run()
-            }
-            icon={<Palette className="h-3.5 w-3.5" />}
-          />
+          <div className="relative">
+            <ToolbarBtn
+              label="Theme-Aware Text Tone & Highlight"
+              active={editor.isActive("editorialTone")}
+              onClick={() => setShowToneMenu((v) => !v)}
+              icon={<Palette className="h-3.5 w-3.5" />}
+            />
+            {showToneMenu && (
+              <div
+                role="menu"
+                aria-label="Theme-aware editorial palette"
+                className="absolute top-9 left-0 z-30 w-44 rounded-xl border border-border bg-[var(--admin-card)] p-1.5 shadow-xl"
+              >
+                {EDITORIAL_TONES.map((tone) => (
+                  <button
+                    key={tone.id}
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      if (tone.id === "default") {
+                        editor.chain().focus().unsetEditorialTone().run();
+                      } else {
+                        editor
+                          .chain()
+                          .focus()
+                          .setEditorialTone(tone.id as EditorialToneId)
+                          .run();
+                      }
+                      setShowToneMenu(false);
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-text hover:bg-surface-muted/50"
+                  >
+                    <span
+                      className={cn(
+                        "h-3 w-3 shrink-0 rounded-full border border-border",
+                        tone.swatchClass
+                      )}
+                    />
+                    <span>{tone.label}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
           <ToolbarBtn
             label="Subscript"
             active={editor.isActive("subscript")}
@@ -814,7 +839,7 @@ export function TiptapEditor({
                       editor.chain().focus().insertContent({ type: block.type }).run();
                       setShowInsertMenu(false);
                     }}
-                    className="hover:bg-surface-muted/50 flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-text"
+                    className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-text hover:bg-surface-muted/50"
                   >
                     <span>{block.label}</span>
                   </button>
@@ -929,12 +954,15 @@ export function TiptapEditor({
                   "flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs",
                   idx === slashIndex
                     ? "bg-brand-blue text-on-brand"
-                    : "hover:bg-surface-muted/50 text-text"
+                    : "text-text hover:bg-surface-muted/50"
                 )}
               >
                 <span className="font-semibold">{item.label}</span>
                 <span
-                  className={cn("text-[11px]", idx === slashIndex ? "text-white/80" : "text-muted")}
+                  className={cn(
+                    "text-[11px]",
+                    idx === slashIndex ? "text-on-brand/80" : "text-muted"
+                  )}
                 >
                   {item.hint}
                 </span>
@@ -943,10 +971,10 @@ export function TiptapEditor({
           </div>
         )}
 
-        {/* Word & Character Footer */}
+        {/* Word & Character Footer (Unlimited length) */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-[var(--admin-card)] px-3.5 py-1.5 text-[11px] text-muted">
           <span>
-            {wordCount} words · {charCount} characters
+            {wordCount.toLocaleString()} words · {charCount.toLocaleString()} characters · Unlimited
           </span>
           <span>
             Shortcuts: Ctrl+B/I/U · Type &ldquo;/&rdquo; for blocks · Drop images directly

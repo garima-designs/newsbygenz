@@ -71,12 +71,28 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
-  const articleRoutes: MetadataRoute.Sitemap = articles.map((article) => ({
-    url: `${SITE_CONFIG.url}/article/${article.slug}`,
-    lastModified: new Date(article.publishedAt),
-    changeFrequency: "weekly",
-    priority: 0.6,
-  }));
+  const articleRoutes: MetadataRoute.Sitemap = articles.map((article) => {
+    const hasHindi = Boolean(
+      (article.translations?.hi?.title || article.titleHi)?.trim() &&
+      (article.translations?.hi?.body || article.bodyHi)?.trim()
+    );
+    return {
+      url: `${SITE_CONFIG.url}/article/${article.slug}`,
+      lastModified: new Date(article.publishedAt),
+      changeFrequency: "weekly",
+      priority: 0.6,
+      ...(hasHindi
+        ? {
+            alternates: {
+              languages: {
+                "en-IN": `${SITE_CONFIG.url}/article/${article.slug}`,
+                "hi-IN": `${SITE_CONFIG.url}/article/${article.slug}?lang=hi`,
+              },
+            },
+          }
+        : {}),
+    };
+  });
 
   return [...staticRoutes, ...categoryRoutes, ...articleRoutes];
 }

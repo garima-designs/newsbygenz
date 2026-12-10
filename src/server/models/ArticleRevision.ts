@@ -3,10 +3,13 @@ import { Schema, model, models, type InferSchemaType, type Model, type Types } f
 const articleRevisionSchema = new Schema(
   {
     articleId: { type: Schema.Types.ObjectId, ref: "Article", required: true, index: true },
-    title: { type: String, required: true, trim: true },
-    excerpt: { type: String, required: true, trim: true },
-    body: { type: String, required: true },
+    title: { type: String, default: "" },
+    excerpt: { type: String, default: "" },
+    body: { type: String, default: "" },
+    titleHi: { type: String, default: "" },
+    excerptHi: { type: String, default: "" },
     bodyHi: { type: String, default: "" },
+    translationsHiJson: { type: String, default: "" },
     status: { type: String, default: "draft" },
     savedBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
     savedByName: { type: String, required: true, trim: true },

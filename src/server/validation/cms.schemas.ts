@@ -71,22 +71,42 @@ export const focalPointInputSchema = z.object({
   y: z.number().min(0).max(100).default(45),
 });
 
+const hindiTranslationSchema = z.object({
+  title: z.string().trim().max(240).optional().or(z.literal("")),
+  standfirst: z.string().trim().max(1200).optional().or(z.literal("")),
+  body: z.string().optional().or(z.literal("")),
+  keyPoints: z.array(z.string().trim().min(1).max(240)).max(8).default([]).optional(),
+  pullQuote: z.string().trim().max(400).optional().or(z.literal("")),
+  coverAlt: z.string().trim().max(240).optional().or(z.literal("")),
+  coverCaption: z.string().trim().max(320).optional().or(z.literal("")),
+  seoTitle: z.string().trim().max(180).optional().or(z.literal("")),
+  seoDescription: z.string().trim().max(360).optional().or(z.literal("")),
+  heroHighlight: z.string().trim().max(80).optional().or(z.literal("")),
+  status: z.enum(["empty", "draft", "ready"]).default("empty").optional(),
+});
+
 const articleCoreFields = {
-  title: z.string().trim().min(5, "Headline must be at least 5 characters.").max(180),
-  titleHi: z.string().trim().max(200).optional().or(z.literal("")),
-  titleHighlight: z.string().trim().max(60).optional().or(z.literal("")),
-  titleHighlightHi: z.string().trim().max(60).optional().or(z.literal("")),
+  title: z.string().trim().max(220).optional().or(z.literal("")),
+  titleHi: z.string().trim().max(240).optional().or(z.literal("")),
+  titleHighlight: z.string().trim().max(80).optional().or(z.literal("")),
+  titleHighlightHi: z.string().trim().max(80).optional().or(z.literal("")),
   slug: z
     .string()
     .trim()
     .regex(slugPattern, "Slug must contain lowercase letters, numbers, and hyphens.")
     .max(110),
-  excerpt: z.string().trim().min(10, "Excerpt is required.").max(420),
-  excerptHi: z.string().trim().max(500).optional().or(z.literal("")),
-  body: z.string().trim().min(10, "Article content is required."),
-  bodyHi: z.string().trim().optional().or(z.literal("")),
+  excerpt: z.string().trim().max(1000).optional().or(z.literal("")),
+  excerptHi: z.string().trim().max(1200).optional().or(z.literal("")),
+  body: z.string().optional().or(z.literal("")),
+  bodyHi: z.string().optional().or(z.literal("")),
   language: z.enum(["en", "hi"]).default("en"),
-  readTimeMinutes: z.number().int().min(1).max(60).optional(),
+  displayMode: z.enum(["toggle", "stacked"]).default("toggle").optional(),
+  translations: z
+    .object({
+      hi: hindiTranslationSchema.optional(),
+    })
+    .optional(),
+  readTimeMinutes: z.number().int().min(1).max(600).optional(),
   category: z.string().trim().regex(slugPattern, "Select a valid category."),
   tag: z.string().trim().max(60).optional().or(z.literal("")),
   tagHi: z.string().trim().max(60).optional().or(z.literal("")),
@@ -121,24 +141,44 @@ const articleCoreFields = {
   latestOrder: z.number().int().min(1).max(20).optional().nullable(),
   seo: z
     .object({
-      title: z.string().trim().max(120).optional().or(z.literal("")),
-      description: z.string().trim().max(220).optional().or(z.literal("")),
+      title: z.string().trim().max(160).optional().or(z.literal("")),
+      description: z.string().trim().max(320).optional().or(z.literal("")),
       ogImage: z.string().trim().max(500).optional().or(z.literal("")),
       canonicalUrl: z.string().trim().max(500).optional().or(z.literal("")),
     })
     .optional(),
 };
 
-export const cmsArticleInputSchema = z.object({
-  ...articleCoreFields,
-  keyPoints: z.array(z.string().trim().min(1).max(200)).max(6).default([]),
-  pullQuote: z.string().trim().max(320).optional().or(z.literal("")),
-  pullQuoteHi: z.string().trim().max(360).optional().or(z.literal("")),
-  tags: z.array(z.string().trim().min(1).max(40)).max(12).default([]),
-  status: z.enum(ARTICLE_STATUSES).default("draft"),
-  isFeatured: z.boolean().default(false),
-  featuredOrder: z.number().int().min(0).max(6).default(0),
-});
+export const cmsArticleInputSchema = z
+  .object({
+    ...articleCoreFields,
+    keyPoints: z.array(z.string().trim().min(1).max(240)).max(8).default([]),
+    pullQuote: z.string().trim().max(320).optional().or(z.literal("")),
+    pullQuoteHi: z.string().trim().max(360).optional().or(z.literal("")),
+    tags: z.array(z.string().trim().min(1).max(40)).max(12).default([]),
+    status: z.enum(ARTICLE_STATUSES).default("draft"),
+    isFeatured: z.boolean().default(false),
+    featuredOrder: z.number().int().min(0).max(6).default(0),
+  })
+  .superRefine((data, ctx) => {
+    const enTitle = (data.title ?? "").trim();
+    const enBody = (data.body ?? "").replace(/<[^>]*>/g, " ").trim();
+    const hasEn = enTitle.length >= 5 && enBody.length >= 5;
+
+    const hiTitle = (data.translations?.hi?.title ?? data.titleHi ?? "").trim();
+    const hiBody = (data.translations?.hi?.body ?? data.bodyHi ?? "")
+      .replace(/<[^>]*>/g, " ")
+      .trim();
+    const hasHi = hiTitle.length >= 3 && hiBody.length >= 5;
+
+    if (!hasEn && !hasHi) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["title"],
+        message: "Provide headline and body in English, Hindi, or both languages before saving.",
+      });
+    }
+  });
 
 export const cmsArticlePatchSchema = z
   .object({
@@ -152,6 +192,8 @@ export const cmsArticlePatchSchema = z
     body: articleCoreFields.body,
     bodyHi: articleCoreFields.bodyHi,
     language: z.enum(["en", "hi"]),
+    displayMode: z.enum(["toggle", "stacked"]),
+    translations: articleCoreFields.translations,
     readTimeMinutes: articleCoreFields.readTimeMinutes,
     category: articleCoreFields.category,
     tag: articleCoreFields.tag,

@@ -47,10 +47,10 @@ export function ArticleRichBody({ html, locale = "en", className }: ArticleRichB
       className={cn(
         "article-prose max-w-[700px] space-y-5 font-sans text-[17.5px] leading-[1.78] text-text sm:text-[18.5px]",
         locale === "hi" && "leading-[1.88]",
-        "[&_a]:font-semibold [&_a]:text-brand-blue [&_a]:underline",
+        "[&_.article-prose-chunk_a]:font-semibold [&_.article-prose-chunk_a]:text-link [&_.article-prose-chunk_a]:underline",
         "[&_blockquote]:my-6 [&_blockquote]:rounded-r-xl [&_blockquote]:border-l-4 [&_blockquote]:border-brand-red [&_blockquote]:bg-surface [&_blockquote]:px-5 [&_blockquote]:py-4 [&_blockquote]:font-heading [&_blockquote]:text-lg [&_blockquote]:text-text [&_blockquote]:italic",
-        "[&_code]:bg-surface-muted [&_code]:rounded [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.88em]",
-        "[&_pre]:my-5 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:border [&_pre]:border-border [&_pre]:bg-surface [&_pre]:p-4 [&_pre]:text-sm",
+        "[&_code]:rounded [&_code]:bg-surface-muted [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.88em] [&_code]:text-text",
+        "[&_pre]:my-5 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:border [&_pre]:border-border [&_pre]:bg-surface [&_pre]:p-4 [&_pre]:text-sm [&_pre]:text-text",
         "[&_h2]:mt-8 [&_h2]:scroll-mt-44 [&_h2]:font-heading [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-text",
         "[&_h3]:mt-6 [&_h3]:scroll-mt-44 [&_h3]:font-heading [&_h3]:text-xl [&_h3]:font-bold [&_h3]:text-text",
         "[&_h4]:mt-5 [&_h4]:scroll-mt-44 [&_h4]:font-heading [&_h4]:text-lg [&_h4]:font-bold [&_h4]:text-text",
@@ -59,7 +59,7 @@ export function ArticleRichBody({ html, locale = "en", className }: ArticleRichB
         "[&_img]:my-5 [&_img]:h-auto [&_img]:w-full [&_img]:rounded-xl [&_img[data-align='center']]:mx-auto [&_img[data-align='left']]:mr-auto [&_img[data-align='right']]:ml-auto [&_img[data-size='lg']]:max-w-2xl [&_img[data-size='md']]:max-w-md [&_img[data-size='sm']]:max-w-xs",
         "[&_ol]:list-decimal [&_ol]:space-y-2 [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-6",
         "[&_li[data-type='taskItem']]:flex [&_li[data-type='taskItem']]:items-start [&_li[data-type='taskItem']]:gap-2 [&_ul[data-type='taskList']]:list-none [&_ul[data-type='taskList']]:pl-1",
-        "[&_th]:bg-surface-muted/60 [&_table]:my-6 [&_table]:w-full [&_table]:border-collapse [&_table]:overflow-x-auto [&_table]:text-sm [&_td]:border [&_td]:border-border [&_td]:px-3 [&_td]:py-2 [&_th]:border [&_th]:border-border [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:font-bold",
+        "[&_table]:my-6 [&_table]:w-full [&_table]:border-collapse [&_table]:overflow-x-auto [&_table]:text-sm [&_td]:border [&_td]:border-border [&_td]:px-3 [&_td]:py-2 [&_th]:border [&_th]:border-border [&_th]:bg-surface-muted/60 [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:font-bold",
         "[&_hr]:my-8 [&_hr]:border-border",
         className
       )}
@@ -71,9 +71,9 @@ export function ArticleRichBody({ html, locale = "en", className }: ArticleRichB
             <div
               key={`html-${idx}`}
               className={cn(
-                "space-y-5",
+                "article-prose-chunk space-y-5",
                 isDropCapChunk &&
-                  "md:[&>p:first-of-type::first-letter]:float-left md:[&>p:first-of-type::first-letter]:mt-[0.04em] md:[&>p:first-of-type::first-letter]:mr-[0.08em] md:[&>p:first-of-type::first-letter]:font-heading md:[&>p:first-of-type::first-letter]:text-[3.1rem] md:[&>p:first-of-type::first-letter]:leading-[0.82] md:[&>p:first-of-type::first-letter]:font-extrabold md:[&>p:first-of-type::first-letter]:text-brand-red"
+                  "md:[&>p:first-of-type::first-letter]:float-left md:[&>p:first-of-type::first-letter]:mt-[0.04em] md:[&>p:first-of-type::first-letter]:mr-[0.08em] md:[&>p:first-of-type::first-letter]:font-heading md:[&>p:first-of-type::first-letter]:text-[3.1rem] md:[&>p:first-of-type::first-letter]:leading-[0.82] md:[&>p:first-of-type::first-letter]:font-extrabold md:[&>p:first-of-type::first-letter]:text-accent"
               )}
               dangerouslySetInnerHTML={{ __html: seg.html }}
             />
@@ -119,7 +119,7 @@ export function ArticleRichBody({ html, locale = "en", className }: ArticleRichB
           const { wrap, maxW } = getWidthAlignClass(seg.align, seg.width);
           return (
             <figure key={`video-${idx}`} className={cn("my-6", wrap, maxW)}>
-              <div className="overflow-hidden rounded-2xl border border-border bg-black shadow-card">
+              <div className="overflow-hidden rounded-2xl border border-border bg-bg-elevated shadow-card">
                 <video
                   src={seg.url}
                   controls
@@ -351,15 +351,15 @@ export function ArticleRichBody({ html, locale = "en", className }: ArticleRichB
           return (
             <div
               key={`nl-${idx}`}
-              className="my-7 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-[linear-gradient(135deg,var(--brand-navy)_0%,var(--brand-blue)_100%)] p-5 text-white shadow-card"
+              className="my-7 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-brand-navy bg-[linear-gradient(135deg,var(--brand-navy)_0%,var(--brand-blue)_100%)] p-5 text-on-brand shadow-card"
             >
               <div className="min-w-0 flex-1">
-                <p className="font-heading text-lg font-bold">{title}</p>
-                <p className="mt-0.5 text-xs text-white/85">{subtitle}</p>
+                <p className="font-heading text-lg font-bold text-on-brand">{title}</p>
+                <p className="mt-0.5 text-xs text-on-brand/90">{subtitle}</p>
               </div>
               <Link
                 href={ctaHref}
-                className="rounded-pill bg-brand-red px-5 py-2 text-xs font-bold text-white no-underline hover:bg-brand-red/90"
+                className="rounded-pill bg-pill-red-bg px-5 py-2 text-xs font-bold text-pill-red-text no-underline hover:opacity-90"
               >
                 {ctaText}
               </Link>

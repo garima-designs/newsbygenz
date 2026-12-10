@@ -108,7 +108,7 @@ export function LivePreviewModal({
         <button
           type="button"
           onClick={onClose}
-          className="hover:bg-surface-muted rounded-lg p-1.5 text-muted hover:text-text"
+          className="rounded-lg p-1.5 text-muted hover:bg-surface-muted hover:text-text"
           aria-label="Close live preview"
         >
           <X className="h-4 w-4" />
@@ -118,12 +118,13 @@ export function LivePreviewModal({
       <div className="mx-auto w-full max-w-6xl flex-1 overflow-y-auto rounded-b-2xl border-x border-b border-border bg-black/25 p-4">
         <div
           className={cn(
-            previewTheme === "dark" ? "dark" : "",
+            previewTheme === "dark" ? "dark" : "light",
             "mx-auto rounded-2xl border border-border bg-bg p-5 text-text shadow-2xl transition-all sm:p-8",
             viewport === "mobile" ? "max-w-[375px]" : "max-w-4xl"
           )}
+          data-theme={previewTheme}
         >
-          <span className="inline-block rounded-full bg-brand-red px-3 py-1 text-[11px] font-bold tracking-wide text-white uppercase">
+          <span className="inline-block rounded-full bg-brand-red px-3 py-1 text-[11px] font-bold tracking-wide text-on-brand uppercase">
             {categoryLabel}
           </span>
           <h1
@@ -175,6 +176,25 @@ interface RevisionRow {
   createdAt: string;
 }
 
+export interface RestoredRevisionData {
+  title: string;
+  excerpt: string;
+  body: string;
+  titleHi?: string;
+  excerptHi?: string;
+  bodyHi: string;
+  translationsHi?: {
+    heroHighlight?: string;
+    standfirst?: string;
+    keyPoints?: string[];
+    pullQuote?: string;
+    coverAlt?: string;
+    coverCaption?: string;
+    seoTitle?: string;
+    seoDescription?: string;
+  };
+}
+
 export function RevisionHistoryModal({
   articleId,
   open,
@@ -184,7 +204,7 @@ export function RevisionHistoryModal({
   articleId?: string;
   open: boolean;
   onClose: () => void;
-  onRestore: (restored: { title: string; excerpt: string; body: string; bodyHi: string }) => void;
+  onRestore: (restored: RestoredRevisionData) => void;
 }) {
   const [items, setItems] = useState<RevisionRow[]>([]);
   const [loading, setLoading] = useState(false);
@@ -229,7 +249,10 @@ export function RevisionHistoryModal({
         title?: string;
         excerpt?: string;
         body?: string;
+        titleHi?: string;
+        excerptHi?: string;
         bodyHi?: string;
+        translationsHi?: RestoredRevisionData["translationsHi"];
         error?: string;
       };
       if (!res.ok) throw new Error(json.error || "Failed to restore revision.");
@@ -237,7 +260,10 @@ export function RevisionHistoryModal({
         title: json.title || "",
         excerpt: json.excerpt || "",
         body: json.body || "",
+        titleHi: json.titleHi || "",
+        excerptHi: json.excerptHi || "",
         bodyHi: json.bodyHi || "",
+        translationsHi: json.translationsHi,
       });
       onClose();
     } catch (err) {
@@ -278,7 +304,7 @@ export function RevisionHistoryModal({
           {items.map((rev) => (
             <div
               key={rev.id}
-              className="bg-surface-muted/30 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-3"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface-muted/30 p-3"
             >
               <div className="min-w-0 flex-1">
                 <p className="font-bold text-text">{rev.summary}</p>

@@ -161,7 +161,12 @@ export function CategoriesManagerClient({ initialData }: { initialData: Categori
         subTags: cat.subTags,
       }),
     });
-    if (res.ok) await refreshList();
+    if (res.ok) {
+      await refreshList();
+    } else {
+      const j = (await res.json().catch(() => ({}))) as { error?: string };
+      notify(j.error || "Could not reorder category.", "error");
+    }
   }
 
   async function handleToggleStatus(cat: CategoryItem) {
@@ -185,6 +190,9 @@ export function CategoriesManagerClient({ initialData }: { initialData: Categori
     if (res.ok) {
       notify(`${cat.label} marked ${nextStatus}.`, "success");
       await refreshList();
+    } else {
+      const j = (await res.json().catch(() => ({}))) as { error?: string };
+      notify(j.error || "Could not update category status.", "error");
     }
   }
 

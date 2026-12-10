@@ -29,17 +29,23 @@ export function localized(
   const useHindi = locale === "hi";
 
   if ("excerpt" in item) {
-    const title = useHindi && item.titleHi?.trim() ? item.titleHi : item.title;
+    const hiT = item.translations?.hi;
+    const hiTitle = hiT?.title?.trim() || item.titleHi?.trim() || "";
+    const hiExcerpt = hiT?.standfirst?.trim() || item.excerptHi?.trim() || "";
+    const hiBody = hiT?.body?.trim() || item.bodyHi?.trim() || "";
+    const hiHighlight = hiT?.heroHighlight?.trim() || item.titleHighlightHi?.trim() || "";
+
+    const title = useHindi && hiTitle ? hiTitle : item.title || hiTitle;
     const titleHighlight =
-      useHindi && item.titleHi?.trim()
-        ? item.titleHighlightHi?.trim() || undefined
-        : item.titleHighlight;
+      useHindi && hiTitle
+        ? hiHighlight || undefined
+        : item.titleHighlight || (!item.title?.trim() ? hiHighlight || undefined : undefined);
 
     return {
       title,
       titleHighlight,
-      excerpt: useHindi && item.excerptHi?.trim() ? item.excerptHi : item.excerpt,
-      bodyHtml: useHindi && item.bodyHi?.trim() ? item.bodyHi : item.bodyHtml,
+      excerpt: useHindi && hiExcerpt ? hiExcerpt : item.excerpt || hiExcerpt,
+      bodyHtml: useHindi && hiBody ? hiBody : item.bodyHtml || hiBody,
       authorName: useHindi && item.authorHi?.trim() ? item.authorHi : item.author.name,
       tag: useHindi && item.tagHi?.trim() ? item.tagHi : item.tag,
     };

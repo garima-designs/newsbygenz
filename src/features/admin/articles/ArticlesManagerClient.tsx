@@ -49,27 +49,35 @@ interface FilterOption {
 
 export function ArticlesManagerClient({
   initialData,
+  initialTab = "all",
+  initialSortBy = "updatedAt",
   categoryOptions,
   authorOptions,
   canFilterByAuthor,
 }: {
   initialData: ArticlesListPayload;
+  initialTab?: "all" | "published" | "draft" | "scheduled" | "archived";
+  initialSortBy?: "views" | "publishedAt" | "updatedAt";
   categoryOptions: FilterOption[];
   authorOptions: FilterOption[];
   canFilterByAuthor: boolean;
 }) {
   const { notify, confirmAction } = useAdminFeedback();
   const [data, setData] = useState<ArticlesListPayload>(initialData);
-  const [tab, setTab] = useState<"all" | "published" | "draft" | "scheduled" | "archived">("all");
+  const [tab, setTab] = useState<"all" | "published" | "draft" | "scheduled" | "archived">(
+    initialTab
+  );
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const [author, setAuthor] = useState("all");
-  const [sortBy, setSortBy] = useState<"views" | "publishedAt" | "updatedAt">("updatedAt");
+  const [sortBy, setSortBy] = useState<"views" | "publishedAt" | "updatedAt">(initialSortBy);
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkCategory, setBulkCategory] = useState(categoryOptions[0]?.value ?? "");
   const [loading, setLoading] = useState(false);
+  const [busyBulk, setBusyBulk] = useState(false);
+  const [busyRowId, setBusyRowId] = useState<string | null>(null);
 
   const loadArticles = useCallback(
     async (
@@ -108,12 +116,15 @@ export function ArticlesManagerClient({
           const payload = (await res.json()) as ArticlesListPayload;
           setData(payload);
           setSelected(new Set());
+        } else {
+          const err = (await res.json().catch(() => ({}))) as { error?: string };
+          notify(err.error || "Could not refresh articles list.", "error");
         }
       } finally {
         setLoading(false);
       }
     },
-    [author, category, page, search, sortBy, sortDir, tab]
+    [author, category, notify, page, search, sortBy, sortDir, tab]
   );
 
   useEffect(() => {
@@ -175,34 +186,44 @@ export function ArticlesManagerClient({
       if (!ok) return;
     }
 
-    const res = await fetch("/api/admin/articles/bulk", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        ids: Array.from(selected),
-        action,
-        ...(action === "changeCategory" && targetCategory ? { category: targetCategory } : {}),
-      }),
-    });
-    if (res.ok) {
-      notify(`Updated ${selected.size} article(s).`, "success");
-      await loadArticles();
-    } else {
-      const err = (await res.json().catch(() => ({}))) as { error?: string };
-      notify(err.error || "Bulk action failed.", "error");
+    setBusyBulk(true);
+    try {
+      const res = await fetch("/api/admin/articles/bulk", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          ids: Array.from(selected),
+          action,
+          ...(action === "changeCategory" && targetCategory ? { category: targetCategory } : {}),
+        }),
+      });
+      if (res.ok) {
+        notify(`Updated ${selected.size} article(s).`, "success");
+        await loadArticles();
+      } else {
+        const err = (await res.json().catch(() => ({}))) as { error?: string };
+        notify(err.error || "Bulk action failed.", "error");
+      }
+    } finally {
+      setBusyBulk(false);
     }
   }
 
   async function handleDuplicate(item: AdminArticleRow) {
-    const res = await fetch(`/api/admin/articles/${item.id}/duplicate`, {
-      method: "POST",
-    });
-    if (res.ok) {
-      notify(`Duplicated "${item.title}" as draft.`, "success");
-      await loadArticles();
-    } else {
-      const err = (await res.json().catch(() => ({}))) as { error?: string };
-      notify(err.error || "Could not duplicate article.", "error");
+    setBusyRowId(item.id);
+    try {
+      const res = await fetch(`/api/admin/articles/${item.id}/duplicate`, {
+        method: "POST",
+      });
+      if (res.ok) {
+        notify(`Duplicated "${item.title}" as draft.`, "success");
+        await loadArticles();
+      } else {
+        const err = (await res.json().catch(() => ({}))) as { error?: string };
+        notify(err.error || "Could not duplicate article.", "error");
+      }
+    } finally {
+      setBusyRowId(null);
     }
   }
 
@@ -215,13 +236,18 @@ export function ArticlesManagerClient({
     });
     if (!ok) return;
 
-    const res = await fetch(`/api/admin/articles/${item.id}`, { method: "DELETE" });
-    if (res.ok) {
-      notify("Article deleted.", "success");
-      await loadArticles();
-    } else {
-      const err = (await res.json().catch(() => ({}))) as { error?: string };
-      notify(err.error || "Delete failed.", "error");
+    setBusyRowId(item.id);
+    try {
+      const res = await fetch(`/api/admin/articles/${item.id}`, { method: "DELETE" });
+      if (res.ok) {
+        notify("Article deleted.", "success");
+        await loadArticles();
+      } else {
+        const err = (await res.json().catch(() => ({}))) as { error?: string };
+        notify(err.error || "Delete failed.", "error");
+      }
+    } finally {
+      setBusyRowId(null);
     }
   }
 
@@ -281,15 +307,25 @@ export function ArticlesManagerClient({
               <span className="text-xs font-semibold text-muted">{selected.size} selected:</span>
               <button
                 type="button"
+                disabled={busyBulk}
                 onClick={() => handleBulk("publish")}
-                className="rounded-lg bg-[var(--admin-status-green-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--admin-status-green-text)]"
+                className="rounded-lg bg-[var(--admin-status-green-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--admin-status-green-text)] disabled:opacity-50"
               >
                 Publish
               </button>
               <button
                 type="button"
+                disabled={busyBulk}
+                onClick={() => handleBulk("draft")}
+                className="rounded-lg bg-[var(--admin-status-amber-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--admin-status-amber-text)] disabled:opacity-50"
+              >
+                Unpublish (Draft)
+              </button>
+              <button
+                type="button"
+                disabled={busyBulk}
                 onClick={() => handleBulk("archive")}
-                className="rounded-lg bg-[var(--admin-status-gray-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--admin-status-gray-text)]"
+                className="rounded-lg bg-[var(--admin-status-gray-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--admin-status-gray-text)] disabled:opacity-50"
               >
                 Archive
               </button>
@@ -309,8 +345,9 @@ export function ArticlesManagerClient({
                   </select>
                   <button
                     type="button"
+                    disabled={busyBulk}
                     onClick={() => handleBulk("changeCategory", bulkCategory)}
-                    className="rounded-md bg-brand-blue px-2 py-0.5 text-[11px] font-semibold text-on-brand"
+                    className="rounded-md bg-brand-blue px-2 py-0.5 text-[11px] font-semibold text-on-brand disabled:opacity-50"
                   >
                     Move
                   </button>
@@ -318,8 +355,9 @@ export function ArticlesManagerClient({
               )}
               <button
                 type="button"
+                disabled={busyBulk}
                 onClick={() => handleBulk("delete")}
-                className="rounded-lg bg-[var(--admin-status-red-bg)] px-2.5 py-1 text-xs font-semibold text-brand-red"
+                className="rounded-lg bg-[var(--admin-status-red-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--admin-status-red-text)] disabled:opacity-50"
               >
                 Delete
               </button>
@@ -524,19 +562,21 @@ export function ArticlesManagerClient({
                           </Link>
                           <button
                             type="button"
+                            disabled={busyRowId === item.id}
                             onClick={() => handleDuplicate(item)}
                             title="Duplicate as draft"
                             aria-label={`Duplicate ${item.title}`}
-                            className="rounded-lg p-1.5 text-muted hover:bg-[var(--admin-card-subtle)] hover:text-brand-blue"
+                            className="rounded-lg p-1.5 text-muted hover:bg-[var(--admin-card-subtle)] hover:text-brand-blue disabled:opacity-40"
                           >
                             <Copy className="h-4 w-4" />
                           </button>
                           <button
                             type="button"
+                            disabled={busyRowId === item.id}
                             onClick={() => handleDeleteSingle(item)}
                             title="Delete article"
                             aria-label={`Delete ${item.title}`}
-                            className="rounded-lg p-1.5 text-muted hover:bg-[var(--admin-status-red-bg)] hover:text-brand-red"
+                            className="rounded-lg p-1.5 text-muted hover:bg-[var(--admin-status-red-bg)] hover:text-[var(--admin-status-red-text)] disabled:opacity-40"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>

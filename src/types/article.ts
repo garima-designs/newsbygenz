@@ -39,6 +39,24 @@ export interface ArticleSeo {
   canonicalUrl?: string;
 }
 
+export type ArticleTranslationStatus = "empty" | "draft" | "ready";
+export type ArticleDisplayMode = "toggle" | "stacked";
+
+export interface ArticleHindiTranslation {
+  title?: string;
+  standfirst?: string;
+  body?: string;
+  keyPoints?: string[];
+  pullQuote?: string;
+  coverAlt?: string;
+  coverCaption?: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  heroHighlight?: string;
+  status?: ArticleTranslationStatus;
+  readTimeMinutes?: number;
+}
+
 export interface Article {
   id: string;
   slug: string;
@@ -65,6 +83,10 @@ export interface Article {
   author: ArticleAuthor;
   coAuthors?: ArticleAuthor[];
   authorHi?: string;
+  translations?: {
+    hi?: ArticleHindiTranslation;
+  };
+  displayMode?: ArticleDisplayMode;
   readTimeMinutes: number;
   publishedAt: string;
   updatedAt?: string;

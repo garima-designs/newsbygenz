@@ -87,10 +87,12 @@ Web platform and newsroom CMS for **Khabar By GenZ**, a youth-focused Indian dig
 - `npm run db:backup` — Export all MongoDB collections to `backups/` JSON before destructive operations
 - `npm run db:purge-demo` — Dry-run purge of demo data (pass `-- --confirm [--i-know-this-is-production]` to delete)
 - `node scripts/migrate-uploads.mjs` — Migrate local `public/uploads/` images to Vercel Blob and rewrite MongoDB URLs (`--confirm` to run)
+- `node scripts/migrate-bilingual.mjs` — Dry-run idempotent migration backfilling `translations.hi` & `displayMode` (pass `--confirm [--i-know-this-is-production]` to apply)
 - `npm run lint` — Run ESLint
 - `npm run typecheck` — Run TypeScript compiler check (`tsc --noEmit`)
 - `npm test` — Run all Vitest unit, DB model, and API suites (uses `mongodb-memory-server`)
 - `npm run test:api` — Run DB & backend API integration tests only
+- `npm run test:e2e` — Run Playwright end-to-end admin CMS & bilingual workflow smoke tests against an isolated test DB (`playwright.config.ts`, `e2e/admin.spec.ts`)
 - `npm run format` / `npm run format:check` — Format or check code with Prettier
 
 ## Swapping Storage & Deploying to Production

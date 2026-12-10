@@ -120,7 +120,7 @@ function BlockChrome({
     >
       <div
         contentEditable={false}
-        className="bg-surface-muted/40 flex items-center justify-between border-b border-border px-3.5 py-2 text-xs"
+        className="flex items-center justify-between border-b border-border bg-surface-muted/40 px-3.5 py-2 text-xs"
       >
         <span className="inline-flex items-center gap-1.5 font-bold text-text">
           {icon}
@@ -605,7 +605,7 @@ function RowsBlockNodeView({
             rows: JSON.stringify([...rows, { title: "", body: "" }]),
           })
         }
-        className="hover:bg-surface-muted rounded-lg border border-border px-2.5 py-1 font-semibold text-brand-blue"
+        className="rounded-lg border border-border px-2.5 py-1 font-semibold text-brand-blue hover:bg-surface-muted"
       >
         + Add {mode === "faq" ? "Question" : "Milestone"}
       </button>

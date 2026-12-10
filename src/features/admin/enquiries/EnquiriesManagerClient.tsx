@@ -70,11 +70,17 @@ const CATEGORY_BADGE_MAP: Record<EnquiryItem["category"], { label: string; class
   },
 };
 
-export function EnquiriesManagerClient({ initialData }: { initialData: EnquiriesPayload }) {
+export function EnquiriesManagerClient({
+  initialData,
+  initialStatus = "all",
+}: {
+  initialData: EnquiriesPayload;
+  initialStatus?: "all" | "new" | "in_progress" | "resolved";
+}) {
   const { notify, confirmAction } = useAdminFeedback();
   const [data, setData] = useState<EnquiriesPayload>(initialData);
   const [statusFilter, setStatusFilter] = useState<"all" | "new" | "in_progress" | "resolved">(
-    "all"
+    initialStatus
   );
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -281,7 +287,7 @@ export function EnquiriesManagerClient({ initialData }: { initialData: Enquiries
                 setPage(1);
               }}
               placeholder="Search name, email, or subject..."
-              className="focus:border-primary w-full rounded-xl border border-border bg-surface py-2 pr-3 pl-9 text-sm text-text placeholder:text-muted focus:outline-none"
+              className="w-full rounded-xl border border-border bg-surface py-2 pr-3 pl-9 text-sm text-text placeholder:text-muted focus:border-primary focus:outline-none"
             />
           </div>
         </div>
@@ -328,7 +334,7 @@ export function EnquiriesManagerClient({ initialData }: { initialData: Enquiries
                     aria-label="Select all enquiries"
                     checked={data.items.length > 0 && selected.size === data.items.length}
                     onChange={toggleAll}
-                    className="accent-primary h-4 w-4 rounded border-border"
+                    className="h-4 w-4 rounded border-border accent-primary"
                   />
                 </th>
                 <th className="py-3 pr-4">Sender</th>
@@ -357,7 +363,7 @@ export function EnquiriesManagerClient({ initialData }: { initialData: Enquiries
                           aria-label={`Select enquiry from ${item.name}`}
                           checked={selected.has(item.id)}
                           onChange={() => toggleOne(item.id)}
-                          className="accent-primary mt-1 h-4 w-4 rounded border-border"
+                          className="mt-1 h-4 w-4 rounded border-border accent-primary"
                         />
                       </td>
                       <td className="py-3 pr-4 align-top">
@@ -368,7 +374,7 @@ export function EnquiriesManagerClient({ initialData }: { initialData: Enquiries
                         <button
                           type="button"
                           onClick={() => openDrawer(item)}
-                          className="hover:text-primary text-left font-semibold text-text"
+                          className="text-left font-semibold text-text hover:text-primary"
                         >
                           {item.subject}
                         </button>
@@ -400,7 +406,7 @@ export function EnquiriesManagerClient({ initialData }: { initialData: Enquiries
                             type="button"
                             onClick={() => openDrawer(item)}
                             title="View message"
-                            className="hover:border-primary hover:text-primary inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border text-muted"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border text-muted hover:border-primary hover:text-primary"
                           >
                             <Eye className="h-4 w-4" />
                           </button>
@@ -409,7 +415,7 @@ export function EnquiriesManagerClient({ initialData }: { initialData: Enquiries
                               type="button"
                               onClick={() => void quickStatus(item, "resolved")}
                               title="Mark resolved"
-                              className="hover:border-primary inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border text-muted hover:text-[var(--admin-status-green-text)]"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border text-muted hover:border-primary hover:text-[var(--admin-status-green-text)]"
                             >
                               <CheckCircle2 className="h-4 w-4" />
                             </button>
@@ -459,7 +465,7 @@ export function EnquiriesManagerClient({ initialData }: { initialData: Enquiries
           <div className="flex h-full w-full max-w-lg flex-col border-l border-border bg-[var(--admin-card)] shadow-2xl">
             <div className="flex items-center justify-between border-b border-border px-5 py-4">
               <div className="flex items-center gap-2">
-                <MessageSquare className="text-primary h-5 w-5" />
+                <MessageSquare className="h-5 w-5 text-primary" />
                 <h2 className="font-heading text-lg font-bold text-text">Enquiry Details</h2>
               </div>
               <button
@@ -498,7 +504,7 @@ export function EnquiriesManagerClient({ initialData }: { initialData: Enquiries
                 <select
                   value={drawerStatus}
                   onChange={(e) => setDrawerStatus(e.target.value as EnquiryItem["status"])}
-                  className="focus:border-primary w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-text focus:outline-none"
+                  className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-text focus:border-primary focus:outline-none"
                 >
                   <option value="new">New</option>
                   <option value="in_progress">In Progress</option>
@@ -515,7 +521,7 @@ export function EnquiriesManagerClient({ initialData }: { initialData: Enquiries
                   value={drawerNotes}
                   onChange={(e) => setDrawerNotes(e.target.value)}
                   placeholder="Add verification status, assigned reporter, or follow-up summary..."
-                  className="focus:border-primary w-full rounded-xl border border-border bg-surface p-3 text-sm text-text placeholder:text-muted focus:outline-none"
+                  className="w-full rounded-xl border border-border bg-surface p-3 text-sm text-text placeholder:text-muted focus:border-primary focus:outline-none"
                 />
               </div>
             </div>
@@ -523,7 +529,7 @@ export function EnquiriesManagerClient({ initialData }: { initialData: Enquiries
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-4">
               <a
                 href={`mailto:${encodeURIComponent(activeEnquiry.email)}?subject=${encodeURIComponent(`Re: ${activeEnquiry.subject}`)}`}
-                className="hover:border-primary hover:text-primary inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-4 py-2 text-xs font-semibold text-text"
+                className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-4 py-2 text-xs font-semibold text-text hover:border-primary hover:text-primary"
               >
                 <Mail className="h-4 w-4" />
                 Reply via Email
@@ -540,7 +546,7 @@ export function EnquiriesManagerClient({ initialData }: { initialData: Enquiries
                   type="button"
                   disabled={savingDrawer}
                   onClick={() => void saveDrawer()}
-                  className="bg-primary hover:bg-primary-hover rounded-xl px-4 py-2 text-xs font-semibold text-white disabled:opacity-60"
+                  className="rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-on-brand hover:bg-primary-hover disabled:opacity-60"
                 >
                   {savingDrawer ? "Saving..." : "Save Changes"}
                 </button>

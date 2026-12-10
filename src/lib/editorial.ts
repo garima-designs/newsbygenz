@@ -19,13 +19,17 @@ export function stripHtmlToText(html: string): string {
     .trim();
 }
 
-/** Calculates editorial reading time at ~200 words/min, clamped cleanly >= 1 min. */
-export function computeReadTimeMinutes(bodyInput: string | readonly string[]): number {
+/** Calculates editorial reading time (~200 WPM English, ~160 WPM Devanagari Hindi), clamped >= 1 min. */
+export function computeReadTimeMinutes(
+  bodyInput: string | readonly string[],
+  lang: "en" | "hi" = "en"
+): number {
   const combined = Array.isArray(bodyInput) ? bodyInput.join(" ") : String(bodyInput);
   const text = stripHtmlToText(combined);
   if (!text) return 1;
   const words = text.split(/\s+/).filter(Boolean).length;
-  return Math.max(1, Math.ceil(words / 200));
+  const wpm = lang === "hi" ? 160 : 200;
+  return Math.max(1, Math.ceil(words / wpm));
 }
 
 /** Extracts plain paragraphs from HTML strings or array-based legacy mock bodies. */

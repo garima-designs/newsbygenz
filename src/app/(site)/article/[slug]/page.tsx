@@ -21,7 +21,7 @@ import {
 
 interface ArticlePageProps {
   params: Promise<{ slug: string }>;
-  searchParams?: Promise<{ preview?: string }>;
+  searchParams?: Promise<{ preview?: string; lang?: string }>;
 }
 
 export async function generateMetadata({ params }: ArticlePageProps): Promise<Metadata> {
@@ -32,25 +32,58 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
     return { title: "Article Not Found" };
   }
 
-  const canonical =
-    article.seo?.canonicalUrl?.trim() || `${SITE_CONFIG.url}/article/${article.slug}`;
-  const ogTitle = article.seo?.title || article.title;
-  const ogDescription = article.seo?.description || article.excerpt;
+  const baseUrl = `${SITE_CONFIG.url}/article/${article.slug}`;
+  const canonical = article.seo?.canonicalUrl?.trim() || baseUrl;
+  const hiT = article.translations?.hi;
+  const hasEn = Boolean(
+    article.title?.trim() && (article.bodyHtml || article.body.join("")).trim()
+  );
+  const hasHi = Boolean(
+    (hiT?.title || article.titleHi)?.trim() && (hiT?.body || article.bodyHi)?.trim()
+  );
+  const isHindiPrimary = !hasEn && hasHi;
+
+  const ogTitle = isHindiPrimary
+    ? hiT?.seoTitle || hiT?.title || article.titleHi || article.title
+    : article.seo?.title || article.title;
+  const ogDescription = isHindiPrimary
+    ? hiT?.seoDescription || hiT?.standfirst || article.excerptHi || article.excerpt
+    : article.seo?.description || article.excerpt;
   const ogImage = article.seo?.ogImage || article.heroImage.src;
 
   return {
     title: ogTitle,
     description: ogDescription,
-    alternates: { canonical },
+    alternates: {
+      canonical,
+      ...(hasHi
+        ? {
+            languages: {
+              "en-IN": baseUrl,
+              "hi-IN": `${baseUrl}?lang=hi`,
+              "x-default": baseUrl,
+            },
+          }
+        : {}),
+    },
     openGraph: {
       type: "article",
       url: canonical,
+      locale: isHindiPrimary ? "hi_IN" : "en_IN",
+      alternateLocale: hasHi ? [isHindiPrimary ? "en_IN" : "hi_IN"] : undefined,
       title: ogTitle,
       description: ogDescription,
       publishedTime: article.publishedAt,
       modifiedTime: article.updatedAt || article.publishedAt,
       authors: [article.author.name],
-      images: ogImage ? [{ url: ogImage, alt: article.heroImage.alt }] : undefined,
+      images: ogImage
+        ? [
+            {
+              url: ogImage,
+              alt: (isHindiPrimary ? hiT?.coverAlt : article.heroImage.alt) || ogTitle,
+            },
+          ]
+        : undefined,
     },
     twitter: {
       card: "summary_large_image",
@@ -85,7 +118,7 @@ function ArticleSkeleton() {
 async function ArticleLoader({ params, searchParams }: ArticlePageProps) {
   const [{ slug }, resolvedSearch] = await Promise.all([
     params,
-    searchParams ? searchParams : Promise.resolve<{ preview?: string }>({}),
+    searchParams ? searchParams : Promise.resolve<{ preview?: string; lang?: string }>({}),
   ]);
 
   const wantsPreview = resolvedSearch?.preview === "1";
@@ -110,7 +143,8 @@ async function ArticleLoader({ params, searchParams }: ArticlePageProps) {
 
   const authorSlug = article.author.slug || slugify(article.author.name);
   const { html: safeBodyHtml, toc } = buildSafeArticleHtmlAndToc(article.bodyHtml, article.body);
-  const hiParsed = article.bodyHi?.trim() ? buildSafeArticleHtmlAndToc(article.bodyHi, []) : null;
+  const hiBodySource = article.translations?.hi?.body?.trim() || article.bodyHi?.trim() || "";
+  const hiParsed = hiBodySource ? buildSafeArticleHtmlAndToc(hiBodySource, []) : null;
 
   const [relatedArticles, trendingArticles, categoryArticles, authorData, adjacent, activeCats] =
     await Promise.all([
@@ -182,6 +216,7 @@ async function ArticleLoader({ params, searchParams }: ArticlePageProps) {
         toc={toc}
         safeBodyHtmlHi={hiParsed?.html}
         tocHi={hiParsed?.toc}
+        initialArticleLang={resolvedSearch?.lang === "hi" ? "hi" : undefined}
         relatedArticles={relatedArticles}
         trendingArticles={trendingArticles}
         moreInCategory={moreInCategory}

@@ -77,7 +77,7 @@ export function GalleryBlockRenderer({
   return (
     <figure className="my-7 w-full">
       <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-card">
-        <div className="bg-surface-muted/40 relative aspect-[16/10] w-full">
+        <div className="relative aspect-[16/10] w-full bg-surface-muted/40">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={active.src}

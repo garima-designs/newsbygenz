@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   AlertTriangle,
   Bell,
@@ -73,7 +73,11 @@ function buildBreadcrumb(pathname: string): Array<{ label: string; href?: string
     settings: "Settings",
   };
   parts.forEach((part, idx) => {
-    const label = map[part] ?? (part.length > 16 ? "Detail" : part);
+    const isObjectIdSegment = part.length > 16 && /^[a-f0-9]+$/i.test(part);
+    if (isObjectIdSegment) {
+      return;
+    }
+    const label = map[part] ?? part;
     crumbs.push({
       label,
       href: idx < parts.length - 1 ? `/admin/${parts.slice(0, idx + 1).join("/")}` : undefined,
@@ -84,7 +88,6 @@ function buildBreadcrumb(pathname: string): Array<{ label: string; href?: string
 
 export function AdminShell({ user, newEnquiriesCount, children }: AdminShellProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -102,8 +105,7 @@ export function AdminShell({ user, newEnquiriesCount, children }: AdminShellProp
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/admin/login");
-    router.refresh();
+    window.location.assign("/admin/login");
   }
 
   const initials = user.name

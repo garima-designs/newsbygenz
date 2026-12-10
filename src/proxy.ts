@@ -1,8 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { CSP_FRAME_SRC_DOMAINS } from "@/lib/embeds";
 import { SESSION_COOKIE_NAME, verifySessionToken } from "@/server/auth/session";
 
+const frameSrcDirective = `frame-src ${CSP_FRAME_SRC_DOMAINS.join(" ")};`;
+
 function applySecurityHeaders(response: NextResponse): NextResponse {
-  response.headers.set("X-Frame-Options", "DENY");
+  response.headers.set("X-Frame-Options", "SAMEORIGIN");
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   response.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(self)");
@@ -10,13 +13,15 @@ function applySecurityHeaders(response: NextResponse): NextResponse {
     "Content-Security-Policy",
     [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://platform.twitter.com https://www.instagram.com https://www.threads.net https://connect.facebook.net https://www.tiktok.com https://embed.reddit.com",
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https:",
-      "font-src 'self' data:",
-      "connect-src 'self' https://api.open-meteo.com https://api.openweathermap.org",
-      "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com",
-      "frame-ancestors 'none'",
+      "font-src 'self' data: https:",
+      "media-src 'self' blob: https:",
+      "connect-src 'self' https:",
+      frameSrcDirective,
+      "object-src 'none'",
+      "base-uri 'self'",
     ].join("; ")
   );
   return response;

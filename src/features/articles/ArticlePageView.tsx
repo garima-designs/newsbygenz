@@ -1,7 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Eye, List, Sparkles, TrendingUp } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye, Languages, List, Sparkles, TrendingUp } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Carousel } from "@/components/ui/Carousel";
@@ -12,8 +13,9 @@ import { SectionHeader } from "@/components/ui/SectionHeader";
 import { useLocale, useMessages } from "@/i18n/context";
 import { localized } from "@/i18n/localized";
 import { CATEGORIES, getCategoryBySlug } from "@/lib/categories.config";
-import { slugify } from "@/lib/editorial";
+import { computeReadTimeMinutes, slugify } from "@/lib/editorial";
 import { formatPublishedDate, formatReadTime } from "@/lib/formatters";
+import { cn } from "@/lib/utils";
 import type { Article, CategoryConfig } from "@/types";
 import type { TocHeading } from "./articleHtml.utils";
 import { ArticleCard } from "./ArticleCard";
@@ -26,6 +28,7 @@ interface ArticlePageViewProps {
   toc: TocHeading[];
   safeBodyHtmlHi?: string;
   tocHi?: TocHeading[];
+  initialArticleLang?: "en" | "hi";
   relatedArticles: Article[];
   trendingArticles: Article[];
   moreInCategory: Article[];
@@ -41,6 +44,7 @@ export function ArticlePageView({
   toc,
   safeBodyHtmlHi,
   tocHi,
+  initialArticleLang,
   relatedArticles,
   trendingArticles,
   moreInCategory,
@@ -51,9 +55,47 @@ export function ArticlePageView({
 }: ArticlePageViewProps) {
   const { locale } = useLocale();
   const messages = useMessages();
-  const localizedArticle = localized(article, locale);
-  const activeBodyHtml = locale === "hi" && safeBodyHtmlHi ? safeBodyHtmlHi : safeBodyHtml;
-  const activeToc = locale === "hi" && safeBodyHtmlHi && tocHi ? tocHi : toc;
+  const hiT = article.translations?.hi;
+  const hiTitle = (hiT?.title || article.titleHi || "").trim();
+  const hiStandfirst = (hiT?.standfirst || article.excerptHi || "").trim();
+  const hiBody = (safeBodyHtmlHi ?? hiT?.body ?? article.bodyHi ?? "").trim();
+
+  const hasEnglish = Boolean(article.title?.trim() && safeBodyHtml?.trim());
+  const hasHindi = Boolean(hiTitle && hiBody);
+  const isStacked = article.displayMode === "stacked" && hasEnglish && hasHindi;
+
+  const [selectedLang, setSelectedLang] = useState<"en" | "hi" | null>(initialArticleLang ?? null);
+
+  // Sync article language smoothly unless reader explicitly toggled on-page or Hindi is absent
+  const requestedLang: "en" | "hi" = selectedLang ?? locale;
+  const effectiveLang: "en" | "hi" = isStacked
+    ? "en"
+    : requestedLang === "hi"
+      ? hasHindi
+        ? "hi"
+        : "en"
+      : hasEnglish
+        ? "en"
+        : "hi";
+
+  const showHindiMissingNotice =
+    !hasHindi && (locale === "hi" || selectedLang === "hi") && hasEnglish;
+
+  const localizedArticle = localized(article, effectiveLang);
+  const activeBodyHtml = effectiveLang === "hi" && hasHindi ? hiBody : safeBodyHtml || hiBody;
+  const activeToc = effectiveLang === "hi" && hasHindi && tocHi ? tocHi : toc;
+  const activeReadTime =
+    effectiveLang === "hi" && hasHindi
+      ? hiT?.readTimeMinutes || computeReadTimeMinutes(hiBody, "hi")
+      : article.readTimeMinutes;
+
+  const activeCoverAlt =
+    effectiveLang === "hi" && hiT?.coverAlt?.trim() ? hiT.coverAlt : article.heroImage.alt;
+  const activeCoverCaption =
+    effectiveLang === "hi" && hiT?.coverCaption?.trim()
+      ? hiT.coverCaption
+      : article.heroImage.caption;
+
   const categoryLabel =
     messages.categories[article.category]?.label ??
     getCategoryBySlug(article.category)?.label ??
@@ -64,7 +106,9 @@ export function ArticlePageView({
   const updatedMs = article.updatedAt ? new Date(article.updatedAt).getTime() : publishedMs;
   const showUpdated = updatedMs - publishedMs > 60 * 60 * 1000;
 
-  const distinctKeyPoints = (article.keyPoints ?? [])
+  const rawKeyPoints =
+    effectiveLang === "hi" && hiT?.keyPoints?.length ? hiT.keyPoints : (article.keyPoints ?? []);
+  const distinctKeyPoints = rawKeyPoints
     .map((pt) => pt.trim())
     .filter(
       (pt) =>
@@ -73,8 +117,16 @@ export function ArticlePageView({
         pt.toLowerCase() !== article.excerpt.trim().toLowerCase()
     );
 
+  const hiDistinctKeyPoints = (hiT?.keyPoints ?? [])
+    .map((pt) => pt.trim())
+    .filter(
+      (pt) => pt.length > 0 && pt.toLowerCase() !== (hiStandfirst || "").trim().toLowerCase()
+    );
+
   const rawPullQuote =
-    locale === "hi" ? article.pullQuoteHi || article.pullQuote : article.pullQuote;
+    effectiveLang === "hi"
+      ? hiT?.pullQuote || article.pullQuoteHi || article.pullQuote
+      : article.pullQuote;
   const distinctPullQuote =
     rawPullQuote &&
     rawPullQuote.trim().length > 0 &&
@@ -82,6 +134,8 @@ export function ArticlePageView({
     rawPullQuote.trim().toLowerCase() !== article.excerpt.trim().toLowerCase()
       ? rawPullQuote.trim()
       : "";
+
+  const hiPullQuote = (hiT?.pullQuote || article.pullQuoteHi || "").trim();
 
   const allTagChips = Array.from(
     new Set([article.tag, ...(article.tags ?? [])].filter((t): t is string => Boolean(t?.trim())))
@@ -110,22 +164,89 @@ export function ArticlePageView({
         />
 
         {/* Editorial Headline Header */}
-        <header className="mt-5 max-w-4xl space-y-4">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Link href={`/${article.category}`} className={getPillClassName("red", "sm")}>
-              {categoryLabel}
-            </Link>
-            {localizedArticle.tag && (
-              <Link
-                href={`/tag/${slugify(localizedArticle.tag)}`}
-                className={getPillClassName("blue", "sm")}
-              >
-                {localizedArticle.tag}
+        <header lang={effectiveLang} className="mt-5 max-w-4xl space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Link href={`/${article.category}`} className={getPillClassName("red", "sm")}>
+                {categoryLabel}
               </Link>
+              {localizedArticle.tag && (
+                <Link
+                  href={`/tag/${slugify(localizedArticle.tag)}`}
+                  className={getPillClassName("blue", "sm")}
+                >
+                  {localizedArticle.tag}
+                </Link>
+              )}
+            </div>
+
+            {/* Reader Language Switcher (manual editions, zero auto-translation) */}
+            {hasEnglish && hasHindi && (
+              <div className="flex items-center gap-2">
+                {isStacked ? (
+                  <a
+                    href="#hindi-edition"
+                    className="inline-flex items-center gap-1.5 rounded-pill border border-border bg-surface px-3 py-1 text-xs font-bold text-link hover:border-link"
+                  >
+                    <Languages className="h-3.5 w-3.5" />
+                    <span>English + हिन्दी ↓</span>
+                  </a>
+                ) : (
+                  <div
+                    role="group"
+                    aria-label="Article language switch"
+                    className="inline-flex items-center rounded-pill border border-border bg-surface p-0.5 text-xs shadow-card"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setSelectedLang("en")}
+                      aria-pressed={effectiveLang === "en"}
+                      className={cn(
+                        "rounded-pill px-3 py-1 font-bold transition-colors",
+                        effectiveLang === "en"
+                          ? "bg-brand-blue text-on-brand"
+                          : "text-muted hover:text-text"
+                      )}
+                    >
+                      EN
+                    </button>
+                    <button
+                      type="button"
+                      lang="hi"
+                      onClick={() => setSelectedLang("hi")}
+                      aria-pressed={effectiveLang === "hi"}
+                      className={cn(
+                        "rounded-pill px-3 py-1 font-bold transition-colors",
+                        effectiveLang === "hi"
+                          ? "bg-brand-blue text-on-brand"
+                          : "text-muted hover:text-text"
+                      )}
+                    >
+                      हिन्दी
+                    </button>
+                  </div>
+                )}
+              </div>
             )}
           </div>
 
-          <h1 className="font-display text-[34px] leading-[1.06] tracking-tight text-text sm:text-[44px] lg:text-[52px]">
+          {showHindiMissingNotice && (
+            <p className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-3.5 py-2 text-xs font-medium text-muted">
+              <Languages className="h-3.5 w-3.5 text-brand-red" />
+              <span>
+                {locale === "hi"
+                  ? "इस लेख का हिंदी संस्करण उपलब्ध नहीं है — अंग्रेज़ी संस्करण दिखाया जा रहा है।"
+                  : "Hindi version not available — showing English edition."}
+              </span>
+            </p>
+          )}
+
+          <h1
+            className={cn(
+              "font-display text-[34px] leading-[1.06] tracking-tight text-text sm:text-[44px] lg:text-[52px]",
+              effectiveLang === "hi" && "leading-[1.22] tracking-normal [word-break:normal]"
+            )}
+          >
             {localizedArticle.title}
           </h1>
 
@@ -146,7 +267,7 @@ export function ArticlePageView({
                 />
               </div>
               <div>
-                <p className="font-heading text-sm font-bold text-text transition-colors group-hover:text-brand-blue">
+                <p className="font-heading text-sm font-bold text-text transition-colors group-hover:text-link">
                   {localizedArticle.authorName}
                   {article.coAuthors && article.coAuthors.length > 0
                     ? ` & ${article.coAuthors.map((c) => c.name).join(", ")}`
@@ -154,20 +275,20 @@ export function ArticlePageView({
                 </p>
                 <p className="text-xs text-muted">
                   {article.author.title ||
-                    (locale === "hi" ? "संपादकीय संवाददाता" : "Editorial Correspondent")}
+                    (effectiveLang === "hi" ? "संपादकीय संवाददाता" : "Editorial Correspondent")}
                 </p>
               </div>
             </Link>
 
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium text-muted">
-              <span>{formatPublishedDate(article.publishedAt, locale)}</span>
+              <span>{formatPublishedDate(article.publishedAt, effectiveLang)}</span>
               {showUpdated && article.updatedAt && (
                 <span>
-                  {locale === "hi" ? "अपडेट:" : "Updated"}{" "}
-                  {formatPublishedDate(article.updatedAt, locale)}
+                  {effectiveLang === "hi" ? "अपडेट:" : "Updated"}{" "}
+                  {formatPublishedDate(article.updatedAt, effectiveLang)}
                 </span>
               )}
-              <span>• {formatReadTime(article.readTimeMinutes, locale)}</span>
+              <span>• {formatReadTime(activeReadTime, effectiveLang)}</span>
               {typeof article.views === "number" && article.views > 0 && (
                 <span className="inline-flex items-center gap-1">
                   <Eye className="h-3.5 w-3.5" />
@@ -183,7 +304,7 @@ export function ArticlePageView({
           <div className="skeleton-shimmer relative aspect-video w-full overflow-hidden rounded-card border border-border bg-bg-elevated shadow-card">
             <SafeImage
               src={article.heroImage.src}
-              alt={article.heroImage.alt}
+              alt={activeCoverAlt}
               fill
               priority
               placeholder="blur"
@@ -195,9 +316,12 @@ export function ArticlePageView({
               }}
             />
           </div>
-          {(article.heroImage.caption || article.heroImage.credit) && (
-            <figcaption className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-              <span>{article.heroImage.caption}</span>
+          {(activeCoverCaption || article.heroImage.credit) && (
+            <figcaption
+              lang={effectiveLang}
+              className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted"
+            >
+              <span>{activeCoverCaption}</span>
               {article.heroImage.credit && (
                 <span className="font-semibold">Credit: {article.heroImage.credit}</span>
               )}
@@ -284,7 +408,75 @@ export function ArticlePageView({
             )}
 
             {/* Sanitized Rich Editorial Body */}
-            <ArticleRichBody html={activeBodyHtml} locale={locale} />
+            <div lang={effectiveLang}>
+              <ArticleRichBody html={activeBodyHtml} locale={effectiveLang} />
+            </div>
+
+            {/* Stacked Mode Hindi Edition Directly Below English */}
+            {isStacked && (
+              <section
+                id="hindi-edition"
+                lang="hi"
+                aria-label="हिंदी संस्करण"
+                className="mt-10 space-y-6 border-t-2 border-brand-red/35 pt-8 [overflow-wrap:break-word]"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-pill bg-pill-red-bg px-3.5 py-1 text-xs font-bold text-pill-red-text">
+                    <Languages className="h-3.5 w-3.5" />
+                    हिंदी संस्करण · Hindi Edition
+                  </span>
+                  <span className="text-xs font-medium text-muted">
+                    {formatReadTime(
+                      hiT?.readTimeMinutes || computeReadTimeMinutes(hiBody, "hi"),
+                      "hi"
+                    )}
+                  </span>
+                </div>
+
+                <h2 className="font-display text-2xl leading-[1.25] tracking-normal text-text sm:text-3xl">
+                  {hiTitle}
+                </h2>
+                {hiStandfirst && (
+                  <p className="font-heading text-base leading-relaxed font-semibold text-muted sm:text-lg">
+                    {hiStandfirst}
+                  </p>
+                )}
+
+                {hiT?.coverCaption?.trim() && (
+                  <p className="text-xs text-muted italic">{hiT.coverCaption}</p>
+                )}
+
+                {hiDistinctKeyPoints.length > 0 && (
+                  <div className="rounded-2xl border border-brand-blue/25 bg-brand-blue/5 p-5 sm:p-6">
+                    <div className="flex items-center gap-2">
+                      <Sparkles className="h-4 w-4 text-accent" />
+                      <h3 className="font-heading text-base font-bold text-text">मुख्य बिंदु</h3>
+                    </div>
+                    <ul className="mt-3 space-y-2.5 text-sm leading-relaxed text-text">
+                      {hiDistinctKeyPoints.map((point, idx) => (
+                        <li key={idx} className="flex items-start gap-2.5">
+                          <span
+                            aria-hidden="true"
+                            className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-red"
+                          />
+                          <span>{point}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {hiPullQuote && (
+                  <blockquote className="rounded-r-2xl border-l-4 border-brand-red bg-surface px-6 py-5 shadow-card">
+                    <p className="font-heading text-lg leading-relaxed font-bold text-text">
+                      {hiPullQuote}
+                    </p>
+                  </blockquote>
+                )}
+
+                <ArticleRichBody html={hiBody} locale="hi" />
+              </section>
+            )}
 
             {/* Topic Tags Strip */}
             {allTagChips.length > 0 && (
@@ -323,13 +515,13 @@ export function ArticlePageView({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <Link
                       href={`/author/${authorSlug}`}
-                      className="font-heading text-lg font-bold text-text hover:text-brand-blue"
+                      className="font-heading text-lg font-bold text-text hover:text-link"
                     >
                       {localizedArticle.authorName}
                     </Link>
                     <Link
                       href={`/author/${authorSlug}`}
-                      className="text-xs font-bold text-brand-blue hover:underline"
+                      className="text-xs font-bold text-link hover:underline"
                     >
                       {locale === "hi" ? "इस लेखक के अन्य लेख →" : "More from this author →"}
                     </Link>
@@ -353,7 +545,7 @@ export function ArticlePageView({
                     <Link
                       key={item.id}
                       href={`/article/${item.slug}`}
-                      className="rounded-xl border border-border bg-bg p-3 text-xs font-semibold text-text transition-colors hover:border-brand-blue hover:text-brand-blue"
+                      className="rounded-xl border border-border bg-bg p-3 text-xs font-semibold text-text transition-colors hover:border-link hover:text-link"
                     >
                       <span className="line-clamp-2">{localized(item, locale).title}</span>
                     </Link>
@@ -373,7 +565,7 @@ export function ArticlePageView({
                     href={`/article/${adjacent.prev.slug}`}
                     className="group rounded-2xl border border-border bg-surface p-4 transition-colors hover:border-brand-blue"
                   >
-                    <span className="inline-flex items-center gap-1 text-xs font-bold text-muted uppercase group-hover:text-brand-blue">
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-muted uppercase group-hover:text-link">
                       <ArrowLeft className="h-3.5 w-3.5" />
                       {locale === "hi" ? "पिछली खबर" : "Previous Story"}
                     </span>
@@ -390,7 +582,7 @@ export function ArticlePageView({
                     href={`/article/${adjacent.next.slug}`}
                     className="group rounded-2xl border border-border bg-surface p-4 text-right transition-colors hover:border-brand-blue"
                   >
-                    <span className="inline-flex items-center justify-end gap-1 text-xs font-bold text-muted uppercase group-hover:text-brand-blue">
+                    <span className="inline-flex items-center justify-end gap-1 text-xs font-bold text-muted uppercase group-hover:text-link">
                       {locale === "hi" ? "अगली खबर" : "Next Story"}
                       <ArrowRight className="h-3.5 w-3.5" />
                     </span>
@@ -439,7 +631,7 @@ export function ArticlePageView({
                       <li key={heading.id} className={heading.level === 3 ? "pl-3" : ""}>
                         <a
                           href={`#${heading.id}`}
-                          className="block leading-snug text-muted transition-colors hover:text-brand-blue"
+                          className="block leading-snug text-muted transition-colors hover:text-link"
                         >
                           {heading.text}
                         </a>
@@ -475,7 +667,7 @@ export function ArticlePageView({
                             {String(idx + 1).padStart(2, "0")}
                           </span>
                           <div className="min-w-0">
-                            <p className="line-clamp-2 font-heading text-sm font-bold text-text transition-colors group-hover:text-brand-blue">
+                            <p className="line-clamp-2 font-heading text-sm font-bold text-text transition-colors group-hover:text-link">
                               {localized(item, locale).title}
                             </p>
                             <p className="mt-1 text-[11px] text-muted">
@@ -499,7 +691,7 @@ export function ArticlePageView({
                     <Link
                       key={cat.slug}
                       href={`/${cat.slug}`}
-                      className="rounded-pill border border-border bg-bg px-3 py-1 text-xs font-semibold text-text transition-colors hover:border-brand-blue hover:text-brand-blue"
+                      className="rounded-pill border border-border bg-bg px-3 py-1 text-xs font-semibold text-text transition-colors hover:border-link hover:text-link"
                     >
                       {messages.categories[cat.slug]?.label ?? cat.label}
                     </Link>

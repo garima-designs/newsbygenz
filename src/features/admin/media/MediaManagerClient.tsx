@@ -179,7 +179,7 @@ export function MediaManagerClient({
           "flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-8 text-center transition",
           dragging
             ? "border-primary bg-[var(--admin-status-blue-bg)]/40"
-            : "hover:border-primary/60 border-border bg-[var(--admin-card)]"
+            : "border-border bg-[var(--admin-card)] hover:border-primary/60"
         )}
       >
         <input
@@ -244,12 +244,12 @@ export function MediaManagerClient({
                         value={altDraft}
                         onChange={(e) => setAltDraft(e.target.value)}
                         placeholder="Describe image alt text..."
-                        className="focus:border-primary w-full rounded-lg border border-border bg-surface px-2 py-1 text-xs text-text focus:outline-none"
+                        className="w-full rounded-lg border border-border bg-surface px-2 py-1 text-xs text-text focus:border-primary focus:outline-none"
                       />
                       <button
                         type="button"
                         onClick={() => void saveAlt(item)}
-                        className="bg-primary rounded-lg px-2 py-1 text-[11px] font-semibold text-white"
+                        className="rounded-lg bg-primary px-2 py-1 text-[11px] font-semibold text-on-brand"
                       >
                         Save
                       </button>
@@ -266,7 +266,7 @@ export function MediaManagerClient({
                           setAltDraft(item.alt);
                         }}
                         title="Edit alt text"
-                        className="hover:text-primary shrink-0 text-muted"
+                        className="shrink-0 text-muted hover:text-primary"
                       >
                         <Edit3 className="h-3.5 w-3.5" />
                       </button>
@@ -278,7 +278,7 @@ export function MediaManagerClient({
                   <button
                     type="button"
                     onClick={() => void copyUrl(item)}
-                    className="hover:border-primary hover:text-primary inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-semibold text-text"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-semibold text-text hover:border-primary hover:text-primary"
                   >
                     {copiedId === item.id ? (
                       <>
@@ -297,7 +297,7 @@ export function MediaManagerClient({
                       type="button"
                       onClick={() => void handleDelete(item)}
                       title="Delete asset"
-                      className="hover:border-primary inline-flex h-7 w-7 items-center justify-center rounded-lg border border-border text-muted hover:text-[var(--admin-status-red-text)]"
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-border text-muted hover:border-primary hover:text-[var(--admin-status-red-text)]"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>

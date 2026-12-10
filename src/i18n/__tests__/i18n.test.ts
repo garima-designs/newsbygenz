@@ -58,6 +58,7 @@ describe("localized content helper", () => {
       title: "English Title",
       titleHighlight: "English",
       excerpt: "English excerpt",
+      bodyHtml: "",
       authorName: "Aanya Sharma",
       tag: "Parliament",
     });
@@ -66,6 +67,7 @@ describe("localized content helper", () => {
       title: "हिन्दी शीर्षक",
       titleHighlight: "हिन्दी",
       excerpt: "हिन्दी सारांश",
+      bodyHtml: "",
       authorName: "आन्या शर्मा",
       tag: "संसद",
     });
@@ -81,6 +83,7 @@ describe("localized content helper", () => {
       title: "English Title",
       titleHighlight: "English",
       excerpt: "English excerpt",
+      bodyHtml: "",
       authorName: "Aanya Sharma",
       tag: "Parliament",
     });

@@ -48,3 +48,5 @@ tmp/
 assets-raw/
 /public/uploads/
 /backups/
+/playwright-report/
+/test-results/

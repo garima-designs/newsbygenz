@@ -1,7 +1,7 @@
 "use client";
 
-import { useTheme } from "next-themes";
 import { useSyncExternalStore } from "react";
+import { useTheme } from "@/components/providers/ThemeProvider";
 import { IconButton } from "@/components/ui/IconButton";
 import { useMessages } from "@/i18n/context";
 import { cn } from "@/lib/utils";
@@ -56,12 +56,11 @@ interface ThemeToggleProps {
 }
 
 export function ThemeToggle({ className }: ThemeToggleProps) {
-  const { resolvedTheme, setTheme } = useTheme();
+  const { resolvedTheme, toggleTheme } = useTheme();
   const messages = useMessages();
   const mounted = useIsMounted();
 
   const isDark = mounted && resolvedTheme === "dark";
-  const nextTheme = isDark ? "light" : "dark";
   const ariaLabel = !mounted
     ? messages.theme.toggleGeneric
     : isDark
@@ -73,7 +72,7 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
       shape="pill"
       aria-label={ariaLabel}
       aria-pressed={isDark}
-      onClick={() => setTheme(nextTheme)}
+      onClick={toggleTheme}
       className={className}
     >
       {!mounted ? (

@@ -88,7 +88,7 @@ export function SettingsManagerClient({
         >
           <div className="flex items-center justify-between border-b border-border pb-3">
             <div className="flex items-center gap-2">
-              <Globe className="text-primary h-5 w-5" />
+              <Globe className="h-5 w-5 text-primary" />
               <h2 className="font-heading text-lg font-bold text-text">Publication Settings</h2>
             </div>
             {!canEditSiteSettings && (
@@ -606,7 +606,7 @@ export function SettingsManagerClient({
               <button
                 type="submit"
                 disabled={savingSettings}
-                className="bg-primary hover:bg-primary-hover inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-on-brand hover:bg-primary-hover disabled:opacity-60"
               >
                 <Save className="h-4 w-4" />
                 {savingSettings ? "Saving..." : "Save Site Settings"}
@@ -621,7 +621,7 @@ export function SettingsManagerClient({
           className="h-fit space-y-4 rounded-2xl border border-border bg-[var(--admin-card)] p-5 shadow-card"
         >
           <div className="flex items-center gap-2 border-b border-border pb-3">
-            <KeyRound className="text-primary h-5 w-5" />
+            <KeyRound className="h-5 w-5 text-primary" />
             <h2 className="font-heading text-lg font-bold text-text">Change Password</h2>
           </div>
 
@@ -674,7 +674,7 @@ export function SettingsManagerClient({
           <button
             type="submit"
             disabled={savingPassword}
-            className="bg-primary hover:bg-primary-hover w-full rounded-xl px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
+            className="w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-on-brand hover:bg-primary-hover disabled:opacity-60"
           >
             {savingPassword ? "Updating..." : "Update Password"}
           </button>

@@ -16,18 +16,40 @@
   --bg: #eef2f8;
   --bg-elevated: #f8fafd;
   --surface: #ffffff;
-  --surface-glass: rgba(255, 255, 255, 0.58);
-  --surface-glass-strong: rgba(255, 255, 255, 0.84);
+  --surface-muted: #e5ebf5;
+  --surface-glass: rgba(255, 255, 255, 0.72);
+  --surface-glass-strong: rgba(255, 255, 255, 0.9);
+  --primary: #294b9f;
+  --primary-hover: #1e3b84;
 
   /* Text (WCAG AA >= 4.5:1 on all paired surfaces) */
   --text: #0b1220;
   --text-muted: #475569;
   --text-on-brand: #ffffff;
+  --link: #1d4ed8;
+  --accent-ink: #c8141c;
+
+  /* Theme-aware rich-text editorial tones (WCAG AA >= 4.5:1 in Light) */
+  --tone-muted: #475569;
+  --tone-red: #c8141c;
+  --tone-blue: #1d4ed8;
+  --tone-green: #15803d;
+  --tone-highlight-bg: #fef08a;
+  --tone-highlight-ink: #0b1220;
+
+  /* Semantic aliases for Phase 2 compliance */
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-border: var(--border);
+  --color-accent: var(--accent-ink);
 
   /* Category / Tag Pills */
   --pill-white-bg: #ffffff;
-  --pill-white-text: #294b9f;
-  --pill-red-bg: #e6242d;
+  --pill-white-text: #1e3b84;
+  --pill-red-bg: #c8141c;
   --pill-red-text: #ffffff;
 
   /* Footer Surface (invariant deep brand blue in both Light & Dark themes) */
@@ -94,10 +116,10 @@
   /* Hero Photo Overlays */
   --hero-fade-left: linear-gradient(
     90deg,
-    rgba(238, 242, 248, 0.88) 0%,
-    rgba(238, 242, 248, 0.62) 32%,
-    rgba(238, 242, 248, 0.08) 58%,
-    rgba(238, 242, 248, 0.28) 100%
+    rgba(238, 242, 248, 0.94) 0%,
+    rgba(238, 242, 248, 0.8) 36%,
+    rgba(238, 242, 248, 0.14) 62%,
+    rgba(238, 242, 248, 0.34) 100%
   );
   --hero-fade-bottom: linear-gradient(
     180deg,
@@ -147,23 +169,46 @@
   --admin-chart-7: #cfdffb;
 }
 
-.dark {
+.dark,
+:root[data-theme="dark"] {
+  color-scheme: dark;
   /* Surfaces (clear step hierarchy: darkest navy -> elevated -> surface -> translucent glass) */
   --bg: #060b17;
   --bg-elevated: #0d162b;
   --surface: #15223d;
-  --surface-glass: rgba(16, 28, 52, 0.56);
-  --surface-glass-strong: rgba(20, 34, 62, 0.84);
+  --surface-muted: #1b2c4e;
+  --surface-glass: rgba(16, 28, 52, 0.72);
+  --surface-glass-strong: rgba(20, 34, 62, 0.92);
+  --primary: #294b9f;
+  --primary-hover: #355cc0;
 
   /* Text (WCAG AA >= 4.5:1 on all paired surfaces) */
   --text: #f8fafc;
-  --text-muted: #94a3b8;
+  --text-muted: #b8c5d9;
   --text-on-brand: #ffffff;
+  --link: #7da8ff;
+  --accent-ink: #ff6b72;
+
+  /* Theme-aware rich-text editorial tones (WCAG AA >= 4.5:1 in Dark) */
+  --tone-muted: #cbd5e1;
+  --tone-red: #fca5a5;
+  --tone-blue: #93c5fd;
+  --tone-green: #86efac;
+  --tone-highlight-bg: rgba(250, 204, 21, 0.26);
+  --tone-highlight-ink: #fef9c3;
+
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-border: var(--border);
+  --color-accent: var(--accent-ink);
 
   /* Category / Tag Pills */
   --pill-white-bg: #ffffff;
-  --pill-white-text: #294b9f;
-  --pill-red-bg: #e6242d;
+  --pill-white-text: #1e3b84;
+  --pill-red-bg: #c8141c;
   --pill-red-text: #ffffff;
 
   /* About Page Dark Theme Tokens (recolors the single unified About design via tokens) */
@@ -227,10 +272,10 @@
   /* Hero Photo Overlays */
   --hero-fade-left: linear-gradient(
     90deg,
-    rgba(6, 11, 23, 0.9) 0%,
-    rgba(6, 11, 23, 0.64) 34%,
-    rgba(6, 11, 23, 0.08) 60%,
-    rgba(6, 11, 23, 0.34) 100%
+    rgba(6, 11, 23, 0.94) 0%,
+    rgba(6, 11, 23, 0.78) 38%,
+    rgba(6, 11, 23, 0.14) 64%,
+    rgba(6, 11, 23, 0.42) 100%
   );
   --hero-fade-bottom: linear-gradient(
     180deg,
@@ -238,6 +283,42 @@
     rgba(6, 11, 23, 0.78) 93%,
     #060b17 100%
   );
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not(.light) {
+    color-scheme: dark;
+    --bg: #060b17;
+    --bg-elevated: #0d162b;
+    --surface: #15223d;
+    --surface-muted: #1b2c4e;
+    --surface-glass: rgba(16, 28, 52, 0.72);
+    --surface-glass-strong: rgba(20, 34, 62, 0.92);
+    --text: #f8fafc;
+    --text-muted: #b8c5d9;
+    --link: #7da8ff;
+    --accent-ink: #ff6b72;
+    --border: rgba(255, 255, 255, 0.14);
+    --border-strong: rgba(255, 255, 255, 0.28);
+    --ring: #5b82e5;
+    --admin-canvas: #060b17;
+    --admin-card: #0d162b;
+    --admin-card-subtle: #131f3a;
+    --admin-status-green-bg: rgba(34, 197, 94, 0.16);
+    --admin-status-green-text: #4ade80;
+    --admin-status-amber-bg: rgba(251, 191, 36, 0.16);
+    --admin-status-amber-text: #fbbf24;
+    --admin-status-purple-bg: rgba(167, 139, 250, 0.18);
+    --admin-status-purple-text: #c4b5fd;
+    --admin-status-blue-bg: rgba(96, 165, 250, 0.18);
+    --admin-status-blue-text: #93c5fd;
+    --admin-status-red-bg: rgba(248, 113, 113, 0.16);
+    --admin-status-red-text: #fca5a5;
+    --admin-status-gray-bg: rgba(148, 163, 184, 0.16);
+    --admin-status-gray-text: #cbd5e1;
+    --filter-logo-dark: drop-shadow(0 0 1px rgba(255, 255, 255, 0.9))
+      drop-shadow(0 0 6px rgba(255, 255, 255, 0.25));
+  }
 }
 
 /*
@@ -265,7 +346,8 @@
   --shadow-glass: 0 16px 40px rgba(0, 0, 0, 0.48);
 }
 
-.dark .section-inverted {
+.dark .section-inverted,
+:root[data-theme="dark"] .section-inverted {
   --bg: #ffffff;
   --bg-elevated: #ffffff;
   --surface: #ffffff;

@@ -2,14 +2,34 @@ import type { Locale } from "@/i18n/config";
 import type { Article } from "@/types";
 
 function scoreArticleMatch(article: Article, normalizedQuery: string, tokens: string[]): number {
-  const titleFields = [article.title, article.titleHi ?? ""].map((s) => s.toLowerCase());
-  const tagFields = [article.tag ?? "", article.tagHi ?? "", article.category].map((s) =>
+  const hi = article.translations?.hi;
+  const titleFields = [article.title, hi?.title ?? article.titleHi ?? ""].map((s) =>
     s.toLowerCase()
   );
-  const excerptFields = [article.excerpt, article.excerptHi ?? ""].map((s) => s.toLowerCase());
+  const tagFields = [
+    article.tag ?? "",
+    article.tagHi ?? "",
+    article.category,
+    ...(article.tags ?? []),
+  ].map((s) => s.toLowerCase());
+  const excerptFields = [
+    article.excerpt,
+    hi?.standfirst ?? article.excerptHi ?? "",
+    hi?.coverCaption ?? "",
+  ].map((s) => s.toLowerCase());
+  const bodyFields = [
+    (article.bodyHtml ?? article.body.join(" ")).replace(/<[^>]*>/g, " "),
+    (hi?.body ?? article.bodyHi ?? "").replace(/<[^>]*>/g, " "),
+  ].map((s) => s.toLowerCase());
   const authorFields = [article.author.name, article.authorHi ?? ""].map((s) => s.toLowerCase());
 
-  const allText = [...titleFields, ...tagFields, ...excerptFields, ...authorFields].join(" ");
+  const allText = [
+    ...titleFields,
+    ...tagFields,
+    ...excerptFields,
+    ...bodyFields,
+    ...authorFields,
+  ].join(" ");
   if (!tokens.every((token) => allText.includes(token))) {
     return 0;
   }
@@ -23,6 +43,8 @@ function scoreArticleMatch(article: Article, normalizedQuery: string, tokens: st
 
   if (excerptFields.some((f) => f.includes(normalizedQuery))) score += 15;
   else if (tokens.every((t) => excerptFields.some((f) => f.includes(t)))) score += 8;
+
+  if (bodyFields.some((f) => f.includes(normalizedQuery))) score += 5;
 
   if (authorFields.some((f) => f.includes(normalizedQuery))) score += 10;
 

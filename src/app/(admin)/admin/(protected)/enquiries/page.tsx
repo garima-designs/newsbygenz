@@ -11,17 +11,30 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-async function AdminEnquiriesContent() {
+async function AdminEnquiriesContent({
+  searchParams,
+}: {
+  searchParams: Promise<{ status?: string }>;
+}) {
   await connection();
   await requireRole(["super_admin", "editor"]);
-  const data = await listAdminEnquiries({ status: "all", page: 1, limit: 10 });
-  return <EnquiriesManagerClient initialData={data} />;
+  const sp = await searchParams;
+  const initialStatus =
+    sp.status === "new" || sp.status === "in_progress" || sp.status === "resolved"
+      ? sp.status
+      : "all";
+  const data = await listAdminEnquiries({ status: initialStatus, page: 1, limit: 10 });
+  return <EnquiriesManagerClient initialData={data} initialStatus={initialStatus} />;
 }
 
-export default function AdminEnquiriesPage() {
+export default function AdminEnquiriesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ status?: string }>;
+}) {
   return (
     <Suspense fallback={<AdminPageSkeleton />}>
-      <AdminEnquiriesContent />
+      <AdminEnquiriesContent searchParams={searchParams} />
     </Suspense>
   );
 }

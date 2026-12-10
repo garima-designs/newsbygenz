@@ -68,7 +68,7 @@ function EditorialImageNodeView({ node, updateAttributes, deleteNode, selected }
         align === "full" ? "w-full" : cn(widthClass, alignClass)
       )}
     >
-      <div className="group bg-surface-muted/30 relative overflow-hidden rounded-xl">
+      <div className="group relative overflow-hidden rounded-xl bg-surface-muted/30">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={src}
@@ -91,7 +91,7 @@ function EditorialImageNodeView({ node, updateAttributes, deleteNode, selected }
                 "rounded p-1",
                 align === "left"
                   ? "bg-brand-blue text-on-brand"
-                  : "hover:bg-surface-muted text-text"
+                  : "text-text hover:bg-surface-muted"
               )}
             >
               <AlignLeft className="h-3.5 w-3.5" />
@@ -104,7 +104,7 @@ function EditorialImageNodeView({ node, updateAttributes, deleteNode, selected }
                 "rounded p-1",
                 align === "center"
                   ? "bg-brand-blue text-on-brand"
-                  : "hover:bg-surface-muted text-text"
+                  : "text-text hover:bg-surface-muted"
               )}
             >
               <AlignCenter className="h-3.5 w-3.5" />
@@ -117,7 +117,7 @@ function EditorialImageNodeView({ node, updateAttributes, deleteNode, selected }
                 "rounded p-1",
                 align === "right"
                   ? "bg-brand-blue text-on-brand"
-                  : "hover:bg-surface-muted text-text"
+                  : "text-text hover:bg-surface-muted"
               )}
             >
               <AlignRight className="h-3.5 w-3.5" />
@@ -130,7 +130,7 @@ function EditorialImageNodeView({ node, updateAttributes, deleteNode, selected }
                 "rounded p-1",
                 align === "full"
                   ? "bg-brand-blue text-on-brand"
-                  : "hover:bg-surface-muted text-text"
+                  : "text-text hover:bg-surface-muted"
               )}
             >
               <Maximize2 className="h-3.5 w-3.5" />
@@ -157,7 +157,7 @@ function EditorialImageNodeView({ node, updateAttributes, deleteNode, selected }
             <button
               type="button"
               onClick={() => setEditingMeta((v) => !v)}
-              className="hover:bg-surface-muted rounded border border-border px-2 py-0.5 font-semibold text-text"
+              className="rounded border border-border px-2 py-0.5 font-semibold text-text hover:bg-surface-muted"
             >
               {editingMeta ? "Done" : "Alt / Caption"}
             </button>
@@ -166,7 +166,7 @@ function EditorialImageNodeView({ node, updateAttributes, deleteNode, selected }
               type="button"
               onClick={triggerReplace}
               title="Replace image"
-              className="hover:bg-surface-muted inline-flex items-center gap-1 rounded border border-border px-2 py-0.5 font-semibold text-text"
+              className="inline-flex items-center gap-1 rounded border border-border px-2 py-0.5 font-semibold text-text hover:bg-surface-muted"
             >
               <RefreshCw className="h-3 w-3" />
               Replace
@@ -299,7 +299,7 @@ function EmbedNodeView({ node, deleteNode, selected }: NodeViewProps) {
     >
       <div
         contentEditable={false}
-        className="bg-surface-muted/40 flex items-center justify-between border-b border-border px-3.5 py-2 text-xs"
+        className="flex items-center justify-between border-b border-border bg-surface-muted/40 px-3.5 py-2 text-xs"
       >
         <span className="inline-flex items-center gap-1.5 font-bold text-text">
           <PlaySquare className="h-3.5 w-3.5 text-brand-red" />
@@ -398,7 +398,7 @@ function VideoNodeView({ node, deleteNode, selected }: NodeViewProps) {
     >
       <div
         contentEditable={false}
-        className="bg-surface-muted/40 flex items-center justify-between border-b border-border px-3.5 py-2 text-xs"
+        className="flex items-center justify-between border-b border-border bg-surface-muted/40 px-3.5 py-2 text-xs"
       >
         <span className="inline-flex items-center gap-1.5 font-bold text-text">
           <Film className="h-3.5 w-3.5 text-brand-red" />
@@ -478,7 +478,7 @@ function GalleryNodeView({ node, deleteNode, selected }: NodeViewProps) {
     >
       <div
         contentEditable={false}
-        className="bg-surface-muted/40 flex items-center justify-between border-b border-border px-3.5 py-2 text-xs"
+        className="flex items-center justify-between border-b border-border bg-surface-muted/40 px-3.5 py-2 text-xs"
       >
         <span className="inline-flex items-center gap-1.5 font-bold text-text">
           <Images className="h-3.5 w-3.5 text-brand-blue" />
@@ -562,7 +562,7 @@ function AudioNodeView({ node, deleteNode, selected }: NodeViewProps) {
     >
       <div
         contentEditable={false}
-        className="bg-surface-muted/40 flex items-center justify-between border-b border-border px-3.5 py-2 text-xs"
+        className="flex items-center justify-between border-b border-border bg-surface-muted/40 px-3.5 py-2 text-xs"
       >
         <span className="inline-flex items-center gap-1.5 font-bold text-text">
           <Volume2 className="h-3.5 w-3.5 text-brand-red" />

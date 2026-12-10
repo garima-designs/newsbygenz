@@ -44,23 +44,68 @@ export function mapMongoDocToArticle(doc: Record<string, unknown>): Article {
   const thumb = (doc.thumbnail as Record<string, unknown> | undefined) ?? {};
   const focal = (hero.focalPoint as Record<string, unknown> | undefined) ?? {};
   const seo = (doc.seo as Record<string, unknown> | undefined) ?? {};
+  const rawTranslations = (doc.translations as Record<string, unknown> | undefined) ?? {};
+  const rawHi = (rawTranslations.hi as Record<string, unknown> | undefined) ?? {};
+
+  const hiTitle = rawHi.title ? String(rawHi.title) : doc.titleHi ? String(doc.titleHi) : undefined;
+  const hiStandfirst = rawHi.standfirst
+    ? String(rawHi.standfirst)
+    : doc.excerptHi
+      ? String(doc.excerptHi)
+      : undefined;
+  const hiBody = rawHi.body ? String(rawHi.body) : doc.bodyHi ? String(doc.bodyHi) : undefined;
+  const hiHighlight = rawHi.heroHighlight
+    ? String(rawHi.heroHighlight)
+    : doc.titleHighlightHi
+      ? String(doc.titleHighlightHi)
+      : undefined;
+  const hiPullQuote = rawHi.pullQuote
+    ? String(rawHi.pullQuote)
+    : doc.pullQuoteHi
+      ? String(doc.pullQuoteHi)
+      : undefined;
 
   return {
     id: String(doc._id ?? ""),
     slug: String(doc.slug ?? ""),
     title: String(doc.title ?? ""),
-    titleHi: doc.titleHi ? String(doc.titleHi) : undefined,
+    titleHi: hiTitle,
     titleHighlight: doc.titleHighlight ? String(doc.titleHighlight) : undefined,
-    titleHighlightHi: doc.titleHighlightHi ? String(doc.titleHighlightHi) : undefined,
+    titleHighlightHi: hiHighlight,
     excerpt: String(doc.excerpt ?? ""),
-    excerptHi: doc.excerptHi ? String(doc.excerptHi) : undefined,
+    excerptHi: hiStandfirst,
     body: bodyParagraphs.length > 0 ? bodyParagraphs : [String(doc.excerpt ?? "")],
     bodyHtml,
-    bodyHi: doc.bodyHi ? String(doc.bodyHi) : undefined,
+    bodyHi: hiBody,
     language: doc.language === "hi" ? "hi" : "en",
+    displayMode: doc.displayMode === "stacked" ? "stacked" : "toggle",
+    translations: {
+      hi: {
+        title: hiTitle ?? "",
+        standfirst: hiStandfirst ?? "",
+        body: hiBody ?? "",
+        keyPoints: Array.isArray(rawHi.keyPoints) ? rawHi.keyPoints.map(String) : [],
+        pullQuote: hiPullQuote ?? "",
+        coverAlt: rawHi.coverAlt ? String(rawHi.coverAlt) : "",
+        coverCaption: rawHi.coverCaption ? String(rawHi.coverCaption) : "",
+        seoTitle: rawHi.seoTitle ? String(rawHi.seoTitle) : "",
+        seoDescription: rawHi.seoDescription ? String(rawHi.seoDescription) : "",
+        heroHighlight: hiHighlight ?? "",
+        status:
+          rawHi.status === "ready" || rawHi.status === "draft"
+            ? rawHi.status
+            : hiTitle && hiBody
+              ? "ready"
+              : hiTitle || hiStandfirst || hiBody
+                ? "draft"
+                : "empty",
+        readTimeMinutes:
+          typeof rawHi.readTimeMinutes === "number" ? rawHi.readTimeMinutes : undefined,
+      },
+    },
     keyPoints: Array.isArray(doc.keyPoints) ? doc.keyPoints.map(String) : undefined,
     pullQuote: doc.pullQuote ? String(doc.pullQuote) : undefined,
-    pullQuoteHi: doc.pullQuoteHi ? String(doc.pullQuoteHi) : undefined,
+    pullQuoteHi: hiPullQuote,
     category: String(doc.category ?? "politiq") as CategorySlug,
     tag: doc.tag ? String(doc.tag) : undefined,
     tagHi: doc.tagHi ? String(doc.tagHi) : undefined,

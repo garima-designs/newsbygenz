@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useTheme } from "next-themes";
 import { useSyncExternalStore } from "react";
+import { useTheme } from "@/components/providers/ThemeProvider";
 import { HomeIcon } from "@/components/ui/HomeIcon";
 import { useMessages } from "@/i18n/context";
 import { isNavItemActive, triggerHomeReset } from "@/lib/navigation";

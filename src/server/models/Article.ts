@@ -2,16 +2,33 @@ import { Schema, model, models, type InferSchemaType, type Model, type Types } f
 
 const articleSchema = new Schema(
   {
-    title: { type: String, required: true, trim: true },
+    title: { type: String, trim: true, default: "" },
     titleHi: { type: String, trim: true },
     titleHighlight: { type: String, trim: true },
     titleHighlightHi: { type: String, trim: true },
     slug: { type: String, required: true, unique: true, trim: true, lowercase: true },
-    excerpt: { type: String, required: true, trim: true },
+    excerpt: { type: String, trim: true, default: "" },
     excerptHi: { type: String, trim: true },
-    body: { type: String, required: true },
+    body: { type: String, default: "" },
     bodyHi: { type: String, default: "" },
     language: { type: String, enum: ["en", "hi"], default: "en" },
+    displayMode: { type: String, enum: ["toggle", "stacked"], default: "toggle" },
+    translations: {
+      hi: {
+        title: { type: String, trim: true, default: "" },
+        standfirst: { type: String, trim: true, default: "" },
+        body: { type: String, default: "" },
+        keyPoints: { type: [String], default: [] },
+        pullQuote: { type: String, trim: true, default: "" },
+        coverAlt: { type: String, trim: true, default: "" },
+        coverCaption: { type: String, trim: true, default: "" },
+        seoTitle: { type: String, trim: true, default: "" },
+        seoDescription: { type: String, trim: true, default: "" },
+        heroHighlight: { type: String, trim: true, default: "" },
+        status: { type: String, enum: ["empty", "draft", "ready"], default: "empty" },
+        readTimeMinutes: { type: Number, min: 1, default: 1 },
+      },
+    },
     keyPoints: { type: [String], default: [] },
     pullQuote: { type: String, trim: true, default: "" },
     pullQuoteHi: { type: String, trim: true, default: "" },
@@ -72,7 +89,12 @@ articleSchema.index({ category: 1, status: 1, publishedAt: -1 });
 articleSchema.index({ tags: 1 });
 articleSchema.index({ status: 1, scheduledAt: 1 });
 articleSchema.index({ author: 1, status: 1 });
-articleSchema.index({ title: "text", excerpt: "text" });
+articleSchema.index({
+  title: "text",
+  excerpt: "text",
+  "translations.hi.title": "text",
+  "translations.hi.standfirst": "text",
+});
 
 export type ArticleDocument = InferSchemaType<typeof articleSchema> & {
   _id: Types.ObjectId;
