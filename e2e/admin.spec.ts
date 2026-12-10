@@ -190,7 +190,10 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
     await page.locator("#art-title-hi").filter({ visible: true }).fill("ई2ई पूर्ण परीक्षण रिपोर्ट");
     await page.locator("#art-excerpt-hi").filter({ visible: true }).fill("हिंदी संक्षिप्त सारांश।");
     await page.locator(".ProseMirror:visible").nth(1).click();
-    await page.locator(".ProseMirror:visible").nth(1).type("मैन्युअल रूप से लिखी गई हिंदी रिपोर्ट।");
+    await page
+      .locator(".ProseMirror:visible")
+      .nth(1)
+      .type("मैन्युअल रूप से लिखी गई हिंदी रिपोर्ट।");
     await page.locator("#art-display-mode").filter({ visible: true }).selectOption("stacked");
 
     // Save Draft first, then edit & trigger repeated autosaves (must create revisions v1, v2+ with zero E11000)
@@ -324,14 +327,18 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
         await readerPage.goto("/");
         await expect
           .poll(() =>
-            readerPage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
+            readerPage.evaluate(
+              () => document.documentElement.scrollWidth <= window.innerWidth
+            )
           )
           .toBe(true);
 
         await readerPage.goto(`/article/${liveSlug}`);
         await expect
           .poll(() =>
-            readerPage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
+            readerPage.evaluate(
+              () => document.documentElement.scrollWidth <= window.innerWidth
+            )
           )
           .toBe(true);
       }
@@ -341,7 +348,9 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
     await readerPage.setViewportSize({ width: 1440, height: 900 });
     await readerPage.goto("/");
     const publicThemeBtn = readerPage.locator("header button[aria-pressed]:visible").first();
-    const initialTheme = await readerPage.evaluate(() => document.documentElement.dataset.theme);
+    const initialTheme = await readerPage.evaluate(
+      () => document.documentElement.dataset.theme
+    );
     await publicThemeBtn.click();
     await expect
       .poll(() => readerPage.evaluate(() => document.documentElement.dataset.theme))
@@ -365,9 +374,7 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
         await page.setViewportSize(vp);
         await page.goto("/admin");
         await expect
-          .poll(() =>
-            page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
-          )
+          .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
           .toBe(true);
       }
     }
