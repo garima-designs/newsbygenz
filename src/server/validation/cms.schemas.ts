@@ -354,6 +354,7 @@ export const siteSettingsSchema = z.object({
   defaultWeatherLat: z.number().min(-90).max(90).optional().default(30.7046),
   defaultWeatherLon: z.number().min(-180).max(180).optional().default(76.7179),
   defaultLanguage: z.enum(["en", "hi"]).optional().default("en"),
+  showEnglishInHindiMode: z.boolean().optional().default(true),
   analyticsId: z.string().trim().max(80).optional().default(""),
   maintenanceMode: z.boolean().optional().default(false),
   announcementBanner: z

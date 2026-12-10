@@ -4,7 +4,11 @@
  * All UI components must consume these tokens rather than raw hex values.
  */
 
-:root {
+:root,
+:root[data-theme="light"],
+[data-theme="light"],
+.light {
+  color-scheme: light;
   /* Core Brand Palette (invariant across themes) */
   --brand-blue: #294b9f;
   --brand-navy: #0d2159;
@@ -169,6 +173,7 @@
   --admin-chart-7: #cfdffb;
 }
 
+[data-theme="dark"],
 .dark,
 :root[data-theme="dark"] {
   color-scheme: dark;

@@ -137,8 +137,21 @@ async function runSeed() {
     connectTimeoutMS: 10000,
   });
 
+  const isForce = process.argv.includes("--force");
   const db = mongoose.connection.db;
   const now = new Date();
+
+  const existingUserCount = await db.collection("users").countDocuments({});
+  if (existingUserCount > 0 && !isForce) {
+    throw new Error(
+      `Refusing to run db:seed: database "${mongoose.connection.name}" already contains ${existingUserCount} user(s). Pass --force to seed non-destructively (existing user credentials are never overwritten).`
+    );
+  }
+  if (existingUserCount > 0 && isForce) {
+    console.warn(
+      `WARNING: Running db:seed with --force against database "${mongoose.connection.name}" containing ${existingUserCount} user(s). Existing credentials will NOT be modified.`
+    );
+  }
 
   // 1. Upsert the 7 Canonical Categories (idempotent)
   for (const cat of CATEGORIES_SEED) {
@@ -163,7 +176,7 @@ async function runSeed() {
     );
   }
 
-  // 2. Upsert ONE Super Admin user (no demo authors/articles/shows/videos/enquiries)
+  // 2. Seed initial Super Admin user ONLY when absent (NEVER overwrite or regenerate credentials)
   const adminEmail = (
     process.env.ADMIN_SEED_EMAIL?.trim() || "admin@khabarbygenz.in"
   ).toLowerCase();
@@ -171,39 +184,30 @@ async function runSeed() {
   const existingAdmin = await db.collection("users").findOne({ email: adminEmail });
 
   let generatedAdminPassword = null;
-  let adminPasswordHash = existingAdmin?.passwordHash;
 
   if (!existingAdmin) {
     const rawPw = envPassword || crypto.randomBytes(12).toString("base64url");
     if (!envPassword) generatedAdminPassword = rawPw;
-    adminPasswordHash = await bcrypt.hash(rawPw, 12);
-  } else if (envPassword) {
-    adminPasswordHash = await bcrypt.hash(envPassword, 12);
-  }
+    const adminPasswordHash = await bcrypt.hash(rawPw, 12);
 
-  await db.collection("users").updateOne(
-    { email: adminEmail },
-    {
-      $set: {
-        name: "Super Admin",
-        slug: "super-admin",
-        email: adminEmail,
-        passwordHash: adminPasswordHash,
-        role: "super_admin",
-        status: "active",
-        authorTitle: "Editor-in-Chief",
-        avatar: "/brand/logo-app-icon.png",
-        bio: "Newsroom administrator managing Khabar By GenZ editorial workflows.",
-        updatedAt: now,
-      },
-      $setOnInsert: {
-        joinedAt: new Date("2025-01-01T00:00:00Z"),
-        createdAt: now,
-        mustChangePassword: !envPassword,
-      },
-    },
-    { upsert: true }
-  );
+    await db.collection("users").insertOne({
+      name: "Super Admin",
+      slug: "super-admin",
+      email: adminEmail,
+      passwordHash: adminPasswordHash,
+      role: "super_admin",
+      status: "active",
+      authorTitle: "Editor-in-Chief",
+      avatar: "",
+      bio: "Newsroom administrator managing Khabar By GenZ editorial workflows.",
+      joinedAt: new Date("2025-01-01T00:00:00Z"),
+      mustChangePassword: !envPassword,
+      createdAt: now,
+      updatedAt: now,
+    });
+  } else {
+    console.log(`Preserving existing credentials for "${adminEmail}" without overwriting.`);
+  }
 
   // 3. Upsert Default Site & Homepage Settings
   await db.collection("settings").updateOne(
@@ -226,6 +230,7 @@ async function runSeed() {
           defaultWeatherLat: 30.7046,
           defaultWeatherLon: 76.7179,
           defaultLanguage: "en",
+          showEnglishInHindiMode: true,
           analyticsId: "",
           maintenanceMode: false,
           announcementBanner: { enabled: false, text: "", href: "" },

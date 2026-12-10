@@ -732,107 +732,112 @@ export function ArticleEditorClient({
                   HI: {hiStatus}
                 </span>
               </div>
-              <div className="flex flex-wrap items-center gap-1 rounded-xl border border-border bg-[var(--admin-card-subtle)] p-1 text-xs">
+              <div
+                role="tablist"
+                aria-label="Article language tabs"
+                className="relative grid grid-cols-3 items-center rounded-xl border border-border bg-[var(--admin-card-subtle)] p-1 text-xs"
+              >
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={editorLangTab === "en"}
                   onClick={() => setEditorLangTab("en")}
                   className={cn(
-                    "rounded-lg px-3 py-1 font-semibold transition",
-                    editorLangTab === "en"
-                      ? "bg-brand-blue text-on-brand"
-                      : "text-muted hover:text-text"
+                    "relative z-10 rounded-lg px-3 py-1.5 font-semibold whitespace-nowrap transition-colors",
+                    editorLangTab === "en" ? "text-text" : "text-muted hover:text-text"
                   )}
                 >
                   English
                 </button>
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={editorLangTab === "hi"}
                   onClick={() => setEditorLangTab("hi")}
                   className={cn(
-                    "rounded-lg px-3 py-1 font-semibold transition",
-                    editorLangTab === "hi"
-                      ? "bg-brand-blue text-on-brand"
-                      : "text-muted hover:text-text"
+                    "relative z-10 rounded-lg px-3 py-1.5 font-semibold whitespace-nowrap transition-colors",
+                    editorLangTab === "hi" ? "text-text" : "text-muted hover:text-text"
                   )}
                 >
                   हिन्दी (Hindi)
                 </button>
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={editorLangTab === "stacked"}
                   onClick={() => setEditorLangTab("stacked")}
                   className={cn(
-                    "rounded-lg px-3 py-1 font-semibold transition",
-                    editorLangTab === "stacked"
-                      ? "bg-brand-blue text-on-brand"
-                      : "text-muted hover:text-text"
+                    "relative z-10 rounded-lg px-3 py-1.5 font-semibold whitespace-nowrap transition-colors",
+                    editorLangTab === "stacked" ? "text-text" : "text-muted hover:text-text"
                   )}
                 >
                   Stacked (EN + HI)
                 </button>
-              </div>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <div className="mb-1.5 flex items-center justify-between">
-                  <label htmlFor="art-slug" className="text-xs font-semibold text-text">
-                    URL Slug *
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSlugLocked(false);
-                      updateField("slug", slugify(form.title));
-                    }}
-                    className="text-[11px] font-semibold text-brand-blue hover:underline"
-                  >
-                    Regenerate
-                  </button>
-                </div>
-                <input
-                  id="art-slug"
-                  value={form.slug}
-                  onChange={(e) => {
-                    setSlugLocked(true);
-                    updateField("slug", e.target.value.toLowerCase());
-                  }}
-                  placeholder="story-url-slug"
-                  className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 font-mono text-xs text-text focus:border-brand-blue focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="art-highlight"
-                  className="mb-1.5 block text-xs font-semibold text-text"
+                {/* Animated sliding underline + active background pill */}
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "pointer-events-none absolute top-1 bottom-1 left-1 w-[calc((100%-8px)/3)] rounded-lg bg-[var(--admin-card)] shadow-xs transition-transform duration-200 ease-[var(--ease-out)] motion-reduce:transition-none",
+                    editorLangTab === "en"
+                      ? "translate-x-0"
+                      : editorLangTab === "hi"
+                        ? "translate-x-full"
+                        : "translate-x-[200%]"
+                  )}
                 >
-                  English Hero Highlight Word
-                </label>
-                <input
-                  id="art-highlight"
-                  value={form.titleHighlight}
-                  onChange={(e) => updateField("titleHighlight", e.target.value)}
-                  placeholder="e.g. Privacy"
-                  className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
-                />
+                  <span className="absolute right-3 bottom-0 left-3 h-[2.5px] rounded-full bg-brand-red" />
+                </span>
               </div>
             </div>
 
-            {/* ENGLISH EDITION BLOCK */}
-            {(editorLangTab === "en" || editorLangTab === "stacked") && (
-              <div className="space-y-4">
-                {editorLangTab === "stacked" && (
-                  <div className="flex items-center justify-between rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2">
-                    <span className="font-heading text-xs font-bold tracking-wide text-text uppercase">
-                      English Edition
-                    </span>
-                    <span className="text-[11px] text-muted">
-                      {enWordCount} words · {enReadTime} min read ({enStatus})
-                    </span>
-                  </div>
-                )}
+            <div>
+              <div className="mb-1.5 flex items-center justify-between">
+                <label htmlFor="art-slug" className="text-xs font-semibold text-text">
+                  URL Slug *
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSlugLocked(false);
+                    updateField("slug", slugify(form.title));
+                  }}
+                  className="text-[11px] font-semibold text-brand-blue hover:underline"
+                >
+                  Regenerate
+                </button>
+              </div>
+              <input
+                id="art-slug"
+                value={form.slug}
+                onChange={(e) => {
+                  setSlugLocked(true);
+                  updateField("slug", e.target.value.toLowerCase());
+                }}
+                placeholder="story-url-slug"
+                className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 font-mono text-xs text-text focus:border-brand-blue focus:outline-none"
+              />
+            </div>
 
-                <div>
+            {/* ENGLISH EDITION BLOCK (kept mounted across tab switches so undo/cursor never resets) */}
+            <div
+              className={cn(
+                "space-y-4",
+                !(editorLangTab === "en" || editorLangTab === "stacked") && "hidden"
+              )}
+            >
+              {editorLangTab === "stacked" && (
+                <div className="flex items-center justify-between rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2">
+                  <span className="font-heading text-xs font-bold tracking-wide text-text uppercase">
+                    English Edition
+                  </span>
+                  <span className="text-[11px] text-muted">
+                    {enWordCount} words · {enReadTime} min read ({enStatus})
+                  </span>
+                </div>
+              )}
+
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div className="sm:col-span-2">
                   <label
                     htmlFor="art-title"
                     className="mb-1.5 block text-xs font-semibold text-text"
@@ -847,90 +852,107 @@ export function ArticleEditorClient({
                     className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2.5 font-heading text-base font-bold text-text focus:border-brand-blue focus:outline-none"
                   />
                 </div>
-
                 <div>
                   <label
-                    htmlFor="art-excerpt"
+                    htmlFor="art-highlight"
                     className="mb-1.5 block text-xs font-semibold text-text"
                   >
-                    Dek / Excerpt (English)
+                    Hero Highlight Word (English)
                   </label>
-                  <textarea
-                    id="art-excerpt"
-                    rows={2}
-                    value={form.excerpt}
-                    onChange={(e) => updateField("excerpt", e.target.value)}
-                    placeholder="Two crisp sentences summarizing why this story matters..."
-                    className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2 text-sm text-text focus:border-brand-blue focus:outline-none"
+                  <input
+                    id="art-highlight"
+                    value={form.titleHighlight}
+                    onChange={(e) => updateField("titleHighlight", e.target.value)}
+                    placeholder="e.g. Privacy"
+                    className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2.5 text-sm text-text focus:border-brand-blue focus:outline-none"
                   />
                 </div>
+              </div>
 
-                <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-text">
-                    Story Body (English)
-                  </label>
-                  <TiptapEditor
-                    lang="en"
-                    value={form.body}
-                    onChange={(html) => updateField("body", html)}
-                    onPickMediaImage={(cb) => setMediaModalCallback(() => cb)}
+              <div>
+                <label
+                  htmlFor="art-excerpt"
+                  className="mb-1.5 block text-xs font-semibold text-text"
+                >
+                  Dek / Excerpt (English)
+                </label>
+                <textarea
+                  id="art-excerpt"
+                  rows={2}
+                  value={form.excerpt}
+                  onChange={(e) => updateField("excerpt", e.target.value)}
+                  placeholder="Two crisp sentences summarizing why this story matters..."
+                  className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2 text-sm text-text focus:border-brand-blue focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-text">
+                  Story Body (English)
+                </label>
+                <TiptapEditor
+                  lang="en"
+                  value={form.body}
+                  onChange={(html) => updateField("body", html)}
+                  onPickMediaImage={(cb) => setMediaModalCallback(() => cb)}
+                />
+              </div>
+
+              {/* English Key Takeaways */}
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-text">
+                  Key Takeaways (English — auto-renders summary box when filled)
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    value={newKeyPoint}
+                    onChange={(e) => setNewKeyPoint(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        handleAddKeyPoint();
+                      }
+                    }}
+                    placeholder="Add concise bullet point..."
+                    className="flex-1 rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
                   />
+                  <button
+                    type="button"
+                    onClick={handleAddKeyPoint}
+                    className="inline-flex items-center gap-1 rounded-xl border border-border px-3 py-2 text-xs font-semibold text-text hover:bg-[var(--admin-card-subtle)]"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Add</span>
+                  </button>
                 </div>
-
-                {/* English Key Takeaways */}
-                <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-text">
-                    Key Takeaways (English — auto-renders summary box when filled)
-                  </label>
-                  <div className="flex gap-2">
-                    <input
-                      value={newKeyPoint}
-                      onChange={(e) => setNewKeyPoint(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          handleAddKeyPoint();
-                        }
-                      }}
-                      placeholder="Add concise bullet point..."
-                      className="flex-1 rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleAddKeyPoint}
-                      className="inline-flex items-center gap-1 rounded-xl border border-border px-3 py-2 text-xs font-semibold text-text hover:bg-[var(--admin-card-subtle)]"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      <span>Add</span>
-                    </button>
-                  </div>
-                  {form.keyPoints.length > 0 && (
-                    <ul className="mt-2 space-y-1.5">
-                      {form.keyPoints.map((pt, idx) => (
-                        <li
-                          key={`${pt}-${idx}`}
-                          className="flex items-center justify-between gap-2 rounded-lg bg-[var(--admin-card-subtle)] px-3 py-1.5 text-xs text-text"
+                {form.keyPoints.length > 0 && (
+                  <ul className="mt-2 space-y-1.5">
+                    {form.keyPoints.map((pt, idx) => (
+                      <li
+                        key={`${pt}-${idx}`}
+                        className="flex items-center justify-between gap-2 rounded-lg bg-[var(--admin-card-subtle)] px-3 py-1.5 text-xs text-text"
+                      >
+                        <span>• {pt}</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateField(
+                              "keyPoints",
+                              form.keyPoints.filter((_, i) => i !== idx)
+                            )
+                          }
+                          className="text-muted hover:text-brand-red"
                         >
-                          <span>• {pt}</span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              updateField(
-                                "keyPoints",
-                                form.keyPoints.filter((_, i) => i !== idx)
-                              )
-                            }
-                            className="text-muted hover:text-brand-red"
-                          >
-                            Remove
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
+                          Remove
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
 
-                {/* English Pull-Quote */}
+              {/* English Pull-Quote + Cover Alt/Caption + English SEO */}
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label
                     htmlFor="art-pullquote"
@@ -947,228 +969,300 @@ export function ArticleEditorClient({
                     className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
                   />
                 </div>
+                <div className="space-y-2">
+                  <label
+                    htmlFor="art-cover-alt-en"
+                    className="block text-xs font-semibold text-text"
+                  >
+                    English Cover Alt Text &amp; Caption
+                  </label>
+                  <input
+                    id="art-cover-alt-en"
+                    value={form.heroImage.alt}
+                    onChange={(e) =>
+                      updateField("heroImage", { ...form.heroImage, alt: e.target.value })
+                    }
+                    placeholder="Descriptive English alt text"
+                    className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-1.5 text-xs text-text focus:border-brand-blue focus:outline-none"
+                  />
+                  <input
+                    id="art-cover-caption-en"
+                    value={form.heroImage.caption}
+                    onChange={(e) =>
+                      updateField("heroImage", { ...form.heroImage, caption: e.target.value })
+                    }
+                    placeholder="English photo caption"
+                    className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-1.5 text-xs text-text focus:border-brand-blue focus:outline-none"
+                  />
+                </div>
               </div>
-            )}
 
-            {/* HINDI EDITION BLOCK (Manual Only) */}
-            {(editorLangTab === "hi" || editorLangTab === "stacked") && (
-              <div
-                lang="hi"
-                className={cn(
-                  "space-y-4",
-                  editorLangTab === "stacked" && "border-t-2 border-dashed border-border pt-6"
-                )}
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2">
+              <div className="grid gap-4 rounded-xl border border-border bg-[var(--admin-card-subtle)] p-3.5 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="art-seo-title-en"
+                    className="mb-1 block text-xs font-semibold text-text"
+                  >
+                    English SEO Title
+                  </label>
+                  <input
+                    id="art-seo-title-en"
+                    value={form.seo.title}
+                    onChange={(e) => updateField("seo", { ...form.seo, title: e.target.value })}
+                    placeholder="Optional English SEO title"
+                    className="w-full rounded-xl border border-border bg-[var(--admin-card)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="art-seo-desc-en"
+                    className="mb-1 block text-xs font-semibold text-text"
+                  >
+                    English SEO Description
+                  </label>
+                  <input
+                    id="art-seo-desc-en"
+                    value={form.seo.description}
+                    onChange={(e) =>
+                      updateField("seo", { ...form.seo, description: e.target.value })
+                    }
+                    placeholder="Optional English meta description"
+                    className="w-full rounded-xl border border-border bg-[var(--admin-card)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* HINDI EDITION BLOCK (Manual Only, kept mounted so switching tabs never loses text) */}
+            <div
+              lang="hi"
+              dir="ltr"
+              className={cn(
+                "space-y-4",
+                editorLangTab === "stacked" && "border-t-2 border-dashed border-border pt-6",
+                !(editorLangTab === "hi" || editorLangTab === "stacked") && "hidden"
+              )}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2">
+                <div>
                   <span className="font-heading text-xs font-bold text-text">
                     हिन्दी संस्करण · Hindi Edition (Manual Entry Only)
                   </span>
-                  <span className="text-[11px] text-muted">
-                    {hiWordCount} शब्द · {hiReadTime} min read (160 WPM · {hiStatus})
-                  </span>
+                  <p className="text-[11px] text-muted">
+                    कृपया हिंदी सामग्री स्वयं लिखें — कोई ऑटो-अनुवाद नहीं किया जाता।
+                  </p>
                 </div>
+                <span className="text-[11px] text-muted">
+                  {hiWordCount} शब्द · {hiReadTime} min read (160 WPM · {hiStatus})
+                </span>
+              </div>
 
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label
-                      htmlFor="art-title-hi"
-                      className="mb-1.5 block text-xs font-semibold text-text"
-                    >
-                      शीर्षक (Hindi Headline)
-                    </label>
-                    <input
-                      id="art-title-hi"
-                      lang="hi"
-                      value={form.titleHi}
-                      onChange={(e) => updateField("titleHi", e.target.value)}
-                      placeholder="हिंदी शीर्षक लिखें..."
-                      className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2.5 [font-family:var(--font-devanagari),sans-serif] text-base leading-relaxed font-bold text-text focus:border-brand-blue focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="art-highlight-hi"
-                      className="mb-1.5 block text-xs font-semibold text-text"
-                    >
-                      हाइलाइट शब्द (Hindi Hero Highlight Word)
-                    </label>
-                    <input
-                      id="art-highlight-hi"
-                      lang="hi"
-                      value={defaultHiMeta.heroHighlight}
-                      onChange={(e) => updateHiMeta("heroHighlight", e.target.value)}
-                      placeholder="जैसे: बांग्लादेश"
-                      className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2.5 [font-family:var(--font-devanagari),sans-serif] text-sm text-text focus:border-brand-blue focus:outline-none"
-                    />
-                  </div>
-                </div>
-
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label
-                    htmlFor="art-excerpt-hi"
+                    htmlFor="art-title-hi"
                     className="mb-1.5 block text-xs font-semibold text-text"
                   >
-                    संक्षिप्त विवरण / Standfirst (Hindi Excerpt)
+                    शीर्षक (Hindi Headline)
                   </label>
-                  <textarea
-                    id="art-excerpt-hi"
+                  <input
+                    id="art-title-hi"
                     lang="hi"
-                    rows={2}
-                    value={form.excerptHi}
-                    onChange={(e) => updateField("excerptHi", e.target.value)}
-                    placeholder="दो वाक्यों में मुख्य सारांश लिखें..."
-                    className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2 [font-family:var(--font-devanagari),sans-serif] text-sm leading-relaxed text-text focus:border-brand-blue focus:outline-none"
+                    dir="ltr"
+                    spellCheck
+                    value={form.titleHi}
+                    onChange={(e) => updateField("titleHi", e.target.value)}
+                    placeholder="हिंदी शीर्षक लिखें..."
+                    className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2.5 [font-family:var(--font-devanagari),sans-serif] text-base leading-[1.6] font-bold tracking-normal text-text focus:border-brand-blue focus:outline-none"
                   />
                 </div>
-
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-text">
-                    पूरी रिपोर्ट (Hindi Story Body)
+                  <label
+                    htmlFor="art-highlight-hi"
+                    className="mb-1.5 block text-xs font-semibold text-text"
+                  >
+                    हाइलाइट शब्द (Hindi Hero Highlight Word)
                   </label>
-                  <TiptapEditor
+                  <input
+                    id="art-highlight-hi"
                     lang="hi"
-                    value={form.bodyHi || ""}
-                    onChange={(html) => updateField("bodyHi", html)}
-                    onPickMediaImage={(cb) => setMediaModalCallback(() => cb)}
+                    dir="ltr"
+                    spellCheck
+                    value={defaultHiMeta.heroHighlight}
+                    onChange={(e) => updateHiMeta("heroHighlight", e.target.value)}
+                    placeholder="जैसे: बांग्लादेश"
+                    className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2.5 [font-family:var(--font-devanagari),sans-serif] text-sm leading-[1.6] tracking-normal text-text focus:border-brand-blue focus:outline-none"
                   />
-                </div>
-
-                {/* Hindi Key Takeaways */}
-                <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-text">
-                    मुख्य बिंदु (Hindi Key Takeaways — Optional)
-                  </label>
-                  <div className="flex gap-2">
-                    <input
-                      lang="hi"
-                      value={newKeyPointHi}
-                      onChange={(e) => setNewKeyPointHi(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          handleAddKeyPointHi();
-                        }
-                      }}
-                      placeholder="मुख्य बिंदु जोड़ें..."
-                      className="flex-1 rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 [font-family:var(--font-devanagari),sans-serif] text-xs text-text focus:border-brand-blue focus:outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleAddKeyPointHi}
-                      className="inline-flex items-center gap-1 rounded-xl border border-border px-3 py-2 text-xs font-semibold text-text hover:bg-[var(--admin-card-subtle)]"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      <span>Add</span>
-                    </button>
-                  </div>
-                  {defaultHiMeta.keyPoints.length > 0 && (
-                    <ul className="mt-2 space-y-1.5">
-                      {defaultHiMeta.keyPoints.map((pt, idx) => (
-                        <li
-                          key={`${pt}-${idx}`}
-                          lang="hi"
-                          className="flex items-center justify-between gap-2 rounded-lg bg-[var(--admin-card-subtle)] px-3 py-1.5 [font-family:var(--font-devanagari),sans-serif] text-xs leading-relaxed text-text"
-                        >
-                          <span>• {pt}</span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              updateHiMeta(
-                                "keyPoints",
-                                defaultHiMeta.keyPoints.filter((_, i) => i !== idx)
-                              )
-                            }
-                            className="font-sans text-muted hover:text-brand-red"
-                          >
-                            Remove
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-
-                {/* Hindi Pull-Quote + Cover Alt/Caption + Hindi SEO */}
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label
-                      htmlFor="art-pullquote-hi"
-                      className="mb-1.5 block text-xs font-semibold text-text"
-                    >
-                      प्रमुख उद्धरण (Hindi Pull-Quote)
-                    </label>
-                    <textarea
-                      id="art-pullquote-hi"
-                      lang="hi"
-                      rows={2}
-                      value={form.pullQuoteHi || ""}
-                      onChange={(e) => updateField("pullQuoteHi", e.target.value)}
-                      placeholder="मुख्य उद्धरण..."
-                      className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2 [font-family:var(--font-devanagari),sans-serif] text-xs leading-relaxed text-text focus:border-brand-blue focus:outline-none"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <label
-                      htmlFor="art-cover-alt-hi"
-                      className="block text-xs font-semibold text-text"
-                    >
-                      कवर Alt टेक्स्ट व कैप्शन (Hindi Cover Alt &amp; Caption)
-                    </label>
-                    <input
-                      id="art-cover-alt-hi"
-                      lang="hi"
-                      value={defaultHiMeta.coverAlt}
-                      onChange={(e) => updateHiMeta("coverAlt", e.target.value)}
-                      placeholder="फ़ोटो का विवरण (Alt Text)"
-                      className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-1.5 [font-family:var(--font-devanagari),sans-serif] text-xs text-text focus:border-brand-blue focus:outline-none"
-                    />
-                    <input
-                      id="art-cover-caption-hi"
-                      lang="hi"
-                      value={defaultHiMeta.coverCaption}
-                      onChange={(e) => updateHiMeta("coverCaption", e.target.value)}
-                      placeholder="फ़ोटो कैप्शन"
-                      className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-1.5 [font-family:var(--font-devanagari),sans-serif] text-xs text-text focus:border-brand-blue focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid gap-4 rounded-xl border border-border bg-[var(--admin-card-subtle)] p-3.5 sm:grid-cols-2">
-                  <div>
-                    <label
-                      htmlFor="art-seo-title-hi"
-                      className="mb-1 block text-xs font-semibold text-text"
-                    >
-                      Hindi SEO Title
-                    </label>
-                    <input
-                      id="art-seo-title-hi"
-                      lang="hi"
-                      value={defaultHiMeta.seoTitle}
-                      onChange={(e) => updateHiMeta("seoTitle", e.target.value)}
-                      placeholder="वैकल्पिक हिंदी SEO शीर्षक"
-                      className="w-full rounded-xl border border-border bg-[var(--admin-card)] px-3 py-2 [font-family:var(--font-devanagari),sans-serif] text-xs text-text focus:border-brand-blue focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="art-seo-desc-hi"
-                      className="mb-1 block text-xs font-semibold text-text"
-                    >
-                      Hindi SEO Description
-                    </label>
-                    <input
-                      id="art-seo-desc-hi"
-                      lang="hi"
-                      value={defaultHiMeta.seoDescription}
-                      onChange={(e) => updateHiMeta("seoDescription", e.target.value)}
-                      placeholder="वैकल्पिक हिंदी मेटा विवरण"
-                      className="w-full rounded-xl border border-border bg-[var(--admin-card)] px-3 py-2 [font-family:var(--font-devanagari),sans-serif] text-xs text-text focus:border-brand-blue focus:outline-none"
-                    />
-                  </div>
                 </div>
               </div>
-            )}
+
+              <div>
+                <label
+                  htmlFor="art-excerpt-hi"
+                  className="mb-1.5 block text-xs font-semibold text-text"
+                >
+                  संक्षिप्त विवरण / Standfirst (Hindi Excerpt)
+                </label>
+                <textarea
+                  id="art-excerpt-hi"
+                  lang="hi"
+                  dir="ltr"
+                  spellCheck
+                  rows={2}
+                  value={form.excerptHi}
+                  onChange={(e) => updateField("excerptHi", e.target.value)}
+                  placeholder="दो वाक्यों में मुख्य सारांश लिखें..."
+                  className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2 [font-family:var(--font-devanagari),sans-serif] text-sm leading-[1.65] tracking-normal text-text focus:border-brand-blue focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-text">
+                  पूरी रिपोर्ट (Hindi Story Body)
+                </label>
+                <TiptapEditor
+                  lang="hi"
+                  value={form.bodyHi || ""}
+                  onChange={(html) => updateField("bodyHi", html)}
+                  onPickMediaImage={(cb) => setMediaModalCallback(() => cb)}
+                />
+              </div>
+
+              {/* Hindi Key Takeaways */}
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-text">
+                  मुख्य बिंदु (Hindi Key Takeaways — Optional)
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    lang="hi"
+                    value={newKeyPointHi}
+                    onChange={(e) => setNewKeyPointHi(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        handleAddKeyPointHi();
+                      }
+                    }}
+                    placeholder="मुख्य बिंदु जोड़ें..."
+                    className="flex-1 rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 [font-family:var(--font-devanagari),sans-serif] text-xs text-text focus:border-brand-blue focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddKeyPointHi}
+                    className="inline-flex items-center gap-1 rounded-xl border border-border px-3 py-2 text-xs font-semibold text-text hover:bg-[var(--admin-card-subtle)]"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Add</span>
+                  </button>
+                </div>
+                {defaultHiMeta.keyPoints.length > 0 && (
+                  <ul className="mt-2 space-y-1.5">
+                    {defaultHiMeta.keyPoints.map((pt, idx) => (
+                      <li
+                        key={`${pt}-${idx}`}
+                        lang="hi"
+                        className="flex items-center justify-between gap-2 rounded-lg bg-[var(--admin-card-subtle)] px-3 py-1.5 [font-family:var(--font-devanagari),sans-serif] text-xs leading-relaxed text-text"
+                      >
+                        <span>• {pt}</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateHiMeta(
+                              "keyPoints",
+                              defaultHiMeta.keyPoints.filter((_, i) => i !== idx)
+                            )
+                          }
+                          className="font-sans text-muted hover:text-brand-red"
+                        >
+                          Remove
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              {/* Hindi Pull-Quote + Cover Alt/Caption + Hindi SEO */}
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="art-pullquote-hi"
+                    className="mb-1.5 block text-xs font-semibold text-text"
+                  >
+                    प्रमुख उद्धरण (Hindi Pull-Quote)
+                  </label>
+                  <textarea
+                    id="art-pullquote-hi"
+                    lang="hi"
+                    rows={2}
+                    value={form.pullQuoteHi || ""}
+                    onChange={(e) => updateField("pullQuoteHi", e.target.value)}
+                    placeholder="मुख्य उद्धरण..."
+                    className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2 [font-family:var(--font-devanagari),sans-serif] text-xs leading-relaxed text-text focus:border-brand-blue focus:outline-none"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label
+                    htmlFor="art-cover-alt-hi"
+                    className="block text-xs font-semibold text-text"
+                  >
+                    कवर Alt टेक्स्ट व कैप्शन (Hindi Cover Alt &amp; Caption)
+                  </label>
+                  <input
+                    id="art-cover-alt-hi"
+                    lang="hi"
+                    value={defaultHiMeta.coverAlt}
+                    onChange={(e) => updateHiMeta("coverAlt", e.target.value)}
+                    placeholder="फ़ोटो का विवरण (Alt Text)"
+                    className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-1.5 [font-family:var(--font-devanagari),sans-serif] text-xs text-text focus:border-brand-blue focus:outline-none"
+                  />
+                  <input
+                    id="art-cover-caption-hi"
+                    lang="hi"
+                    value={defaultHiMeta.coverCaption}
+                    onChange={(e) => updateHiMeta("coverCaption", e.target.value)}
+                    placeholder="फ़ोटो कैप्शन"
+                    className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-1.5 [font-family:var(--font-devanagari),sans-serif] text-xs text-text focus:border-brand-blue focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-4 rounded-xl border border-border bg-[var(--admin-card-subtle)] p-3.5 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="art-seo-title-hi"
+                    className="mb-1 block text-xs font-semibold text-text"
+                  >
+                    Hindi SEO Title
+                  </label>
+                  <input
+                    id="art-seo-title-hi"
+                    lang="hi"
+                    value={defaultHiMeta.seoTitle}
+                    onChange={(e) => updateHiMeta("seoTitle", e.target.value)}
+                    placeholder="वैकल्पिक हिंदी SEO शीर्षक"
+                    className="w-full rounded-xl border border-border bg-[var(--admin-card)] px-3 py-2 [font-family:var(--font-devanagari),sans-serif] text-xs text-text focus:border-brand-blue focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="art-seo-desc-hi"
+                    className="mb-1 block text-xs font-semibold text-text"
+                  >
+                    Hindi SEO Description
+                  </label>
+                  <input
+                    id="art-seo-desc-hi"
+                    lang="hi"
+                    value={defaultHiMeta.seoDescription}
+                    onChange={(e) => updateHiMeta("seoDescription", e.target.value)}
+                    placeholder="वैकल्पिक हिंदी मेटा विवरण"
+                    className="w-full rounded-xl border border-border bg-[var(--admin-card)] px-3 py-2 [font-family:var(--font-devanagari),sans-serif] text-xs text-text focus:border-brand-blue focus:outline-none"
+                  />
+                </div>
+              </div>
+            </div>
           </div>
 
           {/* Bilingual (Hindi optional) + SEO Live Preview */}
@@ -1867,22 +1961,37 @@ export function ArticleEditorClient({
         }}
       />
 
-      <LivePreviewModal
-        open={previewOpen}
-        onClose={() => setPreviewOpen(false)}
-        title={editorLangTab === "hi" && form.titleHi ? form.titleHi : form.title}
-        excerpt={editorLangTab === "hi" && form.excerptHi ? form.excerptHi : form.excerpt}
-        bodyHtml={editorLangTab === "hi" && form.bodyHi ? form.bodyHi : form.body}
-        heroSrc={form.heroImage.src}
-        heroAlt={
-          editorLangTab === "hi" && defaultHiMeta.coverAlt
-            ? defaultHiMeta.coverAlt
-            : form.heroImage.alt
-        }
-        categoryLabel={currentCategory?.label || form.category}
-        authorName={authors.find((a) => a.id === form.authorId)?.name || "Khabar Desk"}
-        locale={editorLangTab === "hi" ? "hi" : "en"}
-      />
+      {previewOpen && (
+        <LivePreviewModal
+          open={previewOpen}
+          onClose={() => setPreviewOpen(false)}
+          initialLocale={editorLangTab === "hi" ? "hi" : "en"}
+          draft={{
+            id: form.id,
+            slug: form.slug || "draft-preview",
+            title: form.title,
+            titleHi: form.titleHi,
+            titleHighlight: form.titleHighlight,
+            excerpt: form.excerpt,
+            excerptHi: form.excerptHi,
+            body: form.body,
+            bodyHi: form.bodyHi,
+            keyPoints: form.keyPoints,
+            pullQuote: form.pullQuote,
+            pullQuoteHi: form.pullQuoteHi,
+            translationsHi: defaultHiMeta,
+            language: form.language,
+            displayMode: form.displayMode,
+            category: form.category,
+            tag: form.tag,
+            tags: form.tags,
+            authorId: form.authorId,
+            heroImage: form.heroImage,
+            status: form.status,
+            readTimeMinutes: form.readTimeMinutes,
+          }}
+        />
+      )}
 
       <RevisionHistoryModal
         articleId={form.id}

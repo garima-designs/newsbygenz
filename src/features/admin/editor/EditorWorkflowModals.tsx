@@ -1,66 +1,177 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { History, Monitor, Moon, RotateCcw, Smartphone, Sun, X } from "lucide-react";
-import { ArticleRichBody } from "@/features/articles/ArticleRichBody";
+import { useEffect, useRef, useState } from "react";
+import {
+  ExternalLink,
+  History,
+  Laptop,
+  Monitor,
+  Moon,
+  RotateCcw,
+  Smartphone,
+  Sun,
+  Tablet,
+  X,
+} from "lucide-react";
+import type { ThemePreference } from "@/components/providers/ThemeProvider";
 import { sanitizeArticleHtml } from "@/server/auth/security";
 import { cn } from "@/lib/utils";
 
 /* -------------------------------------------------------------------------- */
-/* Live Desktop/Mobile x Light/Dark Article Preview Modal                     */
+/* Live Desktop/Tablet/Mobile x Light/Dark/System x EN/HI Article Preview     */
 /* -------------------------------------------------------------------------- */
+
+export interface LivePreviewDraftSnapshot {
+  id?: string;
+  slug: string;
+  title: string;
+  titleHi?: string;
+  titleHighlight?: string;
+  excerpt: string;
+  excerptHi?: string;
+  body: string;
+  bodyHi?: string;
+  keyPoints: string[];
+  pullQuote?: string;
+  pullQuoteHi?: string;
+  translationsHi?: {
+    heroHighlight?: string;
+    keyPoints?: string[];
+    coverAlt?: string;
+    coverCaption?: string;
+    seoTitle?: string;
+    seoDescription?: string;
+  };
+  language?: "en" | "hi";
+  displayMode?: "toggle" | "stacked";
+  category: string;
+  tag: string;
+  tags: string[];
+  authorId: string;
+  heroImage: {
+    src: string;
+    alt: string;
+    caption: string;
+    credit: string;
+    focalPoint: { x: number; y: number };
+  };
+  status: string;
+  readTimeMinutes?: number | "";
+}
 
 interface LivePreviewModalProps {
   open: boolean;
   onClose: () => void;
-  title: string;
-  excerpt: string;
-  bodyHtml: string;
-  heroSrc: string;
-  heroAlt: string;
-  categoryLabel: string;
-  authorName: string;
-  locale: "en" | "hi";
+  draft: LivePreviewDraftSnapshot;
+  initialLocale: "en" | "hi";
 }
 
-export function LivePreviewModal({
-  open,
-  onClose,
-  title,
-  excerpt,
-  bodyHtml,
-  heroSrc,
-  heroAlt,
-  categoryLabel,
-  authorName,
-  locale,
-}: LivePreviewModalProps) {
-  const [viewport, setViewport] = useState<"desktop" | "mobile">("desktop");
-  const [previewTheme, setPreviewTheme] = useState<"light" | "dark">("light");
+export function LivePreviewModal({ open, onClose, draft, initialLocale }: LivePreviewModalProps) {
+  const [viewport, setViewport] = useState<"desktop" | "tablet" | "mobile">("desktop");
+  const [previewTheme, setPreviewTheme] = useState<ThemePreference>("light");
+  const [previewLang, setPreviewLang] = useState<"en" | "hi">(initialLocale);
+  const [mountLocale] = useState<"en" | "hi">(initialLocale);
+  const [previewToken, setPreviewToken] = useState<string | null>(null);
+  const [loadingToken, setLoadingToken] = useState(true);
+  const [tokenError, setTokenError] = useState("");
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+
+  const sanitizedPayload = JSON.stringify({
+    ...draft,
+    body: sanitizeArticleHtml(draft.body || "<p></p>"),
+    bodyHi: draft.bodyHi ? sanitizeArticleHtml(draft.bodyHi) : "",
+  });
+
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    Promise.resolve()
+      .then(() => {
+        if (!active) return null;
+        setLoadingToken(true);
+        setTokenError("");
+        return fetch("/api/admin/preview", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: sanitizedPayload,
+        });
+      })
+      .then(async (res) => {
+        if (!res) return;
+        const json = (await res.json().catch(() => ({}))) as { token?: string; error?: string };
+        if (!res.ok || !json.token) {
+          throw new Error(json.error || "Could not create preview snapshot.");
+        }
+        if (active) setPreviewToken(json.token);
+      })
+      .catch((err) => {
+        if (active)
+          setTokenError(err instanceof Error ? err.message : "Failed to initialize preview.");
+      })
+      .finally(() => {
+        if (active) setLoadingToken(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [open, sanitizedPayload]);
+
+  useEffect(() => {
+    if (!open || !iframeRef.current?.contentWindow) return;
+    iframeRef.current.contentWindow.postMessage(
+      {
+        type: "KBG_PREVIEW_CONTROL",
+        theme: previewTheme,
+        lang: previewLang,
+      },
+      window.location.origin
+    );
+  }, [open, previewTheme, previewLang]);
 
   if (!open) return null;
 
-  const safeHtml = sanitizeArticleHtml(bodyHtml || "<p></p>");
+  // Keep iframe src stable per snapshot token so theme/language toggles apply instantaneously via postMessage
+  const iframeSrc = previewToken
+    ? `/admin/preview?token=${encodeURIComponent(previewToken)}&theme=light&lang=${mountLocale}`
+    : "";
+  const openTabHref = previewToken
+    ? `/admin/preview?token=${encodeURIComponent(previewToken)}&theme=${previewTheme}&lang=${previewLang}`
+    : "";
+
+  const frameWidthClass =
+    viewport === "mobile"
+      ? "w-[390px] max-w-full"
+      : viewport === "tablet"
+        ? "w-[768px] max-w-full"
+        : "w-full max-w-6xl";
 
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label="Live Article Preview"
-      className="fixed inset-0 z-50 flex flex-col bg-black/70 p-3 sm:p-6"
+      className="fixed inset-0 z-50 flex flex-col bg-black/75 p-2 sm:p-5"
     >
-      <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 rounded-t-2xl border border-border bg-[var(--admin-card)] px-4 py-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-heading text-sm font-bold text-text">
-            Live Preview ({locale.toUpperCase()})
-          </span>
-          <div className="flex items-center rounded-xl border border-border p-0.5 text-xs">
+      <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2.5 rounded-t-2xl border border-border bg-[var(--admin-card)] px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="font-heading text-sm font-bold text-text">Live Preview</span>
+
+          {/* Device Frame Switch */}
+          <div
+            role="group"
+            aria-label="Preview device width"
+            className="flex items-center rounded-xl border border-border bg-[var(--admin-card-subtle)] p-0.5 text-xs"
+          >
             <button
               type="button"
               onClick={() => setViewport("desktop")}
+              aria-pressed={viewport === "desktop"}
               className={cn(
-                "inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-semibold",
-                viewport === "desktop" ? "bg-brand-blue text-on-brand" : "text-muted"
+                "inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-semibold transition-colors",
+                viewport === "desktop"
+                  ? "bg-brand-blue text-on-brand"
+                  : "text-muted hover:text-text"
               )}
             >
               <Monitor className="h-3.5 w-3.5" />
@@ -68,24 +179,85 @@ export function LivePreviewModal({
             </button>
             <button
               type="button"
-              onClick={() => setViewport("mobile")}
+              onClick={() => setViewport("tablet")}
+              aria-pressed={viewport === "tablet"}
               className={cn(
-                "inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-semibold",
-                viewport === "mobile" ? "bg-brand-blue text-on-brand" : "text-muted"
+                "inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-semibold transition-colors",
+                viewport === "tablet" ? "bg-brand-blue text-on-brand" : "text-muted hover:text-text"
+              )}
+            >
+              <Tablet className="h-3.5 w-3.5" />
+              Tablet
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewport("mobile")}
+              aria-pressed={viewport === "mobile"}
+              className={cn(
+                "inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-semibold transition-colors",
+                viewport === "mobile" ? "bg-brand-blue text-on-brand" : "text-muted hover:text-text"
               )}
             >
               <Smartphone className="h-3.5 w-3.5" />
-              Mobile (375px)
+              Mobile
             </button>
           </div>
 
-          <div className="flex items-center rounded-xl border border-border p-0.5 text-xs">
+          {/* In-Preview Language Switch (EN | हि) */}
+          <div
+            role="group"
+            aria-label="Preview language switch"
+            data-testid="preview-lang-switch"
+            className="relative grid grid-cols-2 items-center rounded-xl border border-border bg-[var(--admin-card-subtle)] p-0.5 text-xs"
+          >
+            <span
+              aria-hidden="true"
+              className={cn(
+                "pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-lg bg-brand-blue transition-transform duration-200 ease-[var(--ease-out)] motion-reduce:transition-none",
+                previewLang === "hi" ? "translate-x-full" : "translate-x-0"
+              )}
+            />
+            <button
+              type="button"
+              onClick={() => setPreviewLang("en")}
+              aria-pressed={previewLang === "en"}
+              className={cn(
+                "relative z-10 rounded-lg px-2.5 py-1 font-bold transition-colors",
+                previewLang === "en" ? "text-on-brand" : "text-muted hover:text-text"
+              )}
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              lang="hi"
+              onClick={() => setPreviewLang("hi")}
+              aria-pressed={previewLang === "hi"}
+              className={cn(
+                "relative z-10 rounded-lg px-2.5 py-1 font-bold transition-colors",
+                previewLang === "hi" ? "text-on-brand" : "text-muted hover:text-text"
+              )}
+            >
+              हि
+            </button>
+          </div>
+
+          {/* Preview Theme Toggle (Light | Dark | System) */}
+          <div
+            role="group"
+            aria-label="Preview theme switch"
+            data-testid="preview-theme-switch"
+            className="flex items-center rounded-xl border border-border bg-[var(--admin-card-subtle)] p-0.5 text-xs"
+          >
             <button
               type="button"
               onClick={() => setPreviewTheme("light")}
+              aria-pressed={previewTheme === "light"}
               className={cn(
-                "inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-semibold",
-                previewTheme === "light" ? "bg-brand-blue text-on-brand" : "text-muted"
+                "inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-semibold transition-colors",
+                previewTheme === "light"
+                  ? "bg-brand-blue text-on-brand"
+                  : "text-muted hover:text-text"
               )}
             >
               <Sun className="h-3.5 w-3.5" />
@@ -94,66 +266,89 @@ export function LivePreviewModal({
             <button
               type="button"
               onClick={() => setPreviewTheme("dark")}
+              aria-pressed={previewTheme === "dark"}
               className={cn(
-                "inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-semibold",
-                previewTheme === "dark" ? "bg-brand-blue text-on-brand" : "text-muted"
+                "inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-semibold transition-colors",
+                previewTheme === "dark"
+                  ? "bg-brand-blue text-on-brand"
+                  : "text-muted hover:text-text"
               )}
             >
               <Moon className="h-3.5 w-3.5" />
               Dark
             </button>
+            <button
+              type="button"
+              onClick={() => setPreviewTheme("system")}
+              aria-pressed={previewTheme === "system"}
+              className={cn(
+                "inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-semibold transition-colors",
+                previewTheme === "system"
+                  ? "bg-brand-blue text-on-brand"
+                  : "text-muted hover:text-text"
+              )}
+            >
+              <Laptop className="h-3.5 w-3.5" />
+              System
+            </button>
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={onClose}
-          className="rounded-lg p-1.5 text-muted hover:bg-surface-muted hover:text-text"
-          aria-label="Close live preview"
-        >
-          <X className="h-4 w-4" />
-        </button>
+        <div className="flex items-center gap-2">
+          {openTabHref && (
+            <a
+              href={openTabHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-xs font-semibold text-text hover:border-brand-blue"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              <span>Open Tab</span>
+            </a>
+          )}
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg p-1.5 text-muted hover:bg-surface-muted hover:text-text"
+            aria-label="Close live preview"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
       </div>
 
-      <div className="mx-auto w-full max-w-6xl flex-1 overflow-y-auto rounded-b-2xl border-x border-b border-border bg-black/25 p-4">
+      <div className="mx-auto flex w-full max-w-7xl flex-1 justify-center overflow-hidden rounded-b-2xl border-x border-b border-border bg-black/30 p-3 sm:p-4">
         <div
+          data-testid="preview-device-frame"
           className={cn(
-            previewTheme === "dark" ? "dark" : "light",
-            "mx-auto rounded-2xl border border-border bg-bg p-5 text-text shadow-2xl transition-all sm:p-8",
-            viewport === "mobile" ? "max-w-[375px]" : "max-w-4xl"
+            "h-full overflow-hidden rounded-2xl border border-border bg-bg shadow-2xl transition-[width] duration-300 ease-[var(--ease-out)] motion-reduce:transition-none",
+            frameWidthClass
           )}
-          data-theme={previewTheme}
         >
-          <span className="inline-block rounded-full bg-brand-red px-3 py-1 text-[11px] font-bold tracking-wide text-on-brand uppercase">
-            {categoryLabel}
-          </span>
-          <h1
-            className={cn(
-              "mt-3 font-display text-3xl leading-[1.08] font-bold text-text sm:text-4xl",
-              locale === "hi" && "[font-family:var(--font-devanagari),sans-serif]"
-            )}
-          >
-            {title || "Untitled Story Headline"}
-          </h1>
-          <p className="mt-3 font-heading text-base leading-snug text-muted sm:text-lg">
-            {excerpt || "Standfirst summary appears here..."}
-          </p>
-          <p className="mt-3 border-y border-border py-2.5 text-xs font-semibold text-muted">
-            By {authorName} · Preview ({previewTheme}, {viewport})
-          </p>
-
-          {heroSrc && (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img
-              src={heroSrc}
-              alt={heroAlt || title}
-              className="mt-5 aspect-video w-full rounded-2xl object-cover"
+          {loadingToken ? (
+            <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-sm text-muted">
+              <div className="skeleton-shimmer h-8 w-48 rounded-pill bg-surface" />
+              <div className="skeleton-shimmer h-64 w-full max-w-2xl rounded-card bg-surface" />
+              <span>Preparing isolated public preview...</span>
+            </div>
+          ) : tokenError ? (
+            <div className="flex h-full items-center justify-center p-8 text-center text-sm font-semibold text-brand-red">
+              {tokenError}
+            </div>
+          ) : iframeSrc ? (
+            <iframe
+              ref={iframeRef}
+              title="Article Live Preview"
+              src={iframeSrc}
+              onLoad={() => {
+                iframeRef.current?.contentWindow?.postMessage(
+                  { type: "KBG_PREVIEW_CONTROL", theme: previewTheme, lang: previewLang },
+                  window.location.origin
+                );
+              }}
+              className="h-full w-full border-0 bg-bg"
             />
-          )}
-
-          <div className="mt-6">
-            <ArticleRichBody html={safeHtml} locale={locale} />
-          </div>
+          ) : null}
         </div>
       </div>
     </div>

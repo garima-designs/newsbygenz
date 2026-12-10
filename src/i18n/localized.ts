@@ -19,6 +19,36 @@ export interface LocalizedVideoFields {
   tag: string;
 }
 
+export function hasHindiTranslation(
+  article: Pick<Article, "translations" | "titleHi" | "bodyHi" | "body">
+): boolean {
+  const hiT = article.translations?.hi;
+  const hiTitle = (hiT?.title || article.titleHi || "").trim();
+  const hiBody = (hiT?.body || article.bodyHi || "").trim();
+  return Boolean(hiTitle && hiBody);
+}
+
+export function hasEnglishTranslation(
+  article: Pick<Article, "title" | "bodyHtml" | "body">
+): boolean {
+  const enTitle = (article.title || "").trim();
+  const enBody = (article.bodyHtml || article.body.join("") || "").trim();
+  return Boolean(enTitle && enBody);
+}
+
+/**
+ * Filters article feeds when Hindi mode is active and the newsroom has disabled
+ * showing English-only stories in Hindi feeds. Never applies machine translation.
+ */
+export function filterArticlesForLocale<
+  T extends Pick<Article, "translations" | "titleHi" | "bodyHi" | "body">,
+>(articles: readonly T[], locale: Locale, showEnglishInHindiMode = true): T[] {
+  if (locale !== "hi" || showEnglishInHindiMode) {
+    return [...articles];
+  }
+  return articles.filter((item) => hasHindiTranslation(item));
+}
+
 export function localized(article: Article, locale: Locale): LocalizedArticleFields;
 export function localized(show: Show, locale: Locale): LocalizedShowFields;
 export function localized(video: Video, locale: Locale): LocalizedVideoFields;

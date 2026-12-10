@@ -5,8 +5,9 @@ import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Container } from "@/components/ui/Container";
 import { getPillClassName } from "@/components/ui/Pill";
 import { SafeImage } from "@/components/ui/SafeImage";
+import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
 import { useLocale, useMessages } from "@/i18n/context";
-import { localized } from "@/i18n/localized";
+import { filterArticlesForLocale, hasHindiTranslation, localized } from "@/i18n/localized";
 import { formatPublishedDate, formatReadTime } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import type { Article, CategoryConfig } from "@/types";
@@ -23,20 +24,27 @@ interface CategoryPageViewProps {
 
 export function CategoryPageView({
   category,
-  articles,
+  articles: rawArticles,
   total,
   page,
   totalPages,
   activeTag,
 }: CategoryPageViewProps) {
   const { locale } = useLocale();
+  const { settings } = useSiteSettings();
   const messages = useMessages();
+  const articles = filterArticlesForLocale(
+    rawArticles,
+    locale,
+    settings.showEnglishInHindiMode !== false
+  );
   const localizedCategory = messages.categories[category.id];
   const label = localizedCategory?.label ?? category.label;
   const description = localizedCategory?.description ?? category.description;
 
   const leadArticle = page === 1 && !activeTag ? articles[0] : undefined;
   const gridArticles = leadArticle ? articles.slice(1) : articles;
+  const leadHasHindi = leadArticle ? hasHindiTranslation(leadArticle) : false;
 
   function pageHref(targetPage: number) {
     const qs = new URLSearchParams();
@@ -123,9 +131,19 @@ export function CategoryPageView({
             </div>
             <div className="flex flex-col justify-between gap-4 p-6 lg:col-span-5 lg:p-8">
               <div className="space-y-3">
-                <span className={getPillClassName("red", "sm")}>
-                  {localized(leadArticle, locale).tag || label}
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className={getPillClassName("red", "sm")}>
+                    {localized(leadArticle, locale).tag || label}
+                  </span>
+                  {locale === "hi" && !leadHasHindi && (
+                    <span
+                      lang="en"
+                      className="rounded-pill border border-border bg-bg px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-text uppercase"
+                    >
+                      {messages.article.englishOnlyBadge}
+                    </span>
+                  )}
+                </div>
                 <h2 className="font-heading text-2xl leading-snug font-bold text-text transition-colors group-hover:text-brand-blue sm:text-3xl">
                   {localized(leadArticle, locale).title}
                 </h2>
@@ -149,9 +167,11 @@ export function CategoryPageView({
         {/* Articles Grid */}
         {gridArticles.length === 0 && !leadArticle ? (
           <div className="mt-8 rounded-2xl border border-border bg-surface p-10 text-center text-sm text-muted">
-            {locale === "hi"
-              ? "इस विषय पर अभी कोई प्रकाशित खबर नहीं है।"
-              : "No published stories match this filter yet."}
+            {locale === "hi" && rawArticles.length > 0
+              ? messages.article.emptyHindiFeed
+              : locale === "hi"
+                ? "इस विषय पर अभी कोई प्रकाशित खबर नहीं है।"
+                : "No published stories match this filter yet."}
           </div>
         ) : (
           <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

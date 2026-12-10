@@ -200,9 +200,12 @@ export function TiptapEditor({
     editorProps: {
       attributes: {
         lang,
+        dir: "ltr",
+        spellcheck: "true",
         class: cn(
           "prose max-w-none min-h-[380px] px-4 py-3 text-[15px] leading-relaxed text-text focus:outline-none [&_h2]:mt-5 [&_h2]:mb-2 [&_h2]:font-heading [&_h2]:text-xl [&_h2]:font-bold [&_h3]:mt-4 [&_h3]:mb-1.5 [&_h3]:font-heading [&_h3]:text-lg [&_h3]:font-bold [&_h4]:mt-3 [&_h4]:font-heading [&_h4]:font-bold [&_p]:mb-3 [&_blockquote]:border-l-4 [&_blockquote]:border-brand-red [&_blockquote]:pl-4 [&_blockquote]:italic [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_table]:w-full [&_table]:border-collapse [&_th]:border [&_th]:border-border [&_th]:bg-surface-muted/60 [&_th]:p-2 [&_td]:border [&_td]:border-border [&_td]:p-2 [&_ul[data-type='taskList']]:list-none [&_ul[data-type='taskList']]:pl-1 [&_li[data-type='taskItem']]:flex [&_li[data-type='taskItem']]:items-start [&_li[data-type='taskItem']]:gap-2",
-          lang === "hi" && "[font-family:var(--font-devanagari),sans-serif]"
+          lang === "hi" &&
+            "[font-family:var(--font-devanagari),sans-serif] leading-[1.75] tracking-normal [&_h2]:[font-family:var(--font-devanagari),sans-serif] [&_h2]:leading-[1.4] [&_h2]:tracking-normal [&_h3]:[font-family:var(--font-devanagari),sans-serif] [&_h3]:leading-[1.4] [&_h3]:tracking-normal"
         ),
       },
       handleDrop: (_view, event) => {

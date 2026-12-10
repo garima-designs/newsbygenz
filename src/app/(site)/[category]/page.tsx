@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Container } from "@/components/ui/Container";
 import { CategoryPageView } from "@/features/articles/CategoryPageView";
+import { SITE_CONFIG } from "@/lib/site.config";
 import { CATEGORIES, getCategoryBySlug } from "@/lib/categories.config";
 import { isCategorySlug } from "@/lib/categories.config";
 import { getCachedCategoryArticles, getCachedCategoryMeta } from "@/services/cachedContent";
@@ -31,9 +32,18 @@ export async function generateMetadata({ params }: CategoryPageProps): Promise<M
     };
   }
 
+  const pageUrl = `${SITE_CONFIG.url}/${category.slug}`;
   return {
     title: category.label,
     description: category.description,
+    alternates: {
+      canonical: pageUrl,
+      languages: {
+        "en-IN": pageUrl,
+        "hi-IN": `${pageUrl}?lang=hi`,
+        "x-default": pageUrl,
+      },
+    },
   };
 }
 

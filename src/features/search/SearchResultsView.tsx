@@ -6,7 +6,9 @@ import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Container } from "@/components/ui/Container";
 import { getPillClassName } from "@/components/ui/Pill";
 import { ArticleCard } from "@/features/articles/ArticleCard";
+import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
 import { useLocale, useMessages } from "@/i18n/context";
+import { filterArticlesForLocale } from "@/i18n/localized";
 import { formatMessage } from "@/i18n/messages";
 import { getCategoryBySlug } from "@/lib/categories.config";
 import type { Article } from "@/types";
@@ -16,10 +18,16 @@ interface SearchResultsViewProps {
   articles: readonly Article[];
 }
 
-export function SearchResultsView({ initialQuery, articles }: SearchResultsViewProps) {
+export function SearchResultsView({ initialQuery, articles: rawArticles }: SearchResultsViewProps) {
   const router = useRouter();
   const { locale } = useLocale();
+  const { settings } = useSiteSettings();
   const messages = useMessages();
+  const articles = filterArticlesForLocale(
+    rawArticles,
+    locale,
+    settings.showEnglishInHindiMode !== false
+  );
   const [inputValue, setInputValue] = useState(initialQuery);
   const trimmedQuery = initialQuery.trim();
 

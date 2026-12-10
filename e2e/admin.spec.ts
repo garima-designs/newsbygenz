@@ -186,14 +186,11 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
     await embedModal.getByRole("button", { name: "Insert Embed" }).click();
 
     // Manual Hindi translation
-    await page.getByRole("button", { name: "Stacked (EN + HI)" }).click();
+    await page.getByRole("tab", { name: "Stacked (EN + HI)" }).click();
     await page.locator("#art-title-hi").filter({ visible: true }).fill("ई2ई पूर्ण परीक्षण रिपोर्ट");
     await page.locator("#art-excerpt-hi").filter({ visible: true }).fill("हिंदी संक्षिप्त सारांश।");
     await page.locator(".ProseMirror:visible").nth(1).click();
-    await page
-      .locator(".ProseMirror:visible")
-      .nth(1)
-      .type("मैन्युअल रूप से लिखी गई हिंदी रिपोर्ट।");
+    await page.locator(".ProseMirror:visible").nth(1).type("मैन्युअल रूप से लिखी गई हिंदी रिपोर्ट।");
     await page.locator("#art-display-mode").filter({ visible: true }).selectOption("stacked");
 
     // Save Draft first, then edit & trigger repeated autosaves (must create revisions v1, v2+ with zero E11000)
@@ -327,18 +324,14 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
         await readerPage.goto("/");
         await expect
           .poll(() =>
-            readerPage.evaluate(
-              () => document.documentElement.scrollWidth <= window.innerWidth
-            )
+            readerPage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
           )
           .toBe(true);
 
         await readerPage.goto(`/article/${liveSlug}`);
         await expect
           .poll(() =>
-            readerPage.evaluate(
-              () => document.documentElement.scrollWidth <= window.innerWidth
-            )
+            readerPage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
           )
           .toBe(true);
       }
@@ -347,10 +340,10 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
     // Verify public Light/Dark header toggle works interactively
     await readerPage.setViewportSize({ width: 1440, height: 900 });
     await readerPage.goto("/");
-    const publicThemeBtn = readerPage.locator("header button[aria-pressed]:visible").first();
-    const initialTheme = await readerPage.evaluate(
-      () => document.documentElement.dataset.theme
-    );
+    const publicThemeBtn = readerPage
+      .locator('header button[aria-label*="theme" i]:visible')
+      .first();
+    const initialTheme = await readerPage.evaluate(() => document.documentElement.dataset.theme);
     await publicThemeBtn.click();
     await expect
       .poll(() => readerPage.evaluate(() => document.documentElement.dataset.theme))
@@ -374,7 +367,9 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
         await page.setViewportSize(vp);
         await page.goto("/admin");
         await expect
-          .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+          .poll(() =>
+            page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
+          )
           .toBe(true);
       }
     }
@@ -393,6 +388,275 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
     await page.getByLabel("User menu").click();
     await page.getByRole("button", { name: "Sign Out" }).click();
     await page.waitForURL((u) => u.pathname.includes("/admin/login"), { timeout: 15_000 });
+
+    expect(failedNetwork).toEqual([]);
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test("Phase E: EN/HI public switch, Hindi-less fallback, New Article opens EN, preview theme/lang iframe switch, login lockout, and reduced-motion", async ({
+    page,
+    browser,
+  }) => {
+    test.setTimeout(180_000);
+    const consoleErrors: string[] = [];
+    const failedNetwork: string[] = [];
+
+    page.on("pageerror", (err) => consoleErrors.push(err.message));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text());
+    });
+    page.on("response", (res) => {
+      if (res.url().startsWith(APP_ORIGIN) && res.status() >= 400) {
+        failedNetwork.push(`${res.status()} ${res.url()}`);
+      }
+    });
+
+    await loginAdmin(page);
+
+    // 1. New Article ALWAYS opens on English tab & preserves text across tab switches
+    await page.goto("/admin/articles/new");
+    await page.waitForSelector(".ProseMirror");
+
+    const enTab = page.getByRole("tab", { name: "English" });
+    const hiTab = page.getByRole("tab", { name: /हिन्दी/ });
+    await expect(enTab).toHaveAttribute("aria-selected", "true");
+
+    const bilingualSlug = `e2e-phase-e-bilingual-${Date.now()}`;
+    await page.locator("#art-title").filter({ visible: true }).fill("Phase E Unsaved Live Preview");
+    await page.locator("#art-slug").filter({ visible: true }).fill(bilingualSlug);
+    await page
+      .locator("#art-excerpt")
+      .filter({ visible: true })
+      .fill("English standfirst verified before saving.");
+    await page.locator(".ProseMirror:visible").first().click();
+    await page.locator(".ProseMirror:visible").first().type("English unsaved report copy.");
+
+    await hiTab.click();
+    await expect(hiTab).toHaveAttribute("aria-selected", "true");
+    await page.locator("#art-title-hi").filter({ visible: true }).fill("फेज ई द्विभाषी समाचार");
+    await page.locator("#art-excerpt-hi").filter({ visible: true }).fill("हिंदी संक्षिप्त सारांश।");
+    await page.locator(".ProseMirror:visible").first().click();
+    await page.locator(".ProseMirror:visible").first().type("यह मैन्युअल हिंदी रिपोर्ट है।");
+
+    // Switch back to English tab & confirm unsaved English text stayed intact
+    await enTab.click();
+    await expect(page.locator("#art-title").filter({ visible: true })).toHaveValue(
+      "Phase E Unsaved Live Preview"
+    );
+
+    await page
+      .locator('input[placeholder*="Descriptive alt text"]:visible')
+      .fill("Phase E cover photo");
+    await page
+      .locator('input[placeholder="/uploads/... or /mock/..."]:visible')
+      .fill("/brand/logo-app-icon.png");
+
+    // 2. Open Live Preview BEFORE saving: test Light/Dark/System computed bg + EN/HI switch + Device frames
+    await page.getByRole("button", { name: "Preview" }).click();
+    const previewDialog = page.getByRole("dialog", { name: "Live Article Preview" });
+    await expect(previewDialog).toBeVisible();
+
+    const previewFrame = previewDialog.frameLocator('iframe[title="Article Live Preview"]');
+    await expect(previewFrame.getByRole("heading", { level: 1 })).toContainText(
+      "Phase E Unsaved Live Preview",
+      { timeout: 15_000 }
+    );
+
+    const themeGroup = previewDialog.getByTestId("preview-theme-switch");
+    const langGroup = previewDialog.getByTestId("preview-lang-switch");
+    const iframeEl = previewDialog.locator('iframe[title="Article Live Preview"]');
+
+    // Check Light background in preview iframe
+    await themeGroup.getByRole("button", { name: "Light" }).click();
+    await expect
+      .poll(async () => {
+        const handle = await iframeEl.elementHandle();
+        const frame = await handle?.contentFrame();
+        return frame
+          ? frame.evaluate(() => ({
+              theme: document.documentElement.dataset.theme,
+              bg: getComputedStyle(document.body).backgroundColor,
+            }))
+          : null;
+      })
+      .toEqual({ theme: "light", bg: "rgb(238, 242, 248)" });
+
+    // Toggle Dark inside preview -> verify computed background changes to dark navy rgb(6, 11, 23)
+    await themeGroup.getByRole("button", { name: "Dark" }).click();
+    await expect
+      .poll(async () => {
+        const handle = await iframeEl.elementHandle();
+        const frame = await handle?.contentFrame();
+        return frame
+          ? frame.evaluate(() => ({
+              theme: document.documentElement.dataset.theme,
+              bg: getComputedStyle(document.body).backgroundColor,
+            }))
+          : null;
+      })
+      .toEqual({ theme: "dark", bg: "rgb(6, 11, 23)" });
+
+    // Toggle back to Light
+    await themeGroup.getByRole("button", { name: "Light" }).click();
+    await expect
+      .poll(async () => {
+        const handle = await iframeEl.elementHandle();
+        const frame = await handle?.contentFrame();
+        return frame ? frame.evaluate(() => getComputedStyle(document.body).backgroundColor) : null;
+      })
+      .toBe("rgb(238, 242, 248)");
+
+    // Switch Preview language EN -> हि
+    await langGroup.getByRole("button", { name: "हि", exact: true }).click();
+    await expect(previewFrame.getByRole("heading", { level: 1 })).toContainText(
+      "फेज ई द्विभाषी समाचार"
+    );
+
+    // Toggle device frames
+    await previewDialog.getByRole("button", { name: "Mobile" }).click();
+    await previewDialog.getByRole("button", { name: "Tablet" }).click();
+    await previewDialog.getByRole("button", { name: "Desktop" }).click();
+    await previewDialog.getByRole("button", { name: "Close live preview" }).click();
+
+    // Publish the bilingual article
+    await page.getByRole("button", { name: "Publish now", exact: true }).click();
+    await Promise.all([
+      page.waitForURL((u) => /\/admin\/articles\/[^/]+\/edit/.test(u.pathname), {
+        timeout: 15_000,
+      }),
+      page.getByRole("button", { name: "Publish", exact: true }).click(),
+    ]);
+    await expect(page.getByText(/Article published live/i)).toBeVisible();
+
+    // Create and publish a second English-only article for Hindi-less fallback verification
+    const enOnlySlug = `e2e-english-only-${Date.now()}`;
+    await page.goto("/admin/articles/new");
+    await page.waitForSelector(".ProseMirror");
+    await page.locator("#art-title").filter({ visible: true }).fill("English Only Fallback Story");
+    await page.locator("#art-slug").filter({ visible: true }).fill(enOnlySlug);
+    await page
+      .locator("#art-excerpt")
+      .filter({ visible: true })
+      .fill("English-only edition used to test Hindi fallback badge.");
+    await page.locator(".ProseMirror:visible").first().click();
+    await page.locator(".ProseMirror:visible").first().type("Only English text is available.");
+    await page
+      .locator('input[placeholder*="Descriptive alt text"]:visible')
+      .fill("English only cover");
+    await page
+      .locator('input[placeholder="/uploads/... or /mock/..."]:visible')
+      .fill("/brand/logo-app-icon.png");
+    await page.getByRole("button", { name: "Publish now", exact: true }).click();
+    await Promise.all([
+      page.waitForURL((u) => /\/admin\/articles\/[^/]+\/edit/.test(u.pathname), {
+        timeout: 15_000,
+      }),
+      page.getByRole("button", { name: "Publish", exact: true }).click(),
+    ]);
+
+    // Verify admin session survives theme switch across reloads
+    const adminThemeBtn = page.locator("header button[aria-pressed]:visible").first();
+    await adminThemeBtn.click();
+    await page.goto("/admin");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+
+    // 3. Public reader EN/HI switching + Hindi-less fallback + reduced-motion + 360/768/1440 Light/Dark
+    const publicCtx = await browser.newContext();
+    const publicPage = await publicCtx.newPage();
+    await publicPage.emulateMedia({ reducedMotion: "reduce" });
+    publicPage.on("pageerror", (err) => consoleErrors.push(err.message));
+    publicPage.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text());
+    });
+    publicPage.on("response", (res) => {
+      if (res.url().startsWith(APP_ORIGIN) && res.status() >= 400) {
+        failedNetwork.push(`${res.status()} ${res.url()}`);
+      }
+    });
+
+    await publicPage.goto("/");
+    await expect(publicPage.locator("#latest-heading")).toContainText("Latest News");
+    const headerSwitcher = publicPage.getByTestId("header-language-switcher");
+    await headerSwitcher.getByRole("button", { name: /हिन्दी/ }).click();
+    await expect(publicPage).toHaveURL(/\?lang=hi/);
+    await expect.poll(() => publicPage.evaluate(() => document.documentElement.lang)).toBe("hi");
+    await expect(publicPage.locator("#latest-heading")).toContainText("ताज़ा खबरें");
+
+    // Switch back to EN on home page
+    await headerSwitcher.getByRole("button", { name: /English/ }).click();
+    await expect.poll(() => publicPage.evaluate(() => document.documentElement.lang)).toBe("en");
+    await expect(publicPage.locator("#latest-heading")).toContainText("Latest News");
+
+    // In-page article EN/HI switch & URL sync
+    await publicPage.goto(`/article/${bilingualSlug}`);
+    await expect(publicPage.getByRole("heading", { level: 1 })).toContainText(
+      "Phase E Unsaved Live Preview"
+    );
+    const articleSwitcher = publicPage.getByTestId("article-language-switcher");
+    await articleSwitcher.locator("button", { hasText: "हिन्दी" }).click();
+    await expect(publicPage).toHaveURL(/\?lang=hi/);
+    await expect(publicPage.getByRole("heading", { level: 1 })).toContainText(
+      "फेज ई द्विभाषी समाचार"
+    );
+    await articleSwitcher.locator("button", { hasText: "EN" }).click();
+    await expect(publicPage).toHaveURL(/\?lang=en/);
+    await expect(publicPage.getByRole("heading", { level: 1 })).toContainText(
+      "Phase E Unsaved Live Preview"
+    );
+
+    // Hindi-less article visited in Hindi mode shows "English" badge and note (never auto-translated)
+    await publicPage.goto(`/article/${enOnlySlug}?lang=hi`);
+    await expect(publicPage.getByRole("heading", { level: 1 })).toContainText(
+      "English Only Fallback Story"
+    );
+    await expect(publicPage.getByText("इस लेख का हिंदी संस्करण उपलब्ध नहीं है")).toBeVisible();
+
+    // Responsive 360 / 768 / 1440 px in Light & Dark under reduced motion
+    for (const theme of ["light", "dark"] as const) {
+      await publicPage.evaluate((t) => {
+        localStorage.setItem("kbg-theme", t);
+        document.cookie = `kbg-theme=${t}; path=/; max-age=31536000; samesite=lax`;
+      }, theme);
+      for (const vp of [
+        { width: 360, height: 800 },
+        { width: 768, height: 1024 },
+        { width: 1440, height: 900 },
+      ]) {
+        await publicPage.setViewportSize(vp);
+        await publicPage.goto("/?lang=hi");
+        await expect
+          .poll(() =>
+            publicPage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
+          )
+          .toBe(true);
+      }
+    }
+    await publicCtx.close();
+
+    // 4. Login lockout error message test ("Too many attempts, try again in N minutes.")
+    const lockoutCtx = await browser.newContext();
+    const lockoutPage = await lockoutCtx.newPage();
+    await lockoutPage.goto("/admin/login");
+    const loginAlert = lockoutPage.locator('form [role="alert"]');
+    for (let i = 0; i < 5; i += 1) {
+      await lockoutPage.fill('input[type="email"]', "lockout-check@khabarbygenz.in");
+      await lockoutPage.fill('input[type="password"]', "WrongPassword!99");
+      await lockoutPage.click('button[type="submit"]');
+      await expect(loginAlert).toContainText(/Invalid email or password/i);
+    }
+    await lockoutPage.click('button[type="submit"]');
+    await expect(loginAlert).toContainText(/Too many attempts, try again in \d+ minute/i);
+    await lockoutCtx.close();
+
+    // Clean up Phase E articles
+    await page.goto("/admin/articles");
+    for (const title of ["Phase E Unsaved Live Preview", "English Only Fallback Story"]) {
+      await page.fill('input[placeholder*="Search articles"]', title);
+      await page.waitForTimeout(350);
+      await page.getByLabel(`Delete ${title}`).first().click();
+      await page.getByRole("button", { name: "Delete" }).last().click();
+      await expect(page.getByText(/Article deleted/i).last()).toBeVisible();
+    }
 
     expect(failedNetwork).toEqual([]);
     expect(consoleErrors).toEqual([]);

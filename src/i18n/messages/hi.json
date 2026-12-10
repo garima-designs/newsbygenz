@@ -146,6 +146,9 @@
   },
   "article": {
     "categoryBadge": "श्रेणी अनुभाग",
+    "englishOnlyBadge": "English",
+    "englishOnlyNote": "इस लेख का हिंदी संस्करण उपलब्ध नहीं है — अंग्रेज़ी संस्करण दिखाया जा रहा है।",
+    "emptyHindiFeed": "इस अनुभाग में अभी हिंदी खबरें उपलब्ध नहीं हैं।",
     "comingSoonPrefix": "की विस्तृत कहानियां",
     "comingSoonSuffix": "आगामी अपडेट में यहाँ उपलब्ध होंगी।"
   },

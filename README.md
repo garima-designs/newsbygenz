@@ -83,7 +83,8 @@ Web platform and newsroom CMS for **Khabar By GenZ**, a youth-focused Indian dig
 - `npm run build` / `npx next build --webpack` — Create production build
 - `npm run start` — Start production server
 - `npm run db:check` — Verify MongoDB connection against `_dev`/`_test`
-- `npm run db:seed` — Idempotently seed MongoDB categories, settings, and super admin
+- `npm run db:seed` — Idempotently seed MongoDB categories, settings, and super admin (refuses if users exist unless `--force` is passed; never overwrites existing credentials)
+- `npm run admin:reset` — Dry-run create/reset of the `super_admin` user from `ADMIN_SEED_EMAIL` + `ADMIN_SEED_PASSWORD` (`>= 12` chars, bcrypt cost 12; pass `--confirm` to apply)
 - `npm run db:backup` — Export all MongoDB collections to `backups/` JSON before destructive operations
 - `npm run db:purge-demo` — Dry-run purge of demo data (pass `-- --confirm [--i-know-this-is-production]` to delete)
 - `node scripts/fix-revisions.mjs` — Backfill null/missing revision versions and repair unique index (`--confirm` to apply)

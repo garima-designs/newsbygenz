@@ -4,8 +4,9 @@ import Link from "next/link";
 import { AuthorAvatar } from "@/components/ui/AuthorAvatar";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Container } from "@/components/ui/Container";
+import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
 import { useLocale, useMessages } from "@/i18n/context";
-import { localized } from "@/i18n/localized";
+import { filterArticlesForLocale, localized } from "@/i18n/localized";
 import type { Article } from "@/types";
 import { ArticleCard } from "./ArticleCard";
 
@@ -25,7 +26,7 @@ interface AuthorArchiveProfile {
 
 export function AuthorArchiveView({
   author,
-  articles,
+  articles: rawArticles,
   total,
   page,
   totalPages,
@@ -37,7 +38,13 @@ export function AuthorArchiveView({
   totalPages: number;
 }) {
   const { locale } = useLocale();
+  const { settings } = useSiteSettings();
   const messages = useMessages();
+  const articles = filterArticlesForLocale(
+    rawArticles,
+    locale,
+    settings.showEnglishInHindiMode !== false
+  );
 
   return (
     <div className="bg-bg pb-16 text-text">

@@ -4,7 +4,7 @@ import { Fragment, type CSSProperties } from "react";
 import Link from "next/link";
 import { AuthorAvatar } from "@/components/ui/AuthorAvatar";
 import { useLocale, useMessages } from "@/i18n/context";
-import { localized } from "@/i18n/localized";
+import { hasHindiTranslation, localized } from "@/i18n/localized";
 import { getCategoryBySlug } from "@/lib/categories.config";
 import { formatReadTime, splitTitleForHighlight } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
@@ -28,19 +28,36 @@ export function HeroContent({ article }: HeroContentProps) {
   );
   const isLongTitle = localizedArticle.title.length > 42;
   const isHindi = locale === "hi";
+  const hasHindi = hasHindiTranslation(article);
+  const effectiveLang = isHindi && hasHindi ? "hi" : "en";
+  const showEnglishBadge = isHindi && !hasHindi;
   let wordCounter = 0;
 
   return (
-    <div key={article.id} className="animate-hero-slide-up space-y-4 md:space-y-5">
+    <div
+      key={`${article.id}-${locale}`}
+      lang={effectiveLang}
+      className="animate-lang-swap animate-hero-slide-up space-y-4 md:space-y-5"
+    >
       {/* Category Label with 48x3 red underline drawing left-to-right */}
-      <div className="inline-block">
-        <span className="block font-heading text-[13px] font-bold tracking-[0.08em] text-text uppercase">
-          {categoryLabel}
-        </span>
-        <span
-          aria-hidden="true"
-          className="animate-underline-draw mt-1.5 block h-[3px] w-12 bg-brand-red"
-        />
+      <div className="flex flex-wrap items-center gap-2.5">
+        <div className="inline-block">
+          <span className="block font-heading text-[13px] font-bold tracking-[0.08em] text-text uppercase">
+            {categoryLabel}
+          </span>
+          <span
+            aria-hidden="true"
+            className="animate-underline-draw mt-1.5 block h-[3px] w-12 bg-brand-red"
+          />
+        </div>
+        {showEnglishBadge && (
+          <span
+            lang="en"
+            className="rounded-pill border border-border bg-surface-glass-strong px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-text uppercase"
+          >
+            {messages.article.englishOnlyBadge}
+          </span>
+        )}
       </div>
 
       {/* Condensed Hero Headline (word-by-word mask slide-up + Devanagari support) */}

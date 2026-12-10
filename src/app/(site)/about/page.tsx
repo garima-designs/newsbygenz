@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getRequestLocale } from "@/i18n/server";
 import { getMessages } from "@/i18n/messages";
+import { SITE_CONFIG } from "@/lib/site.config";
 import { AboutBanner } from "@/features/about/AboutBanner";
 import { BeliefCards } from "@/features/about/BeliefCards";
 import { ValuesGrid } from "@/features/about/ValuesGrid";
@@ -13,6 +14,14 @@ const enMessages = getMessages("en");
 export const metadata: Metadata = {
   title: enMessages.about.metaTitle,
   description: enMessages.about.metaDescription,
+  alternates: {
+    canonical: `${SITE_CONFIG.url}/about`,
+    languages: {
+      "en-IN": `${SITE_CONFIG.url}/about`,
+      "hi-IN": `${SITE_CONFIG.url}/about?lang=hi`,
+      "x-default": `${SITE_CONFIG.url}/about`,
+    },
+  },
 };
 
 async function AboutPageBody() {

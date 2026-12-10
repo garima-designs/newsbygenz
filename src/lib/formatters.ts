@@ -20,7 +20,7 @@ export function formatPublishedDate(isoString: string, locale: Locale = DEFAULT_
   }
 
   return new Intl.DateTimeFormat(getLocaleTag(locale), {
-    month: "short",
+    month: locale === "hi" ? "long" : "short",
     day: "numeric",
     year: "numeric",
     timeZone: "Asia/Kolkata",

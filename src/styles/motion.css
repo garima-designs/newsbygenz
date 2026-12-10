@@ -583,6 +583,22 @@
   animation: none;
 }
 
+/* Cross-fade + subtle vertical slide for language switching (150-250ms) */
+@keyframes kbg-lang-swap {
+  from {
+    opacity: 0.72;
+    transform: translate3d(0, 5px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-lang-swap {
+  animation: kbg-lang-swap 200ms var(--ease-out) both;
+}
+
 /* Soft cross-fade for route navigations via View Transitions API */
 ::view-transition-old(root),
 ::view-transition-new(root) {
@@ -591,6 +607,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .animate-lang-swap {
+    animation: none !important;
+  }
   [data-reveal],
   [data-reveal-child],
   [data-reveal-group="true"] > * {

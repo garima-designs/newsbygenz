@@ -5,6 +5,7 @@ export { CategoryModel, type CategoryDocument } from "./Category";
 export { EnquiryModel, type EnquiryDocument } from "./Enquiry";
 export { LikeModel, type LikeDocument } from "./Like";
 export { MediaModel, type MediaDocument } from "./Media";
+export { PreviewDraftModel, type PreviewDraftDocument } from "./PreviewDraft";
 export { SettingModel, type SettingDocument } from "./Setting";
 export { ShowModel, type ShowDocument } from "./Show";
 export { TagModel, type TagDocument } from "./Tag";

@@ -11,8 +11,9 @@ import { Container } from "@/components/ui/Container";
 import { getPillClassName } from "@/components/ui/Pill";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { SectionHeader } from "@/components/ui/SectionHeader";
+import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
 import { useLocale, useMessages } from "@/i18n/context";
-import { localized } from "@/i18n/localized";
+import { filterArticlesForLocale, localized } from "@/i18n/localized";
 import { CATEGORIES, getCategoryBySlug } from "@/lib/categories.config";
 import { computeReadTimeMinutes, slugify } from "@/lib/editorial";
 import { formatPublishedDate, formatReadTime } from "@/lib/formatters";
@@ -55,7 +56,12 @@ export function ArticlePageView({
   isPreview = false,
 }: ArticlePageViewProps) {
   const { locale } = useLocale();
+  const { settings } = useSiteSettings();
   const messages = useMessages();
+  const showEnglish = settings.showEnglishInHindiMode !== false;
+  const filteredTrending = filterArticlesForLocale(trendingArticles, locale, showEnglish);
+  const filteredRelated = filterArticlesForLocale(relatedArticles, locale, showEnglish);
+  const filteredMoreInCategory = filterArticlesForLocale(moreInCategory, locale, showEnglish);
   const hiT = article.translations?.hi;
   const hiTitle = (hiT?.title || article.titleHi || "").trim();
   const hiStandfirst = (hiT?.standfirst || article.excerptHi || "").trim();
@@ -81,6 +87,17 @@ export function ArticlePageView({
 
   const showHindiMissingNotice =
     !hasHindi && (locale === "hi" || selectedLang === "hi") && hasEnglish;
+
+  function handleArticleLangChange(nextLang: "en" | "hi") {
+    const savedY = typeof window !== "undefined" ? window.scrollY : 0;
+    setSelectedLang(nextLang);
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      url.searchParams.set("lang", nextLang);
+      window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+      requestAnimationFrame(() => window.scrollTo({ top: savedY, behavior: "auto" }));
+    }
+  }
 
   const localizedArticle = localized(article, effectiveLang);
   const activeBodyHtml = effectiveLang === "hi" && hasHindi ? hiBody : safeBodyHtml || hiBody;
@@ -165,7 +182,11 @@ export function ArticlePageView({
         />
 
         {/* Editorial Headline Header */}
-        <header lang={effectiveLang} className="mt-5 max-w-4xl space-y-4">
+        <header
+          key={`hdr-${effectiveLang}`}
+          lang={effectiveLang}
+          className="animate-lang-swap mt-5 max-w-4xl space-y-4"
+        >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2.5">
               <Link href={`/${article.category}`} className={getPillClassName("red", "sm")}>
@@ -179,9 +200,17 @@ export function ArticlePageView({
                   {localizedArticle.tag}
                 </Link>
               )}
+              {showHindiMissingNotice && (
+                <span
+                  lang="en"
+                  className="rounded-pill border border-border bg-surface px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-text uppercase"
+                >
+                  {messages.article.englishOnlyBadge}
+                </span>
+              )}
             </div>
 
-            {/* Reader Language Switcher (manual editions, zero auto-translation) */}
+            {/* Reader Language Switcher (manual editions, sliding pill, preserves scroll + URL) */}
             {hasEnglish && hasHindi && (
               <div className="flex items-center gap-2">
                 {isStacked ? (
@@ -196,17 +225,23 @@ export function ArticlePageView({
                   <div
                     role="group"
                     aria-label="Article language switch"
-                    className="inline-flex items-center rounded-pill border border-border bg-surface p-0.5 text-xs shadow-card"
+                    data-testid="article-language-switcher"
+                    className="relative grid grid-cols-2 items-center rounded-pill border border-border bg-surface p-0.5 text-xs shadow-card"
                   >
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-pill bg-brand-blue shadow-xs transition-transform duration-200 ease-[var(--ease-out)] motion-reduce:transition-none",
+                        effectiveLang === "hi" ? "translate-x-full" : "translate-x-0"
+                      )}
+                    />
                     <button
                       type="button"
-                      onClick={() => setSelectedLang("en")}
+                      onClick={() => handleArticleLangChange("en")}
                       aria-pressed={effectiveLang === "en"}
                       className={cn(
-                        "rounded-pill px-3 py-1 font-bold transition-colors",
-                        effectiveLang === "en"
-                          ? "bg-brand-blue text-on-brand"
-                          : "text-muted hover:text-text"
+                        "relative z-10 rounded-pill px-3 py-1 font-bold transition-colors",
+                        effectiveLang === "en" ? "text-on-brand" : "text-muted hover:text-text"
                       )}
                     >
                       EN
@@ -214,13 +249,11 @@ export function ArticlePageView({
                     <button
                       type="button"
                       lang="hi"
-                      onClick={() => setSelectedLang("hi")}
+                      onClick={() => handleArticleLangChange("hi")}
                       aria-pressed={effectiveLang === "hi"}
                       className={cn(
-                        "rounded-pill px-3 py-1 font-bold transition-colors",
-                        effectiveLang === "hi"
-                          ? "bg-brand-blue text-on-brand"
-                          : "text-muted hover:text-text"
+                        "relative z-10 rounded-pill px-3 py-1 font-bold transition-colors",
+                        effectiveLang === "hi" ? "text-on-brand" : "text-muted hover:text-text"
                       )}
                     >
                       हिन्दी
@@ -234,11 +267,7 @@ export function ArticlePageView({
           {showHindiMissingNotice && (
             <p className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-3.5 py-2 text-xs font-medium text-muted">
               <Languages className="h-3.5 w-3.5 text-brand-red" />
-              <span>
-                {locale === "hi"
-                  ? "इस लेख का हिंदी संस्करण उपलब्ध नहीं है — अंग्रेज़ी संस्करण दिखाया जा रहा है।"
-                  : "Hindi version not available — showing English edition."}
-              </span>
+              <span>{messages.article.englishOnlyNote}</span>
             </p>
           )}
 
@@ -641,7 +670,7 @@ export function ArticlePageView({
                     {locale === "hi" ? "ट्रेंडिंग खबरें" : "Trending Now"}
                   </h2>
                 </div>
-                {trendingArticles.length === 0 ? (
+                {filteredTrending.length === 0 ? (
                   <p className="mt-3 text-xs text-muted">
                     {locale === "hi"
                       ? "अभी कोई अन्य ट्रेंडिंग स्टोरी नहीं है।"
@@ -649,7 +678,7 @@ export function ArticlePageView({
                   </p>
                 ) : (
                   <ol className="mt-3 divide-y divide-border">
-                    {trendingArticles.map((item, idx) => (
+                    {filteredTrending.map((item, idx) => (
                       <li key={item.id} className="py-3 first:pt-1 last:pb-0">
                         <Link
                           href={`/article/${item.slug}`}
@@ -706,7 +735,7 @@ export function ArticlePageView({
             headingId="related-stories-heading"
             className="mb-8"
           />
-          {relatedArticles.length === 0 ? (
+          {filteredRelated.length === 0 ? (
             <div className="rounded-2xl border border-border bg-surface px-6 py-8 text-center text-sm text-muted">
               {locale === "hi"
                 ? "अभी कोई अन्य संबंधित खबर उपलब्ध नहीं है।"
@@ -714,7 +743,7 @@ export function ArticlePageView({
             </div>
           ) : (
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {relatedArticles.slice(0, 6).map((rel) => (
+              {filteredRelated.slice(0, 6).map((rel) => (
                 <ArticleCard
                   key={rel.id}
                   article={rel}
@@ -732,7 +761,7 @@ export function ArticlePageView({
         </section>
 
         {/* More in Category Carousel */}
-        {moreInCategory.length > 0 && (
+        {filteredMoreInCategory.length > 0 && (
           <section className="mt-16 border-t border-border pt-12">
             <SectionHeader
               title={locale === "hi" ? `${categoryLabel} से और खबरें` : `More in ${categoryLabel}`}
@@ -746,8 +775,11 @@ export function ArticlePageView({
               className="mb-8"
             />
             <div>
-              <Carousel ariaLabel={`More in ${categoryLabel}`} itemCount={moreInCategory.length}>
-                {moreInCategory.map((item) => (
+              <Carousel
+                ariaLabel={`More in ${categoryLabel}`}
+                itemCount={filteredMoreInCategory.length}
+              >
+                {filteredMoreInCategory.map((item) => (
                   <ArticleCard
                     key={item.id}
                     article={item}

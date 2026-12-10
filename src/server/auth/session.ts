@@ -64,15 +64,43 @@ export async function verifySessionToken(token: string): Promise<SessionPayload 
   }
 }
 
-export function buildSessionCookieOptions(maxAgeSeconds: number = getSessionMaxAgeSeconds()) {
+export function buildSessionCookieOptions(
+  maxAgeSeconds: number = getSessionMaxAgeSeconds(),
+  request?: Request
+) {
+  const forwardedProto = request?.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  const isHttps = request
+    ? forwardedProto === "https" || request.url.startsWith("https://")
+    : process.env.NODE_ENV === "production";
+
+  const hostHeader = (
+    request?.headers.get("x-forwarded-host") ||
+    request?.headers.get("host") ||
+    ""
+  )
+    .split(":")[0]
+    .trim()
+    .toLowerCase();
+
   const rawDomain = process.env.COOKIE_DOMAIN?.trim();
-  const useDomain =
-    rawDomain && !["localhost", "127.0.0.1"].includes(rawDomain) ? rawDomain : undefined;
+  const cleanDomain = rawDomain?.replace(/^\./, "").toLowerCase();
+  let useDomain: string | undefined;
+
+  if (rawDomain && cleanDomain && !["localhost", "127.0.0.1"].includes(cleanDomain)) {
+    if (!hostHeader || hostHeader === cleanDomain || hostHeader.endsWith(`.${cleanDomain}`)) {
+      useDomain = rawDomain;
+    } else {
+      console.warn(
+        `[auth:cookie] Omitting COOKIE_DOMAIN "${rawDomain}" because request host "${hostHeader}" does not match.`
+      );
+    }
+  }
+
   return {
     name: SESSION_COOKIE_NAME,
     httpOnly: true,
     sameSite: "lax" as const,
-    secure: process.env.NODE_ENV === "production",
+    secure: isHttps,
     path: "/",
     maxAge: maxAgeSeconds,
     ...(useDomain ? { domain: useDomain } : {}),

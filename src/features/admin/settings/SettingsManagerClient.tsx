@@ -330,6 +330,28 @@ export function SettingsManagerClient({
               </div>
             </div>
 
+            <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-surface px-3.5 py-2.5 text-xs">
+              <div>
+                <p className="font-semibold text-text">Show English-only articles in Hindi mode</p>
+                <p className="text-[11px] text-muted">
+                  When on, articles without a manual Hindi version remain visible with an
+                  &ldquo;English&rdquo; badge instead of hiding them.
+                </p>
+              </div>
+              <input
+                type="checkbox"
+                disabled={!canEditSiteSettings}
+                checked={settings.showEnglishInHindiMode !== false}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    showEnglishInHindiMode: e.target.checked,
+                  })
+                }
+                className="h-4 w-4 accent-brand-blue"
+              />
+            </label>
+
             <div className="grid gap-3 sm:grid-cols-4">
               <div className="sm:col-span-2">
                 <label className="mb-1 block text-xs font-semibold text-muted">

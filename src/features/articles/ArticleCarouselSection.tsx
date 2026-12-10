@@ -3,9 +3,11 @@
 import { ScreenSection } from "@/components/layout/ScreenSection";
 import { CarouselArrows } from "@/components/ui/Carousel";
 import { SectionHeader } from "@/components/ui/SectionHeader";
+import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
 import { useCarousel } from "@/components/ui/useCarousel";
 import { useReveal } from "@/hooks/useReveal";
 import { useLocale, useMessages } from "@/i18n/context";
+import { filterArticlesForLocale } from "@/i18n/localized";
 import { getCategoryBySlug } from "@/lib/categories.config";
 import type { Article } from "@/types";
 import { ArticleCard, type ArticlePillVariant } from "./ArticleCard";
@@ -26,7 +28,7 @@ export function ArticleCarouselSection({
   id,
   title,
   subtitle,
-  articles,
+  articles: rawArticles,
   pillMode,
   pillVariant = "white-blue",
   tone = "base",
@@ -34,7 +36,13 @@ export function ArticleCarouselSection({
   actionLabel,
 }: ArticleCarouselSectionProps) {
   const { locale } = useLocale();
+  const { settings } = useSiteSettings();
   const messages = useMessages();
+  const articles = filterArticlesForLocale(
+    rawArticles,
+    locale,
+    settings.showEnglishInHindiMode !== false
+  );
   const { trackRef, canScrollPrev, canScrollNext, scrollPrev, scrollNext, trackProps } =
     useCarousel({ itemCount: articles.length });
   const { ref: revealRef, isVisible } = useReveal<HTMLDivElement>();
@@ -42,6 +50,7 @@ export function ArticleCarouselSection({
   const headingId = `${id}-heading`;
 
   if (articles.length === 0) {
+    const emptyDueToHindiFilter = locale === "hi" && rawArticles.length > 0;
     return (
       <ScreenSection id={id} ariaLabelledBy={headingId} tone={tone}>
         <SectionHeader
@@ -52,9 +61,11 @@ export function ArticleCarouselSection({
           actionLabel={actionLabel}
         />
         <div className="mt-7 rounded-2xl border border-border bg-surface/80 px-6 py-10 text-center text-sm text-muted">
-          {locale === "hi"
-            ? "इस अनुभाग में अभी कोई प्रकाशित खबर नहीं है।"
-            : "No published stories in this section yet."}
+          {emptyDueToHindiFilter
+            ? messages.article.emptyHindiFeed
+            : locale === "hi"
+              ? "इस अनुभाग में अभी कोई प्रकाशित खबर नहीं है।"
+              : "No published stories in this section yet."}
         </div>
       </ScreenSection>
     );

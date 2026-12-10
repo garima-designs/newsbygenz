@@ -14,7 +14,7 @@ export async function POST(request: Request) {
 
   const response = NextResponse.json({ ok: true });
   response.cookies.set({
-    ...buildSessionCookieOptions(0),
+    ...buildSessionCookieOptions(0, request),
     name: SESSION_COOKIE_NAME,
     value: "",
     maxAge: 0,

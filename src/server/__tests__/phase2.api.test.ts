@@ -165,6 +165,8 @@ describe("Phase 2: Auth, Security, Sanitization, Uploads, CRUD & Engagement APIs
     }
     const sixth = await loginAs("admin@khabarbygenz.in", "AdminSecret!2026", "2.2.2.2");
     expect(sixth.res.status).toBe(429);
+    const sixthJson = await sixth.res.json();
+    expect(sixthJson.error).toMatch(/Too many attempts, try again in \d+ minute/i);
 
     const out = await logoutHandler(
       new Request("http://localhost:3000/api/auth/logout", { method: "POST" })

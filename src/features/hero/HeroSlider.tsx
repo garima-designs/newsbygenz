@@ -4,8 +4,9 @@ import Link from "next/link";
 import { Logo } from "@/components/brand/Logo";
 import { Container } from "@/components/ui/Container";
 import { getPillClassName } from "@/components/ui/Pill";
+import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
 import { useLocale, useMessages } from "@/i18n/context";
-import { localized } from "@/i18n/localized";
+import { filterArticlesForLocale, localized } from "@/i18n/localized";
 import { formatMessage } from "@/i18n/messages";
 import { cn } from "@/lib/utils";
 import type { Article } from "@/types";
@@ -27,22 +28,29 @@ interface HeroSliderProps {
 }
 
 export function HeroSlider({
-  slides,
-  extraPool = [],
+  slides: rawSlides,
+  extraPool: rawExtraPool = [],
   sideArticles: legacySideArticles,
   autoplay = true,
   intervalMs = 6000,
   dbUnavailable = false,
 }: HeroSliderProps) {
   const { locale } = useLocale();
+  const { settings } = useSiteSettings();
   const messages = useMessages();
+  const showEnglish = settings.showEnglishInHindiMode !== false;
+  const slides = filterArticlesForLocale(rawSlides, locale, showEnglish);
+  const extraPool = filterArticlesForLocale(rawExtraPool, locale, showEnglish);
+
   const { activeIndex, nextIndex, goTo, goNext, containerProps } = useHeroSlider({
     totalSlides: slides.length,
     autoPlay: autoplay,
     autoPlayIntervalMs: intervalMs,
   });
+  const safeIndex = slides.length > 0 ? Math.min(activeIndex, slides.length - 1) : 0;
 
   if (slides.length === 0) {
+    const emptyHindiOnly = locale === "hi" && rawSlides.length > 0 && !showEnglish;
     return (
       <section
         aria-label={messages.hero.carouselAria}
@@ -56,18 +64,22 @@ export function HeroSlider({
                 ? locale === "hi"
                   ? "डेटाबेस अस्थायी रूप से अनुपलब्ध है"
                   : "Newsroom Feed Temporarily Unavailable"
-                : locale === "hi"
-                  ? "ताज़ा खबरें जल्द आ रही हैं"
-                  : "Fresh Stories Coming Soon"}
+                : emptyHindiOnly
+                  ? "इस समय कोई हिंदी प्रमुख कहानी उपलब्ध नहीं है"
+                  : locale === "hi"
+                    ? "ताज़ा खबरें जल्द आ रही हैं"
+                    : "Fresh Stories Coming Soon"}
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-muted sm:text-base">
               {dbUnavailable
                 ? locale === "hi"
                   ? "हम न्यूज़ सर्वर से पुनः जुड़ने का प्रयास कर रहे हैं। कृपया थोड़ी देर में पुनः प्रयास करें।"
                   : "We are having trouble reaching the editorial database right now. No cached demo copy is shown — please check back shortly."
-                : locale === "hi"
-                  ? "संपादकीय डेस्क से अगली रिपोर्ट प्रकाशित होते ही यहाँ दिखाई देगी।"
-                  : "Our newsroom is preparing the next dispatch. Published stories will appear here immediately."}
+                : emptyHindiOnly
+                  ? "संपादकीय डेस्क द्वारा हिंदी संस्करण प्रकाशित होते ही यहाँ दिखाई देगा। अंग्रेज़ी कहानियां देखने के लिए ऊपर EN चुनें।"
+                  : locale === "hi"
+                    ? "संपादकीय डेस्क से अगली रिपोर्ट प्रकाशित होते ही यहाँ दिखाई देगी।"
+                    : "Our newsroom is preparing the next dispatch. Published stories will appear here immediately."}
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <Link href="/about" className={getPillClassName("blue", "md")}>
@@ -83,13 +95,15 @@ export function HeroSlider({
     );
   }
 
-  const activeSlide = slides[activeIndex];
-  const derived = deriveHeroSecondaryCards(slides, activeIndex, extraPool);
+  const activeSlide = slides[safeIndex];
+  const derived = deriveHeroSecondaryCards(slides, safeIndex, extraPool);
   const nextSlide = derived.nextSlide;
   const resolvedSideArticles =
     derived.sideArticles.length > 0
       ? derived.sideArticles
-      : (legacySideArticles ?? []).filter((item) => item.id !== activeSlide.id).slice(0, 3);
+      : filterArticlesForLocale(legacySideArticles ?? [], locale, showEnglish)
+          .filter((item) => item.id !== activeSlide.id)
+          .slice(0, 3);
   const activeLocalized = localized(activeSlide, locale);
   const hasSideRail = resolvedSideArticles.length > 0;
 
@@ -102,12 +116,12 @@ export function HeroSlider({
       className="relative overflow-hidden bg-bg pt-4 pb-10 focus:outline-none md:pt-6 lg:-mt-[138px] lg:flex lg:min-h-[clamp(740px,100svh,860px)] lg:snap-start lg:flex-col lg:justify-center lg:pt-[180px] lg:pb-10"
     >
       {/* Single Responsive Hero Background behind Hero */}
-      <HeroBackground slides={slides} activeIndex={activeIndex} nextIndex={nextIndex} />
+      <HeroBackground slides={slides} activeIndex={safeIndex} nextIndex={nextIndex} />
 
       {/* Screen-reader slide announcement */}
       <p className="sr-only" aria-live="polite">
         {formatMessage(messages.hero.slideAnnouncement, {
-          index: activeIndex + 1,
+          index: safeIndex + 1,
           total: slides.length,
           title: activeLocalized.title,
         })}
@@ -124,7 +138,7 @@ export function HeroSlider({
         >
           <div className="space-y-5">
             <HeroContent article={activeSlide} />
-            <HeroPagination slides={slides} activeIndex={activeIndex} onSelect={goTo} />
+            <HeroPagination slides={slides} activeIndex={safeIndex} onSelect={goTo} />
           </div>
 
           <HeroNextCard nextArticle={nextSlide} onSelectNext={goNext} />

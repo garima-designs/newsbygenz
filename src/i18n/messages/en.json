@@ -146,6 +146,9 @@
   },
   "article": {
     "categoryBadge": "Category Section",
+    "englishOnlyBadge": "English",
+    "englishOnlyNote": "Hindi version not available — showing English edition.",
+    "emptyHindiFeed": "No Hindi editions available in this section yet.",
     "comingSoonPrefix": "Stories for",
     "comingSoonSuffix": "will appear in full in the upcoming section build."
   },

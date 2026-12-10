@@ -1,4 +1,17 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
+import { SITE_CONFIG } from "@/lib/site.config";
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: SITE_CONFIG.url,
+    languages: {
+      "en-IN": SITE_CONFIG.url,
+      "hi-IN": `${SITE_CONFIG.url}?lang=hi`,
+      "x-default": SITE_CONFIG.url,
+    },
+  },
+};
 import { ArticleCarouselSkeleton } from "@/features/articles/ArticleCarouselSkeleton";
 import { CategoryArticlesSection } from "@/features/articles/CategoryArticlesSection";
 import { LatestNewsSection } from "@/features/articles/LatestNewsSection";

@@ -12,6 +12,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:seed": "node scripts/seed.mjs",
+    "admin:reset": "node scripts/admin-reset.mjs",
     "db:check": "node scripts/db-check.mjs",
     "db:backup": "node scripts/backup.mjs",
     "db:purge-demo": "node scripts/purge-demo-data.mjs",

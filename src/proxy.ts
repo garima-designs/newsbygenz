@@ -1,14 +1,19 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { LOCALE_COOKIE_NAME, resolveLocale } from "@/i18n/config";
 import { CSP_FRAME_SRC_DOMAINS } from "@/lib/embeds";
 import { SESSION_COOKIE_NAME, verifySessionToken } from "@/server/auth/session";
 
 const frameSrcDirective = `frame-src ${CSP_FRAME_SRC_DOMAINS.join(" ")};`;
+const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
 
-function applySecurityHeaders(response: NextResponse): NextResponse {
+function applySecurityHeaders(response: NextResponse, pathname: string): NextResponse {
   response.headers.set("X-Frame-Options", "SAMEORIGIN");
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   response.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(self)");
+  if (pathname.startsWith("/admin/preview")) {
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  }
   response.headers.set(
     "Content-Security-Policy",
     [
@@ -28,7 +33,15 @@ function applySecurityHeaders(response: NextResponse): NextResponse {
 }
 
 export async function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, searchParams } = request.nextUrl;
+  const rawQueryLang = searchParams.get("lang");
+  const explicitQueryLocale =
+    rawQueryLang === "hi" || rawQueryLang === "en" ? resolveLocale(rawQueryLang) : null;
+
+  const requestHeaders = new Headers(request.headers);
+  if (explicitQueryLocale) {
+    requestHeaders.set("x-kbg-locale", explicitQueryLocale);
+  }
 
   // Protect `/admin/**` optimistically in proxy (full DB + role enforcement runs inside Server Components and Route Handlers)
   if (pathname.startsWith("/admin") && pathname !== "/admin/login") {
@@ -37,11 +50,23 @@ export async function proxy(request: NextRequest) {
     if (!claims) {
       const loginUrl = new URL("/admin/login", request.url);
       loginUrl.searchParams.set("next", pathname);
-      return applySecurityHeaders(NextResponse.redirect(loginUrl));
+      return applySecurityHeaders(NextResponse.redirect(loginUrl), pathname);
     }
   }
 
-  return applySecurityHeaders(NextResponse.next());
+  const response = NextResponse.next({
+    request: { headers: requestHeaders },
+  });
+
+  if (explicitQueryLocale) {
+    response.cookies.set(LOCALE_COOKIE_NAME, explicitQueryLocale, {
+      path: "/",
+      maxAge: ONE_YEAR_SECONDS,
+      sameSite: "lax",
+    });
+  }
+
+  return applySecurityHeaders(response, pathname);
 }
 
 export const config = {

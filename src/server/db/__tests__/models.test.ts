@@ -99,7 +99,7 @@ describe("Phase 1: MongoDB connection, guards, models, indexes & idempotent seed
     ).rejects.toThrow(/duplicate key/i);
   });
 
-  it("runs scripts/seed.mjs twice idempotently with essentials only and no demo data", async () => {
+  it("runs scripts/seed.mjs safely: refuses existing users without --force, preserves credentials with --force, and tests admin:reset", async () => {
     const env = {
       ...process.env,
       MONGODB_URI: testUri,
@@ -121,12 +121,55 @@ describe("Phase 1: MongoDB connection, guards, models, indexes & idempotent seed
     expect(count1Articles).toBe(0);
     expect(count1Settings).toBeGreaterThanOrEqual(2);
 
-    const run2 = await execFileAsync(process.execPath, ["scripts/seed.mjs"], { env });
-    expect(run2.stdout).toContain('Seeded database "khabar_genz_test"');
+    const seededAdmin = await UserModel.findOne({ email: "admin@khabarbygenz.in" })
+      .select("+passwordHash")
+      .lean();
+    const originalHash = seededAdmin?.passwordHash;
 
-    expect(await ArticleModel.countDocuments()).toBe(0);
-    expect(await CategoryModel.countDocuments()).toBe(7);
-    expect(await UserModel.countDocuments()).toBe(1);
+    // Must refuse to run on DB with existing users unless --force is passed
+    await expect(
+      execFileAsync(process.execPath, ["scripts/seed.mjs"], {
+        env: { ...env, ADMIN_SEED_PASSWORD: "AttemptOverwrite!123" },
+      })
+    ).rejects.toThrow(/already contains 1 user/i);
+
+    // With --force, runs with loud warning and NEVER overwrites existing user credentials
+    const run2 = await execFileAsync(process.execPath, ["scripts/seed.mjs", "--force"], {
+      env: { ...env, ADMIN_SEED_PASSWORD: "AttemptOverwrite!123" },
+    });
+    expect(run2.stderr).toContain("WARNING:");
+    expect(run2.stdout).toContain("Preserving existing credentials");
+
+    const afterForce = await UserModel.findOne({ email: "admin@khabarbygenz.in" })
+      .select("+passwordHash")
+      .lean();
+    expect(afterForce?.passwordHash).toBe(originalHash);
+
+    // Verify admin:reset rejects short passwords, supports dry-run, and hashes >=12 chars with --confirm
+    await expect(
+      execFileAsync(process.execPath, ["scripts/admin-reset.mjs", "--confirm"], {
+        env: { ...env, ADMIN_SEED_PASSWORD: "short" },
+      })
+    ).rejects.toThrow(/at least 12 characters/i);
+
+    const resetDry = await execFileAsync(process.execPath, ["scripts/admin-reset.mjs"], {
+      env: { ...env, ADMIN_SEED_PASSWORD: "BrandNewPassword!2026" },
+    });
+    expect(resetDry.stdout).toContain("DRY RUN:");
+    expect(resetDry.stdout).not.toContain("BrandNewPassword!2026");
+
+    const resetConfirm = await execFileAsync(
+      process.execPath,
+      ["scripts/admin-reset.mjs", "--confirm"],
+      { env: { ...env, ADMIN_SEED_PASSWORD: "BrandNewPassword!2026" } }
+    );
+    expect(resetConfirm.stdout).toContain("Updated super_admin credentials");
+    expect(resetConfirm.stdout).not.toContain("BrandNewPassword!2026");
+
+    const afterReset = await UserModel.findOne({ email: "admin@khabarbygenz.in" })
+      .select("+passwordHash")
+      .lean();
+    expect(await bcrypt.compare("BrandNewPassword!2026", afterReset!.passwordHash)).toBe(true);
   }, 30000);
 
   it("purges all demo content cleanly while keeping only Hasina article, super_admin, 7 categories, settings & referenced items", async () => {
