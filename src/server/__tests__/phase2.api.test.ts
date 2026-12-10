@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import mongoose from "mongoose";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { POST as loginHandler } from "@/app/api/auth/login/route";
 import { POST as logoutHandler } from "@/app/api/auth/logout/route";
@@ -29,7 +30,13 @@ import {
 import { rateLimiter } from "@/server/auth/rateLimit";
 import { sanitizeArticleHtml, validateImageUpload } from "@/server/auth/security";
 import { clearTestMongoCollections, startTestMongo, stopTestMongo } from "@/server/db/testHarness";
-import { ArticleModel, AuditLogModel, CategoryModel, UserModel } from "@/server/models";
+import {
+  ArticleModel,
+  ArticleRevisionModel,
+  AuditLogModel,
+  CategoryModel,
+  UserModel,
+} from "@/server/models";
 import {
   MongoArticleRepository,
   rankRelatedArticles,
@@ -956,5 +963,234 @@ describe("Phase 2: Auth, Security, Sanitization, Uploads, CRUD & Engagement APIs
     expect(reloaded?.translations?.hi?.heroHighlight).toBe("रोजगार");
     expect(reloaded?.translations?.hi?.readTimeMinutes).toBe(2); // 320 / 160 WPM
     expect(reloaded?.translations?.hi?.keyPoints).toEqual(["पहला बिंदु"]);
+  });
+
+  it("handles rapid/concurrent saves, publish after autosave, revision restore, and legacy null-version revisions without E11000 errors", async () => {
+    const { authorA } = await seedActorsAndCategories();
+    const adminLogin = await loginAs("admin@khabarbygenz.in", "AdminSecret!2026", "7.7.7.3");
+
+    const createRes = await createArticleHandler(
+      new Request("http://localhost:3000/api/admin/articles", {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie: adminLogin.cookiePair },
+        body: JSON.stringify({
+          title: "Concurrency Revision Story",
+          slug: "concurrency-revision-story",
+          excerpt: "Initial draft summary.",
+          body: "<p>Initial draft body copy.</p>",
+          category: "politiq",
+          tag: "Parliament",
+          authorId: authorA._id.toString(),
+          heroImage: { src: "/brand/logo-app-icon.png", alt: "Hero" },
+          status: "draft",
+        }),
+      })
+    );
+    expect(createRes.status).toBe(201);
+    const created = (await createRes.json()) as { id: string };
+
+    // Simulate legacy database records lacking `version` (version: null in raw collection)
+    await ArticleRevisionModel.collection.insertOne({
+      articleId: new mongoose.Types.ObjectId(created.id),
+      title: "Legacy Null Version Snap",
+      excerpt: "Legacy snapshot.",
+      body: "<p>Legacy null version body.</p>",
+      status: "draft",
+      savedBy: authorA._id,
+      savedByName: "Author One",
+      summary: "Legacy import",
+      version: null,
+      createdAt: new Date(Date.now() - 60_000),
+      updatedAt: new Date(Date.now() - 60_000),
+    });
+
+    // Fire 5 concurrent rapid saves ("autosaves") in parallel on the same article
+    const concurrentUpdates = await Promise.all(
+      Array.from({ length: 5 }, (_, idx) =>
+        patchArticleHandler(
+          new Request(`http://localhost:3000/api/admin/articles/${created.id}`, {
+            method: "PATCH",
+            headers: { "content-type": "application/json", cookie: adminLogin.cookiePair },
+            body: JSON.stringify({
+              title: `Concurrency Revision Story v${idx + 2}`,
+              body: `<p>Autosave update iteration ${idx + 2}.</p>`,
+            }),
+          }),
+          { params: Promise.resolve({ id: created.id }) }
+        )
+      )
+    );
+    for (const res of concurrentUpdates) {
+      expect(res.status).toBe(200);
+    }
+
+    // Publish immediately after rapid autosaves
+    const publishRes = await patchArticleHandler(
+      new Request(`http://localhost:3000/api/admin/articles/${created.id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json", cookie: adminLogin.cookiePair },
+        body: JSON.stringify({ status: "published" }),
+      }),
+      { params: Promise.resolve({ id: created.id }) }
+    );
+    expect(publishRes.status).toBe(200);
+
+    // Check revisions list has monotonically unique version numbers & legacy snap still intact
+    const listRes = await revisionsGetHandler(
+      new Request(`http://localhost:3000/api/admin/articles/${created.id}/revisions`, {
+        headers: { cookie: adminLogin.cookiePair },
+      }),
+      { params: Promise.resolve({ id: created.id }) }
+    );
+    expect(listRes.status).toBe(200);
+    const listJson = (await listRes.json()) as {
+      items: Array<{ id: string; version: number | null; title: string }>;
+    };
+    const numericVersions = listJson.items
+      .map((i) => i.version)
+      .filter((v): v is number => typeof v === "number");
+    expect(numericVersions.length).toBeGreaterThanOrEqual(7);
+    expect(new Set(numericVersions).size).toBe(numericVersions.length);
+
+    // Restore oldest valid revision cleanly without duplicate-key error
+    const targetRev = listJson.items[listJson.items.length - 1];
+    const restoreRes = await revisionsPostHandler(
+      new Request(`http://localhost:3000/api/admin/articles/${created.id}/revisions`, {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie: adminLogin.cookiePair },
+        body: JSON.stringify({ revisionId: targetRev.id }),
+      }),
+      { params: Promise.resolve({ id: created.id }) }
+    );
+    expect(restoreRes.status).toBe(200);
+  });
+
+  it("sets publishedAt at publish time (Mizoram regression), respects future auto-schedule, sorts admin lists properly, and guards views against bots/prefetch/staff", async () => {
+    const { authorA } = await seedActorsAndCategories();
+    const adminLogin = await loginAs("admin@khabarbygenz.in", "AdminSecret!2026", "7.7.7.4");
+
+    // 1. Mizoram regression: create a draft backdated on Dec 9 2026 16:46 IST, then publish later without custom picker -> publishedAt MUST be current server publish time, NOT Dec 9!
+    const createDraftRes = await createArticleHandler(
+      new Request("http://localhost:3000/api/admin/articles", {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie: adminLogin.cookiePair },
+        body: JSON.stringify({
+          title: "Mizoram Civic Dispatch Regression",
+          slug: "mizoram-civic-dispatch",
+          excerpt: "Draft created yesterday, published today.",
+          body: "<p>Verified ground dispatch.</p>",
+          category: "politiq",
+          tag: "Parliament",
+          authorId: authorA._id.toString(),
+          heroImage: { src: "/brand/logo-app-icon.png", alt: "Cover" },
+          status: "draft",
+        }),
+      })
+    );
+    expect(createDraftRes.status).toBe(201);
+    const { id: mizId } = (await createDraftRes.json()) as { id: string };
+
+    // Simulate draft created yesterday at 9 Dec 16:46 IST (11:16 UTC)
+    const dec9Utc = new Date("2026-12-09T11:16:00.000Z");
+    await ArticleModel.collection.updateOne(
+      { _id: new mongoose.Types.ObjectId(mizId) },
+      { $set: { createdAt: dec9Utc, updatedAt: dec9Utc, publishedAt: null } }
+    );
+
+    const beforePublish = Date.now();
+    const pubRes = await patchArticleHandler(
+      new Request(`http://localhost:3000/api/admin/articles/${mizId}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json", cookie: adminLogin.cookiePair },
+        body: JSON.stringify({ status: "published" }),
+      }),
+      { params: Promise.resolve({ id: mizId }) }
+    );
+    expect(pubRes.status).toBe(200);
+
+    const publishedDoc = await ArticleModel.findById(mizId).lean();
+    expect(publishedDoc?.publishedAt).toBeTruthy();
+    expect(new Date(publishedDoc!.publishedAt!).getTime()).toBeGreaterThanOrEqual(
+      beforePublish - 1000
+    );
+    expect(publishedDoc?.views).toBe(0);
+
+    // 2. Editor picking a future date while clicking Publish -> automatically becomes scheduled!
+    const futureIso = new Date(Date.now() + 86_400_000).toISOString();
+    const futureRes = await createArticleHandler(
+      new Request("http://localhost:3000/api/admin/articles", {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie: adminLogin.cookiePair },
+        body: JSON.stringify({
+          title: "Future Date Auto Schedule Story",
+          slug: "future-auto-schedule-story",
+          excerpt: "Picked tomorrow date.",
+          body: "<p>Scheduled body.</p>",
+          category: "politiq",
+          tag: "Parliament",
+          authorId: authorA._id.toString(),
+          heroImage: { src: "/brand/logo-app-icon.png", alt: "Hero" },
+          status: "published",
+          publishedAt: futureIso,
+        }),
+      })
+    );
+    expect(futureRes.status).toBe(201);
+    const futureCreated = (await futureRes.json()) as { status: string };
+    expect(futureCreated.status).toBe("scheduled");
+
+    // 3. View beacon protections: bot UA, prefetch header, logged-in staff -> NOT counted; stateless fingerprint dedupe -> 1 view
+    const botView = await viewPostHandler(
+      new Request("http://localhost:3000/api/articles/mizoram-civic-dispatch/view", {
+        method: "POST",
+        headers: { "user-agent": "Googlebot/2.1 (+http://www.google.com/bot.html)" },
+      }),
+      { params: Promise.resolve({ slug: "mizoram-civic-dispatch" }) }
+    );
+    expect((await botView.json()).counted).toBe(false);
+
+    const prefetchView = await viewPostHandler(
+      new Request("http://localhost:3000/api/articles/mizoram-civic-dispatch/view", {
+        method: "POST",
+        headers: {
+          "user-agent": "Mozilla/5.0",
+          "sec-purpose": "prefetch",
+        },
+      }),
+      { params: Promise.resolve({ slug: "mizoram-civic-dispatch" }) }
+    );
+    expect((await prefetchView.json()).counted).toBe(false);
+
+    const staffView = await viewPostHandler(
+      new Request("http://localhost:3000/api/articles/mizoram-civic-dispatch/view", {
+        method: "POST",
+        headers: { "user-agent": "Mozilla/5.0", cookie: adminLogin.cookiePair },
+      }),
+      { params: Promise.resolve({ slug: "mizoram-civic-dispatch" }) }
+    );
+    expect((await staffView.json()).counted).toBe(false);
+
+    // Public reader without cookie -> first call counts (1), immediate second cookie-less call from same IP+UA is de-duped (false, stays 1)
+    const real1 = await viewPostHandler(
+      new Request("http://localhost:3000/api/articles/mizoram-civic-dispatch/view", {
+        method: "POST",
+        headers: { "user-agent": "Mozilla/5.0 Reader", "x-forwarded-for": "9.8.7.6" },
+      }),
+      { params: Promise.resolve({ slug: "mizoram-civic-dispatch" }) }
+    );
+    const r1 = await real1.json();
+    expect(r1.counted).toBe(true);
+    expect(r1.views).toBe(1);
+
+    const real2NoCookie = await viewPostHandler(
+      new Request("http://localhost:3000/api/articles/mizoram-civic-dispatch/view", {
+        method: "POST",
+        headers: { "user-agent": "Mozilla/5.0 Reader", "x-forwarded-for": "9.8.7.6" },
+      }),
+      { params: Promise.resolve({ slug: "mizoram-civic-dispatch" }) }
+    );
+    const r2 = await real2NoCookie.json();
+    expect(r2.counted).toBe(false);
+    expect(r2.views).toBe(1);
   });
 });

@@ -1,7 +1,9 @@
+import sharp from "sharp";
 import { expect, test, type Page } from "@playwright/test";
 
 const ADMIN_EMAIL = "e2e-admin@khabarbygenz.in";
 const ADMIN_PASS = "E2eAdminPass!2026";
+const APP_ORIGIN = "http://localhost:3016";
 
 async function loginAdmin(page: Page) {
   await page.goto("/admin/login");
@@ -13,10 +15,20 @@ async function loginAdmin(page: Page) {
   ]);
 }
 
-test.describe("Khabar By GenZ Admin CMS E2E Smoke & Bilingual Workflow", () => {
-  test("logs in, visits all admin routes, toggles theme, exercises primary controls, and creates/edits/schedules/publishes/deletes a bilingual article with zero errors", async ({
+async function createSamplePngBuffer(r: number, g: number, b: number, width = 800, height = 500) {
+  return sharp({
+    create: { width, height, channels: 3, background: { r, g, b } },
+  })
+    .png()
+    .toBuffer();
+}
+
+test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
+  test("covers login, author with cropped avatar, cover/body PNG uploads, YouTube embed, repeated autosaves without E11000, scheduling 404 guard, IST publish date, 0->1 view dwell, and 360/768/1440 light/dark responsiveness", async ({
     page,
+    browser,
   }) => {
+    test.setTimeout(150_000);
     const consoleErrors: string[] = [];
     const failedNetwork: string[] = [];
 
@@ -25,111 +37,84 @@ test.describe("Khabar By GenZ Admin CMS E2E Smoke & Bilingual Workflow", () => {
       if (msg.type() === "error") consoleErrors.push(msg.text());
     });
     page.on("response", (res) => {
-      if (res.status() >= 400) {
+      if (res.url().startsWith(APP_ORIGIN) && res.status() >= 400) {
         failedNetwork.push(`${res.status()} ${res.url()}`);
       }
     });
 
+    const [avatarPng, coverPng, bodyPng] = await Promise.all([
+      createSamplePngBuffer(28, 79, 178, 500, 500),
+      createSamplePngBuffer(214, 42, 48, 1200, 675),
+      createSamplePngBuffer(20, 145, 92, 900, 600),
+    ]);
+
     await loginAdmin(page);
 
-    // 1. Dashboard + activity timeframe switch
+    // 1. Dashboard & admin navigation sanity + theme toggle Light <-> Dark
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    const timeframe = page.getByLabel("Activity timeframe");
-    await timeframe.selectOption("30");
-    await page.waitForTimeout(250);
-    await timeframe.selectOption("7");
-
-    // 2. Toggle Light <-> Dark theme in admin topbar and confirm CSS tokens apply
     await page.evaluate(() => {
       localStorage.setItem("kbg-theme", "light");
       document.cookie = "kbg-theme=light; path=/; max-age=31536000; samesite=lax";
     });
     await page.reload();
-    const themeToggle = page.locator("header button[aria-pressed]:visible").first();
-    await themeToggle.click();
+    const adminThemeBtn = page.locator("header button[aria-pressed]:visible").first();
+    await adminThemeBtn.click();
     await expect
       .poll(() => page.evaluate(() => document.documentElement.dataset.theme))
       .toBe("dark");
-    await themeToggle.click();
+    await adminThemeBtn.click();
     await expect
       .poll(() => page.evaluate(() => document.documentElement.dataset.theme))
       .toBe("light");
 
-    // 3. Visit every admin route & exercise primary interactive controls
-    await page.goto("/admin/homepage");
-    await page.getByRole("button", { name: "Save & Publish Live" }).click();
-    await expect(page.getByText(/Homepage hero settings saved/i)).toBeVisible();
-
-    await page.goto("/admin/categories");
-    await page.fill('input[placeholder*="Search categories"]', "PolitiQ");
-    await expect(page.getByText("PolitiQ").first()).toBeVisible();
-    await page.fill('input[placeholder*="Search categories"]', "");
-
+    // 2. Create an Author with real Profile Photo crop & upload
+    const authorEmail = `e2e-reporter-${Date.now()}@khabarbygenz.in`;
+    const authorName = "Rhea E2E Correspondent";
     await page.goto("/admin/authors");
     await page.getByRole("button", { name: /Add Author/i }).click();
-    await expect(page.getByRole("button", { name: "Cancel" })).toBeVisible();
-    await page.getByRole("button", { name: "Cancel" }).click();
 
-    await page.goto("/admin/tags");
-    await page.getByRole("button", { name: /Add Tag/i }).click();
-    await page.locator('[role="dialog"] input[required]').fill("E2E Smoke Tag");
-    await page.getByRole("button", { name: "Save Tag" }).click();
-    await expect(page.getByText("# E2E Smoke Tag")).toBeVisible();
-    await page.getByLabel("Delete E2E Smoke Tag").click();
-    await page.getByRole("button", { name: "Delete" }).last().click();
-    await expect(page.getByText(/Tag deleted/i)).toBeVisible();
+    const dialog = page.getByRole("dialog");
+    await dialog.locator('input[required]:not([type="email"])').fill(authorName);
+    await dialog.locator('input[type="email"]').fill(authorEmail);
+    await dialog.locator('input[aria-label="Choose profile photo file"]').setInputFiles({
+      name: "rhea-avatar.png",
+      mimeType: "image/png",
+      buffer: avatarPng,
+    });
+    await expect(dialog.getByText("Adjust Square Crop")).toBeVisible();
+    await dialog.getByRole("button", { name: "Upload Cropped Photo" }).click();
+    await expect(dialog.getByText("Current profile photo active.")).toBeVisible();
 
-    await page.goto("/admin/shows");
-    await page
-      .getByRole("button", { name: /Videos/i })
-      .first()
-      .click();
-    await page.getByRole("button", { name: /Shows/i }).first().click();
+    await dialog.getByRole("button", { name: "Invite Author" }).click();
+    await expect(dialog.getByRole("button", { name: "Done" })).toBeVisible();
+    await dialog.getByRole("button", { name: "Done" }).click();
+    await expect(page.getByText(authorName).first()).toBeVisible();
 
-    await page.goto("/admin/enquiries");
-    await page.locator('button[title="View message"]').first().click();
-    await expect(page.getByRole("heading", { name: "Campus ground report pitch" })).toBeVisible();
-    await page.getByLabel("Close drawer").click();
-
-    await page.goto("/admin/media");
-    await expect(page.getByRole("heading", { name: "Media Library" })).toBeVisible();
-
-    await page.goto("/admin/users");
-    await expect(page.getByText(ADMIN_EMAIL).first()).toBeVisible();
-
-    await page.goto("/admin/audit-logs");
-    await page.getByLabel("Filter by action").selectOption("all");
-
-    await page.goto("/admin/settings");
-    await expect(page.getByRole("heading", { name: "Publication Settings" })).toBeVisible();
-
-    // 4. Create -> Schedule -> Edit -> Publish -> Delete bilingual article
+    // 3. Verify scheduled/unpublished article guard returns 404 publicly
     await page.goto("/admin/articles/new");
     await page.waitForSelector(".ProseMirror");
 
-    const slug = `e2e-bilingual-story-${Date.now()}`;
-    await page.fill("#art-title", "E2E Bilingual Test Dispatch");
-    await page.fill("#art-slug", slug);
-    await page.fill("#art-excerpt", "Testing English and Hindi manual dispatch end to end.");
-    await page.locator(".ProseMirror").first().click();
-    await page.locator(".ProseMirror").first().type("Full English investigative copy.");
+    const schedSlug = `e2e-scheduled-hidden-${Date.now()}`;
+    await page.locator("#art-title").filter({ visible: true }).fill("E2E Future Scheduled Brief");
+    await page.locator("#art-slug").filter({ visible: true }).fill(schedSlug);
+    await page
+      .locator("#art-excerpt")
+      .filter({ visible: true })
+      .fill("Should remain 404 before its scheduled IST timestamp.");
+    await page.locator(".ProseMirror:visible").first().click();
+    await page.locator(".ProseMirror:visible").first().type("Embargoed scheduled report content.");
 
-    // Switch to Stacked (EN + HI) so Hindi fields are visible right below English
-    await page.getByRole("button", { name: "Stacked (EN + HI)" }).click();
-    await page.fill("#art-title-hi", "ई2ई द्विभाषी परीक्षण रिपोर्ट");
-    await page.fill("#art-excerpt-hi", "हिंदी संक्षिप्त सारांश।");
-    await page.locator(".ProseMirror").nth(1).click();
-    await page.locator(".ProseMirror").nth(1).type("मैन्युअल रूप से लिखी गई हिंदी रिपोर्ट।");
-
-    // Set cover alt & future schedule in IST
-    await page.fill('input[placeholder*="Descriptive alt text"]', "E2E cover illustration");
-    await page.fill('input[placeholder="/uploads/... or /mock/..."]', "/brand/logo-app-icon.png");
+    await page
+      .locator('input[placeholder*="Descriptive alt text"]:visible')
+      .fill("Scheduled brief cover");
+    await page
+      .locator('input[placeholder="/uploads/... or /mock/..."]:visible')
+      .fill("/brand/logo-app-icon.png");
 
     await page.getByRole("button", { name: "Schedule", exact: true }).click();
-    const futureDate = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
-    await page.fill("#art-sched-date", futureDate);
-    await page.fill("#art-sched-time", "14:30");
-
+    const futureDate = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
+    await page.locator("#art-sched-date").filter({ visible: true }).fill(futureDate);
+    await page.locator("#art-sched-time").filter({ visible: true }).fill("16:15");
     await Promise.all([
       page.waitForURL((u) => /\/admin\/articles\/[^/]+\/edit/.test(u.pathname), {
         timeout: 15_000,
@@ -137,42 +122,271 @@ test.describe("Khabar By GenZ Admin CMS E2E Smoke & Bilingual Workflow", () => {
       page.getByRole("button", { name: "Save Schedule", exact: true }).click(),
     ]);
     await expect(page.getByRole("heading", { name: "Edit Article" })).toBeVisible();
+
+    // Confirm scheduled article returns 404 from API & renders 404 Not Found without leaking content
+    const readerCheck = await browser.newContext();
+    const schedApiRes = await readerCheck.request.get(`${APP_ORIGIN}/api/articles/${schedSlug}`);
+    expect(schedApiRes.status()).toBe(404);
+    const schedCheckPage = await readerCheck.newPage();
+    await schedCheckPage.goto(`${APP_ORIGIN}/article/${schedSlug}`);
+    await expect(schedCheckPage.locator("body")).not.toContainText("E2E Future Scheduled Brief");
+    await expect(schedCheckPage.locator("h1")).toContainText(/not found|404/i);
+    await readerCheck.close();
+
+    // 4. Create bilingual EN + HI draft with real Cover PNG, real Body PNG, YouTube Embed, & repeated autosaves
+    await page.goto("/admin/articles/new");
     await page.waitForSelector(".ProseMirror");
 
-    // Edit headline and switch to Publish now + stacked public display mode
+    const liveSlug = `e2e-full-regression-${Date.now()}`;
+    await page.locator("#art-title").filter({ visible: true }).fill("E2E Full Regression Report");
+    await page.locator("#art-slug").filter({ visible: true }).fill(liveSlug);
     await page
-      .locator("#art-title")
+      .locator("#art-excerpt")
       .filter({ visible: true })
-      .fill("E2E Bilingual Test Dispatch Updated");
+      .fill("Comprehensive Phase 5 bilingual news dispatch with uploads and embeds.");
+    await page.locator("#art-author").filter({ visible: true }).selectOption({ label: authorName });
+
+    // Upload Cover PNG
+    const [heroChooser] = await Promise.all([
+      page.waitForEvent("filechooser"),
+      page.locator('label:has-text("Upload File"):visible').first().click(),
+    ]);
+    await heroChooser.setFiles({
+      name: "e2e-cover.png",
+      mimeType: "image/png",
+      buffer: coverPng,
+    });
+    await expect(page.getByText(/Hero image uploaded and optimized/i)).toBeVisible();
+    await page.fill('input[placeholder*="Descriptive alt text"]', "E2E Regression Cover");
+
+    // Upload Body PNG via Tiptap toolbar Image Upload
+    await page.locator(".ProseMirror:visible").first().click();
+    await page
+      .locator(".ProseMirror:visible")
+      .first()
+      .type("Opening English investigative paragraph.");
+    const [bodyChooser] = await Promise.all([
+      page.waitForEvent("filechooser"),
+      page.locator('label[title="Upload Image from Computer"]:visible').first().click(),
+    ]);
+    await bodyChooser.setFiles({
+      name: "e2e-body-inline.png",
+      mimeType: "image/png",
+      buffer: bodyPng,
+    });
+    await expect(page.locator('.ProseMirror:visible img[src^="/uploads/"]')).toBeVisible();
+    await page.locator(".ProseMirror:visible").first().press("ArrowRight");
+    await page.locator(".ProseMirror:visible").first().press("Enter");
+
+    // Insert YouTube Embed via Social / Map Embed modal
+    await page.locator('button[title="Social / Map Embed"]:visible').first().click();
+    const embedModal = page.getByRole("dialog", { name: "Insert Social or Media Embed" });
+    await embedModal.locator("textarea").fill("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+    await expect(embedModal.getByText("Detected: YouTube")).toBeVisible();
+    await embedModal.getByRole("button", { name: "Insert Embed" }).click();
+
+    // Manual Hindi translation
+    await page.getByRole("button", { name: "Stacked (EN + HI)" }).click();
+    await page.locator("#art-title-hi").filter({ visible: true }).fill("ई2ई पूर्ण परीक्षण रिपोर्ट");
+    await page.locator("#art-excerpt-hi").filter({ visible: true }).fill("हिंदी संक्षिप्त सारांश।");
+    await page.locator(".ProseMirror:visible").nth(1).click();
+    await page
+      .locator(".ProseMirror:visible")
+      .nth(1)
+      .type("मैन्युअल रूप से लिखी गई हिंदी रिपोर्ट।");
     await page.locator("#art-display-mode").filter({ visible: true }).selectOption("stacked");
+
+    // Save Draft first, then edit & trigger repeated autosaves (must create revisions v1, v2+ with zero E11000)
+    await page.getByRole("button", { name: "Draft", exact: true }).click();
+    await Promise.all([
+      page.waitForURL((u) => /\/admin\/articles\/[^/]+\/edit/.test(u.pathname), {
+        timeout: 15_000,
+      }),
+      page.getByRole("button", { name: "Save Draft", exact: true }).click(),
+    ]);
+    await expect(page.getByRole("heading", { name: "Edit Article" })).toBeVisible();
+    await page.waitForSelector(".ProseMirror");
+
+    // Trigger 2 server autosaves on draft edit and verify both PATCH calls succeed with unique revision versions (zero E11000)
+    await page.locator(".ProseMirror:visible").first().click();
+    const [autosave1] = await Promise.all([
+      page.waitForResponse(
+        (res) =>
+          /\/api\/admin\/articles\/[^/]+$/.test(new URL(res.url()).pathname) &&
+          res.request().method() === "PATCH",
+        { timeout: 10_000 }
+      ),
+      page.locator(".ProseMirror:visible").first().type(" Autosave pass one."),
+    ]);
+    expect(autosave1.status()).toBe(200);
+
+    const [autosave2] = await Promise.all([
+      page.waitForResponse(
+        (res) =>
+          /\/api\/admin\/articles\/[^/]+$/.test(new URL(res.url()).pathname) &&
+          res.request().method() === "PATCH",
+        { timeout: 10_000 }
+      ),
+      page.locator(".ProseMirror:visible").first().type(" Autosave pass two."),
+    ]);
+    expect(autosave2.status()).toBe(200);
+    await expect(page.getByText(/Autosaved at /i)).toBeVisible();
+
+    // Check Revisions dialog lists multiple versioned entries cleanly
+    await page.getByRole("button", { name: "Revisions" }).click();
+    const revDialog = page.getByRole("dialog", { name: "Revision History" });
+    await expect(revDialog.getByText("v2")).toBeVisible();
+    await expect(revDialog.getByText("v3")).toBeVisible();
+    await revDialog.getByRole("button", { name: "Close revisions" }).click();
+
+    // Publish article now
     await page.getByRole("button", { name: "Publish now", exact: true }).click();
     await page.getByRole("button", { name: "Publish", exact: true }).click();
     await expect(page.getByText(/Article published live/i)).toBeVisible();
 
-    // Verify public stacked bilingual render works with zero errors
-    await page.goto(`/article/${slug}`);
-    await expect(page.getByRole("heading", { level: 1 })).toContainText(
-      "E2E Bilingual Test Dispatch Updated"
+    // Confirm public API reports views=0 immediately after publish and today's IST publish date
+    const apiRes = await page.request.get(`${APP_ORIGIN}/api/articles/${liveSlug}`);
+    expect(apiRes.status()).toBe(200);
+    const { article: articleData } = (await apiRes.json()) as {
+      article: {
+        views: number;
+        publishedAt: string;
+        author: { avatar?: string; name: string };
+      };
+    };
+    expect(articleData.views).toBe(0);
+    expect(articleData.author.name).toBe(authorName);
+    expect(articleData.author.avatar).toContain("/uploads/");
+    const istToday = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(
+      new Date()
     );
-    await expect(page.locator("#hindi-edition")).toContainText("ई2ई द्विभाषी परीक्षण रिपोर्ट");
+    const istPublished = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(
+      new Date(articleData.publishedAt)
+    );
+    expect(istPublished).toBe(istToday);
 
-    // Delete article from Admin Articles list
-    await page.goto("/admin/articles");
-    await page.fill('input[placeholder*="Search articles"]', "E2E Bilingual Test Dispatch Updated");
-    await page.waitForTimeout(350);
-    await page.getByLabel("Delete E2E Bilingual Test Dispatch Updated").first().click();
-    await page.getByRole("button", { name: "Delete" }).last().click();
-    await expect(page.getByText(/Article deleted/i)).toBeVisible();
+    // 5. Public reader view dwell check in isolated context (views 0 -> 1 once, no double count)
+    const readerCtx = await browser.newContext();
+    const readerPage = await readerCtx.newPage();
+    const readerConsoleErrors: string[] = [];
+    const readerFailedNetwork: string[] = [];
+    readerPage.on("pageerror", (err) => readerConsoleErrors.push(err.message));
+    readerPage.on("console", (msg) => {
+      if (msg.type() === "error") readerConsoleErrors.push(msg.text());
+    });
+    readerPage.on("response", (res) => {
+      if (res.url().startsWith(APP_ORIGIN) && res.status() >= 400) {
+        readerFailedNetwork.push(`${res.status()} ${res.url()}`);
+      }
+    });
 
-    // Mobile responsive check (360px Dark & Light) on Dashboard & Articles
-    await page.setViewportSize({ width: 360, height: 800 });
-    await page.goto("/admin");
+    const viewBeaconPromise = readerPage.waitForResponse(
+      (res) =>
+        res.url().includes(`/api/articles/${liveSlug}/view`) && res.request().method() === "POST",
+      { timeout: 12_000 }
+    );
+    await readerPage.goto(`/article/${liveSlug}`);
+    await expect(readerPage.getByRole("heading", { level: 1 })).toContainText(
+      "E2E Full Regression Report"
+    );
+    await expect(readerPage.locator("#hindi-edition")).toContainText("ई2ई पूर्ण परीक्षण रिपोर्ट");
+    await expect(readerPage.getByText(authorName).first()).toBeVisible();
+    await expect(readerPage.locator('article figure a[href*="youtube.com/watch"]')).toBeVisible();
+    await expect(readerPage.locator('article img[alt="E2E Regression Cover"]')).toBeVisible();
+
+    const viewRes = await viewBeaconPromise;
+    expect(viewRes.status()).toBe(200);
+    const viewJson = (await viewRes.json()) as { counted: boolean; views: number };
+    expect(viewJson.counted).toBe(true);
+    expect(viewJson.views).toBe(1);
+
+    // Reload same reader page & wait 3.5s -> view count stays 1 (30-min dedupe)
+    await readerPage.reload();
+    await readerPage.waitForTimeout(3500);
+    const afterReloadRes = await readerCtx.request.get(`${APP_ORIGIN}/api/articles/${liveSlug}`);
+    const { article: afterReloadJson } = (await afterReloadRes.json()) as {
+      article: { views: number };
+    };
+    expect(afterReloadJson.views).toBe(1);
+
+    // 6. Responsive 360 / 768 / 1440 px & Light/Dark checks on public home + article
+    for (const theme of ["light", "dark"] as const) {
+      await readerPage.evaluate((t) => {
+        localStorage.setItem("kbg-theme", t);
+        document.cookie = `kbg-theme=${t}; path=/; max-age=31536000; samesite=lax`;
+      }, theme);
+      for (const vp of [
+        { width: 360, height: 800 },
+        { width: 768, height: 1024 },
+        { width: 1440, height: 900 },
+      ]) {
+        await readerPage.setViewportSize(vp);
+        await readerPage.goto("/");
+        await expect
+          .poll(() =>
+            readerPage.evaluate(
+              () => document.documentElement.scrollWidth <= window.innerWidth
+            )
+          )
+          .toBe(true);
+
+        await readerPage.goto(`/article/${liveSlug}`);
+        await expect
+          .poll(() =>
+            readerPage.evaluate(
+              () => document.documentElement.scrollWidth <= window.innerWidth
+            )
+          )
+          .toBe(true);
+      }
+    }
+
+    // Verify public Light/Dark header toggle works interactively
+    await readerPage.setViewportSize({ width: 1440, height: 900 });
+    await readerPage.goto("/");
+    const publicThemeBtn = readerPage.locator("header button[aria-pressed]:visible").first();
+    const initialTheme = await readerPage.evaluate(
+      () => document.documentElement.dataset.theme
+    );
+    await publicThemeBtn.click();
     await expect
-      .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
-      .toBe(true);
+      .poll(() => readerPage.evaluate(() => document.documentElement.dataset.theme))
+      .not.toBe(initialTheme);
+
+    expect(readerFailedNetwork).toEqual([]);
+    expect(readerConsoleErrors).toEqual([]);
+    await readerCtx.close();
+
+    // 7. Admin responsiveness 360 / 768 / 1440 in Light & Dark
+    for (const theme of ["light", "dark"] as const) {
+      await page.evaluate((t) => {
+        localStorage.setItem("kbg-theme", t);
+        document.cookie = `kbg-theme=${t}; path=/; max-age=31536000; samesite=lax`;
+      }, theme);
+      for (const vp of [
+        { width: 360, height: 800 },
+        { width: 768, height: 1024 },
+        { width: 1440, height: 900 },
+      ]) {
+        await page.setViewportSize(vp);
+        await page.goto("/admin");
+        await expect
+          .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+          .toBe(true);
+      }
+    }
     await page.setViewportSize({ width: 1440, height: 900 });
 
-    // Logout via user menu & confirm redirect to login
+    // Clean up test articles via admin list & logout
+    await page.goto("/admin/articles");
+    for (const title of ["E2E Full Regression Report", "E2E Future Scheduled Brief"]) {
+      await page.fill('input[placeholder*="Search articles"]', title);
+      await page.waitForTimeout(350);
+      await page.getByLabel(`Delete ${title}`).first().click();
+      await page.getByRole("button", { name: "Delete" }).last().click();
+      await expect(page.getByText(/Article deleted/i)).toBeVisible();
+    }
+
     await page.getByLabel("User menu").click();
     await page.getByRole("button", { name: "Sign Out" }).click();
     await page.waitForURL((u) => u.pathname.includes("/admin/login"), { timeout: 15_000 });

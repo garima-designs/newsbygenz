@@ -15,7 +15,9 @@ export async function GET(request: Request) {
       category: searchParams.get("category") || undefined,
       authorId: searchParams.get("author") || undefined,
       status: searchParams.get("status") || undefined,
-      sortBy: (searchParams.get("sortBy") as "views" | "publishedAt" | "updatedAt") || "updatedAt",
+      sortBy:
+        (searchParams.get("sortBy") as "views" | "publishedAt" | "updatedAt") ||
+        (tab === "draft" ? "updatedAt" : "publishedAt"),
       sortDir: searchParams.get("sortDir") === "asc" ? "asc" : "desc",
       page: Number.parseInt(searchParams.get("page") || "1", 10) || 1,
       limit: Number.parseInt(searchParams.get("limit") || "10", 10) || 10,

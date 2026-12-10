@@ -86,7 +86,9 @@ Web platform and newsroom CMS for **Khabar By GenZ**, a youth-focused Indian dig
 - `npm run db:seed` — Idempotently seed MongoDB categories, settings, and super admin
 - `npm run db:backup` — Export all MongoDB collections to `backups/` JSON before destructive operations
 - `npm run db:purge-demo` — Dry-run purge of demo data (pass `-- --confirm [--i-know-this-is-production]` to delete)
-- `node scripts/migrate-uploads.mjs` — Migrate local `public/uploads/` images to Vercel Blob and rewrite MongoDB URLs (`--confirm` to run)
+- `node scripts/fix-revisions.mjs` — Backfill null/missing revision versions and repair unique index (`--confirm` to apply)
+- `node scripts/reset-views.mjs` — Reset view counts back to `0` (`--confirm [--slug <slug>]` to apply)
+- `node scripts/migrate-uploads.mjs` — Migrate local `public/uploads/` images to Cloudinary or Vercel Blob and rewrite MongoDB URLs without deleting local files (`--confirm` to run)
 - `node scripts/migrate-bilingual.mjs` — Dry-run idempotent migration backfilling `translations.hi` & `displayMode` (pass `--confirm [--i-know-this-is-production]` to apply)
 - `npm run lint` — Run ESLint
 - `npm run typecheck` — Run TypeScript compiler check (`tsc --noEmit`)
@@ -99,8 +101,8 @@ Web platform and newsroom CMS for **Khabar By GenZ**, a youth-focused Indian dig
 
 - **Media Storage (`src/server/services/storage.ts`):** `getStorageProvider()` supports four drivers behind `StorageProvider` via `STORAGE_PROVIDER` (or `STORAGE_DRIVER`):
   - `local` (default dev): writes WebP/AVIF/thumbnail assets to `public/uploads/YYYY/MM/` (served via `/uploads/[...path]`).
-  - `blob` (recommended for Vercel production): set `STORAGE_PROVIDER=blob` and `BLOB_READ_WRITE_TOKEN` (Vercel Storage -> Blob). Uses `@vercel/blob` public CDN; EXIF/GPS tags are stripped automatically by Sharp before upload. Max upload size defaults to `UPLOAD_MAX_MB=10`.
-  - `cloudinary`: set `STORAGE_PROVIDER=cloudinary`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, and optional `CLOUDINARY_FOLDER`.
+  - `blob`: set `STORAGE_PROVIDER=blob` and `BLOB_READ_WRITE_TOKEN` (Vercel Storage -> Blob). Uses `@vercel/blob` public CDN; EXIF/GPS tags are stripped automatically by Sharp before upload. Max upload size defaults to `UPLOAD_MAX_MB=10`.
+  - `cloudinary` (recommended for low-storage production): set `STORAGE_PROVIDER=cloudinary`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, and optional `CLOUDINARY_FOLDER` (default `khabar-by-genz`). Uses signed server-side `upload_stream`, resizes before upload (`cover <= 1920px`, `body <= 1600px`, `avatar = 400x400`), strips EXIF, converts opaque images to WebP ~80 quality (keeping PNG only when alpha transparency is present), rejects animated GIFs > 3 MB, deduplicates via SHA-256 hash against the `Media` collection, serves fixed widths (`320, 640, 960, 1280, 1600`) with `f_auto,q_auto,c_limit` via a custom Next image loader, and generates `1200x630` OG URLs via transformation.
   - `r2`: set `STORAGE_PROVIDER=r2`, `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_PUBLIC_BASE_URL`, and optional `R2_REGION=auto` (AWS SigV4 compatible with Cloudflare R2 & S3).
 - **Production Database Safety:** If `MONGODB_URI` is missing or unreachable, public queries log a server warning/error and render clean empty or unavailable states (never fake/demo articles). Ensure your host/Vercel egress IPs are whitelisted in MongoDB Atlas Network Access.
 - **Scheduled Publishing & Vercel Hobby Cron (`vercel.json`):** Public queries filter `{ status: "published", publishedAt: { $lte: new Date() } }` combined with short `cacheLife` (`60s` revalidate), so scheduled articles remain 404 / hidden until their exact scheduled UTC timestamp and go live on time automatically without requiring frequent background jobs. `vercel.json` configures Vercel's daily Hobby cron hitting `/api/cron/publish-scheduled` with `CRON_SECRET`; if you also want the database `status` flipped from `scheduled` to `published` within ~5 minutes on Vercel Hobby, add a free external pinger (e.g. cron-job.org or GitHub Actions) calling `GET/POST https://<domain>/api/cron/publish-scheduled` with `Authorization: Bearer <CRON_SECRET>`.

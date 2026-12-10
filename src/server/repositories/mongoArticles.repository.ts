@@ -287,6 +287,7 @@ export class MongoArticleRepository implements ArticleRepository {
           status: "published",
           publishedAt: { $lte: new Date() },
         })
+          .sort({ publishedAt: -1, _id: -1 })
           .populate("author", "name slug avatar bio authorTitle")
           .lean();
 

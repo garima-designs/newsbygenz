@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { Copy, KeyRound, Plus, ShieldCheck, UserCheck, UserX, X } from "lucide-react";
-import { SafeImage } from "@/components/ui/SafeImage";
+import { AuthorAvatar } from "@/components/ui/AuthorAvatar";
 import { cn } from "@/lib/utils";
 import { AdminStatusBadge } from "../components/AdminBadges";
 import { useAdminFeedback } from "../components/AdminToast";
@@ -168,15 +168,7 @@ export function UsersManagerClient({
                   <tr key={u.id} className="hover:bg-[var(--admin-card-subtle)]/60">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
-                        <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full bg-surface">
-                          <SafeImage
-                            src={u.avatar}
-                            alt={u.name}
-                            fill
-                            sizes="36px"
-                            className="object-cover"
-                          />
-                        </div>
+                        <AuthorAvatar src={u.avatar} name={u.name} size="sm" />
                         <div>
                           <p className="font-heading text-sm font-bold text-text">
                             {u.name}{" "}

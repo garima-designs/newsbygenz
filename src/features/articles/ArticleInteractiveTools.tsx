@@ -5,6 +5,8 @@ import { Bookmark, Check, Copy, Heart, Share2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const SAVED_STORAGE_KEY = "kbg-saved-articles";
+const VIEW_DWELL_MS = 3000;
+const sentViewSlugs = new Set<string>();
 
 export function ArticleReadingProgressBar() {
   const [progress, setProgress] = useState(0);
@@ -95,13 +97,46 @@ export function ArticleEngagementControls({
       })
       .catch(() => {});
 
-    if (trackView) {
-      fetch(`/api/articles/${encodeURIComponent(slug)}/view`, { method: "POST" }).catch(() => {});
-    }
+    let viewTimer: ReturnType<typeof setTimeout> | null = null;
+    const isPreviewUrl =
+      typeof window !== "undefined" && new URLSearchParams(window.location.search).has("preview");
+
+    const scheduleVisibleViewBeacon = () => {
+      if (
+        !trackView ||
+        isPreviewUrl ||
+        sentViewSlugs.has(slug) ||
+        document.visibilityState !== "visible" ||
+        viewTimer
+      ) {
+        return;
+      }
+      viewTimer = setTimeout(() => {
+        if (!active || sentViewSlugs.has(slug) || document.visibilityState !== "visible") return;
+        sentViewSlugs.add(slug);
+        fetch(`/api/articles/${encodeURIComponent(slug)}/view`, {
+          method: "POST",
+          keepalive: true,
+        }).catch(() => {});
+      }, VIEW_DWELL_MS);
+    };
+
+    scheduleVisibleViewBeacon();
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        scheduleVisibleViewBeacon();
+      } else if (viewTimer) {
+        clearTimeout(viewTimer);
+        viewTimer = null;
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
 
     return () => {
       active = false;
       clearTimeout(timer);
+      if (viewTimer) clearTimeout(viewTimer);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, [slug, trackView]);
 

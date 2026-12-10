@@ -21,6 +21,12 @@ async function AdminSettingsContent() {
       initialSettings={settings}
       canEditSiteSettings={user.role === "super_admin"}
       userEmail={user.email}
+      userProfile={{
+        name: user.name,
+        avatar: user.avatar,
+        authorTitle: user.authorTitle,
+        bio: user.bio,
+      }}
     />
   );
 }

@@ -13,10 +13,11 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { SafeImage } from "@/components/ui/SafeImage";
+import { AuthorAvatar } from "@/components/ui/AuthorAvatar";
 import { cn } from "@/lib/utils";
 import { AdminStatCard, AdminStatusBadge } from "../components/AdminBadges";
 import { useAdminFeedback } from "../components/AdminToast";
+import { ProfilePhotoUploader } from "../components/ProfilePhotoUploader";
 
 interface AuthorRow {
   id: string;
@@ -70,6 +71,7 @@ export function AuthorsManagerClient({
   const [status, setStatus] = useState<"active" | "pending" | "inactive">("active");
   const [authorTitle, setAuthorTitle] = useState("Correspondent");
   const [bio, setBio] = useState("");
+  const [avatar, setAvatar] = useState("");
   const [socialX, setSocialX] = useState("");
   const [socialInstagram, setSocialInstagram] = useState("");
   const [socialLinkedin, setSocialLinkedin] = useState("");
@@ -89,6 +91,7 @@ export function AuthorsManagerClient({
     setStatus("active");
     setAuthorTitle("Correspondent");
     setBio("");
+    setAvatar("");
     setSocialX("");
     setSocialInstagram("");
     setSocialLinkedin("");
@@ -105,6 +108,7 @@ export function AuthorsManagerClient({
     setStatus(author.status);
     setAuthorTitle(author.authorTitle);
     setBio(author.bio);
+    setAvatar(author.avatar || "");
     setSocialX(author.socials?.x || "");
     setSocialInstagram(author.socials?.instagram || "");
     setSocialLinkedin(author.socials?.linkedin || "");
@@ -129,6 +133,7 @@ export function AuthorsManagerClient({
           status,
           authorTitle,
           bio,
+          avatar,
           socials: {
             x: socialX.trim(),
             instagram: socialInstagram.trim(),
@@ -288,15 +293,7 @@ export function AuthorsManagerClient({
                 <tr key={author.id} className="hover:bg-[var(--admin-card-subtle)]/60">
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
-                      <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full bg-[var(--admin-card-subtle)]">
-                        <SafeImage
-                          src={author.avatar}
-                          alt={author.name}
-                          fill
-                          sizes="36px"
-                          className="object-cover"
-                        />
-                      </div>
+                      <AuthorAvatar src={author.avatar} name={author.name} size="sm" />
                       <div>
                         <p className="font-heading text-sm font-bold text-text">{author.name}</p>
                         <p className="text-xs text-muted">{author.email}</p>
@@ -483,6 +480,14 @@ export function AuthorsManagerClient({
                     className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text"
                   />
                 </div>
+
+                <ProfilePhotoUploader
+                  value={avatar}
+                  name={name || editing?.name || "Author"}
+                  onChange={setAvatar}
+                  onError={(msg) => notify(msg, "error")}
+                  onSuccess={(msg) => notify(msg, "success")}
+                />
 
                 <div className="grid gap-3 sm:grid-cols-3">
                   <div>

@@ -39,7 +39,9 @@ async function EditArticleContent({ params }: { params: Promise<{ id: string }> 
   ]);
 
   const localScheduled = utcToIstDateAndTime(doc.scheduledAt).combined;
-  const localPublished = utcToIstDateAndTime(doc.publishedAt).combined;
+  const localPublished = doc.publishedAt
+    ? utcToIstDateAndTime(doc.publishedAt).combined
+    : utcToIstDateAndTime(new Date()).combined;
   const hiDoc = (
     doc as {
       translations?: {

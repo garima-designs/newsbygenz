@@ -29,7 +29,7 @@ export const createUserSchema = z.object({
   status: z.enum(USER_STATUSES).default("active"),
   authorTitle: z.string().trim().max(80).default("Contributor"),
   bio: z.string().trim().max(500).default(""),
-  avatar: z.string().trim().max(500).default("/brand/logo-app-icon.png"),
+  avatar: z.string().trim().max(500).default(""),
   socials: z
     .object({
       x: z.string().trim().max(300).optional().or(z.literal("")),

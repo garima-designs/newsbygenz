@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Eye, Languages, List, Sparkles, TrendingUp } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
+import { AuthorAvatar } from "@/components/ui/AuthorAvatar";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Carousel } from "@/components/ui/Carousel";
 import { Container } from "@/components/ui/Container";
@@ -257,15 +258,11 @@ export function ArticlePageView({
           {/* Author & Metadata Strip */}
           <div className="flex flex-wrap items-center justify-between gap-4 border-y border-border py-3.5 text-sm">
             <Link href={`/author/${authorSlug}`} className="group flex items-center gap-3">
-              <div className="relative h-11 w-11 overflow-hidden rounded-full border border-border bg-surface">
-                <SafeImage
-                  src={article.author.avatar}
-                  alt={localizedArticle.authorName}
-                  fill
-                  sizes="44px"
-                  className="object-cover"
-                />
-              </div>
+              <AuthorAvatar
+                src={article.author.avatar}
+                name={localizedArticle.authorName}
+                size="md"
+              />
               <div>
                 <p className="font-heading text-sm font-bold text-text transition-colors group-hover:text-link">
                   {localizedArticle.authorName}
@@ -499,16 +496,11 @@ export function ArticlePageView({
             {/* Author Bio Card */}
             <section className="rounded-2xl border border-border bg-surface p-6 shadow-card">
               <div className="flex flex-wrap items-start gap-4">
-                <Link
-                  href={`/author/${authorSlug}`}
-                  className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full border border-border bg-bg"
-                >
-                  <SafeImage
+                <Link href={`/author/${authorSlug}`} className="shrink-0">
+                  <AuthorAvatar
                     src={article.author.avatar}
-                    alt={localizedArticle.authorName}
-                    fill
-                    sizes="64px"
-                    className="object-cover"
+                    name={localizedArticle.authorName}
+                    size="lg"
                   />
                 </Link>
                 <div className="min-w-0 flex-1 space-y-1.5">

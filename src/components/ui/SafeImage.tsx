@@ -2,12 +2,13 @@
 
 import Image, { type ImageProps } from "next/image";
 import { useState } from "react";
+import { cloudinaryImageLoader, isCloudinaryUrl } from "@/lib/cloudinary";
 import { cn } from "@/lib/utils";
 
 const DEFAULT_BLUR_DATA_URL =
   "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxMCIgdmlld0JveD0iMCAwIDE2IDEwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImciIHgwPSIwIiB5MT0iMCIgeDE9IjEiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjZDJkYmVjIi8+PHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjZTVlOWYyIi8+PC9saW5lYUdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iMTYiIGhlaWdodD0iMTAiIGZpbGw9InVybCgjZykiLz48L3N2Zz4=";
 
-interface SafeImageProps extends Omit<ImageProps, "onError"> {
+interface SafeImageProps extends ImageProps {
   fallbackClassName?: string;
 }
 
@@ -22,6 +23,7 @@ export function SafeImage({
   fallbackClassName,
   placeholder,
   blurDataURL,
+  onError,
   ...props
 }: SafeImageProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
@@ -47,11 +49,15 @@ export function SafeImage({
     <Image
       src={src}
       alt={alt}
+      loader={props.loader ?? (isCloudinaryUrl(srcKey) ? cloudinaryImageLoader : undefined)}
       unoptimized={isSvg || srcKey.startsWith("/uploads/")}
       placeholder={isSvg ? undefined : (placeholder ?? "blur")}
       blurDataURL={isSvg ? undefined : blurDataURL || DEFAULT_BLUR_DATA_URL}
       className={className}
-      onError={() => setFailedSrc(srcKey)}
+      onError={(e) => {
+        setFailedSrc(srcKey);
+        onError?.(e);
+      }}
       {...props}
     />
   );

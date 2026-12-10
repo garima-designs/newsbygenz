@@ -18,7 +18,12 @@ async function AdminArticlesContent({
     sp.tab === "published" || sp.tab === "draft" || sp.tab === "scheduled" || sp.tab === "archived"
       ? sp.tab
       : "all";
-  const sortBy = sp.sortBy === "views" || sp.sortBy === "publishedAt" ? sp.sortBy : "updatedAt";
+  const sortBy =
+    sp.sortBy === "views" || sp.sortBy === "publishedAt" || sp.sortBy === "updatedAt"
+      ? sp.sortBy
+      : tab === "draft"
+        ? "updatedAt"
+        : "publishedAt";
 
   const [initialData, categoriesData, authorsData] = await Promise.all([
     listAdminArticles(user, { tab, sortBy, page: 1, limit: 10 }),

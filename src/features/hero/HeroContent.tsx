@@ -2,7 +2,7 @@
 
 import { Fragment, type CSSProperties } from "react";
 import Link from "next/link";
-import { SafeImage } from "@/components/ui/SafeImage";
+import { AuthorAvatar } from "@/components/ui/AuthorAvatar";
 import { useLocale, useMessages } from "@/i18n/context";
 import { localized } from "@/i18n/localized";
 import { getCategoryBySlug } from "@/lib/categories.config";
@@ -117,15 +117,7 @@ export function HeroContent({ article }: HeroContentProps) {
         </span>
         <span aria-hidden="true" className="h-4 w-px bg-border-strong" />
         <div className="flex items-center gap-2">
-          <span className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full border border-border bg-surface">
-            <SafeImage
-              src={article.author.avatar}
-              alt={localizedArticle.authorName}
-              width={28}
-              height={28}
-              className="h-full w-full object-cover"
-            />
-          </span>
+          <AuthorAvatar src={article.author.avatar} name={localizedArticle.authorName} size="xs" />
           <span className="text-meta text-text">
             {messages.hero.by} {localizedArticle.authorName}
           </span>

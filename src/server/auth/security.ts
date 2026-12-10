@@ -218,6 +218,7 @@ export function getMaxUploadBytes(): number {
 }
 
 export const MAX_UPLOAD_BYTES = getMaxUploadBytes();
+export const MAX_ANIMATED_GIF_BYTES = 3 * 1024 * 1024;
 const ALLOWED_MIME_TYPES = new Set([
   "image/jpeg",
   "image/png",
@@ -226,8 +227,21 @@ const ALLOWED_MIME_TYPES = new Set([
   "image/gif",
 ]);
 
+function countGifFramesQuick(buffer: Buffer): number {
+  let frames = 0;
+  for (let i = 6; i < buffer.length - 3; i += 1) {
+    // Graphic Control Extension introducer + label + byte size (0x21 0xF9 0x04)
+    if (buffer[i] === 0x21 && buffer[i + 1] === 0xf9 && buffer[i + 2] === 0x04) {
+      frames += 1;
+      if (frames >= 2) return frames;
+    }
+  }
+  return frames;
+}
+
 /**
- * Validates file size <= UPLOAD_MAX_MB (default 10 MB), allowed MIME type, and actual binary magic bytes.
+ * Validates file size <= UPLOAD_MAX_MB (default 10 MB), animated GIFs <= 3 MB,
+ * allowed MIME type, and actual binary magic bytes.
  */
 export function validateImageUpload(
   buffer: Buffer,
@@ -273,7 +287,15 @@ export function validateImageUpload(
   if (isPng) return { valid: true, detectedMime: "image/png" };
   if (isWebp) return { valid: true, detectedMime: "image/webp" };
   if (isAvif) return { valid: true, detectedMime: "image/avif" };
-  if (isGif) return { valid: true, detectedMime: "image/gif" };
+  if (isGif) {
+    if (buffer.length > MAX_ANIMATED_GIF_BYTES && countGifFramesQuick(buffer) > 1) {
+      return {
+        valid: false,
+        reason: "Animated GIF exceeds the 3 MB size limit.",
+      };
+    }
+    return { valid: true, detectedMime: "image/gif" };
+  }
 
   return {
     valid: false,

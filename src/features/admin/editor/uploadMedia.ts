@@ -17,14 +17,24 @@ export interface UploadedMediaAsset {
  * can be surfaced in the Tiptap editor while persisting cleanly into the Media Library.
  */
 export function uploadImageFileWithProgress(
-  file: File,
+  file: File | Blob,
   alt: string,
-  onProgress?: (percent: number) => void
+  onProgress?: (percent: number) => void,
+  options?: { kind?: "cover" | "body" | "avatar"; filename?: string }
 ): Promise<UploadedMediaAsset> {
   return new Promise((resolve, reject) => {
     const formData = new FormData();
-    formData.append("file", file);
-    formData.append("alt", alt || file.name.replace(/\.[^.]+$/, ""));
+    const fallbackName =
+      options?.filename || (file instanceof File ? file.name : "cropped-image.webp");
+    if (file instanceof File) {
+      formData.append("file", file);
+    } else {
+      formData.append("file", file, fallbackName);
+    }
+    formData.append("alt", alt || fallbackName.replace(/\.[^.]+$/, ""));
+    if (options?.kind) {
+      formData.append("kind", options.kind);
+    }
 
     const xhr = new XMLHttpRequest();
     xhr.open("POST", "/api/admin/media");

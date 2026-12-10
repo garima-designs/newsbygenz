@@ -73,18 +73,25 @@ export async function listAdminArticles(actor: UserDto, params: AdminArticleList
 
   const page = Math.max(1, params.page ?? 1);
   const limit = Math.min(50, Math.max(1, params.limit ?? 10));
+  const defaultSort = effectiveStatus === "draft" ? "updatedAt" : "publishedAt";
   const sortField =
     params.sortBy === "views"
       ? "views"
       : params.sortBy === "publishedAt"
         ? "publishedAt"
-        : "updatedAt";
+        : params.sortBy === "updatedAt"
+          ? "updatedAt"
+          : defaultSort;
   const sortOrder = params.sortDir === "asc" ? 1 : -1;
+  const sortSpec: Record<string, 1 | -1> =
+    sortField === "publishedAt"
+      ? { publishedAt: sortOrder, updatedAt: -1, _id: -1 }
+      : { [sortField]: sortOrder, _id: -1 };
 
   const [docs, totalFiltered, allCount, pubCount, draftCount, schedCount, archCount, categories] =
     await Promise.all([
       ArticleModel.find(filter)
-        .sort({ [sortField]: sortOrder, _id: -1 })
+        .sort(sortSpec)
         .skip((page - 1) * limit)
         .limit(limit)
         .populate("author", "name avatar authorTitle slug")
@@ -327,13 +334,25 @@ export async function createAdminArticle(actor: UserDto, rawInput: unknown) {
   const effectiveTitle = (data.title ?? "").trim() || hiBundle.title;
   const effectiveExcerpt = (data.excerpt ?? "").trim() || hiBundle.standfirst || effectiveTitle;
   const now = new Date();
-  let publishedAt: Date | null = data.publishedAt ? new Date(data.publishedAt) : null;
-  const scheduledAt: Date | null = data.scheduledAt ? new Date(data.scheduledAt) : null;
+  let effectiveStatus = data.status;
+  let publishedAt: Date | null = null;
+  let scheduledAt: Date | null = null;
 
-  if (data.status === "published" && !publishedAt) {
-    publishedAt = now;
-  }
-  if (data.status === "scheduled") {
+  if (effectiveStatus === "published") {
+    const picked = data.publishedAt ? new Date(data.publishedAt) : null;
+    if (picked && !Number.isNaN(picked.getTime())) {
+      if (picked.getTime() > now.getTime() + 60_000) {
+        effectiveStatus = "scheduled";
+        scheduledAt = picked;
+        publishedAt = picked;
+      } else {
+        publishedAt = picked;
+      }
+    } else {
+      publishedAt = now;
+    }
+  } else if (effectiveStatus === "scheduled") {
+    scheduledAt = data.scheduledAt ? new Date(data.scheduledAt) : null;
     if (!scheduledAt || Number.isNaN(scheduledAt.getTime())) {
       throw new Error("Scheduled articles require a valid publish date and time.");
     }
@@ -374,13 +393,14 @@ export async function createAdminArticle(actor: UserDto, rawInput: unknown) {
       alt: data.heroImage.alt,
       blurDataURL: data.heroImage.blurDataURL,
     },
-    status: data.status,
+    status: effectiveStatus,
     reviewRequested: Boolean(data.reviewRequested),
     showInHero: data.showInHero ?? true,
     allowComments: data.allowComments ?? true,
     relatedArticleIds: data.relatedArticleIds ?? [],
     publishedAt,
     scheduledAt,
+    views: 0,
     isFeatured: data.isFeatured,
     featuredOrder: data.isFeatured ? data.featuredOrder : 0,
     latestOrder: data.latestOrder ?? null,
@@ -572,31 +592,51 @@ export async function updateAdminArticle(actor: UserDto, articleId: string, rawI
   }
 
   const nextStatus = data.status ?? existing.status;
+  const wasDraft = existing.status === "draft";
   const hadScheduledStatus = existing.status === "scheduled";
   const previousScheduledMs = existing.scheduledAt ? existing.scheduledAt.getTime() : 0;
 
   existing.status = nextStatus;
-  if (nextStatus === "published") {
-    const submittedPubMs = data.publishedAt ? new Date(data.publishedAt).getTime() : 0;
+  if (nextStatus === "draft") {
+    existing.publishedAt = null;
+    existing.scheduledAt = null;
+  } else if (nextStatus === "published") {
+    const now = new Date();
+    const submittedPub = data.publishedAt ? new Date(data.publishedAt) : null;
+    const validSubmittedPub =
+      submittedPub && !Number.isNaN(submittedPub.getTime()) ? submittedPub : null;
     const isInheritedScheduleTimestamp =
       hadScheduledStatus &&
-      (submittedPubMs === 0 ||
-        submittedPubMs === previousScheduledMs ||
-        submittedPubMs > Date.now());
-    if (isInheritedScheduleTimestamp || !existing.publishedAt) {
-      existing.publishedAt =
-        data.publishedAt && !isInheritedScheduleTimestamp ? new Date(data.publishedAt) : new Date();
-    } else if (data.publishedAt !== undefined) {
-      existing.publishedAt = data.publishedAt ? new Date(data.publishedAt) : new Date();
+      (!validSubmittedPub ||
+        validSubmittedPub.getTime() === previousScheduledMs ||
+        validSubmittedPub.getTime() > now.getTime());
+
+    if (validSubmittedPub && !isInheritedScheduleTimestamp) {
+      if (validSubmittedPub.getTime() > now.getTime() + 60_000) {
+        existing.status = "scheduled";
+        existing.scheduledAt = validSubmittedPub;
+        existing.publishedAt = validSubmittedPub;
+      } else {
+        existing.publishedAt = validSubmittedPub;
+        existing.scheduledAt = null;
+      }
+    } else if (wasDraft || hadScheduledStatus || !existing.publishedAt) {
+      existing.publishedAt = now;
+      existing.scheduledAt = null;
+    } else {
+      existing.scheduledAt = null;
     }
-    existing.scheduledAt = null;
   } else if (data.publishedAt !== undefined) {
     existing.publishedAt = data.publishedAt ? new Date(data.publishedAt) : null;
   }
-  if (data.scheduledAt !== undefined && nextStatus !== "published") {
+  if (
+    data.scheduledAt !== undefined &&
+    existing.status !== "published" &&
+    existing.status !== "draft"
+  ) {
     existing.scheduledAt = data.scheduledAt ? new Date(data.scheduledAt) : null;
   }
-  if (nextStatus === "scheduled") {
+  if (existing.status === "scheduled") {
     if (!existing.scheduledAt || Number.isNaN(existing.scheduledAt.getTime())) {
       throw new Error("Scheduled articles require a scheduled date/time.");
     }
@@ -673,6 +713,7 @@ export async function deleteAdminArticle(actor: UserDto, articleId: string) {
   }
 
   await ArticleModel.deleteOne({ _id: existing._id });
+
   await recordAuditLog({
     actor,
     action: "delete",
@@ -802,6 +843,21 @@ export async function duplicateAdminArticle(actor: UserDto, articleId: string) {
     seo: source.seo,
   });
 
+  await saveArticleRevisionSnapshot(
+    created._id.toString(),
+    {
+      title: created.title,
+      excerpt: created.excerpt,
+      body: created.body,
+      titleHi: source.titleHi ?? "",
+      excerptHi: source.excerptHi ?? "",
+      bodyHi: source.bodyHi ?? "",
+      status: "draft",
+    },
+    actor,
+    `Duplicated from "${source.title}"`
+  );
+
   await recordAuditLog({
     actor,
     action: "create",
@@ -811,6 +867,43 @@ export async function duplicateAdminArticle(actor: UserDto, articleId: string) {
   });
 
   return { id: created._id.toString(), slug: created.slug, title: created.title };
+}
+
+function isDuplicateKeyError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const err = error as { code?: number; message?: string };
+  return err.code === 11000 || (typeof err.message === "string" && /\bE11000\b/i.test(err.message));
+}
+
+async function computeNextRevisionVersion(articleId: string, minFloor = 1): Promise<number> {
+  const maxDoc = await ArticleRevisionModel.findOne({ articleId })
+    .sort({ version: -1, createdAt: -1 })
+    .select("version")
+    .lean();
+  const existingMax =
+    typeof maxDoc?.version === "number" && Number.isFinite(maxDoc.version) ? maxDoc.version : 0;
+
+  const updatedArticle = await ArticleModel.findByIdAndUpdate(
+    articleId,
+    { $inc: { revisionCounter: 1 } },
+    { new: true }
+  )
+    .select("revisionCounter")
+    .lean();
+
+  const counterVal =
+    typeof updatedArticle?.revisionCounter === "number" &&
+    Number.isFinite(updatedArticle.revisionCounter)
+      ? updatedArticle.revisionCounter
+      : 1;
+
+  const candidate = Math.max(Math.trunc(minFloor), existingMax + 1, Math.trunc(counterVal));
+  if (candidate > counterVal) {
+    await ArticleModel.findByIdAndUpdate(articleId, {
+      $max: { revisionCounter: candidate },
+    }).catch(() => {});
+  }
+  return candidate;
 }
 
 async function saveArticleRevisionSnapshot(
@@ -828,28 +921,40 @@ async function saveArticleRevisionSnapshot(
   actor: UserDto,
   summary: string
 ): Promise<void> {
-  await ArticleRevisionModel.create({
-    articleId,
-    title: snap.title,
-    excerpt: snap.excerpt,
-    body: snap.body,
-    titleHi: snap.titleHi ?? "",
-    excerptHi: snap.excerptHi ?? "",
-    bodyHi: snap.bodyHi,
-    translationsHiJson: snap.translationsHiJson ?? "",
-    status: snap.status,
-    savedBy: actor.id,
-    savedByName: actor.name,
-    summary,
-  });
+  const MAX_RETRIES = 3;
+  let floor = 1;
 
-  const older = await ArticleRevisionModel.find({ articleId })
-    .sort({ createdAt: -1 })
-    .skip(25)
-    .select("_id")
-    .lean();
-  if (older.length > 0) {
-    await ArticleRevisionModel.deleteMany({ _id: { $in: older.map((o) => o._id) } });
+  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+    try {
+      const version = await computeNextRevisionVersion(articleId, floor);
+      await ArticleRevisionModel.create({
+        articleId,
+        version,
+        title: snap.title,
+        excerpt: snap.excerpt,
+        body: snap.body,
+        titleHi: snap.titleHi ?? "",
+        excerptHi: snap.excerptHi ?? "",
+        bodyHi: snap.bodyHi,
+        translationsHiJson: snap.translationsHiJson ?? "",
+        status: snap.status,
+        savedBy: actor.id,
+        savedByName: actor.name,
+        summary,
+      });
+      return;
+    } catch (error) {
+      if (isDuplicateKeyError(error) && attempt < MAX_RETRIES) {
+        floor += attempt + 2;
+        continue;
+      }
+      // Revisions are strictly best-effort so saving/publishing never fails due to history writes.
+      console.error(
+        `[revisions] Failed to record snapshot for article ${articleId} (attempt ${attempt + 1}):`,
+        error instanceof Error ? error.message : String(error)
+      );
+      return;
+    }
   }
 }
 
@@ -861,12 +966,13 @@ export async function listArticleRevisions(actor: UserDto, articleId: string) {
     throw new ApiAuthError("Forbidden: authors may only view their own article revisions.", 403);
   }
   const docs = await ArticleRevisionModel.find({ articleId })
-    .sort({ createdAt: -1 })
+    .sort({ version: -1, createdAt: -1 })
     .limit(25)
     .lean();
   return {
     items: docs.map((r) => ({
       id: r._id.toString(),
+      version: r.version ?? null,
       title: r.title,
       excerpt: r.excerpt,
       body: r.body,

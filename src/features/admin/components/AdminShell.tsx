@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   AlertTriangle,
   Bell,
@@ -26,6 +26,7 @@ import {
   X,
 } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
+import { AuthorAvatar } from "@/components/ui/AuthorAvatar";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { cn } from "@/lib/utils";
 import type { UserDto } from "@/server/auth/session";
@@ -88,6 +89,7 @@ function buildBreadcrumb(pathname: string): Array<{ label: string; href?: string
 
 export function AdminShell({ user, newEnquiriesCount, children }: AdminShellProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -105,15 +107,8 @@ export function AdminShell({ user, newEnquiriesCount, children }: AdminShellProp
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
-    window.location.assign("/admin/login");
+    router.replace("/admin/login");
   }
-
-  const initials = user.name
-    .split(" ")
-    .map((p) => p[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
 
   const sidebarContent = (
     <div
@@ -176,9 +171,12 @@ export function AdminShell({ user, newEnquiriesCount, children }: AdminShellProp
           className="flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 hover:bg-brand-white/10"
         >
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-white text-xs font-bold text-brand-blue">
-              {initials}
-            </span>
+            <AuthorAvatar
+              src={user.avatar}
+              name={user.name}
+              size="sm"
+              className="border-white/25"
+            />
             <div className="min-w-0">
               <p className="truncate text-xs font-semibold text-on-brand">{user.name}</p>
               <p className="truncate text-[11px] text-on-brand/65 capitalize">
@@ -282,9 +280,7 @@ export function AdminShell({ user, newEnquiriesCount, children }: AdminShellProp
                   aria-label="User menu"
                   className="flex items-center gap-1.5 rounded-pill border border-border bg-[var(--admin-card-subtle)] p-1 pr-2 text-xs font-semibold text-text"
                 >
-                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-brand-blue text-xs font-bold text-on-brand">
-                    {initials}
-                  </span>
+                  <AuthorAvatar src={user.avatar} name={user.name} size="xs" />
                   <ChevronDown className="h-3.5 w-3.5 text-muted" />
                 </button>
 

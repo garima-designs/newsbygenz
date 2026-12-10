@@ -71,6 +71,7 @@ const articleSchema = new Schema(
     featuredOrder: { type: Number, min: 0, default: 0 },
     latestOrder: { type: Number, min: 1, default: null },
     readTimeMinutes: { type: Number, min: 1, default: 1 },
+    revisionCounter: { type: Number, min: 0, default: 0 },
     views: { type: Number, min: 0, default: 0 },
     likes: { type: Number, min: 0, default: 0 },
     shares: { type: Number, min: 0, default: 0 },

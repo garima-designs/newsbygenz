@@ -3,6 +3,7 @@ import { Schema, model, models, type InferSchemaType, type Model, type Types } f
 const articleRevisionSchema = new Schema(
   {
     articleId: { type: Schema.Types.ObjectId, ref: "Article", required: true, index: true },
+    version: { type: Number, required: true, min: 1 },
     title: { type: String, default: "" },
     excerpt: { type: String, default: "" },
     body: { type: String, default: "" },
@@ -18,6 +19,7 @@ const articleRevisionSchema = new Schema(
   { timestamps: true }
 );
 
+articleRevisionSchema.index({ articleId: 1, version: -1 }, { unique: true });
 articleRevisionSchema.index({ articleId: 1, createdAt: -1 });
 
 export type ArticleRevisionDocument = InferSchemaType<typeof articleRevisionSchema> & {

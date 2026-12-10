@@ -166,6 +166,7 @@ export function LivePreviewModal({
 
 interface RevisionRow {
   id: string;
+  version?: number | null;
   title: string;
   excerpt: string;
   body: string;
@@ -289,6 +290,7 @@ export function RevisionHistoryModal({
           <button
             type="button"
             onClick={onClose}
+            aria-label="Close revisions"
             className="rounded-lg p-1 text-muted hover:text-text"
           >
             <X className="h-4 w-4" />
@@ -307,7 +309,14 @@ export function RevisionHistoryModal({
               className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface-muted/30 p-3"
             >
               <div className="min-w-0 flex-1">
-                <p className="font-bold text-text">{rev.summary}</p>
+                <p className="flex items-center gap-2 font-bold text-text">
+                  {typeof rev.version === "number" && (
+                    <span className="rounded-md bg-[var(--admin-status-blue-bg)] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[var(--admin-status-blue-text)]">
+                      v{rev.version}
+                    </span>
+                  )}
+                  <span>{rev.summary}</span>
+                </p>
                 <p className="truncate text-muted">{rev.title}</p>
                 <p className="mt-0.5 text-[11px] text-muted">
                   By {rev.savedByName} ·{" "}

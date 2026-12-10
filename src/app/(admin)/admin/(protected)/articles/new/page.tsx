@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { AdminPageSkeleton } from "@/features/admin/components/AdminPageSkeleton";
 import { ArticleEditorClient } from "@/features/admin/editor/ArticleEditorClient";
+import { utcToIstDateAndTime } from "@/lib/editorial";
 import { requireSession } from "@/server/auth/guards";
 import { connectToDatabase } from "@/server/db/connect";
 import { ArticleModel } from "@/server/models";
@@ -71,7 +72,7 @@ async function NewArticleContent() {
         thumbnailSrc: "",
         status: "draft",
         scheduledAt: "",
-        publishedAt: "",
+        publishedAt: utcToIstDateAndTime(new Date()).combined,
         readTimeMinutes: "",
         isFeatured: false,
         featuredOrder: 0,

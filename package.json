@@ -40,6 +40,7 @@
     "@tiptap/starter-kit": "^3.35.1",
     "@vercel/blob": "^2.9.0",
     "bcryptjs": "^3.0.3",
+    "cloudinary": "^2.11.0",
     "jose": "^6.3.0",
     "lucide-react": "^1.88.0",
     "mongoose": "^9.13.2",

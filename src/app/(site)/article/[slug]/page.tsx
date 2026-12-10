@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { Container } from "@/components/ui/Container";
 import { ArticlePageView } from "@/features/articles/ArticlePageView";
 import { buildSafeArticleHtmlAndToc } from "@/features/articles/articleHtml.utils";
+import { getCloudinaryOgUrl } from "@/lib/cloudinary";
 import { slugify } from "@/lib/editorial";
 import { SITE_CONFIG } from "@/lib/site.config";
 import { canAccessArticle, getAuthenticatedUser } from "@/server/auth/guards";
@@ -49,7 +50,8 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
   const ogDescription = isHindiPrimary
     ? hiT?.seoDescription || hiT?.standfirst || article.excerptHi || article.excerpt
     : article.seo?.description || article.excerpt;
-  const ogImage = article.seo?.ogImage || article.heroImage.src;
+  const rawOgImage = article.seo?.ogImage || article.heroImage.src;
+  const ogImage = rawOgImage ? getCloudinaryOgUrl(rawOgImage) : "";
 
   return {
     title: ogTitle,

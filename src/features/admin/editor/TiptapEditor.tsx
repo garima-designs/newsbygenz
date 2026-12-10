@@ -246,8 +246,11 @@ export function TiptapEditor({
       try {
         if (files.length === 1) {
           setUploadPercent(5);
-          const asset = await uploadImageFileWithProgress(files[0]!, "", (pct) =>
-            setUploadPercent(pct)
+          const asset = await uploadImageFileWithProgress(
+            files[0]!,
+            "",
+            (pct) => setUploadPercent(pct),
+            { kind: "body" }
           );
           editor
             .chain()
@@ -273,9 +276,14 @@ export function TiptapEditor({
           for (let i = 0; i < files.length; i++) {
             const base = Math.round((i / files.length) * 100);
             setUploadPercent(base);
-            const asset = await uploadImageFileWithProgress(files[i]!, "", (pct) => {
-              setUploadPercent(Math.min(99, Math.round(base + pct / files.length)));
-            });
+            const asset = await uploadImageFileWithProgress(
+              files[i]!,
+              "",
+              (pct) => {
+                setUploadPercent(Math.min(99, Math.round(base + pct / files.length)));
+              },
+              { kind: "body" }
+            );
             uploadedItems.push({
               src: asset.url,
               alt: asset.alt || `Gallery image ${i + 1}`,

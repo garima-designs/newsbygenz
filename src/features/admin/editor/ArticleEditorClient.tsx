@@ -27,6 +27,7 @@ import {
   istDateTimeToUtcIso,
   slugify,
   stripHtmlToText,
+  utcToIstDateAndTime,
 } from "@/lib/editorial";
 import { cn } from "@/lib/utils";
 import { useAdminFeedback } from "../components/AdminToast";
@@ -141,6 +142,7 @@ export function ArticleEditorClient({
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploadingHero, setUploadingHero] = useState(false);
+  const [heroUploadError, setHeroUploadError] = useState("");
   const [autosaveStatus, setAutosaveStatus] = useState("");
   const [mediaModalCallback, setMediaModalCallback] = useState<
     ((url: string, alt: string) => void) | null
@@ -149,6 +151,11 @@ export function ArticleEditorClient({
   const [previewOpen, setPreviewOpen] = useState(false);
   const [revisionsOpen, setRevisionsOpen] = useState(false);
   const [duplicating, setDuplicating] = useState(false);
+  const [publishedAtTouched, setPublishedAtTouched] = useState(false);
+
+  const savingRef = useRef(false);
+  const autosaveInFlightRef = useRef(false);
+  const autosaveAbortRef = useRef<AbortController | null>(null);
 
   const defaultHiMeta: EditorHindiTranslation = {
     heroHighlight: "",
@@ -161,6 +168,59 @@ export function ArticleEditorClient({
   };
 
   const storageKey = `kbg-admin-draft-${initialArticle.id || "new"}`;
+
+  function buildSavePayload(
+    effectiveStatus: EditorInitialArticle["status"],
+    reviewRequestedFlag: boolean,
+    scheduledUtcIso: string | null,
+    publishedUtcIso?: string
+  ) {
+    const effectiveSlug =
+      form.slug.trim() || slugify(form.title) || `story-${Date.now().toString(36)}`;
+    return {
+      ...form,
+      slug: effectiveSlug,
+      displayMode: form.displayMode ?? "toggle",
+      heroImage: {
+        ...form.heroImage,
+        alt:
+          form.heroImage.alt.trim() ||
+          defaultHiMeta.coverAlt.trim() ||
+          form.title.trim() ||
+          form.titleHi.trim() ||
+          "Khabar By GenZ article cover",
+      },
+      translations: {
+        hi: {
+          title: form.titleHi || "",
+          standfirst: form.excerptHi || "",
+          body: form.bodyHi || "",
+          heroHighlight: defaultHiMeta.heroHighlight || "",
+          keyPoints: defaultHiMeta.keyPoints,
+          pullQuote: form.pullQuoteHi || "",
+          coverAlt: defaultHiMeta.coverAlt || "",
+          coverCaption: defaultHiMeta.coverCaption || "",
+          seoTitle: defaultHiMeta.seoTitle || "",
+          seoDescription: defaultHiMeta.seoDescription || "",
+        },
+      },
+      status: effectiveStatus,
+      reviewRequested: reviewRequestedFlag,
+      scheduledAt: effectiveStatus === "scheduled" ? scheduledUtcIso : null,
+      publishedAt: publishedUtcIso || undefined,
+      readTimeMinutes:
+        typeof form.readTimeMinutes === "number" && form.readTimeMinutes > 0
+          ? form.readTimeMinutes
+          : undefined,
+      thumbnail: form.thumbnailSrc?.trim()
+        ? {
+            src: form.thumbnailSrc.trim(),
+            alt: form.heroImage.alt || form.title || form.titleHi || "Article thumbnail",
+          }
+        : undefined,
+      featuredOrder: form.isFeatured ? Math.max(1, form.featuredOrder || 1) : 0,
+    };
+  }
 
   // Restore local draft asynchronously after hydration for unsaved new articles
   useEffect(() => {
@@ -182,19 +242,61 @@ export function ArticleEditorClient({
     return () => clearTimeout(timer);
   }, [mode, storageKey]);
 
-  // Autosave draft periodically & warn on unload when dirty
+  // Autosave draft periodically (localStorage + single-flight debounced server draft sync)
   useEffect(() => {
     if (!dirty) return;
-    const timer = setTimeout(() => {
+    const localTimer = setTimeout(() => {
       try {
         localStorage.setItem(storageKey, JSON.stringify(form));
-        setAutosaveStatus(`Draft autosaved at ${new Date().toLocaleTimeString()}`);
+        setAutosaveStatus(`Draft cached at ${new Date().toLocaleTimeString()}`);
       } catch {
         // Ignore quota errors
       }
     }, 1500);
-    return () => clearTimeout(timer);
-  }, [dirty, form, storageKey]);
+
+    const canServerAutosave =
+      mode === "edit" &&
+      Boolean(form.id) &&
+      form.status === "draft" &&
+      ((form.title.trim().length >= 5 && stripHtmlToText(form.body || "").length >= 5) ||
+        ((form.titleHi || "").trim().length >= 3 &&
+          stripHtmlToText(form.bodyHi || "").length >= 5));
+
+    const serverTimer = canServerAutosave
+      ? setTimeout(async () => {
+          if (savingRef.current || autosaveInFlightRef.current || !form.id) return;
+          autosaveInFlightRef.current = true;
+          const controller = new AbortController();
+          autosaveAbortRef.current = controller;
+          try {
+            const payload = buildSavePayload("draft", form.reviewRequested ?? false, null);
+            const res = await fetch(`/api/admin/articles/${form.id}`, {
+              method: "PATCH",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify(payload),
+              signal: controller.signal,
+            });
+            if (res.ok) {
+              setDirty(false);
+              setAutosaveStatus(`Autosaved at ${new Date().toLocaleTimeString()}`);
+            }
+          } catch {
+            // Silent ignore on abort / transient background autosave
+          } finally {
+            autosaveInFlightRef.current = false;
+            if (autosaveAbortRef.current === controller) {
+              autosaveAbortRef.current = null;
+            }
+          }
+        }, 3500)
+      : undefined;
+
+    return () => {
+      clearTimeout(localTimer);
+      if (serverTimer) clearTimeout(serverTimer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dirty, form, mode, storageKey]);
 
   useEffect(() => {
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -286,14 +388,18 @@ export function ArticleEditorClient({
     const file = e.target.files?.[0];
     if (!file) return;
     setUploadingHero(true);
+    setHeroUploadError("");
     try {
       const fd = new FormData();
       fd.append("file", file);
+      fd.append("kind", "cover");
       fd.append("alt", form.heroImage.alt || form.title || file.name);
       const res = await fetch("/api/admin/media", { method: "POST", body: fd });
-      const data = (await res.json()) as { url?: string; error?: string };
+      const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
       if (!res.ok || !data.url) {
-        notify(data.error || "Image upload failed.", "error");
+        const message = data.error || "Cover image upload failed.";
+        setHeroUploadError(message);
+        notify(message, "error");
         return;
       }
       setForm((prev) => ({
@@ -306,8 +412,13 @@ export function ArticleEditorClient({
       }));
       setDirty(true);
       notify("Hero image uploaded and optimized.", "success");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Cover image upload failed.";
+      setHeroUploadError(message);
+      notify(message, "error");
     } finally {
       setUploadingHero(false);
+      e.target.value = "";
     }
   }
 
@@ -374,6 +485,8 @@ export function ArticleEditorClient({
     overrideStatus?: EditorInitialArticle["status"],
     extraFlags?: { reviewRequested?: boolean }
   ) {
+    if (savingRef.current) return;
+
     const hasEn = form.title.trim().length >= 5 && stripHtmlToText(form.body || "").length >= 5;
     const hasHi =
       (form.titleHi || "").trim().length >= 3 && stripHtmlToText(form.bodyHi || "").length >= 5;
@@ -385,7 +498,20 @@ export function ArticleEditorClient({
       return;
     }
 
-    const effectiveStatus = overrideStatus ?? form.status;
+    let effectiveStatus = overrideStatus ?? form.status;
+    if (effectiveStatus === "published" || effectiveStatus === "scheduled") {
+      if (uploadingHero) {
+        notify("Wait for the cover image upload to finish before publishing.", "error");
+        return;
+      }
+      if (heroUploadError) {
+        notify(
+          `Cover image upload failed (${heroUploadError}). Retry upload or clear the error before publishing.`,
+          "error"
+        );
+        return;
+      }
+    }
     if (
       currentUserRole === "author" &&
       (effectiveStatus === "published" || effectiveStatus === "scheduled")
@@ -394,6 +520,8 @@ export function ArticleEditorClient({
       return;
     }
     let scheduledUtcIso: string | null = null;
+    let publishedUtcIso: string | undefined = undefined;
+
     if (effectiveStatus === "scheduled") {
       if (!form.scheduledAt?.trim()) {
         notify("Select a future date and time in IST to schedule.", "error");
@@ -404,59 +532,33 @@ export function ArticleEditorClient({
         notify("Scheduled IST date and time must be in the future.", "error");
         return;
       }
+    } else if (effectiveStatus === "published") {
+      const shouldUsePickerValue = publishedAtTouched || initialArticle.status === "published";
+      const candidateUtc =
+        shouldUsePickerValue && form.publishedAt?.trim()
+          ? istDateTimeToUtcIso(form.publishedAt)
+          : undefined;
+      if (candidateUtc && new Date(candidateUtc).getTime() > Date.now() + 60_000) {
+        effectiveStatus = "scheduled";
+        scheduledUtcIso = candidateUtc;
+      } else if (candidateUtc) {
+        publishedUtcIso = candidateUtc;
+      }
     }
 
-    const publishedUtcIso = form.publishedAt?.trim()
-      ? istDateTimeToUtcIso(form.publishedAt)
-      : undefined;
-
+    savingRef.current = true;
     setSaving(true);
+    if (autosaveAbortRef.current) {
+      autosaveAbortRef.current.abort();
+      autosaveAbortRef.current = null;
+    }
     try {
-      const effectiveSlug =
-        form.slug.trim() || slugify(form.title) || `story-${Date.now().toString(36)}`;
-      const payload = {
-        ...form,
-        slug: effectiveSlug,
-        displayMode: form.displayMode ?? "toggle",
-        heroImage: {
-          ...form.heroImage,
-          alt:
-            form.heroImage.alt.trim() ||
-            defaultHiMeta.coverAlt.trim() ||
-            form.title.trim() ||
-            form.titleHi.trim() ||
-            "Khabar By GenZ article cover",
-        },
-        translations: {
-          hi: {
-            title: form.titleHi || "",
-            standfirst: form.excerptHi || "",
-            body: form.bodyHi || "",
-            heroHighlight: defaultHiMeta.heroHighlight || "",
-            keyPoints: defaultHiMeta.keyPoints,
-            pullQuote: form.pullQuoteHi || "",
-            coverAlt: defaultHiMeta.coverAlt || "",
-            coverCaption: defaultHiMeta.coverCaption || "",
-            seoTitle: defaultHiMeta.seoTitle || "",
-            seoDescription: defaultHiMeta.seoDescription || "",
-          },
-        },
-        status: effectiveStatus,
-        reviewRequested: extraFlags?.reviewRequested ?? form.reviewRequested ?? false,
-        scheduledAt: effectiveStatus === "scheduled" ? scheduledUtcIso : null,
-        publishedAt: publishedUtcIso || undefined,
-        readTimeMinutes:
-          typeof form.readTimeMinutes === "number" && form.readTimeMinutes > 0
-            ? form.readTimeMinutes
-            : undefined,
-        thumbnail: form.thumbnailSrc?.trim()
-          ? {
-              src: form.thumbnailSrc.trim(),
-              alt: form.heroImage.alt || form.title || form.titleHi || "Article thumbnail",
-            }
-          : undefined,
-        featuredOrder: form.isFeatured ? Math.max(1, form.featuredOrder || 1) : 0,
-      };
+      const payload = buildSavePayload(
+        effectiveStatus,
+        extraFlags?.reviewRequested ?? form.reviewRequested ?? false,
+        scheduledUtcIso,
+        publishedUtcIso ?? undefined
+      );
 
       const url = mode === "edit" ? `/api/admin/articles/${form.id}` : "/api/admin/articles";
       const method = mode === "edit" ? "PATCH" : "POST";
@@ -488,6 +590,7 @@ export function ArticleEditorClient({
         router.refresh();
       }
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   }
@@ -1307,7 +1410,7 @@ export function ArticleEditorClient({
             {form.status !== "scheduled" && (
               <div>
                 <label className="mb-1 block text-xs font-semibold text-text">
-                  Published Date &amp; Time (IST — optional override)
+                  Published Date &amp; Time (IST — future dates auto-schedule)
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   <input
@@ -1315,7 +1418,10 @@ export function ArticleEditorClient({
                     type="date"
                     value={(form.publishedAt || "").split("T")[0] || ""}
                     onChange={(e) => {
-                      const t = (form.publishedAt || "").split("T")[1] || "09:00";
+                      const t =
+                        (form.publishedAt || "").split("T")[1] ||
+                        utcToIstDateAndTime(new Date()).time;
+                      setPublishedAtTouched(true);
                       updateField("publishedAt", e.target.value ? `${e.target.value}T${t}` : "");
                     }}
                     className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-2.5 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
@@ -1327,7 +1433,8 @@ export function ArticleEditorClient({
                     onChange={(e) => {
                       const d =
                         (form.publishedAt || "").split("T")[0] ||
-                        new Date().toISOString().slice(0, 10);
+                        utcToIstDateAndTime(new Date()).date;
+                      setPublishedAtTouched(true);
                       updateField("publishedAt", e.target.value ? `${d}T${e.target.value}` : d);
                     }}
                     className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-2.5 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
@@ -1622,6 +1729,7 @@ export function ArticleEditorClient({
                 type="button"
                 onClick={() =>
                   setMediaModalCallback(() => (url: string, alt: string) => {
+                    setHeroUploadError("");
                     setForm((prev) => ({
                       ...prev,
                       heroImage: {
@@ -1638,6 +1746,22 @@ export function ArticleEditorClient({
                 Choose from Library
               </button>
             </div>
+
+            {heroUploadError && (
+              <div
+                role="alert"
+                className="flex items-start justify-between gap-2 rounded-xl border border-brand-red/40 bg-[var(--admin-status-red-bg)] px-3 py-2 text-xs text-[var(--admin-status-red-text)]"
+              >
+                <span>{heroUploadError}</span>
+                <button
+                  type="button"
+                  onClick={() => setHeroUploadError("")}
+                  className="shrink-0 font-bold underline"
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
 
             {form.heroImage.src && (
               <div>

@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import type { UserDto } from "@/server/auth/session";
 import { validateImageUpload } from "@/server/auth/security";
 import { connectToDatabase } from "@/server/db/connect";
@@ -7,10 +8,11 @@ import {
   EnquiryModel,
   MediaModel,
   SettingModel,
+  UserModel,
 } from "@/server/models";
 import { recordAuditLog } from "@/server/services/audit.service";
 import { invalidateContentTags } from "@/server/services/revalidate";
-import { getStorageProvider } from "@/server/services/storage";
+import { getStorageProvider, type ImageAssetKind } from "@/server/services/storage";
 import {
   bulkEnquiryActionSchema,
   createPublicEnquirySchema,
@@ -188,7 +190,71 @@ export async function exportEnquiriesCsv(): Promise<string> {
   return [header.join(","), ...rows].join("\r\n");
 }
 
-export async function listMediaLibrary(page = 1, limit = 24, search?: string) {
+async function getReferencedMediaContext() {
+  const [articles, categories, users, settings] = await Promise.all([
+    ArticleModel.find(
+      {},
+      {
+        "heroImage.src": 1,
+        "thumbnail.src": 1,
+        "seo.ogImage": 1,
+        body: 1,
+        bodyHi: 1,
+        "translations.hi.body": 1,
+      }
+    ).lean(),
+    CategoryModel.find({ coverImage: { $ne: "" } }, { coverImage: 1 }).lean(),
+    UserModel.find({ avatar: { $ne: "" } }, { avatar: 1 }).lean(),
+    SettingModel.find({}).lean(),
+  ]);
+
+  const exactUrls = new Set<string>();
+  const bodyBlobs: string[] = [];
+
+  for (const a of articles) {
+    if (a.heroImage?.src) exactUrls.add(a.heroImage.src);
+    if (a.thumbnail?.src) exactUrls.add(a.thumbnail.src);
+    if (a.seo?.ogImage) exactUrls.add(a.seo.ogImage);
+    if (typeof a.body === "string" && a.body) bodyBlobs.push(a.body);
+    if (typeof a.bodyHi === "string" && a.bodyHi) bodyBlobs.push(a.bodyHi);
+    const hiBody = (a as { translations?: { hi?: { body?: string } } }).translations?.hi?.body;
+    if (typeof hiBody === "string" && hiBody) bodyBlobs.push(hiBody);
+  }
+  for (const c of categories) {
+    if (c.coverImage) exactUrls.add(c.coverImage);
+  }
+  for (const u of users) {
+    if (u.avatar) exactUrls.add(u.avatar);
+  }
+  const settingsBlob = JSON.stringify(settings.map((s) => s.value ?? null));
+  const combinedBodies = bodyBlobs.join("\n");
+
+  const isReferenced = (media: { url: string; secure_url?: string; public_id?: string }) => {
+    const candidates = [media.url, media.secure_url].filter((v): v is string => Boolean(v));
+    for (const candidate of candidates) {
+      if (exactUrls.has(candidate)) return true;
+      if (combinedBodies.includes(candidate)) return true;
+      if (settingsBlob.includes(candidate)) return true;
+    }
+    if (media.public_id) {
+      for (const u of exactUrls) {
+        if (u.includes(media.public_id)) return true;
+      }
+      if (combinedBodies.includes(media.public_id)) return true;
+      if (settingsBlob.includes(media.public_id)) return true;
+    }
+    return false;
+  };
+
+  return { isReferenced };
+}
+
+export async function listMediaLibrary(
+  page = 1,
+  limit = 24,
+  search?: string,
+  filterMode: "all" | "unused" = "all"
+) {
   await connectToDatabase();
   const safePage = Math.max(1, page);
   const safeLimit = Math.min(60, Math.max(1, limit));
@@ -196,7 +262,31 @@ export async function listMediaLibrary(page = 1, limit = 24, search?: string) {
   if (search?.trim()) {
     const escaped = search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const rx = new RegExp(escaped, "i");
-    filter.$or = [{ filename: rx }, { alt: rx }];
+    filter.$or = [{ filename: rx }, { alt: rx }, { caption: rx }, { credit: rx }];
+  }
+
+  const [{ isReferenced }, storageAgg, allMediaRefs] = await Promise.all([
+    getReferencedMediaContext(),
+    MediaModel.aggregate<{ totalBytes: number }>([
+      {
+        $group: {
+          _id: null,
+          totalBytes: {
+            $sum: { $cond: [{ $gt: ["$bytes", 0] }, "$bytes", "$size"] },
+          },
+        },
+      },
+    ]),
+    MediaModel.find({}, { _id: 1, url: 1, secure_url: 1, public_id: 1 }).lean(),
+  ]);
+
+  const unusedIds = allMediaRefs
+    .filter((m) => !isReferenced({ url: m.url, secure_url: m.secure_url, public_id: m.public_id }))
+    .map((m) => m._id);
+  const unusedIdSet = new Set(unusedIds.map((id) => id.toString()));
+
+  if (filterMode === "unused") {
+    filter._id = { $in: unusedIds };
   }
 
   const [items, total] = await Promise.all([
@@ -215,15 +305,23 @@ export async function listMediaLibrary(page = 1, limit = 24, search?: string) {
       return {
         id: m._id.toString(),
         url: m.url,
+        secure_url: m.secure_url || m.url,
+        public_id: m.public_id || "",
         avifUrl: m.avifUrl,
         thumbUrl: m.thumbUrl,
         blurDataURL: m.blurDataURL,
         filename: m.filename,
         mime: m.mime,
-        size: m.size,
+        format: m.format || (m.mime === "image/png" ? "png" : "webp"),
+        size: m.bytes || m.size,
+        bytes: m.bytes || m.size,
         width: m.width,
         height: m.height,
+        kind: m.kind || "general",
         alt: m.alt,
+        caption: m.caption || "",
+        credit: m.credit || "",
+        inUse: !unusedIdSet.has(m._id.toString()),
         uploadedBy: uploader?.name || "Staff",
         createdAt: m.createdAt
           ? new Date(m.createdAt as string | Date).toISOString()
@@ -231,6 +329,8 @@ export async function listMediaLibrary(page = 1, limit = 24, search?: string) {
       };
     }),
     total,
+    unusedCount: unusedIds.length,
+    totalStorageBytes: storageAgg[0]?.totalBytes ?? 0,
     page: safePage,
     totalPages: Math.max(1, Math.ceil(total / safeLimit)),
   };
@@ -241,7 +341,8 @@ export async function uploadMediaAsset(
   fileBuffer: Buffer,
   filename: string,
   declaredMime: string,
-  altText = ""
+  altText = "",
+  options?: { kind?: ImageAssetKind; caption?: string; credit?: string }
 ) {
   await connectToDatabase();
   const validation = validateImageUpload(fileBuffer, declaredMime);
@@ -249,20 +350,62 @@ export async function uploadMediaAsset(
     throw new Error(validation.reason);
   }
 
+  const kind: ImageAssetKind = options?.kind ?? "general";
+  const sourceHash = crypto.createHash("sha256").update(fileBuffer).digest("hex");
+
+  const existingCandidates = await MediaModel.find({ hash: sourceHash }).lean();
+  const reusable = existingCandidates.find((candidate) => {
+    const candidateKind = candidate.kind || "general";
+    if (kind === "avatar") return candidateKind === "avatar";
+    if (candidateKind === "avatar") return false;
+    if (kind === "cover") return candidateKind === "cover" || (candidate.width ?? 0) >= 1200;
+    return true;
+  });
+
+  if (reusable) {
+    return {
+      id: reusable._id.toString(),
+      url: reusable.url,
+      secure_url: reusable.secure_url || reusable.url,
+      public_id: reusable.public_id || "",
+      avifUrl: reusable.avifUrl,
+      thumbUrl: reusable.thumbUrl,
+      blurDataURL: reusable.blurDataURL,
+      filename: reusable.filename,
+      format: reusable.format || "webp",
+      width: reusable.width,
+      height: reusable.height,
+      alt: reusable.alt,
+      caption: reusable.caption || "",
+      credit: reusable.credit || "",
+      size: reusable.bytes || reusable.size,
+      bytes: reusable.bytes || reusable.size,
+      deduplicated: true,
+    };
+  }
+
   const storage = getStorageProvider();
-  const stored = await storage.saveImage(fileBuffer, filename);
+  const stored = await storage.saveImage(fileBuffer, filename, { kind });
 
   const created = await MediaModel.create({
     url: stored.url,
+    secure_url: stored.secureUrl || stored.url,
+    public_id: stored.publicId || "",
     avifUrl: stored.avifUrl,
     thumbUrl: stored.thumbUrl,
     blurDataURL: stored.blurDataURL,
     filename,
     mime: stored.mime,
+    format: stored.format || (stored.mime === "image/png" ? "png" : "webp"),
     size: stored.size,
+    bytes: stored.bytes ?? stored.size,
     width: stored.width,
     height: stored.height,
+    hash: sourceHash,
+    kind,
     alt: altText.trim() || filename.replace(/\.[^.]+$/, ""),
+    caption: options?.caption?.trim() || "",
+    credit: options?.credit?.trim() || "",
     uploadedBy: actor.id,
   });
 
@@ -277,14 +420,21 @@ export async function uploadMediaAsset(
   return {
     id: created._id.toString(),
     url: created.url,
+    secure_url: created.secure_url || created.url,
+    public_id: created.public_id || "",
     avifUrl: created.avifUrl,
     thumbUrl: created.thumbUrl,
     blurDataURL: created.blurDataURL,
     filename: created.filename,
+    format: created.format || "webp",
     width: created.width,
     height: created.height,
     alt: created.alt,
-    size: created.size,
+    caption: created.caption || "",
+    credit: created.credit || "",
+    size: created.bytes || created.size,
+    bytes: created.bytes || created.size,
+    deduplicated: false,
   };
 }
 
@@ -296,7 +446,7 @@ export async function updateMediaAltText(actor: UserDto, mediaId: string, rawInp
   const doc = await MediaModel.findByIdAndUpdate(
     mediaId,
     { $set: { alt: parsed.data.alt } },
-    { new: true }
+    { returnDocument: "after" }
   );
   if (!doc) throw new Error("Media asset not found.");
   await recordAuditLog({
@@ -314,27 +464,21 @@ export async function deleteMediaSafely(actor: UserDto, mediaId: string) {
   const media = await MediaModel.findById(mediaId);
   if (!media) throw new Error("Media asset not found.");
 
-  const escapedUrl = media.url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const [usedInArticle, usedInCategory] = await Promise.all([
-    ArticleModel.exists({
-      $or: [
-        { "heroImage.src": media.url },
-        { "thumbnail.src": media.url },
-        { "seo.ogImage": media.url },
-        { body: new RegExp(escapedUrl) },
-      ],
-    }),
-    CategoryModel.exists({ coverImage: media.url }),
-  ]);
-
-  if (usedInArticle || usedInCategory) {
+  const { isReferenced } = await getReferencedMediaContext();
+  if (
+    isReferenced({
+      url: media.url,
+      secure_url: media.secure_url,
+      public_id: media.public_id,
+    })
+  ) {
     throw new Error(
-      "Cannot delete this image because it is currently referenced by an article or category."
+      "Cannot delete this image because it is currently used by an article, author, category, or site setting."
     );
   }
 
   const storage = getStorageProvider();
-  await storage.deleteImage(media.url);
+  await storage.deleteImage(media.url, media.public_id || undefined);
   await MediaModel.deleteOne({ _id: media._id });
 
   await recordAuditLog({
@@ -345,6 +489,50 @@ export async function deleteMediaSafely(actor: UserDto, mediaId: string) {
     summary: `Deleted media "${media.filename}"`,
   });
   return { ok: true };
+}
+
+export async function bulkDeleteUnusedMedia(actor: UserDto, mediaIds?: string[]) {
+  await connectToDatabase();
+  const { isReferenced } = await getReferencedMediaContext();
+  const query = mediaIds && mediaIds.length > 0 ? { _id: { $in: mediaIds } } : {};
+  const docs = await MediaModel.find(query);
+  const storage = getStorageProvider();
+
+  let deleted = 0;
+  let skippedInUse = 0;
+  const errors: string[] = [];
+
+  for (const media of docs) {
+    if (
+      isReferenced({
+        url: media.url,
+        secure_url: media.secure_url,
+        public_id: media.public_id,
+      })
+    ) {
+      skippedInUse += 1;
+      continue;
+    }
+    try {
+      await storage.deleteImage(media.url, media.public_id || undefined);
+      await MediaModel.deleteOne({ _id: media._id });
+      deleted += 1;
+    } catch (err) {
+      errors.push(`${media.filename}: ${err instanceof Error ? err.message : "Delete failed"}`);
+    }
+  }
+
+  if (deleted > 0) {
+    await recordAuditLog({
+      actor,
+      action: "delete",
+      targetType: "media",
+      targetId: "bulk",
+      summary: `Bulk deleted ${deleted} unused media asset(s)`,
+    });
+  }
+
+  return { ok: true, deleted, skippedInUse, errors };
 }
 
 import type { SiteSettingsDto } from "@/types/settings";

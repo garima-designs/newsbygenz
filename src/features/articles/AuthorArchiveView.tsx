@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { AuthorAvatar } from "@/components/ui/AuthorAvatar";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Container } from "@/components/ui/Container";
-import { SafeImage } from "@/components/ui/SafeImage";
 import { useLocale, useMessages } from "@/i18n/context";
 import { localized } from "@/i18n/localized";
 import type { Article } from "@/types";
@@ -45,15 +45,12 @@ export function AuthorArchiveView({
         <Breadcrumbs items={[{ label: author.name }]} />
 
         <div className="mt-5 flex flex-wrap items-center gap-6 rounded-card border border-border bg-surface p-6 shadow-card md:p-9">
-          <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-full border-2 border-brand-blue bg-bg">
-            <SafeImage
-              src={author.avatar}
-              alt={author.name}
-              fill
-              sizes="96px"
-              className="object-cover"
-            />
-          </div>
+          <AuthorAvatar
+            src={author.avatar}
+            name={author.name}
+            size="xl"
+            className="border-2 border-brand-blue"
+          />
 
           <div className="min-w-0 flex-1 space-y-2">
             <span className="inline-flex rounded-pill bg-brand-blue/10 px-3 py-1 text-xs font-bold text-brand-blue uppercase">

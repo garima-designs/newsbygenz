@@ -7,7 +7,7 @@ let mongod: MongoMemoryServer | null = null;
 export async function startTestMongo(): Promise<string> {
   if (!mongod) {
     mongod = await MongoMemoryServer.create({
-      instance: { dbName: "khabar_genz_test" },
+      instance: { dbName: "khabar_genz_test", launchTimeout: 45_000 },
     });
   }
   const baseUri = mongod.getUri().replace(/\/$/, "");

@@ -1,22 +1,35 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Globe, KeyRound, Plus, Save, Share2, Trash2 } from "lucide-react";
+import { Globe, KeyRound, Plus, Save, Share2, Trash2, UserCircle2 } from "lucide-react";
 import type { SiteSettingsDto } from "@/types/settings";
 import { useAdminFeedback } from "../components/AdminToast";
+import { ProfilePhotoUploader } from "../components/ProfilePhotoUploader";
 
 export function SettingsManagerClient({
   initialSettings,
   canEditSiteSettings,
   userEmail,
+  userProfile,
 }: {
   initialSettings: SiteSettingsDto;
   canEditSiteSettings: boolean;
   userEmail: string;
+  userProfile?: {
+    name: string;
+    avatar: string;
+    authorTitle: string;
+    bio: string;
+  };
 }) {
   const { notify } = useAdminFeedback();
   const [settings, setSettings] = useState<SiteSettingsDto>(initialSettings);
   const [savingSettings, setSavingSettings] = useState(false);
+
+  const [profileAvatar, setProfileAvatar] = useState(userProfile?.avatar ?? "");
+  const [profileTitle, setProfileTitle] = useState(userProfile?.authorTitle ?? "Contributor");
+  const [profileBio, setProfileBio] = useState(userProfile?.bio ?? "");
+  const [savingProfile, setSavingProfile] = useState(false);
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -41,6 +54,30 @@ export function SettingsManagerClient({
       }
     } finally {
       setSavingSettings(false);
+    }
+  }
+
+  async function saveMyProfile(e: FormEvent) {
+    e.preventDefault();
+    setSavingProfile(true);
+    try {
+      const res = await fetch("/api/auth/profile", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          avatar: profileAvatar,
+          authorTitle: profileTitle,
+          bio: profileBio,
+        }),
+      });
+      if (res.ok) {
+        notify("Your author profile & photo were updated.", "success");
+      } else {
+        const j = (await res.json().catch(() => ({}))) as { error?: string };
+        notify(j.error || "Could not update profile.", "error");
+      }
+    } finally {
+      setSavingProfile(false);
     }
   }
 
@@ -615,70 +652,124 @@ export function SettingsManagerClient({
           )}
         </form>
 
-        <form
-          id="password"
-          onSubmit={(e) => void changePassword(e)}
-          className="h-fit space-y-4 rounded-2xl border border-border bg-[var(--admin-card)] p-5 shadow-card"
-        >
-          <div className="flex items-center gap-2 border-b border-border pb-3">
-            <KeyRound className="h-5 w-5 text-primary" />
-            <h2 className="font-heading text-lg font-bold text-text">Change Password</h2>
-          </div>
-
-          <p className="text-xs text-muted">
-            Signed in as <span className="font-semibold text-text">{userEmail}</span>
-          </p>
-
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-muted">Current Password</label>
-            <input
-              type="password"
-              required
-              autoComplete="current-password"
-              value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
-              className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-text"
-            />
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-muted">
-              New Password (min 8 chars)
-            </label>
-            <input
-              type="password"
-              required
-              minLength={8}
-              autoComplete="new-password"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-text"
-            />
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-muted">
-              Confirm New Password
-            </label>
-            <input
-              type="password"
-              required
-              minLength={8}
-              autoComplete="new-password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-text"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={savingPassword}
-            className="w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-on-brand hover:bg-primary-hover disabled:opacity-60"
+        <div className="space-y-6">
+          <form
+            id="profile"
+            onSubmit={(e) => void saveMyProfile(e)}
+            className="h-fit space-y-4 rounded-2xl border border-border bg-[var(--admin-card)] p-5 shadow-card"
           >
-            {savingPassword ? "Updating..." : "Update Password"}
-          </button>
-        </form>
+            <div className="flex items-center gap-2 border-b border-border pb-3">
+              <UserCircle2 className="h-5 w-5 text-primary" />
+              <h2 className="font-heading text-lg font-bold text-text">My Author Profile</h2>
+            </div>
+
+            <ProfilePhotoUploader
+              value={profileAvatar}
+              name={userProfile?.name || userEmail}
+              onChange={setProfileAvatar}
+              onError={(msg) => notify(msg, "error")}
+              onSuccess={(msg) => notify(msg, "success")}
+            />
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-muted">Byline Role</label>
+              <input
+                value={profileTitle}
+                onChange={(e) => setProfileTitle(e.target.value)}
+                maxLength={80}
+                className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-text"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-muted">
+                Short Author Bio
+              </label>
+              <textarea
+                rows={2}
+                value={profileBio}
+                onChange={(e) => setProfileBio(e.target.value)}
+                maxLength={500}
+                className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-text"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={savingProfile}
+              className="w-full rounded-xl bg-brand-blue px-4 py-2.5 text-sm font-semibold text-on-brand hover:opacity-95 disabled:opacity-60"
+            >
+              {savingProfile ? "Saving Profile..." : "Save Profile Photo & Bio"}
+            </button>
+          </form>
+
+          <form
+            id="password"
+            onSubmit={(e) => void changePassword(e)}
+            className="h-fit space-y-4 rounded-2xl border border-border bg-[var(--admin-card)] p-5 shadow-card"
+          >
+            <div className="flex items-center gap-2 border-b border-border pb-3">
+              <KeyRound className="h-5 w-5 text-primary" />
+              <h2 className="font-heading text-lg font-bold text-text">Change Password</h2>
+            </div>
+
+            <p className="text-xs text-muted">
+              Signed in as <span className="font-semibold text-text">{userEmail}</span>
+            </p>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-muted">
+                Current Password
+              </label>
+              <input
+                type="password"
+                required
+                autoComplete="current-password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-text"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-muted">
+                New Password (min 8 chars)
+              </label>
+              <input
+                type="password"
+                required
+                minLength={8}
+                autoComplete="new-password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-text"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-muted">
+                Confirm New Password
+              </label>
+              <input
+                type="password"
+                required
+                minLength={8}
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-text"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={savingPassword}
+              className="w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-on-brand hover:bg-primary-hover disabled:opacity-60"
+            >
+              {savingPassword ? "Updating..." : "Update Password"}
+            </button>
+          </form>
+        </div>
       </div>
     </div>
   );

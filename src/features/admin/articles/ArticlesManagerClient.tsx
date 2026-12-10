@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpDown, Copy, Edit3, Eye, Plus, RotateCcw, Search, Trash2 } from "lucide-react";
 import { SafeImage } from "@/components/ui/SafeImage";
+import { formatIstDisplay } from "@/lib/editorial";
 import { cn } from "@/lib/utils";
 import { AdminCategoryPill, AdminStatusBadge } from "../components/AdminBadges";
 import { useAdminFeedback } from "../components/AdminToast";
@@ -50,7 +51,7 @@ interface FilterOption {
 export function ArticlesManagerClient({
   initialData,
   initialTab = "all",
-  initialSortBy = "updatedAt",
+  initialSortBy,
   categoryOptions,
   authorOptions,
   canFilterByAuthor,
@@ -70,7 +71,9 @@ export function ArticlesManagerClient({
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const [author, setAuthor] = useState("all");
-  const [sortBy, setSortBy] = useState<"views" | "publishedAt" | "updatedAt">(initialSortBy);
+  const [sortBy, setSortBy] = useState<"views" | "publishedAt" | "updatedAt">(
+    initialSortBy ?? (initialTab === "draft" ? "updatedAt" : "publishedAt")
+  );
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -149,7 +152,7 @@ export function ArticlesManagerClient({
     setSearch("");
     setCategory("all");
     setAuthor("all");
-    setSortBy("updatedAt");
+    setSortBy("publishedAt");
     setSortDir("desc");
     setPage(1);
   }
@@ -288,6 +291,11 @@ export function ArticlesManagerClient({
                 type="button"
                 onClick={() => {
                   setTab(t.key);
+                  if (t.key === "draft" && sortBy === "publishedAt") {
+                    setSortBy("updatedAt");
+                  } else if (t.key !== "draft" && sortBy === "updatedAt") {
+                    setSortBy("publishedAt");
+                  }
                   setPage(1);
                 }}
                 className={cn(
@@ -477,8 +485,6 @@ export function ArticlesManagerClient({
                 </tr>
               ) : (
                 data.items.map((item) => {
-                  const dateValue = item.scheduledAt || item.publishedAt || item.updatedAt;
-                  const dt = new Date(dateValue);
                   return (
                     <tr key={item.id} className="hover:bg-[var(--admin-card-subtle)]/60">
                       <td className="px-4 py-3">
@@ -519,22 +525,16 @@ export function ArticlesManagerClient({
                       <td className="px-4 py-3 text-xs font-semibold text-text">
                         {item.views.toLocaleString()}
                       </td>
-                      <td className="px-4 py-3 text-xs text-muted">
+                      <td className="px-4 py-3 text-xs whitespace-nowrap text-muted">
                         <span className="block font-medium text-text">
-                          {dt.toLocaleDateString("en-IN", {
-                            timeZone: "Asia/Kolkata",
-                            month: "short",
-                            day: "numeric",
-                            year: "numeric",
-                          })}
+                          {item.status === "scheduled" && item.scheduledAt
+                            ? `Sched: ${formatIstDisplay(item.scheduledAt)}`
+                            : item.publishedAt
+                              ? `Pub: ${formatIstDisplay(item.publishedAt)}`
+                              : "Pub: Draft"}
                         </span>
-                        <span>
-                          {dt.toLocaleTimeString("en-IN", {
-                            timeZone: "Asia/Kolkata",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}{" "}
-                          IST
+                        <span className="block text-[11px] text-muted">
+                          Upd: {formatIstDisplay(item.updatedAt)}
                         </span>
                       </td>
                       <td className="px-4 py-3">
