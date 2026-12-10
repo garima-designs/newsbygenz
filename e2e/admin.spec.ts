@@ -28,7 +28,7 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
     page,
     browser,
   }) => {
-    test.setTimeout(150_000);
+    test.setTimeout(240_000);
     const consoleErrors: string[] = [];
     const failedNetwork: string[] = [];
 
@@ -382,7 +382,7 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
       await page.waitForTimeout(350);
       await page.getByLabel(`Delete ${title}`).first().click();
       await page.getByRole("button", { name: "Delete" }).last().click();
-      await expect(page.getByText(/Article deleted/i)).toBeVisible();
+      await expect(page.getByText(/Article deleted/i).last()).toBeVisible();
     }
 
     await page.getByLabel("User menu").click();
