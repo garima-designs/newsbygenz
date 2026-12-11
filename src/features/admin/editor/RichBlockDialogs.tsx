@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Film, Images, PlaySquare, Upload, X } from "lucide-react";
 import { EMBED_PROVIDER_LABELS, parseEmbedInput, type NormalizedEmbed } from "@/lib/embeds";
+import { deriveImageAltText } from "@/lib/editorial";
 import type { GalleryBlockItem } from "@/features/articles/GalleryBlockRenderer";
 import { uploadImageFileWithProgress } from "./uploadMedia";
 
@@ -273,28 +274,50 @@ export function GalleryDialog({ onClose, onPickMediaImage, onInsert }: GalleryDi
   const [layout, setLayout] = useState<"carousel" | "grid">("carousel");
   const [caption, setCaption] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [uploadStage, setUploadStage] = useState<"optimizing" | "uploading" | null>(null);
   const [error, setError] = useState("");
+  const [failedFiles, setFailedFiles] = useState<File[]>([]);
 
-  async function handleMultiUpload(files: FileList | null) {
-    if (!files || files.length === 0) return;
+  async function handleMultiUpload(files: FileList | File[] | null) {
+    const list = files ? Array.from(files) : [];
+    if (list.length === 0) return;
     setUploading(true);
+    setUploadStage("optimizing");
     setError("");
+    setFailedFiles([]);
     const next: GalleryBlockItem[] = [];
+    const failed: File[] = [];
     try {
-      for (const file of Array.from(files)) {
-        const asset = await uploadImageFileWithProgress(file, "");
-        next.push({
-          src: asset.url,
-          alt: asset.alt || file.name,
-          width: asset.width,
-          height: asset.height,
-        });
+      for (let i = 0; i < list.length; i++) {
+        const file = list[i]!;
+        try {
+          const asset = await uploadImageFileWithProgress(file, "", undefined, {
+            kind: "body",
+            onStage: (stage) => setUploadStage(stage),
+          });
+          next.push({
+            src: asset.url,
+            alt: deriveImageAltText({
+              caption,
+              headline: asset.alt,
+              fallback: "Gallery photograph",
+            }),
+            width: asset.width,
+            height: asset.height,
+          });
+        } catch (err) {
+          failed.push(file);
+          setError(err instanceof Error ? err.message : "Failed to upload gallery image.");
+        }
       }
-      setItems((prev) => [...prev, ...next]);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to upload gallery image.");
+      if (next.length > 0) {
+        setItems((prev) => [...prev, ...next]);
+        if (failed.length === 0) setError("");
+      }
+      if (failed.length > 0) setFailedFiles(failed);
     } finally {
       setUploading(false);
+      setUploadStage(null);
     }
   }
 
@@ -324,13 +347,20 @@ export function GalleryDialog({ onClose, onPickMediaImage, onInsert }: GalleryDi
           <div className="flex flex-wrap items-center gap-2">
             <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-brand-blue px-3.5 py-2 font-bold text-on-brand">
               <Upload className="h-3.5 w-3.5" />
-              {uploading ? "Uploading..." : "Upload Multiple Images"}
+              {uploading
+                ? uploadStage === "optimizing"
+                  ? "Optimizing image..."
+                  : "Uploading..."
+                : "Upload Multiple Images"}
               <input
                 type="file"
                 multiple
-                accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+                accept="image/jpeg,image/png,image/webp,image/avif,image/gif,image/heic,image/heif,.heic,.heif"
                 className="sr-only"
-                onChange={(e) => void handleMultiUpload(e.target.files)}
+                onChange={(e) => {
+                  void handleMultiUpload(e.target.files);
+                  e.target.value = "";
+                }}
               />
             </label>
             <button
@@ -346,7 +376,23 @@ export function GalleryDialog({ onClose, onPickMediaImage, onInsert }: GalleryDi
             </button>
           </div>
 
-          {error && <p className="font-semibold text-brand-red">{error}</p>}
+          {error && (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-red/30 bg-brand-red/10 px-3 py-2 text-xs font-semibold text-brand-red"
+            >
+              <span>{error}</span>
+              {failedFiles.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => void handleMultiUpload(failedFiles)}
+                  className="rounded-lg bg-brand-red px-2 py-0.5 text-[11px] font-bold text-on-brand"
+                >
+                  Retry
+                </button>
+              )}
+            </div>
+          )}
 
           {items.length > 0 && (
             <div className="max-h-52 space-y-2 overflow-y-auto rounded-xl border border-border p-2.5">

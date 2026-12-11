@@ -1,4 +1,9 @@
-import { computeReadTimeMinutes, slugify } from "@/lib/editorial";
+import {
+  computeReadTimeMinutes,
+  deriveImageAltText,
+  looksLikeFilenameAlt,
+  slugify,
+} from "@/lib/editorial";
 import type { UserDto } from "@/server/auth/session";
 import { ApiAuthError, canAccessArticle } from "@/server/auth/guards";
 import { sanitizeArticleHtml } from "@/server/auth/security";
@@ -259,8 +264,16 @@ function resolveHindiTranslation(
   const body = rawBody.trim() ? sanitizeArticleHtml(rawBody) : "";
   const keyPoints = hiIn?.keyPoints ?? fallback?.keyPoints ?? [];
   const pullQuote = (hiIn?.pullQuote ?? data.pullQuoteHi ?? fallback?.pullQuote ?? "").trim();
-  const coverAlt = (hiIn?.coverAlt ?? fallback?.coverAlt ?? "").trim();
+  const rawCoverAlt = (hiIn?.coverAlt ?? fallback?.coverAlt ?? "").trim();
   const coverCaption = (hiIn?.coverCaption ?? fallback?.coverCaption ?? "").trim();
+  const coverAlt =
+    rawCoverAlt && !looksLikeFilenameAlt(rawCoverAlt)
+      ? rawCoverAlt
+      : deriveImageAltText({
+          caption: coverCaption,
+          headline: title || fallback?.title,
+          fallback: fallback?.coverAlt || "Editorial photograph",
+        });
   const seoTitle = (hiIn?.seoTitle ?? fallback?.seoTitle ?? "").trim();
   const seoDescription = (hiIn?.seoDescription ?? fallback?.seoDescription ?? "").trim();
   const heroHighlight = (
@@ -367,6 +380,34 @@ export async function createAdminArticle(actor: UserDto, rawInput: unknown) {
   const allTags = Array.from(new Set([data.tag, ...data.tags].filter(Boolean) as string[]));
   await syncTagsRegistry(allTags);
 
+  const resolvedHeroAlt =
+    data.heroImage.alt?.trim() && !looksLikeFilenameAlt(data.heroImage.alt)
+      ? data.heroImage.alt.trim().slice(0, 200)
+      : deriveImageAltText({
+          caption: data.heroImage.caption,
+          headline: effectiveTitle,
+          fallback: "Editorial photograph",
+        });
+  const resolvedHeroImage = {
+    ...data.heroImage,
+    alt: resolvedHeroAlt,
+    caption: data.heroImage.caption ?? "",
+    credit: data.heroImage.credit ?? "",
+  };
+  const resolvedThumbnail = data.thumbnail
+    ? {
+        ...data.thumbnail,
+        alt:
+          data.thumbnail.alt?.trim() && !looksLikeFilenameAlt(data.thumbnail.alt)
+            ? data.thumbnail.alt.trim().slice(0, 200)
+            : resolvedHeroAlt,
+      }
+    : {
+        src: resolvedHeroImage.src,
+        alt: resolvedHeroAlt,
+        blurDataURL: resolvedHeroImage.blurDataURL,
+      };
+
   const created = await ArticleModel.create({
     title: effectiveTitle,
     titleHi: hiBundle.title || undefined,
@@ -389,12 +430,8 @@ export async function createAdminArticle(actor: UserDto, rawInput: unknown) {
     tags: allTags,
     author: effectiveAuthorId,
     coAuthors: data.coAuthorIds ?? [],
-    heroImage: data.heroImage,
-    thumbnail: data.thumbnail ?? {
-      src: data.heroImage.src,
-      alt: data.heroImage.alt,
-      blurDataURL: data.heroImage.blurDataURL,
-    },
+    heroImage: resolvedHeroImage,
+    thumbnail: resolvedThumbnail,
     status: effectiveStatus,
     reviewRequested: Boolean(data.reviewRequested),
     showInHero: data.showInHero ?? true,
@@ -577,21 +614,38 @@ export async function updateAdminArticle(actor: UserDto, articleId: string, rawI
       data.relatedArticleIds as unknown as typeof existing.relatedArticleIds;
   }
   if (data.heroImage) {
+    const headlineForAlt = data.title ?? existing.title ?? existing.titleHi ?? "";
+    const resolvedHeroAlt =
+      data.heroImage.alt?.trim() && !looksLikeFilenameAlt(data.heroImage.alt)
+        ? data.heroImage.alt.trim().slice(0, 200)
+        : deriveImageAltText({
+            caption: data.heroImage.caption,
+            headline: headlineForAlt,
+            fallback: "Editorial photograph",
+          });
     existing.heroImage = {
       ...data.heroImage,
+      alt: resolvedHeroAlt,
       caption: data.heroImage.caption ?? "",
       credit: data.heroImage.credit ?? "",
     };
     if (!data.thumbnail) {
       existing.thumbnail = {
         src: data.heroImage.src,
-        alt: data.heroImage.alt,
+        alt: resolvedHeroAlt,
         blurDataURL: data.heroImage.blurDataURL,
       };
     }
   }
   if (data.thumbnail) {
-    existing.thumbnail = data.thumbnail;
+    const thumbFallbackAlt = existing.heroImage?.alt || existing.title || "Editorial photograph";
+    existing.thumbnail = {
+      ...data.thumbnail,
+      alt:
+        data.thumbnail.alt?.trim() && !looksLikeFilenameAlt(data.thumbnail.alt)
+          ? data.thumbnail.alt.trim().slice(0, 200)
+          : deriveImageAltText({ headline: thumbFallbackAlt }),
+    };
   }
 
   const nextStatus = data.status ?? existing.status;

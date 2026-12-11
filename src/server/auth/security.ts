@@ -212,8 +212,8 @@ export function assertSameOrigin(request: Request): void {
 }
 
 export function getMaxUploadBytes(): number {
-  const parsedMb = Number.parseInt(process.env.UPLOAD_MAX_MB || "10", 10);
-  const mb = Number.isFinite(parsedMb) && parsedMb > 0 && parsedMb <= 50 ? parsedMb : 10;
+  const parsedMb = Number.parseInt(process.env.UPLOAD_MAX_MB || "8", 10);
+  const mb = Number.isFinite(parsedMb) && parsedMb > 0 && parsedMb <= 50 ? parsedMb : 8;
   return mb * 1024 * 1024;
 }
 
@@ -225,6 +225,8 @@ const ALLOWED_MIME_TYPES = new Set([
   "image/webp",
   "image/avif",
   "image/gif",
+  "image/heic",
+  "image/heif",
 ]);
 
 function countGifFramesQuick(buffer: Buffer): number {
@@ -240,17 +242,17 @@ function countGifFramesQuick(buffer: Buffer): number {
 }
 
 /**
- * Validates file size <= UPLOAD_MAX_MB (default 10 MB), animated GIFs <= 3 MB,
+ * Validates file size <= UPLOAD_MAX_MB (default 8 MB post-compression cap), animated GIFs <= 3 MB,
  * allowed MIME type, and actual binary magic bytes.
  */
 export function validateImageUpload(
   buffer: Buffer,
   declaredMime: string
 ): { valid: true; detectedMime: string } | { valid: false; reason: string } {
-  if (!ALLOWED_MIME_TYPES.has(declaredMime)) {
+  if (declaredMime && !ALLOWED_MIME_TYPES.has(declaredMime)) {
     return {
       valid: false,
-      reason: "Unsupported file type. Upload JPG, PNG, WebP, AVIF, or GIF images only.",
+      reason: "Unsupported file type. Upload JPG, PNG, WebP, AVIF, HEIC, or GIF images only.",
     };
   }
   if (buffer.length === 0) {
@@ -259,7 +261,7 @@ export function validateImageUpload(
   const maxBytes = getMaxUploadBytes();
   if (buffer.length > maxBytes) {
     const maxMb = Math.round(maxBytes / (1024 * 1024));
-    return { valid: false, reason: `Image exceeds ${maxMb} MB upload limit.` };
+    return { valid: false, reason: `Image exceeds ${maxMb} MB server transfer limit.` };
   }
 
   const isJpeg =
@@ -274,10 +276,23 @@ export function validateImageUpload(
     buffer.length >= 12 &&
     buffer.subarray(0, 4).toString("ascii") === "RIFF" &&
     buffer.subarray(8, 12).toString("ascii") === "WEBP";
-  const isAvif =
-    buffer.length >= 12 &&
-    buffer.subarray(4, 8).toString("ascii") === "ftyp" &&
-    ["avif", "avis", "mif1"].includes(buffer.subarray(8, 12).toString("ascii"));
+  const ftypBrand =
+    buffer.length >= 12 && buffer.subarray(4, 8).toString("ascii") === "ftyp"
+      ? buffer.subarray(8, 12).toString("ascii")
+      : "";
+  const isAvif = ["avif", "avis"].includes(ftypBrand);
+  const isHeic = [
+    "heic",
+    "heix",
+    "hevc",
+    "hevx",
+    "heim",
+    "heis",
+    "hevm",
+    "hevs",
+    "mif1",
+    "msf1",
+  ].includes(ftypBrand);
   const isGif =
     buffer.length >= 6 &&
     (buffer.subarray(0, 6).toString("ascii") === "GIF87a" ||
@@ -287,6 +302,7 @@ export function validateImageUpload(
   if (isPng) return { valid: true, detectedMime: "image/png" };
   if (isWebp) return { valid: true, detectedMime: "image/webp" };
   if (isAvif) return { valid: true, detectedMime: "image/avif" };
+  if (isHeic) return { valid: true, detectedMime: "image/heic" };
   if (isGif) {
     if (buffer.length > MAX_ANIMATED_GIF_BYTES && countGifFramesQuick(buffer) > 1) {
       return {

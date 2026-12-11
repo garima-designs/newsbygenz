@@ -103,3 +103,54 @@ export function formatIstDisplay(input?: string | Date | null): string {
     }) + " IST"
   );
 }
+
+const FILENAME_ALT_PATTERNS = [
+  /^whatsapp\s+image\b/i,
+  /^(img|dsc|pxl|mvimg|vid|dji|gopro|cam|photo|image|pic|file)[_\s-]?\d+/i,
+  /^screenshot[\s_-]?\d*/i,
+  /^cropped-image$/i,
+  /^unnamed(\.\w+)?$/i,
+  /\.(jpe?g|png|webp|avif|gif|heic|heif|bmp|tiff?)$/i,
+  /^e2e[-_](cover|body|avatar)/i,
+];
+
+/** Returns true if an alt string looks like an uploaded camera/messenger filename rather than real description. */
+export function looksLikeFilenameAlt(value?: string | null): boolean {
+  const clean = (value ?? "").trim();
+  if (!clean) return false;
+  if (FILENAME_ALT_PATTERNS.some((rx) => rx.test(clean))) return true;
+  // Detect stripped kebab hashes like "sample-upload" or "whatsapp-image-2026-12-03" when purely technical
+  if (/^\d{4}[-_]\d{2}[-_]\d{2}[-_\s]+at[-_\s]+\d+/i.test(clean)) return true;
+  return false;
+}
+
+/**
+ * Derives accessible image alt text:
+ * 1) Meaningful caption (markup stripped, <= 125 chars)
+ * 2) Meaningful article headline in active language (<= 125 chars)
+ * 3) Meaningful non-filename fallback (never uses uploaded filenames)
+ */
+export function deriveImageAltText(input: {
+  caption?: string | null;
+  headline?: string | null;
+  fallback?: string | null;
+  maxLength?: number;
+}): string {
+  const limit = input.maxLength ?? 125;
+  const trimClean = (raw?: string | null): string => {
+    if (!raw) return "";
+    const text = stripHtmlToText(raw);
+    if (!text || looksLikeFilenameAlt(text)) return "";
+    if (text.length <= limit) return text;
+    const sliced = text.slice(0, limit).trim();
+    const lastSpace = sliced.lastIndexOf(" ");
+    return (lastSpace > Math.floor(limit * 0.6) ? sliced.slice(0, lastSpace) : sliced).trim();
+  };
+
+  return (
+    trimClean(input.caption) ||
+    trimClean(input.headline) ||
+    trimClean(input.fallback) ||
+    "Editorial photograph"
+  );
+}

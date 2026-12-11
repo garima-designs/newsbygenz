@@ -88,6 +88,7 @@ export function SettingsManagerClient({
         (pct) => setAssetProgress(pct),
         { kind: "general" }
       );
+      setAssetError(null);
       applyAssetUrl(field, asset.url);
       notify("Image uploaded and saved to Media Library. Remember to Save Settings.", "success");
     } catch (err) {

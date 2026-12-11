@@ -27,6 +27,7 @@ export function MediaPickerModal({
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadStage, setUploadStage] = useState<"optimizing" | "uploading" | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
   const [failedFile, setFailedFile] = useState<File | null>(null);
@@ -62,20 +63,21 @@ export function MediaPickerModal({
   async function processFile(file: File | null | undefined) {
     if (!file) return;
     setUploading(true);
+    setUploadStage("optimizing");
     setProgress(5);
     setErrorMsg("");
     setFailedFile(null);
     try {
-      const data = await uploadImageFileWithProgress(
-        file,
-        file.name.replace(/\.[^.]+$/, ""),
-        (pct) => setProgress(pct),
-        { kind: "general" }
-      );
+      const data = await uploadImageFileWithProgress(file, "", (pct) => setProgress(pct), {
+        kind: "general",
+        onStage: (stage) => setUploadStage(stage),
+      });
       setItems((prev) => [
-        { id: data.id, url: data.url, filename: data.filename, alt: data.alt || data.filename },
+        { id: data.id, url: data.url, filename: data.filename, alt: data.alt || "" },
         ...prev.filter((row) => row.id !== data.id),
       ]);
+      setErrorMsg("");
+      setFailedFile(null);
       notify("Image uploaded and added to Media Library.", "success");
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Upload failed.";
@@ -84,6 +86,7 @@ export function MediaPickerModal({
       notify(msg, "error");
     } finally {
       setUploading(false);
+      setUploadStage(null);
       setProgress(null);
     }
   }
@@ -116,10 +119,16 @@ export function MediaPickerModal({
             </div>
             <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-brand-blue px-3 py-1.5 text-xs font-semibold text-on-brand">
               <Upload className="h-3.5 w-3.5" />
-              <span>{uploading ? `Uploading ${progress ?? 0}%` : "Upload New"}</span>
+              <span>
+                {uploading
+                  ? uploadStage === "optimizing"
+                    ? "Optimizing..."
+                    : `Uploading ${progress ?? 0}%`
+                  : "Upload New"}
+              </span>
               <input
                 type="file"
-                accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+                accept="image/jpeg,image/png,image/webp,image/avif,image/gif,image/heic,image/heif,.heic,.heif"
                 onChange={handleUpload}
                 className="sr-only"
               />

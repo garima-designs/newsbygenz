@@ -107,12 +107,18 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
     await page.locator(".ProseMirror:visible").first().click();
     await page.locator(".ProseMirror:visible").first().type("Embargoed scheduled report content.");
 
-    await page
-      .locator('input[placeholder*="Descriptive alt text"]:visible')
-      .fill("Scheduled brief cover");
-    await page
-      .locator('input[placeholder="/uploads/... or /mock/..."]:visible')
-      .fill("/brand/logo-app-icon.png");
+    const schedCoverPng = await createSamplePngBuffer(50, 110, 80, 1200, 675);
+    const schedHeroPanel = page.getByTestId("hero-image-panel");
+    const [schedChooser] = await Promise.all([
+      page.waitForEvent("filechooser"),
+      schedHeroPanel.locator('label:has-text("Upload")').first().click(),
+    ]);
+    await schedChooser.setFiles({
+      name: "e2e-sched-cover.png",
+      mimeType: "image/png",
+      buffer: schedCoverPng,
+    });
+    await expect(page.getByText(/Hero image uploaded and saved to Media Library/i)).toBeVisible();
 
     await page.getByRole("button", { name: "Schedule", exact: true }).click();
     const futureDate = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
@@ -149,10 +155,29 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
       .fill("Comprehensive Phase 5 bilingual news dispatch with uploads and embeds.");
     await page.locator("#art-author").filter({ visible: true }).selectOption({ label: authorName });
 
-    // Upload Cover PNG
+    // Verify raw Image URL and Alt Text inputs are removed from editor UI
+    await expect(page.locator('input[placeholder*="/uploads/"]')).toHaveCount(0);
+    await expect(page.locator("#art-cover-alt-en")).toHaveCount(0);
+    await expect(page.locator("#art-cover-alt-hi")).toHaveCount(0);
+
+    const heroPanel = page.getByTestId("hero-image-panel");
+
+    // Stale error banner test: invalid upload triggers error alert, subsequent valid upload clears it completely
+    const [badChooser] = await Promise.all([
+      page.waitForEvent("filechooser"),
+      heroPanel.locator('label:has-text("Upload")').first().click(),
+    ]);
+    await badChooser.setFiles({
+      name: "invalid.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("not an image"),
+    });
+    await expect(heroPanel.locator('[role="alert"]')).toBeVisible();
+
+    // Upload Cover PNG -> clears previous error alert & saves to Media Library
     const [heroChooser] = await Promise.all([
       page.waitForEvent("filechooser"),
-      page.locator('label:has-text("Upload File"):visible').first().click(),
+      heroPanel.locator('label:has-text("Upload")').first().click(),
     ]);
     await heroChooser.setFiles({
       name: "e2e-cover.png",
@@ -160,7 +185,9 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
       buffer: coverPng,
     });
     await expect(page.getByText(/Hero image uploaded and saved to Media Library/i)).toBeVisible();
-    await page.fill('input[placeholder*="Descriptive alt text"]', "E2E Regression Cover");
+    await expect(heroPanel.locator('[role="alert"]')).toHaveCount(0);
+    await expect(heroPanel.getByRole("button", { name: "Remove" })).toBeVisible();
+    await page.locator("#art-cover-caption-en").fill("E2E Regression Cover");
 
     // Upload Body PNG via Tiptap toolbar Image Upload
     await page.locator(".ProseMirror:visible").first().click();
@@ -450,12 +477,10 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
       "Phase E Unsaved Live Preview"
     );
 
-    await page
-      .locator('input[placeholder*="Descriptive alt text"]:visible')
-      .fill("Phase E cover photo");
-    await page
-      .locator('input[placeholder="/uploads/... or /mock/..."]:visible')
-      .fill("/brand/logo-app-icon.png");
+    await page.locator("#art-cover-caption-en").fill("Phase E cover photo");
+    await page.getByRole("button", { name: "Choose from Library" }).click();
+    const mediaDialog = page.getByRole("dialog", { name: "Choose image from Media Library" });
+    await mediaDialog.locator("button:has(img)").first().click();
 
     // 2. Open Live Preview BEFORE saving: test Light/Dark/System computed bg + EN/HI switch + Device frames
     await page.getByRole("button", { name: "Preview" }).click();
@@ -546,12 +571,10 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
       .fill("English-only edition used to test Hindi fallback badge.");
     await page.locator(".ProseMirror:visible").first().click();
     await page.locator(".ProseMirror:visible").first().type("Only English text is available.");
-    await page
-      .locator('input[placeholder*="Descriptive alt text"]:visible')
-      .fill("English only cover");
-    await page
-      .locator('input[placeholder="/uploads/... or /mock/..."]:visible')
-      .fill("/brand/logo-app-icon.png");
+    await page.locator("#art-cover-caption-en").fill("English only cover");
+    await page.getByRole("button", { name: "Choose from Library" }).click();
+    const mediaDialogEn = page.getByRole("dialog", { name: "Choose image from Media Library" });
+    await mediaDialogEn.locator("button:has(img)").first().click();
     await page.getByRole("button", { name: "Publish now", exact: true }).click();
     await Promise.all([
       page.waitForURL((u) => /\/admin\/articles\/[^/]+\/edit/.test(u.pathname), {
@@ -644,9 +667,9 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
     // Verify all uploaded assets (avatar, cover, body, phase5-cover) appear in /admin/media
     await page.goto("/admin/media");
     await expect(page.getByText("phase5-cover.png").first()).toBeVisible();
-    await expect(page.getByText("e2e-cover.png").first()).toBeVisible();
-    await expect(page.getByText("e2e-body-inline.png").first()).toBeVisible();
-    await expect(page.getByText("rhea-avatar-avatar.png").first()).toBeVisible();
+    await expect(page.getByText("e2e-cover.webp").first()).toBeVisible();
+    await expect(page.getByText("e2e-body-inline.webp").first()).toBeVisible();
+    await expect(page.getByText("rhea-avatar-avatar.webp").first()).toBeVisible();
 
     // Publish a Hindi-only article via authenticated API to test strict language filtering & reverse notice
     const authorsRes = await page.request.get("/api/admin/authors");
@@ -797,6 +820,36 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
     await lockoutPage.click('button[type="submit"]');
     await expect(loginAlert).toContainText(/Too many attempts, try again in \d+ minute/i);
     await lockoutCtx.close();
+
+    // Responsive smoke on /admin/articles/new at 360 / 768 / 1440 px in Light & Dark + Advanced options accordion
+    for (const theme of ["light", "dark"] as const) {
+      await page.evaluate((t) => {
+        localStorage.setItem("kbg-theme", t);
+        document.cookie = `kbg-theme=${t}; path=/; max-age=31536000; samesite=lax`;
+      }, theme);
+      for (const vp of [
+        { width: 360, height: 800 },
+        { width: 768, height: 1024 },
+        { width: 1440, height: 900 },
+      ]) {
+        await page.setViewportSize(vp);
+        await page.goto("/admin/articles/new");
+        await page.waitForSelector(".ProseMirror");
+        const advToggle = page.getByRole("button", { name: /Advanced image options/i });
+        await expect(advToggle).toHaveAttribute("aria-expanded", "false");
+        await advToggle.click();
+        await expect(advToggle).toHaveAttribute("aria-expanded", "true");
+        await expect(page.getByText("Card Cover Image Override")).toBeVisible();
+        await expect(page.getByText("OG Share Image Override")).toBeVisible();
+        await expect(page.locator('input[placeholder*="/uploads/"]')).toHaveCount(0);
+        await expect
+          .poll(() =>
+            page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
+          )
+          .toBe(true);
+      }
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
 
     // Clean up Phase E articles
     await page.goto("/admin/articles");

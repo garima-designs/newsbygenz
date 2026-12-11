@@ -12,6 +12,7 @@ import {
   listMediaLibrary,
   uploadMediaAsset,
 } from "@/server/repositories/adminOperations.service";
+import { createAdminArticle } from "@/server/repositories/adminArticles.service";
 import { CloudinaryStorageProvider, processImageForCloud } from "@/server/services/storage";
 
 const { mockConfig, mockUploadStream, mockDestroy } = vi.hoisted(() => ({
@@ -319,5 +320,120 @@ describe("Phase 4: Cloudinary Storage, Sharp Optimization, Dedupe & Delivery", (
       expect.objectContaining({ resource_type: "image", invalidate: true })
     );
     expect(await MediaModel.countDocuments({ _id: unusedAsset.id })).toBe(0);
+  });
+
+  it("uploads a 25MB-class photo under 2MB on Cloudinary, preserves PNG transparency, and never uses WhatsApp filenames as alt", async () => {
+    const prevProvider = process.env.STORAGE_PROVIDER;
+    const prevCloud = process.env.CLOUDINARY_CLOUD_NAME;
+    const prevKey = process.env.CLOUDINARY_API_KEY;
+    const prevSecret = process.env.CLOUDINARY_API_SECRET;
+    process.env.STORAGE_PROVIDER = "cloudinary";
+    process.env.CLOUDINARY_CLOUD_NAME = "demo-cloud";
+    process.env.CLOUDINARY_API_KEY = "demo-key";
+    process.env.CLOUDINARY_API_SECRET = "demo-secret";
+
+    try {
+      // Simulate 25 MB camera photo already client-compressed to ~950KB high-res WebP before POST
+      const largeResBuffer = await sharp({
+        create: { width: 2400, height: 1600, channels: 3, background: { r: 22, g: 85, b: 195 } },
+      })
+        .webp({ quality: 80 })
+        .toBuffer();
+
+      mockUploadStream.mockImplementationOnce(
+        (opts: { format?: string }, cb: (err: null, result: Record<string, unknown>) => void) =>
+          new Writable({
+            write(_chunk, _enc, next) {
+              next();
+            },
+            final(done) {
+              cb(null, {
+                public_id: `khabar-by-genz/2026/12/whatsapp-photo`,
+                secure_url:
+                  "https://res.cloudinary.com/demo-cloud/image/upload/v1/khabar-by-genz/2026/12/whatsapp-photo.webp",
+                format: opts.format || "webp",
+                width: 1920,
+                height: 1280,
+                bytes: largeResBuffer.length,
+              });
+              done();
+            },
+          })
+      );
+
+      const uploaded = await uploadMediaAsset(
+        actor,
+        largeResBuffer,
+        "WhatsApp Image 2026-12-03 at 10.49.02 AM.jpeg",
+        "image/webp",
+        "",
+        { kind: "cover" }
+      );
+      expect(uploaded.bytes).toBeLessThan(2 * 1024 * 1024);
+      expect(uploaded.alt).not.toContain("WhatsApp");
+      expect(uploaded.alt).not.toContain(".jpeg");
+      expect(uploaded.alt).toBe("Editorial media asset");
+
+      // Transparent PNG stays PNG on Cloudinary
+      const transparentPng = await sharp({
+        create: {
+          width: 320,
+          height: 240,
+          channels: 4,
+          background: { r: 10, g: 20, b: 30, alpha: 0.4 },
+        },
+      })
+        .png()
+        .toBuffer();
+      const cloudAsset = await processImageForCloud(transparentPng, "badge-alpha.png", "body");
+      expect(cloudAsset.format).toBe("png");
+      expect(cloudAsset.mime).toBe("image/png");
+
+      // Saving an article derives alt caption -> headline and ignores WhatsApp filename alts
+      await CategoryModel.create({
+        slug: "politiq",
+        label: "PolitiQ",
+        description: "Politics",
+        coverImage: "",
+      });
+      const createdFromHeadline = await createAdminArticle(actor, {
+        title: "Youth Budget Priority Report 2026",
+        slug: "youth-budget-priority-report-2026",
+        excerpt: "Headline fallback alt verification.",
+        body: "<p>Verified editorial body content.</p>",
+        category: "politiq",
+        authorId: actor.id,
+        heroImage: {
+          src: uploaded.url,
+          alt: "WhatsApp Image 2026-12-03 at 10.49.02 AM.jpeg",
+          caption: "",
+        },
+        status: "published",
+      });
+      const artDoc1 = await ArticleModel.findById(createdFromHeadline.id).lean();
+      expect(artDoc1?.heroImage?.alt).toBe("Youth Budget Priority Report 2026");
+
+      const createdFromCaption = await createAdminArticle(actor, {
+        title: "Parliament Winter Session Overview",
+        slug: "parliament-winter-session-overview",
+        excerpt: "Caption priority verification.",
+        body: "<p>Detailed winter session coverage.</p>",
+        category: "politiq",
+        authorId: actor.id,
+        heroImage: {
+          src: uploaded.url,
+          alt: "",
+          caption: "<strong>Lok Sabha</strong> debates youth jobs bill (Photo: PTI)",
+        },
+        status: "published",
+      });
+      const artDoc2 = await ArticleModel.findById(createdFromCaption.id).lean();
+      expect(artDoc2?.heroImage?.alt).toBe("Lok Sabha debates youth jobs bill (Photo: PTI)");
+    } finally {
+      process.env.STORAGE_PROVIDER = prevProvider;
+      process.env.CLOUDINARY_CLOUD_NAME = prevCloud;
+      process.env.CLOUDINARY_API_KEY = prevKey;
+      process.env.CLOUDINARY_API_SECRET = prevSecret;
+    }
   });
 });

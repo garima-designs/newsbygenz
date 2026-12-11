@@ -17,6 +17,7 @@ import {
   Volume2,
 } from "lucide-react";
 import { EMBED_PROVIDER_LABELS, type EmbedProvider } from "@/lib/embeds";
+import { deriveImageAltText } from "@/lib/editorial";
 import { cn } from "@/lib/utils";
 
 /* -------------------------------------------------------------------------- */
@@ -159,7 +160,7 @@ function EditorialImageNodeView({ node, updateAttributes, deleteNode, selected }
               onClick={() => setEditingMeta((v) => !v)}
               className="rounded border border-border px-2 py-0.5 font-semibold text-text hover:bg-surface-muted"
             >
-              {editingMeta ? "Done" : "Alt / Caption"}
+              {editingMeta ? "Done" : "Caption"}
             </button>
 
             <button
@@ -187,28 +188,26 @@ function EditorialImageNodeView({ node, updateAttributes, deleteNode, selected }
         {editingMeta && (
           <div
             contentEditable={false}
-            className="mt-2 grid gap-2 rounded-xl border border-border bg-[var(--admin-card)] p-2.5 text-xs sm:grid-cols-3"
+            className="mt-2 rounded-xl border border-border bg-[var(--admin-card)] p-2.5 text-xs"
           >
             <input
               type="text"
-              value={alt}
-              onChange={(e) => updateAttributes({ alt: e.target.value })}
-              placeholder="Alt text (accessibility)"
-              className="rounded-lg border border-border bg-bg px-2.5 py-1.5 text-text"
-            />
-            <input
-              type="text"
               value={caption}
-              onChange={(e) => updateAttributes({ dataCaption: e.target.value })}
-              placeholder="Image caption"
-              className="rounded-lg border border-border bg-bg px-2.5 py-1.5 text-text"
-            />
-            <input
-              type="text"
-              value={credit}
-              onChange={(e) => updateAttributes({ dataCredit: e.target.value })}
-              placeholder="Photo credit (e.g. Reuters)"
-              className="rounded-lg border border-border bg-bg px-2.5 py-1.5 text-text"
+              onChange={(e) => {
+                const nextCaption = e.target.value;
+                updateAttributes({
+                  dataCaption: nextCaption,
+                  dataCredit: "",
+                  alt: deriveImageAltText({
+                    caption: nextCaption,
+                    headline: alt,
+                    fallback: "Editorial photograph",
+                  }),
+                });
+              }}
+              placeholder="Image caption & credit (optional)"
+              aria-label="Inline image caption"
+              className="w-full rounded-lg border border-border bg-bg px-2.5 py-1.5 text-text"
             />
           </div>
         )}

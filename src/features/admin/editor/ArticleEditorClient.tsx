@@ -15,19 +15,23 @@ import {
   AlertTriangle,
   ArrowLeft,
   CheckCircle2,
+  ChevronDown,
   Circle,
   Copy,
   Eye,
   HelpCircle,
   History,
+  ImageIcon,
   Languages,
   Plus,
   Save,
   Send,
+  Trash2,
   Upload,
 } from "lucide-react";
 import {
   computeReadTimeMinutes,
+  deriveImageAltText,
   istDateTimeToUtcIso,
   slugify,
   stripHtmlToText,
@@ -149,9 +153,17 @@ export function ArticleEditorClient({
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploadingHero, setUploadingHero] = useState(false);
+  const [heroUploadStage, setHeroUploadStage] = useState<"optimizing" | "uploading" | null>(null);
   const [heroUploadPercent, setHeroUploadPercent] = useState<number | null>(null);
   const [heroUploadError, setHeroUploadError] = useState("");
   const [failedHeroFile, setFailedHeroFile] = useState<File | null>(null);
+  const [advancedImagesOpen, setAdvancedImagesOpen] = useState(false);
+  const [uploadingOverride, setUploadingOverride] = useState<"card" | "og" | null>(null);
+  const [overrideError, setOverrideError] = useState("");
+  const [failedOverrideUpload, setFailedOverrideUpload] = useState<{
+    target: "card" | "og";
+    file: File;
+  } | null>(null);
   const [autosaveStatus, setAutosaveStatus] = useState("");
   const [mediaModalCallback, setMediaModalCallback] = useState<
     ((url: string, alt: string) => void) | null
@@ -187,18 +199,24 @@ export function ArticleEditorClient({
   ) {
     const effectiveSlug =
       form.slug.trim() || slugify(form.title) || `story-${Date.now().toString(36)}`;
+    const enDerivedAlt = deriveImageAltText({
+      caption: form.heroImage.caption,
+      headline: form.title.trim() || form.titleHi.trim(),
+      fallback: "Khabar By GenZ article cover",
+    });
+    const hiDerivedAlt = deriveImageAltText({
+      caption: defaultHiMeta.coverCaption,
+      headline: form.titleHi.trim() || form.title.trim(),
+      fallback: enDerivedAlt,
+    });
     return {
       ...form,
       slug: effectiveSlug,
       displayMode: form.displayMode ?? "toggle",
       heroImage: {
         ...form.heroImage,
-        alt:
-          form.heroImage.alt.trim() ||
-          defaultHiMeta.coverAlt.trim() ||
-          form.title.trim() ||
-          form.titleHi.trim() ||
-          "Khabar By GenZ article cover",
+        alt: enDerivedAlt,
+        credit: "",
       },
       translations: {
         hi: {
@@ -208,7 +226,7 @@ export function ArticleEditorClient({
           heroHighlight: defaultHiMeta.heroHighlight || "",
           keyPoints: defaultHiMeta.keyPoints,
           pullQuote: form.pullQuoteHi || "",
-          coverAlt: defaultHiMeta.coverAlt || "",
+          coverAlt: hiDerivedAlt,
           coverCaption: defaultHiMeta.coverCaption || "",
           seoTitle: defaultHiMeta.seoTitle || "",
           seoDescription: defaultHiMeta.seoDescription || "",
@@ -225,7 +243,7 @@ export function ArticleEditorClient({
       thumbnail: form.thumbnailSrc?.trim()
         ? {
             src: form.thumbnailSrc.trim(),
-            alt: form.heroImage.alt || form.title || form.titleHi || "Article thumbnail",
+            alt: enDerivedAlt,
           }
         : undefined,
       featuredOrder: form.isFeatured ? Math.max(1, form.featuredOrder || 1) : 0,
@@ -328,12 +346,11 @@ export function ArticleEditorClient({
     title: form.title.trim().length >= 5,
     standfirst: form.excerpt.trim().length >= 5,
     body: enPlain.length >= 5,
-    coverAlt: form.heroImage.alt.trim().length > 0,
   };
   const enHasAny = Boolean(form.title.trim()) || Boolean(form.excerpt.trim()) || enWordCount > 0;
   const enStatus: "Empty" | "Draft" | "Ready" = !enHasAny
     ? "Empty"
-    : enChecks.title && enChecks.standfirst && enChecks.body && enChecks.coverAlt
+    : enChecks.title && enChecks.standfirst && enChecks.body
       ? "Ready"
       : "Draft";
 
@@ -344,9 +361,6 @@ export function ArticleEditorClient({
     title: (form.titleHi || "").trim().length >= 3,
     standfirst: (form.excerptHi || "").trim().length >= 5,
     body: hiPlain.length >= 5,
-    coverAlt:
-      (form.translationsHi?.coverAlt || "").trim().length > 0 ||
-      form.heroImage.alt.trim().length > 0,
   };
   const hiHasAny =
     Boolean((form.titleHi || "").trim()) ||
@@ -354,7 +368,7 @@ export function ArticleEditorClient({
     hiWordCount > 0;
   const hiStatus: "Empty" | "Draft" | "Ready" = !hiHasAny
     ? "Empty"
-    : hiChecks.title && hiChecks.standfirst && hiChecks.body && hiChecks.coverAlt
+    : hiChecks.title && hiChecks.standfirst && hiChecks.body
       ? "Ready"
       : "Draft";
 
@@ -433,26 +447,39 @@ export function ArticleEditorClient({
 
   async function uploadHeroFile(file: File) {
     setUploadingHero(true);
+    setHeroUploadStage("optimizing");
     setHeroUploadPercent(5);
     setHeroUploadError("");
     setFailedHeroFile(null);
+    const derivedAlt = deriveImageAltText({
+      caption: form.heroImage.caption,
+      headline: form.title || form.titleHi,
+      fallback: "Editorial photograph",
+    });
     try {
       const data = await uploadImageFileWithProgress(
         file,
-        form.heroImage.alt || form.title || file.name,
+        derivedAlt,
         (pct) => setHeroUploadPercent(pct),
         {
           kind: "cover",
           caption: form.heroImage.caption,
-          credit: form.heroImage.credit,
+          onStage: (stage) => setHeroUploadStage(stage),
         }
       );
+      setHeroUploadError("");
+      setFailedHeroFile(null);
       setForm((prev) => ({
         ...prev,
         heroImage: {
           ...prev.heroImage,
           src: data.url,
-          alt: prev.heroImage.alt || data.alt || prev.title || file.name,
+          alt: deriveImageAltText({
+            caption: prev.heroImage.caption,
+            headline: prev.title || prev.titleHi,
+            fallback: derivedAlt,
+          }),
+          credit: "",
         },
       }));
       setDirty(true);
@@ -464,7 +491,38 @@ export function ArticleEditorClient({
       notify(message, "error");
     } finally {
       setUploadingHero(false);
+      setHeroUploadStage(null);
       setHeroUploadPercent(null);
+    }
+  }
+
+  async function uploadOverrideFile(target: "card" | "og", file: File) {
+    setUploadingOverride(target);
+    setOverrideError("");
+    setFailedOverrideUpload(null);
+    const fallbackHeadline = form.title || form.titleHi || "Editorial photograph";
+    try {
+      const data = await uploadImageFileWithProgress(
+        file,
+        deriveImageAltText({ headline: fallbackHeadline }),
+        undefined,
+        { kind: target === "og" ? "cover" : "general" }
+      );
+      setOverrideError("");
+      setFailedOverrideUpload(null);
+      if (target === "card") {
+        updateField("thumbnailSrc", data.url);
+      } else {
+        updateField("seo", { ...form.seo, ogImage: data.url });
+      }
+      notify("Override image uploaded and saved to Media Library.", "success");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Override image upload failed.";
+      setOverrideError(message);
+      setFailedOverrideUpload({ target, file });
+      notify(message, "error");
+    } finally {
+      setUploadingOverride(null);
     }
   }
 
@@ -555,7 +613,7 @@ export function ArticleEditorClient({
     if (effectiveStatus === "published" || effectiveStatus === "scheduled") {
       if (enStatus !== "Ready" && hiStatus !== "Ready") {
         notify(
-          "Publishing needs at least one ready language (Title, Standfirst, Body, and Cover Alt completed).",
+          "Publishing needs at least one ready language (Title, Standfirst, and Body completed).",
           "error"
         );
         return;
@@ -926,7 +984,6 @@ export function ArticleEditorClient({
                           { label: "Title", ok: row.checks.title },
                           { label: "Standfirst", ok: row.checks.standfirst },
                           { label: "Body", ok: row.checks.body },
-                          { label: "Cover Alt", ok: row.checks.coverAlt },
                         ] as const
                       ).map((item) => (
                         <span
@@ -1052,6 +1109,7 @@ export function ArticleEditorClient({
                 </label>
                 <TiptapEditor
                   lang="en"
+                  headline={form.title}
                   value={form.body}
                   onChange={(html) => updateField("body", html)}
                   onPickMediaImage={(cb) => setMediaModalCallback(() => cb)}
@@ -1131,28 +1189,19 @@ export function ArticleEditorClient({
                 </div>
                 <div className="space-y-2">
                   <label
-                    htmlFor="art-cover-alt-en"
+                    htmlFor="art-cover-caption-en"
                     className="block text-xs font-semibold text-text"
                   >
-                    English Cover Alt Text &amp; Caption
+                    Caption (English)
                   </label>
-                  <input
-                    id="art-cover-alt-en"
-                    value={form.heroImage.alt}
-                    onChange={(e) =>
-                      updateField("heroImage", { ...form.heroImage, alt: e.target.value })
-                    }
-                    placeholder="Descriptive English alt text"
-                    className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-1.5 text-xs text-text focus:border-brand-blue focus:outline-none"
-                  />
                   <input
                     id="art-cover-caption-en"
                     value={form.heroImage.caption}
                     onChange={(e) =>
                       updateField("heroImage", { ...form.heroImage, caption: e.target.value })
                     }
-                    placeholder="English photo caption"
-                    className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-1.5 text-xs text-text focus:border-brand-blue focus:outline-none"
+                    placeholder="Photo caption & credit (optional)"
+                    className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
                   />
                 </div>
               </div>
@@ -1282,6 +1331,7 @@ export function ArticleEditorClient({
                 </label>
                 <TiptapEditor
                   lang="hi"
+                  headline={form.titleHi || form.title}
                   value={form.bodyHi || ""}
                   onChange={(html) => updateField("bodyHi", html)}
                   onPickMediaImage={(cb) => setMediaModalCallback(() => cb)}
@@ -1364,26 +1414,18 @@ export function ArticleEditorClient({
                 </div>
                 <div className="space-y-2">
                   <label
-                    htmlFor="art-cover-alt-hi"
+                    htmlFor="art-cover-caption-hi"
                     className="block text-xs font-semibold text-text"
                   >
-                    कवर Alt टेक्स्ट व कैप्शन (Hindi Cover Alt &amp; Caption)
+                    कैप्शन (Hindi Caption)
                   </label>
-                  <input
-                    id="art-cover-alt-hi"
-                    lang="hi"
-                    value={defaultHiMeta.coverAlt}
-                    onChange={(e) => updateHiMeta("coverAlt", e.target.value)}
-                    placeholder="फ़ोटो का विवरण (Alt Text)"
-                    className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-1.5 [font-family:var(--font-devanagari),sans-serif] text-xs text-text focus:border-brand-blue focus:outline-none"
-                  />
                   <input
                     id="art-cover-caption-hi"
                     lang="hi"
                     value={defaultHiMeta.coverCaption}
                     onChange={(e) => updateHiMeta("coverCaption", e.target.value)}
-                    placeholder="फ़ोटो कैप्शन"
-                    className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-1.5 [font-family:var(--font-devanagari),sans-serif] text-xs text-text focus:border-brand-blue focus:outline-none"
+                    placeholder="फ़ोटो कैप्शन और क्रेडिट (वैकल्पिक)"
+                    className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 [font-family:var(--font-devanagari),sans-serif] text-xs text-text focus:border-brand-blue focus:outline-none"
                   />
                 </div>
               </div>
@@ -1494,30 +1536,6 @@ export function ArticleEditorClient({
                 placeholder="Canonical URL override (optional, defaults to khabarbygenz.in/article/...)"
                 className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
               />
-              <div>
-                <label className="mb-1 block text-xs font-medium text-muted">
-                  OG Share Image Override
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    value={form.seo.ogImage || ""}
-                    onChange={(e) => updateField("seo", { ...form.seo, ogImage: e.target.value })}
-                    placeholder="Optional social share URL (defaults to Hero image)"
-                    className="flex-1 rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setMediaModalCallback(() => (url: string) => {
-                        updateField("seo", { ...form.seo, ogImage: url });
-                      })
-                    }
-                    className="rounded-xl border border-border px-2.5 py-2 text-xs font-semibold text-text hover:bg-[var(--admin-card-subtle)]"
-                  >
-                    Library
-                  </button>
-                </div>
-              </div>
               <div className="rounded-xl border border-border bg-[var(--admin-card-subtle)] p-3">
                 <p className="truncate text-[11px] text-muted">
                   khabarbygenz.in/article/{form.slug || "your-slug"}
@@ -1975,18 +1993,70 @@ export function ArticleEditorClient({
           </div>
 
           {/* Hero Image + Focal Point Picker */}
-          <div className="space-y-3.5 rounded-2xl border border-border bg-[var(--admin-card)] p-5 shadow-card">
+          <div
+            data-testid="hero-image-panel"
+            className="space-y-3.5 rounded-2xl border border-border bg-[var(--admin-card)] p-5 shadow-card"
+          >
             <h2 className="font-heading text-sm font-bold text-text">Hero Image & Focal Point</h2>
 
-            <div className="flex flex-wrap gap-2">
+            {/* 1. Preview */}
+            {form.heroImage.src ? (
+              <div>
+                <p className="mb-1.5 text-[11px] text-muted">
+                  Click preview to set focal point ({form.heroImage.focalPoint.x}%,{" "}
+                  {form.heroImage.focalPoint.y}%)
+                </p>
+                <div
+                  ref={focalBoxRef}
+                  onClick={handleFocalClick}
+                  className="relative aspect-video w-full cursor-crosshair overflow-hidden rounded-xl border border-border bg-[var(--admin-card-subtle)]"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={form.heroImage.src}
+                    alt={deriveImageAltText({
+                      caption: form.heroImage.caption,
+                      headline: form.title || form.titleHi,
+                      fallback: "Hero preview",
+                    })}
+                    className="h-full w-full object-cover"
+                    style={{
+                      objectPosition: `${form.heroImage.focalPoint.x}% ${form.heroImage.focalPoint.y}%`,
+                    }}
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-brand-white bg-brand-red shadow-card"
+                    style={{
+                      left: `${form.heroImage.focalPoint.x}%`,
+                      top: `${form.heroImage.focalPoint.y}%`,
+                    }}
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="flex aspect-video w-full flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-border bg-[var(--admin-card-subtle)] p-4 text-center text-xs text-muted">
+                <ImageIcon className="h-6 w-6 opacity-60" />
+                <span>No cover image selected yet</span>
+              </div>
+            )}
+
+            {/* 2. Upload / Choose from Library / Replace / Remove */}
+            <div className="flex flex-wrap items-center gap-2">
               <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-brand-blue px-3 py-2 text-xs font-semibold text-on-brand">
                 <Upload className="h-3.5 w-3.5" />
                 <span>
-                  {uploadingHero ? `Uploading ${heroUploadPercent ?? 0}%...` : "Upload File"}
+                  {uploadingHero
+                    ? heroUploadStage === "optimizing"
+                      ? "Optimizing image..."
+                      : `Uploading ${heroUploadPercent ?? 0}%...`
+                    : form.heroImage.src
+                      ? "Replace"
+                      : "Upload"}
                 </span>
                 <input
                   type="file"
-                  accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+                  accept="image/jpeg,image/png,image/webp,image/avif,image/gif,image/heic,image/heif,.heic,.heif"
                   onChange={handleHeroFileUpload}
                   className="sr-only"
                 />
@@ -1994,7 +2064,7 @@ export function ArticleEditorClient({
               <button
                 type="button"
                 onClick={() =>
-                  setMediaModalCallback(() => (url: string, alt: string) => {
+                  setMediaModalCallback(() => (url: string) => {
                     setHeroUploadError("");
                     setFailedHeroFile(null);
                     setForm((prev) => ({
@@ -2002,7 +2072,12 @@ export function ArticleEditorClient({
                       heroImage: {
                         ...prev.heroImage,
                         src: url,
-                        alt: prev.heroImage.alt || alt,
+                        alt: deriveImageAltText({
+                          caption: prev.heroImage.caption,
+                          headline: prev.title || prev.titleHi,
+                          fallback: "Editorial photograph",
+                        }),
+                        credit: "",
                       },
                     }));
                     setDirty(true);
@@ -2012,6 +2087,27 @@ export function ArticleEditorClient({
               >
                 Choose from Library
               </button>
+              {form.heroImage.src && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHeroUploadError("");
+                    setFailedHeroFile(null);
+                    setForm((prev) => ({
+                      ...prev,
+                      heroImage: {
+                        ...prev.heroImage,
+                        src: "",
+                      },
+                    }));
+                    setDirty(true);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-xl border border-brand-red/30 px-2.5 py-2 text-xs font-semibold text-brand-red hover:bg-[var(--admin-status-red-bg)]"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>Remove</span>
+                </button>
+              )}
             </div>
 
             {uploadingHero && heroUploadPercent !== null && (
@@ -2053,97 +2149,206 @@ export function ArticleEditorClient({
               </div>
             )}
 
-            {form.heroImage.src && (
-              <div>
-                <p className="mb-1 text-[11px] text-muted">
-                  Click preview to set focal point ({form.heroImage.focalPoint.x}%,{" "}
-                  {form.heroImage.focalPoint.y}%)
-                </p>
-                <div
-                  ref={focalBoxRef}
-                  onClick={handleFocalClick}
-                  className="relative aspect-video w-full cursor-crosshair overflow-hidden rounded-xl border border-border bg-[var(--admin-card-subtle)]"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={form.heroImage.src}
-                    alt={form.heroImage.alt || "Hero preview"}
-                    className="h-full w-full object-cover"
-                    style={{
-                      objectPosition: `${form.heroImage.focalPoint.x}% ${form.heroImage.focalPoint.y}%`,
-                    }}
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-brand-white bg-brand-red shadow-card"
-                    style={{
-                      left: `${form.heroImage.focalPoint.x}%`,
-                      top: `${form.heroImage.focalPoint.y}%`,
-                    }}
-                  />
-                </div>
-              </div>
-            )}
-
+            {/* 3. Caption (per active language) */}
             <div>
-              <label className="mb-1 block text-xs font-medium text-muted">Image URL</label>
-              <input
-                value={form.heroImage.src}
-                onChange={(e) =>
-                  updateField("heroImage", { ...form.heroImage, src: e.target.value })
-                }
-                placeholder="/uploads/... or /mock/..."
-                className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block text-xs font-medium text-muted">Alt Text</label>
-              <input
-                value={form.heroImage.alt}
-                onChange={(e) =>
-                  updateField("heroImage", { ...form.heroImage, alt: e.target.value })
-                }
-                placeholder="Descriptive alt text (or set Hindi alt in Hindi tab)"
-                className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block text-xs font-medium text-muted">Caption & Credit</label>
-              <input
-                value={form.heroImage.caption}
-                onChange={(e) =>
-                  updateField("heroImage", { ...form.heroImage, caption: e.target.value })
-                }
-                placeholder="Photo caption displayed under article image"
-                className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block text-xs font-medium text-muted">
-                Card Cover Image Override (Optional)
+              <label
+                htmlFor="art-hero-caption"
+                className="mb-1 block text-xs font-medium text-muted"
+              >
+                {editorLangTab === "hi" ? "Caption (Hindi / हिन्दी)" : "Caption (English)"}
               </label>
-              <div className="flex gap-2">
-                <input
-                  value={form.thumbnailSrc || ""}
-                  onChange={(e) => updateField("thumbnailSrc", e.target.value)}
-                  placeholder="Optional card thumbnail (defaults to Hero image)"
-                  className="flex-1 rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={() =>
-                    setMediaModalCallback(() => (url: string) => {
-                      updateField("thumbnailSrc", url);
-                    })
+              <input
+                id="art-hero-caption"
+                lang={editorLangTab === "hi" ? "hi" : "en"}
+                value={editorLangTab === "hi" ? defaultHiMeta.coverCaption : form.heroImage.caption}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (editorLangTab === "hi") {
+                    updateHiMeta("coverCaption", val);
+                  } else {
+                    updateField("heroImage", { ...form.heroImage, caption: val, credit: "" });
                   }
-                  className="rounded-xl border border-border px-2.5 py-2 text-xs font-semibold text-text hover:bg-[var(--admin-card-subtle)]"
-                >
-                  Library
-                </button>
-              </div>
+                }}
+                placeholder={
+                  editorLangTab === "hi"
+                    ? "फ़ोटो कैप्शन और क्रेडिट (वैकल्पिक)"
+                    : "Photo caption and credit (optional)"
+                }
+                className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
+              />
+            </div>
+
+            {/* 4. Advanced image options (collapsed thumbnail pickers, zero raw URLs) */}
+            <div className="border-t border-border pt-3">
+              <button
+                type="button"
+                aria-expanded={advancedImagesOpen}
+                onClick={() => setAdvancedImagesOpen((v) => !v)}
+                className="flex w-full items-center justify-between text-xs font-semibold text-muted hover:text-text"
+              >
+                <span>Advanced image options</span>
+                <ChevronDown
+                  className={cn(
+                    "h-4 w-4 transition-transform duration-150",
+                    advancedImagesOpen && "rotate-180"
+                  )}
+                />
+              </button>
+
+              {advancedImagesOpen && (
+                <div className="mt-3 space-y-3.5">
+                  {overrideError && (
+                    <div
+                      role="alert"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-red/40 bg-[var(--admin-status-red-bg)] px-3 py-2 text-xs text-[var(--admin-status-red-text)]"
+                    >
+                      <span>{overrideError}</span>
+                      <div className="flex items-center gap-2">
+                        {failedOverrideUpload && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void uploadOverrideFile(
+                                failedOverrideUpload.target,
+                                failedOverrideUpload.file
+                              )
+                            }
+                            className="rounded-md bg-brand-red px-2 py-0.5 text-[11px] font-bold text-on-brand"
+                          >
+                            Retry
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOverrideError("");
+                            setFailedOverrideUpload(null);
+                          }}
+                          className="font-bold underline"
+                        >
+                          Dismiss
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Card Cover Image Override */}
+                  <div className="space-y-1.5 rounded-xl border border-border bg-[var(--admin-card-subtle)] p-2.5">
+                    <span className="block text-[11px] font-semibold text-text">
+                      Card Cover Image Override
+                    </span>
+                    <div className="flex items-center gap-2.5">
+                      <div className="flex h-12 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-[var(--admin-card)] text-[10px] text-muted">
+                        {form.thumbnailSrc ? (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img
+                            src={form.thumbnailSrc}
+                            alt="Card cover override"
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <span>Hero</span>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-brand-blue px-2.5 py-1 text-[11px] font-semibold text-on-brand">
+                          <Upload className="h-3 w-3" />
+                          <span>{uploadingOverride === "card" ? "Optimizing..." : "Upload"}</span>
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,image/avif,image/gif,image/heic,image/heif,.heic,.heif"
+                            className="sr-only"
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              e.target.value = "";
+                              if (f) void uploadOverrideFile("card", f);
+                            }}
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setMediaModalCallback(() => (url: string) => {
+                              setOverrideError("");
+                              updateField("thumbnailSrc", url);
+                            })
+                          }
+                          className="rounded-lg border border-border px-2.5 py-1 text-[11px] font-semibold text-text hover:bg-[var(--admin-card)]"
+                        >
+                          Library
+                        </button>
+                        {form.thumbnailSrc && (
+                          <button
+                            type="button"
+                            onClick={() => updateField("thumbnailSrc", "")}
+                            className="rounded-lg border border-brand-red/30 px-2 py-1 text-[11px] font-semibold text-brand-red hover:bg-[var(--admin-status-red-bg)]"
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* OG Share Image Override */}
+                  <div className="space-y-1.5 rounded-xl border border-border bg-[var(--admin-card-subtle)] p-2.5">
+                    <span className="block text-[11px] font-semibold text-text">
+                      OG Share Image Override
+                    </span>
+                    <div className="flex items-center gap-2.5">
+                      <div className="flex h-12 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-[var(--admin-card)] text-[10px] text-muted">
+                        {form.seo.ogImage ? (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img
+                            src={form.seo.ogImage}
+                            alt="OG share override"
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <span>Hero</span>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-brand-blue px-2.5 py-1 text-[11px] font-semibold text-on-brand">
+                          <Upload className="h-3 w-3" />
+                          <span>{uploadingOverride === "og" ? "Optimizing..." : "Upload"}</span>
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,image/avif,image/gif,image/heic,image/heif,.heic,.heif"
+                            className="sr-only"
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              e.target.value = "";
+                              if (f) void uploadOverrideFile("og", f);
+                            }}
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setMediaModalCallback(() => (url: string) => {
+                              setOverrideError("");
+                              updateField("seo", { ...form.seo, ogImage: url });
+                            })
+                          }
+                          className="rounded-lg border border-border px-2.5 py-1 text-[11px] font-semibold text-text hover:bg-[var(--admin-card)]"
+                        >
+                          Library
+                        </button>
+                        {form.seo.ogImage && (
+                          <button
+                            type="button"
+                            onClick={() => updateField("seo", { ...form.seo, ogImage: "" })}
+                            className="rounded-lg border border-brand-red/30 px-2 py-1 text-[11px] font-semibold text-brand-red hover:bg-[var(--admin-status-red-bg)]"
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>

@@ -124,7 +124,7 @@ const articleCoreFields = {
   relatedArticleIds: z.array(z.string().trim().min(1)).max(8).default([]).optional(),
   heroImage: z.object({
     src: z.string().trim().min(1, "Hero image URL is required."),
-    alt: z.string().trim().min(3, "Alt text is required.").max(200),
+    alt: z.string().trim().max(200).optional().default(""),
     caption: z.string().trim().max(240).optional().or(z.literal("")),
     credit: z.string().trim().max(160).optional().or(z.literal("")),
     focalPoint: z
@@ -138,7 +138,7 @@ const articleCoreFields = {
   thumbnail: z
     .object({
       src: z.string().trim().min(1),
-      alt: z.string().trim().min(1).max(200),
+      alt: z.string().trim().max(200).optional().default(""),
       blurDataURL: z.string().optional(),
     })
     .optional(),

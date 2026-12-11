@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, Images } from "lucide-react";
+import { SafeImage } from "@/components/ui/SafeImage";
 import { cn } from "@/lib/utils";
 
 export interface GalleryBlockItem {
@@ -45,15 +46,16 @@ export function GalleryBlockRenderer({
               key={`${item.src}-${idx}`}
               className="overflow-hidden rounded-xl border border-border bg-surface shadow-card"
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={item.src}
-                alt={item.alt || `Gallery image ${idx + 1}`}
-                width={item.width || 800}
-                height={item.height || 500}
-                loading="lazy"
-                className="aspect-[16/10] w-full object-cover"
-              />
+              <div className="relative aspect-[16/10] w-full bg-surface">
+                <SafeImage
+                  src={item.src}
+                  alt={item.alt || `Gallery image ${idx + 1}`}
+                  fill
+                  loading="lazy"
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 420px"
+                  className="object-cover"
+                />
+              </div>
               {item.caption && (
                 <p className="border-t border-border px-3 py-2 text-xs text-muted">
                   {item.caption}
@@ -78,13 +80,13 @@ export function GalleryBlockRenderer({
     <figure className="my-7 w-full">
       <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-card">
         <div className="relative aspect-[16/10] w-full bg-surface-muted/40">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <SafeImage
             src={active.src}
             alt={active.alt || `Slide ${safeIndex + 1}`}
-            width={active.width || 1200}
-            height={active.height || 750}
-            className="h-full w-full object-cover"
+            fill
+            loading="lazy"
+            sizes="(max-width: 768px) 100vw, 720px"
+            className="object-cover"
           />
           <button
             type="button"
@@ -110,7 +112,7 @@ export function GalleryBlockRenderer({
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-2.5">
           <p className="min-w-0 flex-1 text-xs text-muted">
-            {active.caption || active.alt || `Photo ${safeIndex + 1}`}
+            {active.caption || `Photo ${safeIndex + 1}`}
           </p>
           <div className="flex items-center gap-1.5" role="tablist" aria-label="Gallery slides">
             {items.map((_, dotIdx) => (

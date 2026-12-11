@@ -44,7 +44,7 @@ export function HeroBackground({ slides, activeIndex, nextIndex }: HeroBackgroun
               alt={slide.heroImage.alt}
               fill
               priority={index === 0}
-              loading={index === 0 ? undefined : "eager"}
+              loading={index === 0 ? undefined : "lazy"}
               placeholder={slide.heroImage.blurDataURL ? "blur" : undefined}
               blurDataURL={slide.heroImage.blurDataURL}
               sizes="100vw"

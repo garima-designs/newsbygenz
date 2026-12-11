@@ -56,6 +56,7 @@ export function MediaManagerClient({
   const [data, setData] = useState<MediaPayload>(initialData);
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadStage, setUploadStage] = useState<"optimizing" | "uploading" | null>(null);
   const [uploadPercent, setUploadPercent] = useState<number | null>(null);
   const [uploadError, setUploadError] = useState("");
   const [failedFiles, setFailedFiles] = useState<File[]>([]);
@@ -92,6 +93,7 @@ export function MediaManagerClient({
     const list = files ? Array.from(files) : [];
     if (list.length === 0) return;
     setUploading(true);
+    setUploadStage("optimizing");
     setUploadError("");
     setFailedFiles([]);
     let uploaded = 0;
@@ -105,9 +107,12 @@ export function MediaManagerClient({
         try {
           const asset = await uploadImageFileWithProgress(
             file,
-            file.name.replace(/\.[^.]+$/, ""),
+            "",
             (pct) => setUploadPercent(Math.min(99, Math.round(base + pct / list.length))),
-            { kind: "general" }
+            {
+              kind: "general",
+              onStage: (stage) => setUploadStage(stage),
+            }
           );
           uploaded += 1;
           if (asset.deduplicated) deduplicated += 1;
@@ -120,6 +125,7 @@ export function MediaManagerClient({
       }
       if (retries.length > 0) setFailedFiles(retries);
       if (uploaded > 0) {
+        setUploadError("");
         notify(
           deduplicated > 0
             ? `Processed ${uploaded} image(s) (${deduplicated} duplicate(s) reused from SHA-256 cache).`
@@ -130,6 +136,7 @@ export function MediaManagerClient({
       }
     } finally {
       setUploading(false);
+      setUploadStage(null);
       setUploadPercent(null);
     }
   }
@@ -239,8 +246,8 @@ export function MediaManagerClient({
           <p className="text-xs font-medium text-muted">Dashboard &gt; Media</p>
           <h1 className="font-heading text-2xl font-bold text-text sm:text-3xl">Media Library</h1>
           <p className="mt-0.5 text-sm text-muted">
-            Upload newsroom images (JPEG, PNG, WebP, AVIF up to 10 MB; animated GIFs up to 3 MB).
-            EXIF stripped &amp; compressed automatically.
+            Upload newsroom images (JPEG, PNG, WebP, AVIF, HEIC up to 40 MB; animated GIFs up to 3
+            MB). Auto-compressed before upload &amp; EXIF stripped.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
@@ -345,7 +352,7 @@ export function MediaManagerClient({
         <input
           type="file"
           multiple
-          accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+          accept="image/jpeg,image/png,image/webp,image/avif,image/gif,image/heic,image/heif,.heic,.heif"
           onChange={onFileInput}
           className="sr-only"
           disabled={uploading}
@@ -359,11 +366,13 @@ export function MediaManagerClient({
         </span>
         <p className="mt-3 text-sm font-semibold text-text">
           {uploading
-            ? `Optimising and storing images${uploadPercent !== null ? ` (${uploadPercent}%)` : ""}...`
+            ? uploadStage === "optimizing"
+              ? "Optimizing image..."
+              : `Uploading optimized image${uploadPercent !== null ? ` (${uploadPercent}%)` : ""}...`
             : "Drop images here or click to upload"}
         </p>
         <p className="mt-1 text-xs text-muted">
-          Max 10 MB per file (GIFs max 3 MB) • Magic-byte validated • SHA-256 deduplicated
+          Up to 40 MB raw (auto-compressed &lt; 2 MB WebP / transparent PNG) • SHA-256 deduplicated
         </p>
         {uploading && uploadPercent !== null && (
           <div className="mt-3 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-border">
@@ -424,7 +433,7 @@ export function MediaManagerClient({
                 <div className="relative aspect-[16/10] w-full bg-surface">
                   <Image
                     src={imgSrc}
-                    alt={item.alt || item.filename}
+                    alt={item.alt || "Media asset preview"}
                     fill
                     loader={isCloudinaryUrl(imgSrc) ? cloudinaryImageLoader : undefined}
                     unoptimized={imgSrc.startsWith("/uploads/")}

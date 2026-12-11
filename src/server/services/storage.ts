@@ -155,7 +155,9 @@ interface OptimizedBuffers {
   uniqueId: string;
   year: string;
   month: string;
-  webpBuffer: Buffer;
+  mainBuffer: Buffer;
+  mainExt: "webp" | "png";
+  mainMime: "image/webp" | "image/png";
   avifBuffer: Buffer;
   thumbBuffer: Buffer;
   blurDataURL: string;
@@ -177,6 +179,13 @@ async function optimizeImageAssets(
     throw new Error("Animated GIF exceeds the 3 MB size limit.");
   }
 
+  let keepPng = false;
+  if (inputMeta.hasAlpha) {
+    const stats = await sharp(buffer).stats();
+    const alphaChannel = stats.channels[3];
+    keepPng = Boolean(alphaChannel && alphaChannel.min < 255);
+  }
+
   const { year, month, uniqueId } = buildSafeStem(originalName);
 
   // Auto-rotate and omit .withMetadata() so EXIF/GPS tags are stripped cleanly by Sharp.
@@ -192,7 +201,11 @@ async function optimizeImageAssets(
           fit: "inside",
           withoutEnlargement: true,
         });
-  const webpBuffer = await resizedMain.clone().webp({ quality: 80 }).toBuffer();
+  const mainExt: "webp" | "png" = keepPng ? "png" : "webp";
+  const mainMime: "image/webp" | "image/png" = keepPng ? "image/png" : "image/webp";
+  const mainBuffer = keepPng
+    ? await resizedMain.clone().png({ compressionLevel: 9, palette: true }).toBuffer()
+    : await resizedMain.clone().webp({ quality: 80 }).toBuffer();
   const avifBuffer = await resizedMain.clone().avif({ quality: 65 }).toBuffer();
   const thumbBuffer = await image
     .clone()
@@ -200,8 +213,8 @@ async function optimizeImageAssets(
     .webp({ quality: 80 })
     .toBuffer();
 
-  const meta = await sharp(webpBuffer).metadata();
-  const blurBuf = await sharp(webpBuffer)
+  const meta = await sharp(mainBuffer).metadata();
+  const blurBuf = await sharp(mainBuffer)
     .resize(16, 10, { fit: "fill" })
     .webp({ quality: 45 })
     .toBuffer();
@@ -210,7 +223,9 @@ async function optimizeImageAssets(
     uniqueId,
     year,
     month,
-    webpBuffer,
+    mainBuffer,
+    mainExt,
+    mainMime,
     avifBuffer,
     thumbBuffer,
     blurDataURL: `data:image/webp;base64,${blurBuf.toString("base64")}`,
@@ -221,7 +236,7 @@ async function optimizeImageAssets(
 
 /**
  * Development/EC2 local filesystem storage under `UPLOAD_DIR/YYYY/MM/` (defaults to `public/uploads`).
- * Processed cleanly with Sharp into WebP + AVIF + 400px thumbnail + tiny blurDataURL.
+ * Processed cleanly with Sharp into WebP (or transparent PNG) + AVIF + thumbnail + blurDataURL.
  */
 export class LocalStorageProvider implements StorageProvider {
   readonly name = "local";
@@ -239,12 +254,12 @@ export class LocalStorageProvider implements StorageProvider {
     try {
       fs.mkdirSync(absFolder, { recursive: true });
 
-      const mainFile = `${assets.uniqueId}.webp`;
+      const mainFile = `${assets.uniqueId}.${assets.mainExt}`;
       const avifFile = `${assets.uniqueId}.avif`;
       const thumbFile = `${assets.uniqueId}-thumb.webp`;
 
       await Promise.all([
-        fs.promises.writeFile(path.join(absFolder, mainFile), assets.webpBuffer),
+        fs.promises.writeFile(path.join(absFolder, mainFile), assets.mainBuffer),
         fs.promises.writeFile(path.join(absFolder, avifFile), assets.avifBuffer),
         fs.promises.writeFile(path.join(absFolder, thumbFile), assets.thumbBuffer),
       ]);
@@ -257,10 +272,10 @@ export class LocalStorageProvider implements StorageProvider {
         blurDataURL: assets.blurDataURL,
         width: assets.width,
         height: assets.height,
-        size: assets.webpBuffer.length,
-        bytes: assets.webpBuffer.length,
-        mime: "image/webp",
-        format: "webp",
+        size: assets.mainBuffer.length,
+        bytes: assets.mainBuffer.length,
+        mime: assets.mainMime,
+        format: assets.mainExt,
       };
     } catch (err) {
       console.error("[storage:local] Failed to write image to upload directory:", err);
@@ -507,16 +522,20 @@ export class R2StorageProvider implements StorageProvider {
     }
   }
 
-  async saveImage(buffer: Buffer, originalName: string): Promise<StoredImageResult> {
-    const assets = await optimizeImageAssets(buffer, originalName);
+  async saveImage(
+    buffer: Buffer,
+    originalName: string,
+    options?: StorageSaveOptions
+  ): Promise<StoredImageResult> {
+    const assets = await optimizeImageAssets(buffer, originalName, options?.kind ?? "general");
     const prefix = `uploads/${assets.year}/${assets.month}/${assets.uniqueId}`;
 
-    const mainKey = `${prefix}.webp`;
+    const mainKey = `${prefix}.${assets.mainExt}`;
     const avifKey = `${prefix}.avif`;
     const thumbKey = `${prefix}-thumb.webp`;
 
     await Promise.all([
-      this.signedRequest("PUT", mainKey, assets.webpBuffer, "image/webp"),
+      this.signedRequest("PUT", mainKey, assets.mainBuffer, assets.mainMime),
       this.signedRequest("PUT", avifKey, assets.avifBuffer, "image/avif"),
       this.signedRequest("PUT", thumbKey, assets.thumbBuffer, "image/webp"),
     ]);
@@ -528,15 +547,16 @@ export class R2StorageProvider implements StorageProvider {
       blurDataURL: assets.blurDataURL,
       width: assets.width,
       height: assets.height,
-      size: assets.webpBuffer.length,
-      mime: "image/webp",
+      size: assets.mainBuffer.length,
+      mime: assets.mainMime,
+      format: assets.mainExt,
     };
   }
 
   async deleteImage(publicUrl: string): Promise<void> {
     if (!publicUrl.startsWith(this.publicBaseUrl)) return;
     const key = publicUrl.slice(this.publicBaseUrl.length).replace(/^\/+/, "");
-    const stem = key.replace(/\.webp$/, "");
+    const stem = key.replace(/\.(?:webp|png)$/, "");
     await Promise.all(
       [key, `${stem}.avif`, `${stem}-thumb.webp`].map((candidate) =>
         this.signedRequest("DELETE", candidate).catch(() => {})
@@ -557,14 +577,18 @@ export class VercelBlobStorageProvider implements StorageProvider {
     this.token = token;
   }
 
-  async saveImage(buffer: Buffer, originalName: string): Promise<StoredImageResult> {
-    const assets = await optimizeImageAssets(buffer, originalName);
+  async saveImage(
+    buffer: Buffer,
+    originalName: string,
+    options?: StorageSaveOptions
+  ): Promise<StoredImageResult> {
+    const assets = await optimizeImageAssets(buffer, originalName, options?.kind ?? "general");
     const prefix = `uploads/${assets.year}/${assets.month}/${assets.uniqueId}`;
 
     const [mainBlob, avifBlob, thumbBlob] = await Promise.all([
-      put(`${prefix}.webp`, assets.webpBuffer, {
+      put(`${prefix}.${assets.mainExt}`, assets.mainBuffer, {
         access: "public",
-        contentType: "image/webp",
+        contentType: assets.mainMime,
         addRandomSuffix: false,
         token: this.token,
       }),
@@ -589,14 +613,15 @@ export class VercelBlobStorageProvider implements StorageProvider {
       blurDataURL: assets.blurDataURL,
       width: assets.width,
       height: assets.height,
-      size: assets.webpBuffer.length,
-      mime: "image/webp",
+      size: assets.mainBuffer.length,
+      mime: assets.mainMime,
+      format: assets.mainExt,
     };
   }
 
   async deleteImage(publicUrl: string): Promise<void> {
     if (!publicUrl.includes("blob.vercel-storage.com")) return;
-    const stem = publicUrl.replace(/\.webp(?:\?.*)?$/, "");
+    const stem = publicUrl.replace(/\.(?:webp|png)(?:\?.*)?$/, "");
     await del([publicUrl, `${stem}.avif`, `${stem}-thumb.webp`], {
       token: this.token,
     }).catch(() => {});

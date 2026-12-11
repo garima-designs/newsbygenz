@@ -4,10 +4,13 @@ import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from "r
 import { Check, Crop, ImagePlus, Loader2, Trash2, UploadCloud, X } from "lucide-react";
 import { AuthorAvatar, isCustomAvatarUrl } from "@/components/ui/AuthorAvatar";
 import { cn } from "@/lib/utils";
+import {
+  MAX_RAW_UPLOAD_BYTES,
+  resolveImageMime,
+  SUPPORTED_IMAGE_MIME_TYPES,
+} from "../editor/imageCompress";
 import { uploadImageFileWithProgress } from "../editor/uploadMedia";
 
-const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/avif", "image/gif"]);
-const MAX_BYTES = 10 * 1024 * 1024;
 const MAX_GIF_BYTES = 3 * 1024 * 1024;
 
 interface PendingCrop {
@@ -36,6 +39,7 @@ export function ProfilePhotoUploader({
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadStage, setUploadStage] = useState<"optimizing" | "uploading" | null>(null);
   const [progress, setProgress] = useState(0);
   const [errorMsg, setErrorMsg] = useState("");
   const [pending, setPending] = useState<PendingCrop | null>(null);
@@ -58,16 +62,17 @@ export function ProfilePhotoUploader({
     if (!file) return;
     setErrorMsg("");
 
-    if (!ALLOWED_TYPES.has(file.type)) {
-      reportError("Only JPEG, PNG, WebP, AVIF, or GIF photos are supported.");
+    const resolvedMime = resolveImageMime(file);
+    if (!resolvedMime || !SUPPORTED_IMAGE_MIME_TYPES.has(resolvedMime)) {
+      reportError("Only JPEG, PNG, WebP, AVIF, HEIC, or GIF photos are supported.");
       return;
     }
-    if (file.type === "image/gif" && file.size > MAX_GIF_BYTES) {
+    if (resolvedMime === "image/gif" && file.size > MAX_GIF_BYTES) {
       reportError("GIF avatars cannot exceed 3 MB.");
       return;
     }
-    if (file.size > MAX_BYTES) {
-      reportError("Profile photo exceeds the 10 MB limit.");
+    if (file.size > MAX_RAW_UPLOAD_BYTES) {
+      reportError("Profile photo exceeds the 40 MB raw upload limit.");
       return;
     }
 
@@ -75,13 +80,14 @@ export function ProfilePhotoUploader({
     const img = new window.Image();
     img.onload = () => {
       if (pending?.objectUrl) URL.revokeObjectURL(pending.objectUrl);
+      setErrorMsg("");
       setZoom(1);
       setOffsetX(50);
       setOffsetY(50);
       setPending({
         objectUrl,
         filename: file.name,
-        mime: file.type,
+        mime: resolvedMime,
         naturalWidth: img.naturalWidth || 400,
         naturalHeight: img.naturalHeight || 400,
       });
@@ -131,6 +137,7 @@ export function ProfilePhotoUploader({
   async function handleConfirmCropAndUpload() {
     if (!pending || uploading) return;
     setUploading(true);
+    setUploadStage("optimizing");
     setProgress(5);
     setErrorMsg("");
     try {
@@ -141,8 +148,13 @@ export function ProfilePhotoUploader({
         croppedBlob,
         `${name || "Author"} profile photo`,
         (pct) => setProgress(pct),
-        { kind: "avatar", filename: safeName }
+        {
+          kind: "avatar",
+          filename: safeName,
+          onStage: (stage) => setUploadStage(stage),
+        }
       );
+      setErrorMsg("");
       onChange(uploaded.url);
       onSuccess?.("Profile photo uploaded.");
       URL.revokeObjectURL(pending.objectUrl);
@@ -151,6 +163,7 @@ export function ProfilePhotoUploader({
       reportError(err instanceof Error ? err.message : "Failed to upload profile photo.");
     } finally {
       setUploading(false);
+      setUploadStage(null);
       setProgress(0);
     }
   }
@@ -270,7 +283,11 @@ export function ProfilePhotoUploader({
                   style={{ width: `${progress}%` }}
                 />
               </div>
-              <p className="text-[11px] font-semibold text-muted">Uploading photo... {progress}%</p>
+              <p className="text-[11px] font-semibold text-muted">
+                {uploadStage === "optimizing"
+                  ? "Optimizing image..."
+                  : `Uploading photo... ${progress}%`}
+              </p>
             </div>
           )}
 
@@ -323,8 +340,8 @@ export function ProfilePhotoUploader({
                 : "No photo set — displaying colored initials avatar."}
             </p>
             <p className="text-[11px] text-muted">
-              Drag &amp; drop an image here, or choose from your computer (JPEG, PNG, WebP, AVIF ≤
-              10MB).
+              Drag &amp; drop an image here, or choose from your computer (JPEG, PNG, WebP, AVIF,
+              HEIC ≤ 40 MB, auto-optimized to 400×400).
             </p>
             <button
               type="button"
@@ -342,7 +359,7 @@ export function ProfilePhotoUploader({
         ref={inputRef}
         type="file"
         aria-label="Choose profile photo file"
-        accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+        accept="image/jpeg,image/png,image/webp,image/avif,image/gif,image/heic,image/heif,.heic,.heif"
         onChange={handleInputChange}
         className="sr-only"
       />

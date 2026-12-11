@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { deriveImageAltText } from "@/lib/editorial";
 import type { UserDto } from "@/server/auth/session";
 import { validateImageUpload } from "@/server/auth/security";
 import { connectToDatabase } from "@/server/db/connect";
@@ -403,7 +404,11 @@ export async function uploadMediaAsset(
     height: stored.height,
     hash: sourceHash,
     kind,
-    alt: altText.trim() || filename.replace(/\.[^.]+$/, ""),
+    alt: deriveImageAltText({
+      caption: options?.caption,
+      headline: altText,
+      fallback: "Editorial media asset",
+    }),
     caption: options?.caption?.trim() || "",
     credit: options?.credit?.trim() || "",
     uploadedBy: actor.id,

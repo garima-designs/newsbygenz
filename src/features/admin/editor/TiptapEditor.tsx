@@ -52,6 +52,7 @@ import {
   Volume2,
   X,
 } from "lucide-react";
+import { deriveImageAltText } from "@/lib/editorial";
 import { cn } from "@/lib/utils";
 import { AudioDialog, RelatedArticleDialog } from "./AudioAndRelatedDialogs";
 import { EmbedDialog, GalleryDialog, VideoDialog } from "./RichBlockDialogs";
@@ -84,6 +85,7 @@ interface TiptapEditorProps {
   onChange: (html: string) => void;
   onPickMediaImage: (insertImageUrl: (url: string, alt?: string) => void) => void;
   lang?: "en" | "hi";
+  headline?: string;
 }
 
 type ModalKind = "embed" | "video" | "gallery" | "audio" | "related" | "link" | null;
@@ -100,6 +102,7 @@ export function TiptapEditor({
   onChange,
   onPickMediaImage,
   lang = "en",
+  headline = "",
 }: TiptapEditorProps) {
   const [modal, setModal] = useState<ModalKind>(null);
   const [linkUrl, setLinkUrl] = useState("https://");
@@ -118,6 +121,7 @@ export function TiptapEditor({
   const [showInsertMenu, setShowInsertMenu] = useState(false);
   const [showImageMenu, setShowImageMenu] = useState(false);
   const [showToneMenu, setShowToneMenu] = useState(false);
+  const [uploadStage, setUploadStage] = useState<"optimizing" | "uploading" | null>(null);
   const [uploadPercent, setUploadPercent] = useState<number | null>(null);
   const [uploadError, setUploadError] = useState("");
   const [failedFiles, setFailedFiles] = useState<File[]>([]);
@@ -247,17 +251,24 @@ export function TiptapEditor({
   const handleComputerFiles = useCallback(
     async (files: File[]) => {
       if (!editor || files.length === 0) return;
+      setUploadStage("optimizing");
       setUploadError("");
       setFailedFiles([]);
+      const fallbackAlt = deriveImageAltText({ headline, fallback: "Editorial photograph" });
       try {
         if (files.length === 1) {
           setUploadPercent(5);
           const asset = await uploadImageFileWithProgress(
             files[0]!,
-            "",
+            fallbackAlt,
             (pct) => setUploadPercent(pct),
-            { kind: "body" }
+            {
+              kind: "body",
+              onStage: (stage) => setUploadStage(stage),
+            }
           );
+          setUploadError("");
+          setFailedFiles([]);
           editor
             .chain()
             .focus()
@@ -265,7 +276,11 @@ export function TiptapEditor({
               type: "image",
               attrs: {
                 src: asset.url,
-                alt: asset.alt || "Editorial photo",
+                alt: deriveImageAltText({
+                  caption: undefined,
+                  headline: headline || asset.alt,
+                  fallback: "Editorial photograph",
+                }),
                 width: asset.width || null,
                 height: asset.height || null,
                 dataBlur: asset.blurDataURL || "",
@@ -284,19 +299,27 @@ export function TiptapEditor({
             setUploadPercent(base);
             const asset = await uploadImageFileWithProgress(
               files[i]!,
-              "",
+              fallbackAlt,
               (pct) => {
                 setUploadPercent(Math.min(99, Math.round(base + pct / files.length)));
               },
-              { kind: "body" }
+              {
+                kind: "body",
+                onStage: (stage) => setUploadStage(stage),
+              }
             );
             uploadedItems.push({
               src: asset.url,
-              alt: asset.alt || `Gallery image ${i + 1}`,
+              alt: deriveImageAltText({
+                headline: headline || asset.alt,
+                fallback: `Gallery image ${i + 1}`,
+              }),
               width: asset.width,
               height: asset.height,
             });
           }
+          setUploadError("");
+          setFailedFiles([]);
           editor
             .chain()
             .focus()
@@ -314,10 +337,11 @@ export function TiptapEditor({
         setFailedFiles(files);
         setUploadError(err instanceof Error ? err.message : "Failed to upload image.");
       } finally {
+        setUploadStage(null);
         setUploadPercent(null);
       }
     },
-    [editor]
+    [editor, headline]
   );
 
   useEffect(() => {
@@ -326,9 +350,14 @@ export function TiptapEditor({
 
   const pickImageForNodeView = useCallback(
     (cb: (attrs: Record<string, unknown>) => void) => {
-      onPickMediaImage((url, alt) => cb({ src: url, alt: alt || "Story image" }));
+      onPickMediaImage((url, alt) =>
+        cb({
+          src: url,
+          alt: deriveImageAltText({ headline: headline || alt, fallback: "Editorial photograph" }),
+        })
+      );
     },
-    [onPickMediaImage]
+    [headline, onPickMediaImage]
   );
 
   const slashItems = useMemo<SlashItem[]>(() => {
@@ -559,7 +588,7 @@ export function TiptapEditor({
           id={uploadInputId}
           type="file"
           multiple
-          accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+          accept="image/jpeg,image/png,image/webp,image/avif,image/gif,image/heic,image/heif,.heic,.heif"
           className="sr-only"
           onChange={(e) => {
             if (e.target.files?.length) {
@@ -798,10 +827,18 @@ export function TiptapEditor({
                   onClick={() => {
                     setShowImageMenu(false);
                     onPickMediaImage((url, alt) => {
+                      setUploadError("");
+                      setFailedFiles([]);
                       editor
                         .chain()
                         .focus()
-                        .setImage({ src: url, alt: alt || "Story image" })
+                        .setImage({
+                          src: url,
+                          alt: deriveImageAltText({
+                            headline: headline || alt,
+                            fallback: "Editorial photograph",
+                          }),
+                        })
                         .run();
                     });
                   }}
@@ -918,7 +955,9 @@ export function TiptapEditor({
 
           {uploadPercent !== null && (
             <span className="ml-auto rounded-full bg-brand-blue/10 px-3 py-1 text-xs font-bold text-brand-blue">
-              Uploading... {uploadPercent}%
+              {uploadStage === "optimizing"
+                ? "Optimizing image..."
+                : `Uploading... ${uploadPercent}%`}
             </span>
           )}
         </div>
