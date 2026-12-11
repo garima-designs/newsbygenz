@@ -19,6 +19,13 @@ describe("primary navigation config and active state", () => {
     const hiItems = getPrimaryNavItems("होम", { "sports-zila": "स्पोर्ट्स ज़िला" });
     expect(hiItems[0]?.label).toBe("होम");
     expect(hiItems.at(-1)?.label).toBe("स्पोर्ट्स ज़िला");
+
+    const customOrdered = getPrimaryNavItems("Home", { hustle: "Hustle", politiq: "PolitiQ" }, [
+      { slug: "hustle", label: "Hustle", showInNav: true },
+      { slug: "genz", label: "Social Circuit", showInNav: false },
+      { slug: "politiq", label: "PolitiQ", showInNav: true },
+    ]);
+    expect(customOrdered.map((i) => i.id)).toEqual(["home", "hustle", "politiq"]);
   });
 
   it("matches exact '/' for Home and prefix matches for categories", () => {

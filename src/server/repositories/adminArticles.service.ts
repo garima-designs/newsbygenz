@@ -11,6 +11,7 @@ import {
   TagModel,
   UserModel,
 } from "@/server/models";
+import { ensureSafeArticleTextIndex } from "@/server/models/Article";
 import { recordAuditLog } from "@/server/services/audit.service";
 import { invalidateContentTags } from "@/server/services/revalidate";
 import {
@@ -294,6 +295,7 @@ function resolveHindiTranslation(
 
 export async function createAdminArticle(actor: UserDto, rawInput: unknown) {
   await connectToDatabase();
+  await ensureSafeArticleTextIndex();
   const parsed = cmsArticleInputSchema.safeParse(rawInput);
   if (!parsed.success) {
     throw new Error(parsed.error.issues[0]?.message ?? "Invalid article payload.");
@@ -444,6 +446,7 @@ export async function createAdminArticle(actor: UserDto, rawInput: unknown) {
 
 export async function updateAdminArticle(actor: UserDto, articleId: string, rawInput: unknown) {
   await connectToDatabase();
+  await ensureSafeArticleTextIndex();
   const existing = await ArticleModel.findById(articleId);
   if (!existing) {
     throw new Error("Article not found.");

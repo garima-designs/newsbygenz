@@ -44,7 +44,7 @@ export function Footer({ locale = "en", siteSettings }: FooterProps) {
   const bottomLinks = customBottomLinks ?? defaultBottomLinks;
 
   return (
-    <footer className="border-t border-footer-border bg-footer-bg pt-12 pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-footer-text md:pb-10 lg:pt-14 [&_a:focus-visible]:outline-footer-hover">
+    <footer className="border-t border-footer-border bg-footer-bg pt-12 pb-[max(2.5rem,env(safe-area-inset-bottom))] text-footer-text md:pb-10 lg:pt-14 [&_a:focus-visible]:outline-footer-hover">
       <Container>
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.35fr_1.15fr_0.95fr_0.8fr] lg:gap-8">
           <FooterBrand homeAria={header.homeAria} description={footer.description} />

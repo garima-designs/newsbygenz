@@ -1,20 +1,39 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { DEFAULT_LOCALE, LOCALE_COOKIE_NAME, resolveLocale, type Locale } from "@/i18n/config";
 import { getMessages, type Messages } from "@/i18n/messages";
+
+export interface ArticleLanguageAvailability {
+  hasEn: boolean;
+  hasHi: boolean;
+}
 
 interface LocaleContextValue {
   locale: Locale;
   messages: Messages;
   setLocale: (next: Locale) => void;
+  languageNotice: string | null;
+  dismissLanguageNotice: () => void;
+  registerArticleAvailability: (availability: ArticleLanguageAvailability | null) => void;
 }
 
 const LocaleContext = createContext<LocaleContextValue>({
   locale: DEFAULT_LOCALE,
   messages: getMessages(DEFAULT_LOCALE),
   setLocale: () => {},
+  languageNotice: null,
+  dismissLanguageNotice: () => {},
+  registerArticleAvailability: () => {},
 });
 
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
@@ -33,6 +52,9 @@ export function LocaleProvider({
   const router = useRouter();
   const [prevInitial, setPrevInitial] = useState<Locale>(initialLocale);
   const [locale, setLocaleState] = useState<Locale>(initialLocale);
+  const [languageNotice, setLanguageNotice] = useState<string | null>(null);
+  const availabilityRef = useRef<ArticleLanguageAvailability | null>(null);
+  const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   if (initialLocale !== prevInitial) {
     setPrevInitial(initialLocale);
@@ -43,6 +65,27 @@ export function LocaleProvider({
     document.documentElement.lang = locale;
   }, [locale]);
 
+  useEffect(() => {
+    return () => {
+      if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    };
+  }, []);
+
+  const dismissLanguageNotice = useCallback(() => {
+    if (noticeTimerRef.current) {
+      clearTimeout(noticeTimerRef.current);
+      noticeTimerRef.current = null;
+    }
+    setLanguageNotice(null);
+  }, []);
+
+  const registerArticleAvailability = useCallback(
+    (availability: ArticleLanguageAvailability | null) => {
+      availabilityRef.current = availability;
+    },
+    []
+  );
+
   const setLocale = useCallback(
     (next: Locale) => {
       const resolved = resolveLocale(next);
@@ -51,6 +94,28 @@ export function LocaleProvider({
       document.cookie = `${LOCALE_COOKIE_NAME}=${resolved}; path=/; max-age=${ONE_YEAR_SECONDS}; samesite=lax`;
       document.documentElement.lang = resolved;
       setLocaleState(resolved);
+
+      const avail = availabilityRef.current;
+      const missingTargetOnArticle =
+        avail !== null &&
+        ((resolved === "hi" && !avail.hasHi) || (resolved === "en" && !avail.hasEn));
+
+      if (missingTargetOnArticle) {
+        const msgSet = getMessages(resolved);
+        const noticeText =
+          resolved === "hi"
+            ? msgSet.article.unavailableInSelectedHi
+            : msgSet.article.unavailableInSelectedEn;
+        setLanguageNotice(noticeText);
+        if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+        noticeTimerRef.current = setTimeout(() => {
+          setLanguageNotice(null);
+        }, 6500);
+
+        availabilityRef.current = null;
+        router.push(resolved === "hi" ? "/?lang=hi" : "/");
+        return;
+      }
 
       if (syncUrlQuery && typeof window !== "undefined") {
         const url = new URL(window.location.href);
@@ -70,7 +135,16 @@ export function LocaleProvider({
   const messages = getMessages(locale);
 
   return (
-    <LocaleContext.Provider value={{ locale, messages, setLocale }}>
+    <LocaleContext.Provider
+      value={{
+        locale,
+        messages,
+        setLocale,
+        languageNotice,
+        dismissLanguageNotice,
+        registerArticleAvailability,
+      }}
+    >
       {children}
     </LocaleContext.Provider>
   );

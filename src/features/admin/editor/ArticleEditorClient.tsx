@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ChangeEvent,
@@ -13,8 +14,11 @@ import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   ArrowLeft,
+  CheckCircle2,
+  Circle,
   Copy,
   Eye,
+  HelpCircle,
   History,
   Languages,
   Plus,
@@ -34,6 +38,7 @@ import { useAdminFeedback } from "../components/AdminToast";
 import { LivePreviewModal, RevisionHistoryModal } from "./EditorWorkflowModals";
 import { MediaPickerModal } from "./MediaPickerModal";
 import { TiptapEditor } from "./TiptapEditor";
+import { uploadImageFileWithProgress } from "./uploadMedia";
 
 export interface EditorCategoryOption {
   slug: string;
@@ -44,6 +49,8 @@ export interface EditorCategoryOption {
 export interface EditorAuthorOption {
   id: string;
   name: string;
+  email?: string;
+  slug?: string;
 }
 
 export interface EditorRelatedCandidate {
@@ -142,12 +149,15 @@ export function ArticleEditorClient({
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploadingHero, setUploadingHero] = useState(false);
+  const [heroUploadPercent, setHeroUploadPercent] = useState<number | null>(null);
   const [heroUploadError, setHeroUploadError] = useState("");
+  const [failedHeroFile, setFailedHeroFile] = useState<File | null>(null);
   const [autosaveStatus, setAutosaveStatus] = useState("");
   const [mediaModalCallback, setMediaModalCallback] = useState<
     ((url: string, alt: string) => void) | null
   >(null);
   const [editorLangTab, setEditorLangTab] = useState<"en" | "hi" | "stacked">("en");
+  const [showBilingualHelp, setShowBilingualHelp] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [revisionsOpen, setRevisionsOpen] = useState(false);
   const [duplicating, setDuplicating] = useState(false);
@@ -314,22 +324,59 @@ export function ArticleEditorClient({
   const enPlain = stripHtmlToText(form.body || "");
   const enWordCount = enPlain ? enPlain.split(/\s+/).filter(Boolean).length : 0;
   const enReadTime = computeReadTimeMinutes(form.body || "", "en");
-  const enStatus: "Empty" | "Draft" | "Ready" =
-    enWordCount === 0 && !form.title.trim()
-      ? "Empty"
-      : form.title.trim().length >= 5 && enWordCount >= 10
-        ? "Ready"
-        : "Draft";
+  const enChecks = {
+    title: form.title.trim().length >= 5,
+    standfirst: form.excerpt.trim().length >= 5,
+    body: enPlain.length >= 5,
+    coverAlt: form.heroImage.alt.trim().length > 0,
+  };
+  const enHasAny = Boolean(form.title.trim()) || Boolean(form.excerpt.trim()) || enWordCount > 0;
+  const enStatus: "Empty" | "Draft" | "Ready" = !enHasAny
+    ? "Empty"
+    : enChecks.title && enChecks.standfirst && enChecks.body && enChecks.coverAlt
+      ? "Ready"
+      : "Draft";
 
   const hiPlain = stripHtmlToText(form.bodyHi || "");
   const hiWordCount = hiPlain ? hiPlain.split(/\s+/).filter(Boolean).length : 0;
   const hiReadTime = computeReadTimeMinutes(form.bodyHi || "", "hi");
-  const hiStatus: "Empty" | "Draft" | "Ready" =
-    hiWordCount === 0 && !(form.titleHi || "").trim()
-      ? "Empty"
-      : (form.titleHi || "").trim().length >= 3 && hiWordCount >= 10
-        ? "Ready"
-        : "Draft";
+  const hiChecks = {
+    title: (form.titleHi || "").trim().length >= 3,
+    standfirst: (form.excerptHi || "").trim().length >= 5,
+    body: hiPlain.length >= 5,
+    coverAlt:
+      (form.translationsHi?.coverAlt || "").trim().length > 0 ||
+      form.heroImage.alt.trim().length > 0,
+  };
+  const hiHasAny =
+    Boolean((form.titleHi || "").trim()) ||
+    Boolean((form.excerptHi || "").trim()) ||
+    hiWordCount > 0;
+  const hiStatus: "Empty" | "Draft" | "Ready" = !hiHasAny
+    ? "Empty"
+    : hiChecks.title && hiChecks.standfirst && hiChecks.body && hiChecks.coverAlt
+      ? "Ready"
+      : "Draft";
+
+  const uniqueAuthors = useMemo(() => {
+    const byId = new Map<string, EditorAuthorOption>();
+    for (const a of authors) {
+      if (a?.id && !byId.has(a.id)) byId.set(a.id, a);
+    }
+    const list = Array.from(byId.values());
+    const nameCounts = new Map<string, number>();
+    for (const a of list) {
+      const key = a.name.trim().toLowerCase();
+      nameCounts.set(key, (nameCounts.get(key) ?? 0) + 1);
+    }
+    return list.map((a) => {
+      const hasDupName = (nameCounts.get(a.name.trim().toLowerCase()) ?? 0) > 1;
+      return {
+        ...a,
+        displayName: hasDupName ? `${a.name} (${a.email || a.slug || a.id.slice(-4)})` : a.name,
+      };
+    });
+  }, [authors]);
 
   const activePlain = editorLangTab === "hi" ? hiPlain : enPlain;
   const charCount = activePlain.length;
@@ -384,42 +431,48 @@ export function ArticleEditorClient({
     setDirty(true);
   }
 
-  async function handleHeroFileUpload(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  async function uploadHeroFile(file: File) {
     setUploadingHero(true);
+    setHeroUploadPercent(5);
     setHeroUploadError("");
+    setFailedHeroFile(null);
     try {
-      const fd = new FormData();
-      fd.append("file", file);
-      fd.append("kind", "cover");
-      fd.append("alt", form.heroImage.alt || form.title || file.name);
-      const res = await fetch("/api/admin/media", { method: "POST", body: fd });
-      const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
-      if (!res.ok || !data.url) {
-        const message = data.error || "Cover image upload failed.";
-        setHeroUploadError(message);
-        notify(message, "error");
-        return;
-      }
+      const data = await uploadImageFileWithProgress(
+        file,
+        form.heroImage.alt || form.title || file.name,
+        (pct) => setHeroUploadPercent(pct),
+        {
+          kind: "cover",
+          caption: form.heroImage.caption,
+          credit: form.heroImage.credit,
+        }
+      );
       setForm((prev) => ({
         ...prev,
         heroImage: {
           ...prev.heroImage,
-          src: data.url!,
-          alt: prev.heroImage.alt || prev.title || file.name,
+          src: data.url,
+          alt: prev.heroImage.alt || data.alt || prev.title || file.name,
         },
       }));
       setDirty(true);
-      notify("Hero image uploaded and optimized.", "success");
+      notify("Hero image uploaded and saved to Media Library.", "success");
     } catch (err) {
       const message = err instanceof Error ? err.message : "Cover image upload failed.";
       setHeroUploadError(message);
+      setFailedHeroFile(file);
       notify(message, "error");
     } finally {
       setUploadingHero(false);
-      e.target.value = "";
+      setHeroUploadPercent(null);
     }
+  }
+
+  async function handleHeroFileUpload(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    await uploadHeroFile(file);
   }
 
   const focalBoxRef = useRef<HTMLDivElement>(null);
@@ -500,6 +553,13 @@ export function ArticleEditorClient({
 
     let effectiveStatus = overrideStatus ?? form.status;
     if (effectiveStatus === "published" || effectiveStatus === "scheduled") {
+      if (enStatus !== "Ready" && hiStatus !== "Ready") {
+        notify(
+          "Publishing needs at least one ready language (Title, Standfirst, Body, and Cover Alt completed).",
+          "error"
+        );
+        return;
+      }
       if (uploadingHero) {
         notify("Wait for the cover image upload to finish before publishing.", "error");
         return;
@@ -701,92 +761,192 @@ export function ArticleEditorClient({
         <div className="space-y-5 lg:col-span-8">
           <div className="space-y-4 rounded-2xl border border-border bg-[var(--admin-card)] p-5 shadow-card">
             {/* Bilingual Language Switcher: English | Hindi | Stacked */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-text">
-                  <Languages className="h-4 w-4 text-brand-blue" />
-                  Writing Edition (Manual Only)
-                </span>
-                <span
-                  className={cn(
-                    "rounded-pill px-2 py-0.5 text-[10px] font-bold uppercase",
-                    enStatus === "Ready"
-                      ? "bg-[var(--admin-status-green-bg)] text-[var(--admin-status-green-text)]"
-                      : enStatus === "Draft"
-                        ? "bg-[var(--admin-status-amber-bg)] text-[var(--admin-status-amber-text)]"
-                        : "bg-[var(--admin-card-subtle)] text-muted"
+            <div className="space-y-3 border-b border-border pb-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="relative flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-text">
+                    <Languages className="h-4 w-4 text-brand-blue" />
+                    Writing Edition (Manual Only)
+                  </span>
+                  <button
+                    type="button"
+                    aria-expanded={showBilingualHelp}
+                    onClick={() => setShowBilingualHelp((v) => !v)}
+                    className="inline-flex items-center gap-1 rounded-pill border border-border bg-[var(--admin-card-subtle)] px-2 py-0.5 text-[11px] font-semibold text-muted hover:border-brand-blue hover:text-text"
+                  >
+                    <HelpCircle className="h-3 w-3 text-brand-blue" />
+                    <span>How does this work?</span>
+                  </button>
+                  <span
+                    className={cn(
+                      "rounded-pill px-2 py-0.5 text-[10px] font-bold uppercase",
+                      enStatus === "Ready"
+                        ? "bg-[var(--admin-status-green-bg)] text-[var(--admin-status-green-text)]"
+                        : enStatus === "Draft"
+                          ? "bg-[var(--admin-status-amber-bg)] text-[var(--admin-status-amber-text)]"
+                          : "bg-[var(--admin-card-subtle)] text-muted"
+                    )}
+                  >
+                    EN: {enStatus}
+                  </span>
+                  <span
+                    className={cn(
+                      "rounded-pill px-2 py-0.5 text-[10px] font-bold uppercase",
+                      hiStatus === "Ready"
+                        ? "bg-[var(--admin-status-green-bg)] text-[var(--admin-status-green-text)]"
+                        : hiStatus === "Draft"
+                          ? "bg-[var(--admin-status-amber-bg)] text-[var(--admin-status-amber-text)]"
+                          : "bg-[var(--admin-card-subtle)] text-muted"
+                    )}
+                  >
+                    HI: {hiStatus}
+                  </span>
+
+                  {showBilingualHelp && (
+                    <div
+                      role="region"
+                      aria-label="How bilingual writing modes work"
+                      className="absolute top-7 left-0 z-30 w-80 max-w-[90vw] rounded-2xl border border-border bg-[var(--admin-card)] p-4 text-xs shadow-xl"
+                    >
+                      <p className="font-heading font-bold text-text">
+                        Manual Bilingual Writing Guide
+                      </p>
+                      <ul className="mt-2 space-y-1.5 text-[11px] leading-relaxed text-muted">
+                        <li>
+                          <strong className="text-text">English:</strong> Write the English
+                          headline, standfirst, body, and SEO fields.
+                        </li>
+                        <li>
+                          <strong className="text-text">हिन्दी (Hindi):</strong> Write the Hindi
+                          version manually (Devanagari font with{" "}
+                          <code className="font-mono">spellcheck=&quot;hi&quot;</code>). Never
+                          auto-translated.
+                        </li>
+                        <li>
+                          <strong className="text-text">Stacked (EN + HI):</strong> A{" "}
+                          <em>writing view</em> showing the English editor with the Hindi editor
+                          directly below it on one screen, editing the exact same fields.
+                        </li>
+                      </ul>
+                    </div>
                   )}
+                </div>
+
+                <div
+                  role="tablist"
+                  aria-label="Article language tabs"
+                  className="relative grid grid-cols-3 items-center rounded-xl border border-border bg-[var(--admin-card-subtle)] p-1 text-xs"
                 >
-                  EN: {enStatus}
-                </span>
-                <span
-                  className={cn(
-                    "rounded-pill px-2 py-0.5 text-[10px] font-bold uppercase",
-                    hiStatus === "Ready"
-                      ? "bg-[var(--admin-status-green-bg)] text-[var(--admin-status-green-text)]"
-                      : hiStatus === "Draft"
-                        ? "bg-[var(--admin-status-amber-bg)] text-[var(--admin-status-amber-text)]"
-                        : "bg-[var(--admin-card-subtle)] text-muted"
-                  )}
-                >
-                  HI: {hiStatus}
-                </span>
+                  <button
+                    type="button"
+                    role="tab"
+                    title="Write or edit the English version of this article"
+                    aria-selected={editorLangTab === "en"}
+                    onClick={() => setEditorLangTab("en")}
+                    className={cn(
+                      "relative z-10 rounded-lg px-3 py-1.5 font-semibold whitespace-nowrap transition-colors",
+                      editorLangTab === "en" ? "text-text" : "text-muted hover:text-text"
+                    )}
+                  >
+                    English
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    title="Write the Hindi version by hand (Devanagari font, spellcheck hi)"
+                    aria-selected={editorLangTab === "hi"}
+                    onClick={() => setEditorLangTab("hi")}
+                    className={cn(
+                      "relative z-10 rounded-lg px-3 py-1.5 font-semibold whitespace-nowrap transition-colors",
+                      editorLangTab === "hi" ? "text-text" : "text-muted hover:text-text"
+                    )}
+                  >
+                    हिन्दी (Hindi)
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    title="Writing view showing the English editor with the Hindi editor directly below it on one screen"
+                    aria-selected={editorLangTab === "stacked"}
+                    onClick={() => setEditorLangTab("stacked")}
+                    className={cn(
+                      "relative z-10 rounded-lg px-3 py-1.5 font-semibold whitespace-nowrap transition-colors",
+                      editorLangTab === "stacked" ? "text-text" : "text-muted hover:text-text"
+                    )}
+                  >
+                    Stacked (EN + HI)
+                  </button>
+                  {/* Animated sliding underline + active background pill */}
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "pointer-events-none absolute top-1 bottom-1 left-1 w-[calc((100%-8px)/3)] rounded-lg bg-[var(--admin-card)] shadow-xs transition-transform duration-200 ease-[var(--ease-out)] motion-reduce:transition-none",
+                      editorLangTab === "en"
+                        ? "translate-x-0"
+                        : editorLangTab === "hi"
+                          ? "translate-x-full"
+                          : "translate-x-[200%]"
+                    )}
+                  >
+                    <span className="absolute right-3 bottom-0 left-3 h-[2.5px] rounded-full bg-brand-red" />
+                  </span>
+                </div>
               </div>
+
+              {/* Per-Language Publishing Readiness Checklist */}
               <div
-                role="tablist"
-                aria-label="Article language tabs"
-                className="relative grid grid-cols-3 items-center rounded-xl border border-border bg-[var(--admin-card-subtle)] p-1 text-xs"
+                aria-label="Language readiness checklist"
+                className="grid gap-2.5 rounded-xl border border-border bg-[var(--admin-card-subtle)] p-3 text-[11px] sm:grid-cols-2"
               >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={editorLangTab === "en"}
-                  onClick={() => setEditorLangTab("en")}
-                  className={cn(
-                    "relative z-10 rounded-lg px-3 py-1.5 font-semibold whitespace-nowrap transition-colors",
-                    editorLangTab === "en" ? "text-text" : "text-muted hover:text-text"
-                  )}
-                >
-                  English
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={editorLangTab === "hi"}
-                  onClick={() => setEditorLangTab("hi")}
-                  className={cn(
-                    "relative z-10 rounded-lg px-3 py-1.5 font-semibold whitespace-nowrap transition-colors",
-                    editorLangTab === "hi" ? "text-text" : "text-muted hover:text-text"
-                  )}
-                >
-                  हिन्दी (Hindi)
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={editorLangTab === "stacked"}
-                  onClick={() => setEditorLangTab("stacked")}
-                  className={cn(
-                    "relative z-10 rounded-lg px-3 py-1.5 font-semibold whitespace-nowrap transition-colors",
-                    editorLangTab === "stacked" ? "text-text" : "text-muted hover:text-text"
-                  )}
-                >
-                  Stacked (EN + HI)
-                </button>
-                {/* Animated sliding underline + active background pill */}
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "pointer-events-none absolute top-1 bottom-1 left-1 w-[calc((100%-8px)/3)] rounded-lg bg-[var(--admin-card)] shadow-xs transition-transform duration-200 ease-[var(--ease-out)] motion-reduce:transition-none",
-                    editorLangTab === "en"
-                      ? "translate-x-0"
-                      : editorLangTab === "hi"
-                        ? "translate-x-full"
-                        : "translate-x-[200%]"
-                  )}
-                >
-                  <span className="absolute right-3 bottom-0 left-3 h-[2.5px] rounded-full bg-brand-red" />
-                </span>
+                {(
+                  [
+                    { code: "English", status: enStatus, checks: enChecks },
+                    { code: "हिन्दी (Hindi)", status: hiStatus, checks: hiChecks },
+                  ] as const
+                ).map((row) => (
+                  <div key={row.code} className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-text">{row.code} Checklist</span>
+                      <span
+                        className={cn(
+                          "rounded-pill px-2 py-0.5 text-[10px] font-bold uppercase",
+                          row.status === "Ready"
+                            ? "bg-[var(--admin-status-green-bg)] text-[var(--admin-status-green-text)]"
+                            : row.status === "Draft"
+                              ? "bg-[var(--admin-status-amber-bg)] text-[var(--admin-status-amber-text)]"
+                              : "bg-[var(--admin-card)] text-muted"
+                        )}
+                      >
+                        {row.status}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-x-3 gap-y-1">
+                      {(
+                        [
+                          { label: "Title", ok: row.checks.title },
+                          { label: "Standfirst", ok: row.checks.standfirst },
+                          { label: "Body", ok: row.checks.body },
+                          { label: "Cover Alt", ok: row.checks.coverAlt },
+                        ] as const
+                      ).map((item) => (
+                        <span
+                          key={item.label}
+                          className={cn(
+                            "inline-flex items-center gap-1 font-medium",
+                            item.ok ? "text-[var(--admin-status-green-text)]" : "text-muted"
+                          )}
+                        >
+                          {item.ok ? (
+                            <CheckCircle2 className="h-3 w-3 shrink-0" />
+                          ) : (
+                            <Circle className="h-3 w-3 shrink-0 opacity-60" />
+                          )}
+                          <span>{item.label}</span>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
 
@@ -1455,6 +1615,11 @@ export function ArticleEditorClient({
                   <option value="en">English (EN)</option>
                   <option value="hi">Hindi (HI)</option>
                 </select>
+                <p className="mt-1 text-[11px] leading-snug text-muted">
+                  Default language for direct links and{" "}
+                  <code className="font-mono">hreflang x-default</code>; it does not hide the other
+                  language.
+                </p>
               </div>
               <div>
                 <label
@@ -1499,6 +1664,11 @@ export function ArticleEditorClient({
                 <option value="toggle">EN | हिन्दी Switcher (Default)</option>
                 <option value="stacked">Stacked (English first, Hindi below)</option>
               </select>
+              <p className="mt-1 text-[11px] leading-snug text-muted">
+                How READERS see it: &ldquo;EN | हिन्दी Switcher&rdquo; = reader picks a language and
+                article appears in each language&apos;s listings; &ldquo;Stacked on one page&rdquo;
+                = English section then Hindi section on the same article page.
+              </p>
             </div>
 
             {form.status !== "scheduled" && (
@@ -1645,21 +1815,21 @@ export function ArticleEditorClient({
                     onChange={(e) => updateField("authorId", e.target.value)}
                     className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs font-medium text-text focus:border-brand-blue focus:outline-none"
                   >
-                    {authors.map((a) => (
+                    {uniqueAuthors.map((a) => (
                       <option key={a.id} value={a.id}>
-                        {a.name}
+                        {a.displayName}
                       </option>
                     ))}
                   </select>
                 </div>
 
-                {authors.length > 1 && (
+                {uniqueAuthors.length > 1 && (
                   <div>
                     <span className="mb-1 block text-xs font-semibold text-text">
                       Co-Authors (Optional)
                     </span>
                     <div className="flex max-h-24 flex-wrap gap-1.5 overflow-y-auto">
-                      {authors
+                      {uniqueAuthors
                         .filter((a) => a.id !== form.authorId)
                         .map((a) => {
                           const active = (form.coAuthorIds ?? []).includes(a.id);
@@ -1683,7 +1853,7 @@ export function ArticleEditorClient({
                                   : "bg-[var(--admin-card-subtle)] text-muted hover:text-text"
                               )}
                             >
-                              {a.name}
+                              {a.displayName}
                             </button>
                           );
                         })}
@@ -1811,10 +1981,12 @@ export function ArticleEditorClient({
             <div className="flex flex-wrap gap-2">
               <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-brand-blue px-3 py-2 text-xs font-semibold text-on-brand">
                 <Upload className="h-3.5 w-3.5" />
-                <span>{uploadingHero ? "Uploading..." : "Upload File"}</span>
+                <span>
+                  {uploadingHero ? `Uploading ${heroUploadPercent ?? 0}%...` : "Upload File"}
+                </span>
                 <input
                   type="file"
-                  accept="image/jpeg,image/png,image/webp,image/avif"
+                  accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
                   onChange={handleHeroFileUpload}
                   className="sr-only"
                 />
@@ -1824,6 +1996,7 @@ export function ArticleEditorClient({
                 onClick={() =>
                   setMediaModalCallback(() => (url: string, alt: string) => {
                     setHeroUploadError("");
+                    setFailedHeroFile(null);
                     setForm((prev) => ({
                       ...prev,
                       heroImage: {
@@ -1841,19 +2014,42 @@ export function ArticleEditorClient({
               </button>
             </div>
 
+            {uploadingHero && heroUploadPercent !== null && (
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-border">
+                <div
+                  className="h-full bg-brand-blue transition-[width] duration-150"
+                  style={{ width: `${heroUploadPercent}%` }}
+                />
+              </div>
+            )}
+
             {heroUploadError && (
               <div
                 role="alert"
-                className="flex items-start justify-between gap-2 rounded-xl border border-brand-red/40 bg-[var(--admin-status-red-bg)] px-3 py-2 text-xs text-[var(--admin-status-red-text)]"
+                className="flex flex-wrap items-start justify-between gap-2 rounded-xl border border-brand-red/40 bg-[var(--admin-status-red-bg)] px-3 py-2 text-xs text-[var(--admin-status-red-text)]"
               >
                 <span>{heroUploadError}</span>
-                <button
-                  type="button"
-                  onClick={() => setHeroUploadError("")}
-                  className="shrink-0 font-bold underline"
-                >
-                  Dismiss
-                </button>
+                <div className="flex items-center gap-2">
+                  {failedHeroFile && (
+                    <button
+                      type="button"
+                      onClick={() => void uploadHeroFile(failedHeroFile)}
+                      className="rounded-md bg-brand-red px-2 py-0.5 text-[11px] font-bold text-on-brand"
+                    >
+                      Retry
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHeroUploadError("");
+                      setFailedHeroFile(null);
+                    }}
+                    className="shrink-0 font-bold underline"
+                  >
+                    Dismiss
+                  </button>
+                </div>
               </div>
             )}
 

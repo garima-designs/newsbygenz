@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { SafeImage } from "@/components/ui/SafeImage";
-import { useLocale, useMessages } from "@/i18n/context";
+import { useLocale } from "@/i18n/context";
 import { hasHindiTranslation, localized } from "@/i18n/localized";
 import { formatReadTime } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
@@ -24,11 +24,9 @@ export function ArticleCard({
   className,
 }: ArticleCardProps) {
   const { locale } = useLocale();
-  const messages = useMessages();
   const localizedArticle = localized(article, locale);
   const hasHindi = hasHindiTranslation(article);
   const effectiveLang = locale === "hi" && hasHindi ? "hi" : "en";
-  const showEnglishBadge = locale === "hi" && !hasHindi;
   const readTime =
     effectiveLang === "hi" && article.translations?.hi?.readTimeMinutes
       ? article.translations.hi.readTimeMinutes
@@ -46,7 +44,11 @@ export function ArticleCard({
       <div className="relative aspect-[16/10] w-full overflow-hidden bg-bg-elevated">
         <SafeImage
           src={article.thumbnail.src}
-          alt={article.thumbnail.alt}
+          alt={
+            effectiveLang === "hi" && article.translations?.hi?.coverAlt?.trim()
+              ? article.translations.hi.coverAlt
+              : article.thumbnail.alt
+          }
           fill
           loading="lazy"
           placeholder={article.thumbnail.blurDataURL ? "blur" : undefined}
@@ -54,14 +56,6 @@ export function ArticleCard({
           sizes="(max-width: 640px) 78vw, (max-width: 1024px) 248px, 256px"
           className="object-cover transition-transform duration-300 ease-[var(--ease-out)] group-hover:scale-[1.06] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
         />
-        {showEnglishBadge && (
-          <span
-            lang="en"
-            className="absolute top-2.5 right-2.5 z-10 rounded-pill border border-border bg-surface-glass-strong px-2 py-0.5 text-[10px] font-bold tracking-wider text-text uppercase shadow-xs backdrop-blur-glass"
-          >
-            {messages.article.englishOnlyBadge}
-          </span>
-        )}
         <span
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-bg/20 to-transparent"

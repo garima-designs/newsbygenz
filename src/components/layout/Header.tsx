@@ -18,7 +18,6 @@ import { ExpandableSearch } from "./ExpandableSearch";
 import { HeaderScrollProgress } from "./HeaderScrollProgress";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { LiveDate } from "./LiveDate";
-import { MobileBottomNav } from "./MobileBottomNav";
 import { MobileDrawer } from "./MobileDrawer";
 import { MobileSearchSheet } from "./MobileSearchSheet";
 
@@ -96,11 +95,6 @@ export function Header() {
 
   const closeMobileSearch = useCallback(() => setMobileSearchOpen(false), []);
 
-  const handleOpenDrawerFromBottomNav = useCallback(
-    (triggerEl?: HTMLButtonElement | null) => openDrawer(false, triggerEl),
-    [openDrawer]
-  );
-
   return (
     <>
       <header
@@ -115,48 +109,51 @@ export function Header() {
         <Container>
           {/* Mobile Header (< 768px): Fixed constant row heights prevent scroll bounce */}
           <div className="md:hidden">
-            <div className="grid h-[60px] grid-cols-[44px_1fr_auto] items-center gap-2">
-              <IconButton
-                ref={mobileMenuButtonRef}
-                aria-label={messages.header.menuOpenAria}
-                aria-expanded={drawerOpen}
-                aria-controls="mobile-nav-drawer"
-                onClick={(event) => openDrawer(false, event.currentTarget)}
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                  className="h-5 w-5"
+            <div className="flex h-[60px] items-center justify-between gap-1.5">
+              <div className="flex min-w-0 items-center gap-1.5">
+                <IconButton
+                  ref={mobileMenuButtonRef}
+                  aria-label={messages.header.menuOpenAria}
+                  aria-expanded={drawerOpen}
+                  aria-controls="mobile-nav-drawer"
+                  onClick={(event) => openDrawer(false, event.currentTarget)}
                 >
-                  <path d="M4 6h16M4 12h16M4 18h16" />
-                </svg>
-              </IconButton>
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                    className="h-5 w-5"
+                  >
+                    <path d="M4 6h16M4 12h16M4 18h16" />
+                  </svg>
+                </IconButton>
 
-              <Link
-                href="/"
-                onClick={(event) => triggerHomeReset(pathname, event)}
-                aria-label={messages.header.homeAria}
-                className={cn(
-                  "inline-flex min-h-11 max-w-[60vw] items-center justify-center justify-self-center rounded-[12px] transition-transform duration-300 ease-[var(--ease-out)] motion-reduce:transition-none",
-                  scrolled && "scale-[0.94]"
-                )}
-              >
-                <Logo
-                  variant="horizontal"
-                  width={118}
-                  darkSurface="glow"
-                  customSrc={settings.logoLightUrl}
-                  customDarkSrc={settings.logoDarkUrl}
-                  priority
-                />
-              </Link>
+                <Link
+                  href="/"
+                  onClick={(event) => triggerHomeReset(pathname, event)}
+                  aria-label={messages.header.homeAria}
+                  className={cn(
+                    "inline-flex min-h-11 max-w-[34vw] items-center justify-center rounded-[12px] transition-transform duration-300 ease-[var(--ease-out)] motion-reduce:transition-none",
+                    scrolled && "scale-[0.94]"
+                  )}
+                >
+                  <Logo
+                    variant="horizontal"
+                    width={98}
+                    darkSurface="glow"
+                    customSrc={settings.logoLightUrl}
+                    customDarkSrc={settings.logoDarkUrl}
+                    priority
+                  />
+                </Link>
+              </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex shrink-0 items-center gap-1">
+                <LanguageSwitcher size="mobile" />
                 <IconButton
                   aria-label={messages.header.searchLabel}
                   aria-expanded={mobileSearchOpen}
@@ -274,13 +271,6 @@ export function Header() {
         open={mobileSearchOpen}
         onClose={closeMobileSearch}
         returnFocusRef={mobileSearchTriggerRef}
-      />
-
-      <MobileBottomNav
-        drawerOpen={drawerOpen}
-        searchOpen={mobileSearchOpen}
-        onOpenDrawer={handleOpenDrawerFromBottomNav}
-        onOpenSearch={openMobileSearch}
       />
     </>
   );

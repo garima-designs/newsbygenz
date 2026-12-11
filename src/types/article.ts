@@ -5,10 +5,13 @@ export type ArticleStatus = "draft" | "published";
 export interface ArticleAuthor {
   id?: string;
   name: string;
+  nameHi?: string;
   slug?: string;
   avatar: string;
   bio?: string;
+  bioHi?: string;
   title?: string;
+  titleHi?: string;
   blurDataURL?: string;
 }
 

@@ -18,10 +18,8 @@ export async function LatestNewsSection({
   limit = 8,
   tone = "base",
 }: LatestNewsSectionProps) {
-  const [articles, locale] = await Promise.all([
-    getCachedLatestArticles(limit),
-    getRequestLocale(),
-  ]);
+  const locale = await getRequestLocale();
+  const articles = await getCachedLatestArticles(limit, locale);
   const messages = getMessages(locale);
 
   return (

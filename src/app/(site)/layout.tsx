@@ -5,6 +5,7 @@ import { BackToTopButton } from "@/components/layout/BackToTopButton";
 import { CategoryNav } from "@/components/layout/CategoryNav";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
+import { LanguageNoticeBanner } from "@/components/layout/LanguageNoticeBanner";
 import { RouteTransitionController } from "@/components/providers/RouteTransitionController";
 import { SiteSettingsProvider } from "@/components/providers/SiteSettingsContext";
 import { LocaleProvider } from "@/i18n/context";
@@ -91,6 +92,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
           <>
             <Header />
             <CategoryNav />
+            <LanguageNoticeBanner />
             <RouteTransitionController />
             <main id="main" className="flex-1 overflow-x-clip">
               {children}

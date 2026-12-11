@@ -37,6 +37,7 @@ import {
   CategoryModel,
   UserModel,
 } from "@/server/models";
+import { createAdminAuthor } from "@/server/repositories/adminTaxonomy.service";
 import {
   MongoArticleRepository,
   rankRelatedArticles,
@@ -1194,5 +1195,88 @@ describe("Phase 2: Auth, Security, Sanitization, Uploads, CRUD & Engagement APIs
     const r2 = await real2NoCookie.json();
     expect(r2.counted).toBe(false);
     expect(r2.views).toBe(1);
+  });
+
+  it("blocks creating duplicate authors with identical name unless an explicit distinct slug is chosen", async () => {
+    const { admin } = await seedActorsAndCategories();
+    const actorDto = {
+      id: admin._id.toString(),
+      name: admin.name,
+      slug: admin.slug,
+      email: admin.email,
+      role: admin.role as "super_admin",
+      status: admin.status as "active",
+      authorTitle: admin.authorTitle,
+      bio: admin.bio,
+      avatar: admin.avatar,
+      mustChangePassword: false,
+      joinedAt: new Date().toISOString(),
+    };
+
+    await createAdminAuthor(actorDto, {
+      name: "Amandeep",
+      email: "amandeep.one@khabarbygenz.in",
+      role: "author",
+      status: "active",
+      authorTitle: "Reporter",
+    });
+
+    await expect(
+      createAdminAuthor(actorDto, {
+        name: "Amandeep",
+        email: "amandeep.two@khabarbygenz.in",
+        role: "author",
+        status: "active",
+        authorTitle: "Reporter",
+      })
+    ).rejects.toThrow(/already exists/i);
+
+    const distinctRes = await createAdminAuthor(actorDto, {
+      name: "Amandeep",
+      slug: "amandeep-delhi",
+      email: "amandeep.delhi@khabarbygenz.in",
+      role: "author",
+      status: "active",
+      authorTitle: "Correspondent",
+    });
+    expect(distinctRes.user.slug).toBe("amandeep-delhi");
+  });
+
+  it("publishes an article with primary language 'hi' without triggering MongoDB text-index language override errors", async () => {
+    const { authorA } = await seedActorsAndCategories();
+    const adminLogin = await loginAs("admin@khabarbygenz.in", "AdminSecret!2026", "4.4.4.9");
+
+    const hiRes = await createArticleHandler(
+      new Request("http://localhost:3000/api/admin/articles", {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie: adminLogin.cookiePair },
+        body: JSON.stringify({
+          title: "",
+          excerpt: "",
+          body: "",
+          titleHi: "मणिपुर और मिज़ोरम विशेष हिन्दी रिपोर्ट",
+          excerptHi: "केवल हिन्दी प्राथमिक भाषा वाला लेख।",
+          bodyHi: "<p>केवल हिन्दी प्राथमिक भाषा के साथ सुरक्षित डेटाबेस प्रविष्टि।</p>",
+          slug: "hindi-primary-language-regression",
+          language: "hi",
+          category: "politiq",
+          tag: "Parliament",
+          authorId: authorA._id.toString(),
+          heroImage: { src: "/brand/logo-app-icon.png", alt: "Hindi report" },
+          translations: {
+            hi: {
+              title: "मणिपुर और मिज़ोरम विशेष हिन्दी रिपोर्ट",
+              standfirst: "केवल हिन्दी प्राथमिक भाषा वाला लेख।",
+              body: "<p>केवल हिन्दी प्राथमिक भाषा के साथ सुरक्षित डेटाबेस प्रविष्टि।</p>",
+              coverAlt: "हिन्दी कवर फोटो",
+            },
+          },
+          status: "published",
+        }),
+      })
+    );
+    expect(hiRes.status).toBe(201);
+    const created = (await hiRes.json()) as { id: string; slug: string };
+    expect(created.slug).toBe("hindi-primary-language-regression");
   });
 });

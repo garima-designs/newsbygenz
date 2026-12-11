@@ -4,19 +4,21 @@ import Link from "next/link";
 import { AuthorAvatar } from "@/components/ui/AuthorAvatar";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Container } from "@/components/ui/Container";
-import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
 import { useLocale, useMessages } from "@/i18n/context";
-import { filterArticlesForLocale, localized } from "@/i18n/localized";
+import { filterArticlesForLocale, localized, localizedAuthor } from "@/i18n/localized";
 import type { Article } from "@/types";
 import { ArticleCard } from "./ArticleCard";
 
 interface AuthorArchiveProfile {
   id: string;
   name: string;
+  nameHi?: string;
   slug: string;
   avatar: string;
   bio: string;
+  bioHi?: string;
   title: string;
+  titleHi?: string;
   socials?: {
     x?: string;
     instagram?: string;
@@ -38,40 +40,37 @@ export function AuthorArchiveView({
   totalPages: number;
 }) {
   const { locale } = useLocale();
-  const { settings } = useSiteSettings();
   const messages = useMessages();
-  const articles = filterArticlesForLocale(
-    rawArticles,
-    locale,
-    settings.showEnglishInHindiMode !== false
-  );
+  const articles = filterArticlesForLocale(rawArticles, locale);
+  const displayAuthor = localizedAuthor(author, locale);
+  const displayedTotal = articles.length === rawArticles.length ? total : articles.length;
 
   return (
     <div className="bg-bg pb-16 text-text">
       <Container as="section" className="pt-8 md:pt-10">
-        <Breadcrumbs items={[{ label: author.name }]} />
+        <Breadcrumbs items={[{ label: displayAuthor.name }]} />
 
         <div className="mt-5 flex flex-wrap items-center gap-6 rounded-card border border-border bg-surface p-6 shadow-card md:p-9">
           <AuthorAvatar
             src={author.avatar}
-            name={author.name}
+            name={displayAuthor.name}
             size="xl"
             className="border-2 border-brand-blue"
           />
 
           <div className="min-w-0 flex-1 space-y-2">
             <span className="inline-flex rounded-pill bg-brand-blue/10 px-3 py-1 text-xs font-bold text-brand-blue uppercase">
-              {author.title}
+              {displayAuthor.title}
             </span>
             <h1 className="font-display text-[32px] leading-tight text-text sm:text-[42px]">
-              {author.name}
+              {displayAuthor.name}
             </h1>
-            <p className="max-w-2xl text-sm leading-relaxed text-muted">{author.bio}</p>
+            <p className="max-w-2xl text-sm leading-relaxed text-muted">{displayAuthor.bio}</p>
             <p className="text-xs font-semibold text-muted">
-              {total}{" "}
+              {displayedTotal}{" "}
               {locale === "hi"
                 ? "प्रकाशित लेख"
-                : total === 1
+                : displayedTotal === 1
                   ? "published story"
                   : "published stories"}
             </p>

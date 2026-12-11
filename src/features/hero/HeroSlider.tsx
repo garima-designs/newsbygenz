@@ -4,7 +4,6 @@ import Link from "next/link";
 import { Logo } from "@/components/brand/Logo";
 import { Container } from "@/components/ui/Container";
 import { getPillClassName } from "@/components/ui/Pill";
-import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
 import { useLocale, useMessages } from "@/i18n/context";
 import { filterArticlesForLocale, localized } from "@/i18n/localized";
 import { formatMessage } from "@/i18n/messages";
@@ -36,11 +35,9 @@ export function HeroSlider({
   dbUnavailable = false,
 }: HeroSliderProps) {
   const { locale } = useLocale();
-  const { settings } = useSiteSettings();
   const messages = useMessages();
-  const showEnglish = settings.showEnglishInHindiMode !== false;
-  const slides = filterArticlesForLocale(rawSlides, locale, showEnglish);
-  const extraPool = filterArticlesForLocale(rawExtraPool, locale, showEnglish);
+  const slides = filterArticlesForLocale(rawSlides, locale);
+  const extraPool = filterArticlesForLocale(rawExtraPool, locale);
 
   const { activeIndex, nextIndex, goTo, goNext, containerProps } = useHeroSlider({
     totalSlides: slides.length,
@@ -50,7 +47,7 @@ export function HeroSlider({
   const safeIndex = slides.length > 0 ? Math.min(activeIndex, slides.length - 1) : 0;
 
   if (slides.length === 0) {
-    const emptyHindiOnly = locale === "hi" && rawSlides.length > 0 && !showEnglish;
+    const emptyForLocale = rawSlides.length > 0;
     return (
       <section
         aria-label={messages.hero.carouselAria}
@@ -64,22 +61,26 @@ export function HeroSlider({
                 ? locale === "hi"
                   ? "डेटाबेस अस्थायी रूप से अनुपलब्ध है"
                   : "Newsroom Feed Temporarily Unavailable"
-                : emptyHindiOnly
+                : emptyForLocale && locale === "hi"
                   ? "इस समय कोई हिंदी प्रमुख कहानी उपलब्ध नहीं है"
-                  : locale === "hi"
-                    ? "ताज़ा खबरें जल्द आ रही हैं"
-                    : "Fresh Stories Coming Soon"}
+                  : emptyForLocale && locale === "en"
+                    ? "No English Headliners Published Yet"
+                    : locale === "hi"
+                      ? "ताज़ा खबरें जल्द आ रही हैं"
+                      : "Fresh Stories Coming Soon"}
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-muted sm:text-base">
               {dbUnavailable
                 ? locale === "hi"
                   ? "हम न्यूज़ सर्वर से पुनः जुड़ने का प्रयास कर रहे हैं। कृपया थोड़ी देर में पुनः प्रयास करें।"
                   : "We are having trouble reaching the editorial database right now. No cached demo copy is shown — please check back shortly."
-                : emptyHindiOnly
-                  ? "संपादकीय डेस्क द्वारा हिंदी संस्करण प्रकाशित होते ही यहाँ दिखाई देगा। अंग्रेज़ी कहानियां देखने के लिए ऊपर EN चुनें।"
-                  : locale === "hi"
-                    ? "संपादकीय डेस्क से अगली रिपोर्ट प्रकाशित होते ही यहाँ दिखाई देगी।"
-                    : "Our newsroom is preparing the next dispatch. Published stories will appear here immediately."}
+                : emptyForLocale && locale === "hi"
+                  ? messages.article.emptyHindiFeed
+                  : emptyForLocale && locale === "en"
+                    ? messages.article.emptyEnglishFeed
+                    : locale === "hi"
+                      ? "संपादकीय डेस्क से अगली रिपोर्ट प्रकाशित होते ही यहाँ दिखाई देगी।"
+                      : "Our newsroom is preparing the next dispatch. Published stories will appear here immediately."}
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <Link href="/about" className={getPillClassName("blue", "md")}>
@@ -101,7 +102,7 @@ export function HeroSlider({
   const resolvedSideArticles =
     derived.sideArticles.length > 0
       ? derived.sideArticles
-      : filterArticlesForLocale(legacySideArticles ?? [], locale, showEnglish)
+      : filterArticlesForLocale(legacySideArticles ?? [], locale)
           .filter((item) => item.id !== activeSlide.id)
           .slice(0, 3);
   const activeLocalized = localized(activeSlide, locale);

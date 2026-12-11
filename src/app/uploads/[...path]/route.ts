@@ -1,8 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
-
-const UPLOADS_ROOT = path.resolve(process.cwd(), "public", "uploads");
+import { resolveUploadRoot } from "@/server/services/storage";
 
 const MIME_MAP: Record<string, string> = {
   ".webp": "image/webp",
@@ -23,8 +22,9 @@ export async function GET(_request: Request, context: { params: Promise<{ path: 
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  const resolved = path.resolve(UPLOADS_ROOT, ...segments);
-  if (!resolved.startsWith(`${UPLOADS_ROOT}${path.sep}`)) {
+  const uploadsRoot = resolveUploadRoot();
+  const resolved = path.resolve(uploadsRoot, ...segments);
+  if (!resolved.startsWith(`${uploadsRoot}${path.sep}`)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

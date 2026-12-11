@@ -1,4 +1,7 @@
 import { NextResponse } from "next/server";
+import { resolveLocale } from "@/i18n/config";
+import { localized } from "@/i18n/localized";
+import { getMessages } from "@/i18n/messages";
 import { SITE_CONFIG } from "@/lib/site.config";
 import { getCachedLatestArticles } from "@/services/cachedContent";
 
@@ -11,33 +14,45 @@ function escapeXml(value: string): string {
     .replace(/'/g, "&apos;");
 }
 
-export async function GET() {
-  const articles = await getCachedLatestArticles(50);
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const locale = resolveLocale(searchParams.get("lang"));
+  const messages = getMessages(locale);
+  const articles = await getCachedLatestArticles(50, locale);
 
   const itemsXml = articles
     .map((a) => {
-      const link = `${SITE_CONFIG.url}/article/${a.slug}`;
+      const loc = localized(a, locale);
+      const catLabel = messages.categories[a.category]?.label ?? a.category;
+      const link =
+        locale === "hi"
+          ? `${SITE_CONFIG.url}/article/${a.slug}?lang=hi`
+          : `${SITE_CONFIG.url}/article/${a.slug}`;
       return [
         "    <item>",
-        `      <title>${escapeXml(a.title)}</title>`,
+        `      <title>${escapeXml(loc.title)}</title>`,
         `      <link>${escapeXml(link)}</link>`,
         `      <guid isPermaLink="true">${escapeXml(link)}</guid>`,
-        `      <description>${escapeXml(a.excerpt)}</description>`,
-        `      <category>${escapeXml(a.category)}</category>`,
+        `      <description>${escapeXml(loc.excerpt)}</description>`,
+        `      <category>${escapeXml(catLabel)}</category>`,
         `      <pubDate>${new Date(a.publishedAt).toUTCString()}</pubDate>`,
         "    </item>",
       ].join("\n");
     })
     .join("\n");
 
+  const selfHref =
+    locale === "hi" ? `${SITE_CONFIG.url}/rss.xml?lang=hi` : `${SITE_CONFIG.url}/rss.xml`;
+  const feedDescription = locale === "hi" ? messages.footer.description : SITE_CONFIG.description;
+
   const xml = `<?xml version="1.0" encoding="UTF-8" ?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
     <title>${escapeXml(SITE_CONFIG.name)}</title>
-    <link>${escapeXml(SITE_CONFIG.url)}</link>
-    <description>${escapeXml(SITE_CONFIG.description)}</description>
-    <language>en-in</language>
-    <atom:link href="${escapeXml(`${SITE_CONFIG.url}/rss.xml`)}" rel="self" type="application/rss+xml" />
+    <link>${escapeXml(locale === "hi" ? `${SITE_CONFIG.url}?lang=hi` : SITE_CONFIG.url)}</link>
+    <description>${escapeXml(feedDescription)}</description>
+    <language>${locale === "hi" ? "hi-in" : "en-in"}</language>
+    <atom:link href="${escapeXml(selfHref)}" rel="self" type="application/rss+xml" />
 ${itemsXml}
   </channel>
 </rss>`;

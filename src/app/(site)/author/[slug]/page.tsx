@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Container } from "@/components/ui/Container";
 import { AuthorArchiveView } from "@/features/articles/AuthorArchiveView";
+import { getRequestLocale } from "@/i18n/server";
 import { getCachedAuthorProfile } from "@/services/cachedContent";
 
 interface AuthorPageProps {
@@ -27,12 +28,13 @@ export async function generateMetadata({ params }: AuthorPageProps): Promise<Met
 }
 
 async function AuthorLoader({ params, searchParams }: AuthorPageProps) {
-  const [{ slug }, query] = await Promise.all([
+  const [{ slug }, query, locale] = await Promise.all([
     params,
     searchParams ? searchParams : Promise.resolve<{ page?: string }>({}),
+    getRequestLocale(),
   ]);
   const page = Math.max(1, Number.parseInt(query?.page || "1", 10) || 1);
-  const data = await getCachedAuthorProfile(slug, page, PAGE_SIZE);
+  const data = await getCachedAuthorProfile(slug, page, PAGE_SIZE, locale);
 
   if (!data) {
     notFound();

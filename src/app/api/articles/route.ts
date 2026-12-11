@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { resolveLocale } from "@/i18n/config";
 import { extractClientIp, rateLimiter } from "@/server/auth/rateLimit";
 import { publishDueScheduledArticles } from "@/server/repositories/mongoArticles.repository";
 import { articlesRepository } from "@/services/articles.repository";
@@ -18,6 +19,8 @@ export async function GET(request: Request) {
   const category = searchParams.get("category") as CategorySlug | null;
   const tag = searchParams.get("tag");
   const q = searchParams.get("q");
+  const rawLang = searchParams.get("lang") ?? searchParams.get("locale");
+  const locale = rawLang ? resolveLocale(rawLang) : undefined;
   const limit = Math.min(
     50,
     Math.max(1, Number.parseInt(searchParams.get("limit") || "12", 10) || 12)
@@ -29,14 +32,14 @@ export async function GET(request: Request) {
 
   let items;
   if (q?.trim()) {
-    const all = await articlesRepository.search(q.trim());
+    const all = await articlesRepository.search(q.trim(), { locale });
     items = all.slice(offset, offset + limit);
   } else if (tag?.trim()) {
-    items = await articlesRepository.getByTag(tag.trim(), limit, category || undefined);
+    items = await articlesRepository.getByTag(tag.trim(), limit, category || undefined, locale);
   } else if (category) {
-    items = await articlesRepository.getByCategory(category, { limit, offset });
+    items = await articlesRepository.getByCategory(category, { limit, offset, locale });
   } else {
-    const latest = await articlesRepository.getLatest(offset + limit);
+    const latest = await articlesRepository.getLatest(offset + limit, locale);
     items = latest.slice(offset, offset + limit);
   }
 

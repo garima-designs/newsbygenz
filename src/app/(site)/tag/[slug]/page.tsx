@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Container } from "@/components/ui/Container";
 import { TagArchiveView } from "@/features/articles/TagArchiveView";
+import { getRequestLocale } from "@/i18n/server";
 import { getCachedArticlesByTagSlug } from "@/services/cachedContent";
 
 interface TagPageProps {
@@ -25,12 +26,18 @@ export async function generateMetadata({ params }: TagPageProps): Promise<Metada
 }
 
 async function TagLoader({ params, searchParams }: TagPageProps) {
-  const [{ slug }, query] = await Promise.all([
+  const [{ slug }, query, locale] = await Promise.all([
     params,
     searchParams ? searchParams : Promise.resolve<{ page?: string }>({}),
+    getRequestLocale(),
   ]);
   const page = Math.max(1, Number.parseInt(query?.page || "1", 10) || 1);
-  const { items, total, displayLabel } = await getCachedArticlesByTagSlug(slug, page, PAGE_SIZE);
+  const { items, total, displayLabel } = await getCachedArticlesByTagSlug(
+    slug,
+    page,
+    PAGE_SIZE,
+    locale
+  );
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (

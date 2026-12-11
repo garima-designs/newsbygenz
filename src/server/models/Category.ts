@@ -6,6 +6,7 @@ const categorySchema = new Schema(
     label: { type: String, required: true, trim: true },
     labelHi: { type: String, trim: true, default: "" },
     description: { type: String, required: true, trim: true },
+    descriptionHi: { type: String, trim: true, default: "" },
     coverImage: {
       type: String,
       default: "/brand/logo-app-icon.png",

@@ -348,9 +348,21 @@ export function ProfilePhotoUploader({
       />
 
       {errorMsg && (
-        <p role="alert" className="text-xs font-semibold text-[var(--admin-status-red-text)]">
-          {errorMsg}
-        </p>
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[var(--admin-status-red-text)]"
+        >
+          <span>{errorMsg}</span>
+          {pending && (
+            <button
+              type="button"
+              onClick={() => void handleConfirmCropAndUpload()}
+              className="rounded-md bg-brand-red px-2 py-0.5 text-[11px] font-bold text-on-brand"
+            >
+              Retry
+            </button>
+          )}
+        </div>
       )}
     </div>
   );

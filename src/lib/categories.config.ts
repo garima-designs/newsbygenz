@@ -69,7 +69,9 @@ export interface CategoryConfig {
   id: CategorySlug;
   slug: CategorySlug;
   label: string;
+  labelHi?: string;
   description: string;
+  descriptionHi?: string;
   subTopics?: readonly string[];
   color?: string;
   showInNav?: boolean;

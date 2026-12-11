@@ -565,21 +565,14 @@
   }
 }
 
-/* Keep sticky header & mobile bottom bar completely static during View Transitions */
+/* Keep sticky header completely static during View Transitions */
 .vt-header {
   view-transition-name: header;
 }
 
-.vt-mobile-bar {
-  view-transition-name: mobile-bar;
-}
-
 ::view-transition-group(header),
-::view-transition-group(mobile-bar),
 ::view-transition-old(header),
-::view-transition-new(header),
-::view-transition-old(mobile-bar),
-::view-transition-new(mobile-bar) {
+::view-transition-new(header) {
   animation: none;
 }
 

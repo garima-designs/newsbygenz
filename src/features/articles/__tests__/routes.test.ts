@@ -175,6 +175,6 @@ describe("Dynamic route Suspense wrappers (Cache Components safe)", () => {
         })
       )
     );
-    expect(missingHiHtml).toContain("इस लेख का हिंदी संस्करण उपलब्ध नहीं है");
+    expect(missingHiHtml).toContain("यह लेख केवल अंग्रेज़ी संस्करण में उपलब्ध है।");
   });
 });

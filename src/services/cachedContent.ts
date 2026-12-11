@@ -1,3 +1,5 @@
+import type { Locale } from "@/i18n/config";
+import { isArticleAvailableInLocale } from "@/i18n/localized";
 import { cacheLife, cacheTag } from "next/cache";
 import { resolveHeroSlidesAndPool } from "@/features/hero/heroSlider.utils";
 import { CATEGORIES, isCategorySlug } from "@/lib/categories.config";
@@ -53,7 +55,7 @@ export async function getCachedHomepageConfig(): Promise<HomepageConfig> {
   return getHomepageConfig();
 }
 
-export async function getCachedHeroData(): Promise<{
+export async function getCachedHeroData(locale?: Locale): Promise<{
   slides: Article[];
   extraPool: Article[];
   autoplay: boolean;
@@ -77,7 +79,7 @@ export async function getCachedHeroData(): Promise<{
 
   const [config, latestPublished] = await Promise.all([
     getHomepageConfig(),
-    articlesRepository.getLatest(40),
+    articlesRepository.getLatest(40, locale),
   ]);
   const { slides, extraPool } = resolveHeroSlidesAndPool({
     mode: config.heroMode,
@@ -94,40 +96,42 @@ export async function getCachedHeroData(): Promise<{
   };
 }
 
-export async function getCachedHeroArticles(): Promise<Article[]> {
+export async function getCachedHeroArticles(locale?: Locale): Promise<Article[]> {
   "use cache";
   tagCache("minutes", "articles");
-  return articlesRepository.getHeroArticles();
+  return articlesRepository.getHeroArticles(locale);
 }
 
-export async function getCachedHeroSideArticles(): Promise<Article[]> {
+export async function getCachedHeroSideArticles(locale?: Locale): Promise<Article[]> {
   "use cache";
   tagCache("minutes", "articles");
-  return articlesRepository.getHeroSideArticles();
+  return articlesRepository.getHeroSideArticles(locale);
 }
 
 export async function getCachedLatestArticles(
-  limit: number = SECTION_CAROUSEL_LIMIT
+  limit: number = SECTION_CAROUSEL_LIMIT,
+  locale?: Locale
 ): Promise<Article[]> {
   "use cache";
   tagCache("minutes", "articles");
-  return articlesRepository.getLatest(limit);
+  return articlesRepository.getLatest(limit, locale);
 }
 
 export async function getCachedCategoryArticles(
   slug: CategorySlug,
   limit = 12,
-  offset = 0
+  offset = 0,
+  locale?: Locale
 ): Promise<Article[]> {
   "use cache";
   tagCache("minutes", "articles", `category:${slug}`);
-  return articlesRepository.getByCategory(slug, { limit, offset });
+  return articlesRepository.getByCategory(slug, { limit, offset, locale });
 }
 
-export async function getCachedCategoryTotal(slug: CategorySlug): Promise<number> {
+export async function getCachedCategoryTotal(slug: CategorySlug, locale?: Locale): Promise<number> {
   "use cache";
   tagCache("minutes", "articles", `category:${slug}`);
-  const all = await articlesRepository.getByCategory(slug, { limit: 200, offset: 0 });
+  const all = await articlesRepository.getByCategory(slug, { limit: 200, offset: 0, locale });
   return all.length;
 }
 
@@ -142,7 +146,7 @@ export async function getUncachedArticleForPreview(slug: string): Promise<Articl
     try {
       await connectToDatabase();
       const doc = await ArticleModel.findOne({ slug })
-        .populate("author", "name slug avatar bio authorTitle")
+        .populate("author", "name nameHi slug avatar bio bioHi authorTitle authorTitleHi")
         .lean();
       if (doc) {
         return mapMongoDocToArticle(doc as unknown as Record<string, unknown>);
@@ -154,34 +158,40 @@ export async function getUncachedArticleForPreview(slug: string): Promise<Articl
   return articlesRepository.getBySlug(slug);
 }
 
-export async function getCachedRelatedArticles(article: Article, limit = 6): Promise<Article[]> {
+export async function getCachedRelatedArticles(
+  article: Article,
+  limit = 6,
+  locale?: Locale
+): Promise<Article[]> {
   "use cache";
   tagCache("minutes", "articles", `article:${article.slug}`, `category:${article.category}`);
-  const pool = await articlesRepository.getLatest(60);
+  const pool = await articlesRepository.getLatest(60, locale);
   const ranked = rankRelatedArticles(article, pool, limit);
-  return ranked.length > 0 ? ranked : articlesRepository.getRelated(article, limit);
+  return ranked.length > 0 ? ranked : articlesRepository.getRelated(article, limit, locale);
 }
 
-export async function getCachedTrendingArticles(limit = 5): Promise<Article[]> {
+export async function getCachedTrendingArticles(limit = 5, locale?: Locale): Promise<Article[]> {
   "use cache";
   tagCache("minutes", "articles", "homepage");
   const config = await getHomepageConfig();
   if (config.trendingMode === "manual" && config.manualTrendingIds.length > 0) {
-    const pool = await articlesRepository.getLatest(200);
+    const pool = await articlesRepository.getLatest(200, locale);
     const byId = new Map(pool.map((a) => [a.id, a]));
     const pinned = config.manualTrendingIds
       .map((id) => byId.get(id))
-      .filter((a): a is Article => Boolean(a));
+      .filter((a): a is Article =>
+        Boolean(a && (!locale || isArticleAvailableInLocale(a, locale)))
+      );
     if (pinned.length > 0) {
       if (pinned.length >= limit) {
         return pinned.slice(0, limit);
       }
       const seen = new Set(pinned.map((a) => a.id));
-      const fill = await getTrendingArticles(articlesRepository, limit + pinned.length);
+      const fill = await getTrendingArticles(articlesRepository, limit + pinned.length, locale);
       return [...pinned, ...fill.filter((a) => !seen.has(a.id))].slice(0, limit);
     }
   }
-  return getTrendingArticles(articlesRepository, limit);
+  return getTrendingArticles(articlesRepository, limit, locale);
 }
 
 export async function getCachedShows(): Promise<Show[]> {
@@ -211,7 +221,9 @@ export async function getCachedActiveCategories(): Promise<CategoryConfig[]> {
             id: d.slug as CategorySlug,
             slug: d.slug as CategorySlug,
             label: d.label,
+            labelHi: d.labelHi || undefined,
             description: d.description,
+            descriptionHi: (d as { descriptionHi?: string }).descriptionHi || undefined,
             subTopics: d.subTags,
             color: d.color,
             showInNav: d.showInNav !== false,
@@ -243,7 +255,8 @@ export async function getCachedCategoryMeta(
 export async function getCachedArticlesByTagSlug(
   tagSlug: string,
   page = 1,
-  limit = 12
+  limit = 12,
+  locale?: Locale
 ): Promise<{ items: Article[]; total: number; displayLabel: string }> {
   "use cache";
   tagCache("minutes", "articles", "tags", `tag:${tagSlug.toLowerCase()}`);
@@ -251,7 +264,7 @@ export async function getCachedArticlesByTagSlug(
   const normalized = tagSlug.trim().toLowerCase();
   const normalizedWords = normalized.replace(/-/g, " ");
 
-  const all = await articlesRepository.getLatest(200);
+  const all = await articlesRepository.getLatest(200, locale);
   const matched = all.filter((article) => {
     const primary = (article.tag || "").trim().toLowerCase();
     const extraTags = (article.tags ?? []).map((t) => t.trim().toLowerCase());
@@ -281,18 +294,19 @@ export async function getCachedArticlesByTagSlug(
   };
 }
 
-export async function getCachedAuthorProfile(slug: string, page = 1, limit = 12) {
+export async function getCachedAuthorProfile(slug: string, page = 1, limit = 12, locale?: Locale) {
   "use cache";
   tagCache("minutes", "articles", `author:${slug}`);
-  return getAuthorBySlugWithArticles(slug, articlesRepository, page, limit);
+  return getAuthorBySlugWithArticles(slug, articlesRepository, page, limit, locale);
 }
 
 export async function getCachedAdjacentCategoryArticles(
-  current: Article
+  current: Article,
+  locale?: Locale
 ): Promise<{ prev: Article | null; next: Article | null }> {
   "use cache";
   tagCache("minutes", "articles", `category:${current.category}`);
-  const list = await articlesRepository.getByCategory(current.category, { limit: 100 });
+  const list = await articlesRepository.getByCategory(current.category, { limit: 100, locale });
   const idx = list.findIndex((a) => a.slug === current.slug);
   if (idx === -1) return { prev: null, next: null };
   return {

@@ -22,13 +22,16 @@ import { ProfilePhotoUploader } from "../components/ProfilePhotoUploader";
 interface AuthorRow {
   id: string;
   name: string;
+  nameHi?: string;
   slug: string;
   email: string;
   role: "super_admin" | "editor" | "author";
   status: "active" | "pending" | "inactive";
   avatar: string;
   bio: string;
+  bioHi?: string;
   authorTitle: string;
+  authorTitleHi?: string;
   socials?: {
     x?: string;
     instagram?: string;
@@ -65,12 +68,15 @@ export function AuthorsManagerClient({
   const [tempPasswordShown, setTempPasswordShown] = useState<string | null>(null);
 
   const [name, setName] = useState("");
+  const [nameHi, setNameHi] = useState("");
   const [slug, setSlug] = useState("");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<"super_admin" | "editor" | "author">("author");
   const [status, setStatus] = useState<"active" | "pending" | "inactive">("active");
   const [authorTitle, setAuthorTitle] = useState("Correspondent");
+  const [authorTitleHi, setAuthorTitleHi] = useState("");
   const [bio, setBio] = useState("");
+  const [bioHi, setBioHi] = useState("");
   const [avatar, setAvatar] = useState("");
   const [socialX, setSocialX] = useState("");
   const [socialInstagram, setSocialInstagram] = useState("");
@@ -85,12 +91,15 @@ export function AuthorsManagerClient({
   function openCreate() {
     setEditing(null);
     setName("");
+    setNameHi("");
     setSlug("");
     setEmail("");
     setRole("author");
     setStatus("active");
     setAuthorTitle("Correspondent");
+    setAuthorTitleHi("");
     setBio("");
+    setBioHi("");
     setAvatar("");
     setSocialX("");
     setSocialInstagram("");
@@ -102,12 +111,15 @@ export function AuthorsManagerClient({
   function openEdit(author: AuthorRow) {
     setEditing(author);
     setName(author.name);
+    setNameHi(author.nameHi || "");
     setSlug(author.slug);
     setEmail(author.email);
     setRole(author.role);
     setStatus(author.status);
     setAuthorTitle(author.authorTitle);
+    setAuthorTitleHi(author.authorTitleHi || "");
     setBio(author.bio);
+    setBioHi(author.bioHi || "");
     setAvatar(author.avatar || "");
     setSocialX(author.socials?.x || "");
     setSocialInstagram(author.socials?.instagram || "");
@@ -127,12 +139,15 @@ export function AuthorsManagerClient({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           name,
+          nameHi: nameHi.trim(),
           slug: slug.trim() || undefined,
           email,
           role,
           status,
           authorTitle,
+          authorTitleHi: authorTitleHi.trim(),
           bio,
+          bioHi: bioHi.trim(),
           avatar,
           socials: {
             x: socialX.trim(),
@@ -479,6 +494,51 @@ export function AuthorsManagerClient({
                     onChange={(e) => setBio(e.target.value)}
                     className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text"
                   />
+                </div>
+
+                <div className="space-y-3 rounded-xl border border-border bg-[var(--admin-card-subtle)]/50 p-3">
+                  <p className="text-[11px] font-bold tracking-wider text-muted uppercase">
+                    Hindi Author Profile (Optional, Manual)
+                  </p>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-text">
+                        Name (HI)
+                      </label>
+                      <input
+                        lang="hi"
+                        value={nameHi}
+                        onChange={(e) => setNameHi(e.target.value)}
+                        placeholder="हिन्दी नाम"
+                        className="font-devanagari w-full rounded-xl border border-border bg-[var(--admin-card)] px-3 py-2 text-xs text-text"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-text">
+                        Byline Title (HI)
+                      </label>
+                      <input
+                        lang="hi"
+                        value={authorTitleHi}
+                        onChange={(e) => setAuthorTitleHi(e.target.value)}
+                        placeholder="जैसे: संपादकीय संवाददाता"
+                        className="font-devanagari w-full rounded-xl border border-border bg-[var(--admin-card)] px-3 py-2 text-xs text-text"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-text">
+                      Short Bio (HI)
+                    </label>
+                    <textarea
+                      lang="hi"
+                      rows={2}
+                      value={bioHi}
+                      onChange={(e) => setBioHi(e.target.value)}
+                      placeholder="लेखक का संक्षिप्त हिन्दी परिचय..."
+                      className="font-devanagari w-full rounded-xl border border-border bg-[var(--admin-card)] px-3 py-2 text-xs text-text"
+                    />
+                  </div>
                 </div>
 
                 <ProfilePhotoUploader

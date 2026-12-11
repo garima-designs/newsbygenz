@@ -1,3 +1,5 @@
+import type { Locale } from "@/i18n/config";
+import { isArticleAvailableInLocale } from "@/i18n/localized";
 import { normalizeBodyToParagraphs } from "@/lib/editorial";
 import { filterArticlesByQuery, type SearchFilterOptions } from "@/features/search/search.utils";
 import { HERO_FEATURED_SLOTS, HERO_SIDE_CARD_COUNT, SECTION_CAROUSEL_LIMIT } from "@/lib/constants";
@@ -25,13 +27,46 @@ function warnDbUnavailableOnce(reason: string) {
   }
 }
 
+const AUTHOR_PUBLIC_SELECT = "name nameHi slug avatar bio bioHi authorTitle authorTitleHi";
+
+function buildLocaleMongoFilter(locale?: Locale): Record<string, unknown> {
+  if (locale === "en") {
+    return {
+      title: { $exists: true, $nin: ["", null] },
+      body: { $exists: true, $nin: ["", null] },
+    };
+  }
+  if (locale === "hi") {
+    return {
+      $and: [
+        {
+          $or: [
+            { "translations.hi.title": { $exists: true, $nin: ["", null] } },
+            { titleHi: { $exists: true, $nin: ["", null] } },
+          ],
+        },
+        {
+          $or: [
+            { "translations.hi.body": { $exists: true, $nin: ["", null] } },
+            { bodyHi: { $exists: true, $nin: ["", null] } },
+          ],
+        },
+      ],
+    };
+  }
+  return {};
+}
+
 interface PopulatedAuthor {
   _id?: { toString(): string };
   name?: string;
+  nameHi?: string;
   slug?: string;
   avatar?: string;
   bio?: string;
+  bioHi?: string;
   authorTitle?: string;
+  authorTitleHi?: string;
 }
 
 export function mapMongoDocToArticle(doc: Record<string, unknown>): Article {
@@ -74,7 +109,7 @@ export function mapMongoDocToArticle(doc: Record<string, unknown>): Article {
     titleHighlightHi: hiHighlight,
     excerpt: String(doc.excerpt ?? ""),
     excerptHi: hiStandfirst,
-    body: bodyParagraphs.length > 0 ? bodyParagraphs : [String(doc.excerpt ?? "")],
+    body: bodyParagraphs,
     bodyHtml,
     bodyHi: hiBody,
     language: doc.language === "hi" ? "hi" : "en",
@@ -113,20 +148,26 @@ export function mapMongoDocToArticle(doc: Record<string, unknown>): Article {
     author: {
       id: authorRaw?._id ? authorRaw._id.toString() : undefined,
       name: authorRaw?.name || "Khabar Desk",
+      nameHi: authorRaw?.nameHi || undefined,
       slug: authorRaw?.slug || undefined,
       avatar: authorRaw?.avatar || "/brand/logo-app-icon.png",
       bio: authorRaw?.bio || undefined,
+      bioHi: authorRaw?.bioHi || undefined,
       title: authorRaw?.authorTitle || undefined,
+      titleHi: authorRaw?.authorTitleHi || undefined,
     },
     coAuthors: coAuthorsRaw
       .filter((c) => c && typeof c === "object" && c.name)
       .map((c) => ({
         id: c._id ? c._id.toString() : undefined,
         name: c.name || "Contributor",
+        nameHi: c.nameHi || undefined,
         slug: c.slug || undefined,
         avatar: c.avatar || "/brand/logo-app-icon.png",
         bio: c.bio || undefined,
+        bioHi: c.bioHi || undefined,
         title: c.authorTitle || undefined,
+        titleHi: c.authorTitleHi || undefined,
       })),
     authorHi: doc.authorHi ? String(doc.authorHi) : undefined,
     readTimeMinutes: Number(doc.readTimeMinutes ?? 4),
@@ -239,60 +280,74 @@ export class MongoArticleRepository implements ArticleRepository {
     }
   }
 
-  async getHeroArticles(): Promise<Article[]> {
+  async getHeroArticles(locale?: Locale): Promise<Article[]> {
     return this.withDbOrEmpty(
       async () => {
         const docs = await ArticleModel.find({
           status: "published",
           publishedAt: { $lte: new Date() },
           isFeatured: true,
+          ...buildLocaleMongoFilter(locale),
         })
           .sort({ featuredOrder: 1, publishedAt: -1 })
-          .limit(HERO_FEATURED_SLOTS)
-          .populate("author", "name slug avatar bio authorTitle")
+          .limit(HERO_FEATURED_SLOTS * 2)
+          .populate("author", AUTHOR_PUBLIC_SELECT)
           .lean();
-        return docs.map((d) => mapMongoDocToArticle(d as unknown as Record<string, unknown>));
+        const mapped = docs.map((d) =>
+          mapMongoDocToArticle(d as unknown as Record<string, unknown>)
+        );
+        return (
+          locale ? mapped.filter((a) => isArticleAvailableInLocale(a, locale)) : mapped
+        ).slice(0, HERO_FEATURED_SLOTS);
       },
       [],
       "getHeroArticles"
     );
   }
 
-  async getHeroSideArticles(): Promise<Article[]> {
+  async getHeroSideArticles(locale?: Locale): Promise<Article[]> {
     return this.withDbOrEmpty(
       async () => {
-        const hero = await this.getHeroArticles();
+        const hero = await this.getHeroArticles(locale);
         const heroSlugs = hero.map((a) => a.slug);
         const docs = await ArticleModel.find({
           status: "published",
           publishedAt: { $lte: new Date() },
           slug: { $nin: heroSlugs },
+          ...buildLocaleMongoFilter(locale),
         })
           .sort({ publishedAt: -1 })
-          .limit(HERO_SIDE_CARD_COUNT)
-          .populate("author", "name slug avatar bio authorTitle")
+          .limit(HERO_SIDE_CARD_COUNT * 2)
+          .populate("author", AUTHOR_PUBLIC_SELECT)
           .lean();
-        return docs.map((d) => mapMongoDocToArticle(d as unknown as Record<string, unknown>));
+        const mapped = docs.map((d) =>
+          mapMongoDocToArticle(d as unknown as Record<string, unknown>)
+        );
+        return (
+          locale ? mapped.filter((a) => isArticleAvailableInLocale(a, locale)) : mapped
+        ).slice(0, HERO_SIDE_CARD_COUNT);
       },
       [],
       "getHeroSideArticles"
     );
   }
 
-  async getLatest(limit: number = SECTION_CAROUSEL_LIMIT): Promise<Article[]> {
+  async getLatest(limit: number = SECTION_CAROUSEL_LIMIT, locale?: Locale): Promise<Article[]> {
     const safeLimit = Math.max(0, limit);
     return this.withDbOrEmpty(
       async () => {
         const docs = await ArticleModel.find({
           status: "published",
           publishedAt: { $lte: new Date() },
+          ...buildLocaleMongoFilter(locale),
         })
           .sort({ publishedAt: -1, _id: -1 })
-          .populate("author", "name slug avatar bio authorTitle")
+          .populate("author", AUTHOR_PUBLIC_SELECT)
           .lean();
 
         return docs
           .map((d) => mapMongoDocToArticle(d as unknown as Record<string, unknown>))
+          .filter((a) => !locale || isArticleAvailableInLocale(a, locale))
           .sort((a, b) => {
             const ao = a.latestOrder ?? Number.MAX_SAFE_INTEGER;
             const bo = b.latestOrder ?? Number.MAX_SAFE_INTEGER;
@@ -312,19 +367,22 @@ export class MongoArticleRepository implements ArticleRepository {
   ): Promise<Article[]> {
     const offset = Math.max(0, options.offset ?? 0);
     const limit = options.limit !== undefined ? Math.max(0, options.limit) : undefined;
+    const locale = options.locale;
     return this.withDbOrEmpty(
       async () => {
-        const query = ArticleModel.find({
+        const docs = await ArticleModel.find({
           status: "published",
           publishedAt: { $lte: new Date() },
           category: slug,
+          ...buildLocaleMongoFilter(locale),
         })
           .sort({ publishedAt: -1 })
-          .skip(offset)
-          .populate("author", "name slug avatar bio authorTitle");
-        if (limit !== undefined) query.limit(limit);
-        const docs = await query.lean();
-        return docs.map((d) => mapMongoDocToArticle(d as unknown as Record<string, unknown>));
+          .populate("author", AUTHOR_PUBLIC_SELECT)
+          .lean();
+        const mapped = docs
+          .map((d) => mapMongoDocToArticle(d as unknown as Record<string, unknown>))
+          .filter((a) => !locale || isArticleAvailableInLocale(a, locale));
+        return limit !== undefined ? mapped.slice(offset, offset + limit) : mapped.slice(offset);
       },
       [],
       "getByCategory"
@@ -334,7 +392,8 @@ export class MongoArticleRepository implements ArticleRepository {
   async getByTag(
     tag: string,
     limit: number = SECTION_CAROUSEL_LIMIT,
-    category?: CategorySlug
+    category?: CategorySlug,
+    locale?: Locale
   ): Promise<Article[]> {
     const safeLimit = Math.max(0, limit);
     return this.withDbOrEmpty(
@@ -343,18 +402,26 @@ export class MongoArticleRepository implements ArticleRepository {
         const filter: Record<string, unknown> = {
           status: "published",
           publishedAt: { $lte: new Date() },
-          $or: [
-            { tag: { $regex: new RegExp(`^${escaped}$`, "i") } },
-            { tags: { $regex: new RegExp(`^${escaped}$`, "i") } },
+          $and: [
+            {
+              $or: [
+                { tag: { $regex: new RegExp(`^${escaped}$`, "i") } },
+                { tags: { $regex: new RegExp(`^${escaped}$`, "i") } },
+              ],
+            },
+            buildLocaleMongoFilter(locale),
           ],
         };
         if (category) filter.category = category;
         const docs = await ArticleModel.find(filter)
           .sort({ publishedAt: -1 })
-          .limit(safeLimit)
-          .populate("author", "name slug avatar bio authorTitle")
+          .limit(safeLimit * 2)
+          .populate("author", AUTHOR_PUBLIC_SELECT)
           .lean();
-        return docs.map((d) => mapMongoDocToArticle(d as unknown as Record<string, unknown>));
+        const mapped = docs
+          .map((d) => mapMongoDocToArticle(d as unknown as Record<string, unknown>))
+          .filter((a) => !locale || isArticleAvailableInLocale(a, locale));
+        return mapped.slice(0, safeLimit);
       },
       [],
       "getByTag"
@@ -370,8 +437,8 @@ export class MongoArticleRepository implements ArticleRepository {
           filter.publishedAt = { $lte: new Date() };
         }
         const doc = await ArticleModel.findOne(filter)
-          .populate("author", "name slug avatar bio authorTitle")
-          .populate("coAuthors", "name slug avatar bio authorTitle")
+          .populate("author", AUTHOR_PUBLIC_SELECT)
+          .populate("coAuthors", AUTHOR_PUBLIC_SELECT)
           .lean();
         if (!doc) return null;
         return mapMongoDocToArticle(doc as unknown as Record<string, unknown>);
@@ -381,7 +448,7 @@ export class MongoArticleRepository implements ArticleRepository {
     );
   }
 
-  async getRelated(article: Article, limit: number = 4): Promise<Article[]> {
+  async getRelated(article: Article, limit: number = 4, locale?: Locale): Promise<Article[]> {
     const safeLimit = Math.max(0, limit);
     return this.withDbOrEmpty(
       async () => {
@@ -393,8 +460,9 @@ export class MongoArticleRepository implements ArticleRepository {
             status: "published",
             publishedAt: { $lte: new Date() },
             slug: { $ne: article.slug },
+            ...buildLocaleMongoFilter(locale),
           })
-            .populate("author", "name slug avatar bio authorTitle")
+            .populate("author", AUTHOR_PUBLIC_SELECT)
             .lean();
           const byId = new Map(
             manualDocs.map((d) => [
@@ -404,7 +472,9 @@ export class MongoArticleRepository implements ArticleRepository {
           );
           manualRelated = manualIds
             .map((id) => byId.get(id))
-            .filter((item): item is Article => Boolean(item));
+            .filter((item): item is Article =>
+              Boolean(item && (!locale || isArticleAvailableInLocale(item, locale)))
+            );
         }
 
         if (manualRelated.length >= safeLimit) {
@@ -416,15 +486,18 @@ export class MongoArticleRepository implements ArticleRepository {
           status: "published",
           publishedAt: { $lte: new Date() },
           slug: { $ne: article.slug },
+          ...buildLocaleMongoFilter(locale),
         })
           .sort({ publishedAt: -1 })
-          .limit(40)
-          .populate("author", "name slug avatar bio authorTitle")
+          .limit(60)
+          .populate("author", AUTHOR_PUBLIC_SELECT)
           .lean();
 
         const candidates = docs
           .map((d) => mapMongoDocToArticle(d as unknown as Record<string, unknown>))
-          .filter((a) => !excludeIds.has(a.id));
+          .filter(
+            (a) => !excludeIds.has(a.id) && (!locale || isArticleAvailableInLocale(a, locale))
+          );
         const autoRanked = rankRelatedArticles(
           article,
           candidates,
@@ -482,7 +555,7 @@ export class MongoArticleRepository implements ArticleRepository {
   }
 
   async search(query: string, options: SearchFilterOptions = {}): Promise<Article[]> {
-    const allPublished = await this.getLatest(200);
+    const allPublished = await this.getLatest(200, options.locale);
     return filterArticlesByQuery(allPublished, query, options);
   }
 }
@@ -520,7 +593,11 @@ export function rankRelatedArticles(
     .map((entry) => entry.item);
 }
 
-export async function getTrendingArticles(repo: ArticleRepository, limit = 5): Promise<Article[]> {
+export async function getTrendingArticles(
+  repo: ArticleRepository,
+  limit = 5,
+  locale?: Locale
+): Promise<Article[]> {
   if (!isDatabaseConfigured()) return [];
   try {
     await connectToDatabase();
@@ -529,31 +606,41 @@ export async function getTrendingArticles(repo: ArticleRepository, limit = 5): P
     const recent = await ArticleModel.find({
       status: "published",
       publishedAt: { $gte: sevenDaysAgo, $lte: now },
+      ...buildLocaleMongoFilter(locale),
     })
       .sort({ views: -1, publishedAt: -1 })
-      .limit(limit)
-      .populate("author", "name slug avatar bio authorTitle")
+      .limit(limit * 2)
+      .populate("author", AUTHOR_PUBLIC_SELECT)
       .lean();
 
-    if (recent.length > 0) {
-      return recent.map((d) => mapMongoDocToArticle(d as unknown as Record<string, unknown>));
+    const mappedRecent = recent
+      .map((d) => mapMongoDocToArticle(d as unknown as Record<string, unknown>))
+      .filter((a) => !locale || isArticleAvailableInLocale(a, locale))
+      .slice(0, limit);
+    if (mappedRecent.length > 0) {
+      return mappedRecent;
     }
 
     const topEver = await ArticleModel.find({
       status: "published",
       publishedAt: { $lte: now },
+      ...buildLocaleMongoFilter(locale),
     })
       .sort({ views: -1, publishedAt: -1 })
-      .limit(limit)
-      .populate("author", "name slug avatar bio authorTitle")
+      .limit(limit * 2)
+      .populate("author", AUTHOR_PUBLIC_SELECT)
       .lean();
-    if (topEver.length > 0) {
-      return topEver.map((d) => mapMongoDocToArticle(d as unknown as Record<string, unknown>));
+    const mappedTop = topEver
+      .map((d) => mapMongoDocToArticle(d as unknown as Record<string, unknown>))
+      .filter((a) => !locale || isArticleAvailableInLocale(a, locale))
+      .slice(0, limit);
+    if (mappedTop.length > 0) {
+      return mappedTop;
     }
     return [];
   } catch (error) {
     console.error("[Khabar By GenZ] Failed loading trending articles:", error);
-    return repo.getLatest(limit).catch(() => []);
+    return repo.getLatest(limit, locale).catch(() => []);
   }
 }
 
@@ -561,7 +648,8 @@ export async function getAuthorBySlugWithArticles(
   slug: string,
   _repo: ArticleRepository,
   page = 1,
-  limit = 12
+  limit = 12,
+  locale?: Locale
 ) {
   if (!isDatabaseConfigured()) return null;
   try {
@@ -569,34 +657,36 @@ export async function getAuthorBySlugWithArticles(
     const user = await UserModel.findOne({ slug }).lean();
     if (!user) return null;
     const nowFilter = { $lte: new Date() };
-    const total = await ArticleModel.countDocuments({
-      author: user._id,
-      status: "published",
-      publishedAt: nowFilter,
-    });
     const docs = await ArticleModel.find({
       author: user._id,
       status: "published",
       publishedAt: nowFilter,
+      ...buildLocaleMongoFilter(locale),
     })
       .sort({ publishedAt: -1 })
-      .skip((page - 1) * limit)
-      .limit(limit)
-      .populate("author", "name slug avatar bio authorTitle")
+      .populate("author", AUTHOR_PUBLIC_SELECT)
       .lean();
+
+    const matched = docs
+      .map((d) => mapMongoDocToArticle(d as unknown as Record<string, unknown>))
+      .filter((a) => !locale || isArticleAvailableInLocale(a, locale));
+    const offset = Math.max(0, (page - 1) * limit);
 
     return {
       author: {
         id: user._id.toString(),
         name: user.name,
+        nameHi: (user as { nameHi?: string }).nameHi || "",
         slug: user.slug,
         avatar: user.avatar,
         bio: user.bio,
+        bioHi: (user as { bioHi?: string }).bioHi || "",
         title: user.authorTitle,
+        titleHi: (user as { authorTitleHi?: string }).authorTitleHi || "",
         socials: user.socials || {},
       },
-      articles: docs.map((d) => mapMongoDocToArticle(d as unknown as Record<string, unknown>)),
-      total,
+      articles: matched.slice(offset, offset + limit),
+      total: matched.length,
     };
   } catch (error) {
     console.error("[Khabar By GenZ] Failed loading author archive:", error);
@@ -617,7 +707,10 @@ export async function getCachedPublicCategoryMeta(
       id: doc.slug as CategorySlug,
       slug: doc.slug as CategorySlug,
       label: doc.label,
+      labelHi: doc.labelHi || fallbackConfig?.labelHi,
       description: doc.description,
+      descriptionHi:
+        (doc as { descriptionHi?: string }).descriptionHi || fallbackConfig?.descriptionHi,
       subTopics: doc.subTags,
     };
   } catch {

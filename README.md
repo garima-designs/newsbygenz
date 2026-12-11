@@ -91,6 +91,8 @@ Web platform and newsroom CMS for **Khabar By GenZ**, a youth-focused Indian dig
 - `node scripts/reset-views.mjs` — Reset view counts back to `0` (`--confirm [--slug <slug>]` to apply)
 - `node scripts/migrate-uploads.mjs` — Migrate local `public/uploads/` images to Cloudinary or Vercel Blob and rewrite MongoDB URLs without deleting local files (`--confirm` to run)
 - `node scripts/migrate-bilingual.mjs` — Dry-run idempotent migration backfilling `translations.hi` & `displayMode` (pass `--confirm [--i-know-this-is-production]` to apply)
+- `node scripts/backfill-media.mjs` — Dry-run scan creating missing `Media` documents for existing article, author, category, show, video, and setting image URLs (`--confirm` to apply)
+- `node scripts/dedupe-authors.mjs` — Dry-run merge of duplicate author documents, updating article references safely before removing zero-reference duplicates and ensuring unique `slug` index (`--confirm` to apply)
 - `npm run lint` — Run ESLint
 - `npm run typecheck` — Run TypeScript compiler check (`tsc --noEmit`)
 - `npm test` — Run all Vitest unit, DB model, and API suites (uses `mongodb-memory-server`)
@@ -101,7 +103,7 @@ Web platform and newsroom CMS for **Khabar By GenZ**, a youth-focused Indian dig
 ## Swapping Storage & Deploying to Production
 
 - **Media Storage (`src/server/services/storage.ts`):** `getStorageProvider()` supports four drivers behind `StorageProvider` via `STORAGE_PROVIDER` (or `STORAGE_DRIVER`):
-  - `local` (default dev): writes WebP/AVIF/thumbnail assets to `public/uploads/YYYY/MM/` (served via `/uploads/[...path]`).
+  - `local` (default dev/EC2): writes WebP/AVIF/thumbnail assets to `UPLOAD_DIR/YYYY/MM/` (defaults to `public/uploads`, served via `/uploads/[...path]`). On Vercel (`VERCEL` env set), local disk writes are blocked cleanly so missing Cloudinary env vars never throw raw `ENOENT` errors.
   - `blob`: set `STORAGE_PROVIDER=blob` and `BLOB_READ_WRITE_TOKEN` (Vercel Storage -> Blob). Uses `@vercel/blob` public CDN; EXIF/GPS tags are stripped automatically by Sharp before upload. Max upload size defaults to `UPLOAD_MAX_MB=10`.
   - `cloudinary` (recommended for low-storage production): set `STORAGE_PROVIDER=cloudinary`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, and optional `CLOUDINARY_FOLDER` (default `khabar-by-genz`). Uses signed server-side `upload_stream`, resizes before upload (`cover <= 1920px`, `body <= 1600px`, `avatar = 400x400`), strips EXIF, converts opaque images to WebP ~80 quality (keeping PNG only when alpha transparency is present), rejects animated GIFs > 3 MB, deduplicates via SHA-256 hash against the `Media` collection, serves fixed widths (`320, 640, 960, 1280, 1600`) with `f_auto,q_auto,c_limit` via a custom Next image loader, and generates `1200x630` OG URLs via transformation.
   - `r2`: set `STORAGE_PROVIDER=r2`, `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_PUBLIC_BASE_URL`, and optional `R2_REGION=auto` (AWS SigV4 compatible with Cloudflare R2 & S3).

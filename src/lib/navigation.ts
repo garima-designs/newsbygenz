@@ -1,4 +1,4 @@
-import { CATEGORIES } from "@/lib/categories.config";
+import { CATEGORIES, type CategoryConfig } from "@/lib/categories.config";
 import type { CategorySlug } from "@/types";
 
 export interface PrimaryNavItem {
@@ -10,11 +10,12 @@ export interface PrimaryNavItem {
 
 /**
  * Returns the primary navigation items with "Home" always placed first,
- * followed by all configured editorial categories.
+ * followed by enabled editorial categories in admin order.
  */
 export function getPrimaryNavItems(
   homeLabel: string,
-  categoryLabels?: Partial<Record<CategorySlug, string>>
+  categoryLabels?: Partial<Record<CategorySlug, string>>,
+  categoriesList: readonly Pick<CategoryConfig, "slug" | "label" | "showInNav">[] = CATEGORIES
 ): PrimaryNavItem[] {
   const homeItem: PrimaryNavItem = {
     id: "home",
@@ -23,12 +24,14 @@ export function getPrimaryNavItems(
     isHome: true,
   };
 
-  const categoryItems: PrimaryNavItem[] = CATEGORIES.map((category) => ({
-    id: category.slug,
-    href: `/${category.slug}`,
-    label: categoryLabels?.[category.slug] ?? category.label,
-    isHome: false,
-  }));
+  const categoryItems: PrimaryNavItem[] = categoriesList
+    .filter((category) => category.showInNav !== false)
+    .map((category) => ({
+      id: category.slug,
+      href: `/${category.slug}`,
+      label: categoryLabels?.[category.slug] ?? category.label,
+      isHome: false,
+    }));
 
   return [homeItem, ...categoryItems];
 }

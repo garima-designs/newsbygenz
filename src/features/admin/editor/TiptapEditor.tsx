@@ -116,9 +116,11 @@ export function TiptapEditor({
   const [slashIndex, setSlashIndex] = useState(0);
 
   const [showInsertMenu, setShowInsertMenu] = useState(false);
+  const [showImageMenu, setShowImageMenu] = useState(false);
   const [showToneMenu, setShowToneMenu] = useState(false);
   const [uploadPercent, setUploadPercent] = useState<number | null>(null);
   const [uploadError, setUploadError] = useState("");
+  const [failedFiles, setFailedFiles] = useState<File[]>([]);
 
   const uploadInputId = useId();
   const handleFilesRef = useRef<(files: File[]) => Promise<void>>(async () => {});
@@ -246,6 +248,7 @@ export function TiptapEditor({
     async (files: File[]) => {
       if (!editor || files.length === 0) return;
       setUploadError("");
+      setFailedFiles([]);
       try {
         if (files.length === 1) {
           setUploadPercent(5);
@@ -308,6 +311,7 @@ export function TiptapEditor({
             .run();
         }
       } catch (err) {
+        setFailedFiles(files);
         setUploadError(err instanceof Error ? err.message : "Failed to upload image.");
       } finally {
         setUploadPercent(null);
@@ -768,28 +772,55 @@ export function TiptapEditor({
             icon={<TableIcon className="h-3.5 w-3.5" />}
           />
 
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setShowImageMenu((v) => !v)}
+              title="Insert Image (Upload new or Choose from Media library)"
+              aria-expanded={showImageMenu}
+              className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-text hover:bg-[var(--admin-card-subtle)]"
+            >
+              <ImagePlus className="h-3.5 w-3.5 text-brand-blue" />
+              <span className="hidden md:inline">Insert Image</span>
+            </button>
+            {showImageMenu && (
+              <div className="absolute top-9 left-0 z-30 w-52 rounded-xl border border-border bg-[var(--admin-card)] p-1.5 shadow-xl">
+                <label
+                  htmlFor={uploadInputId}
+                  onClick={() => setShowImageMenu(false)}
+                  className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-text hover:bg-[var(--admin-card-subtle)]"
+                >
+                  <Upload className="h-3.5 w-3.5 text-brand-blue" />
+                  <span>Upload new</span>
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowImageMenu(false);
+                    onPickMediaImage((url, alt) => {
+                      editor
+                        .chain()
+                        .focus()
+                        .setImage({ src: url, alt: alt || "Story image" })
+                        .run();
+                    });
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-text hover:bg-[var(--admin-card-subtle)]"
+                >
+                  <ImagePlus className="h-3.5 w-3.5 text-brand-blue" />
+                  <span>Choose from Media library</span>
+                </button>
+              </div>
+            )}
+          </div>
           <label
             htmlFor={uploadInputId}
             title="Upload Image from Computer"
-            className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg px-2 text-xs font-semibold text-text hover:bg-[var(--admin-card-subtle)]"
+            className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg px-2 text-xs font-semibold text-muted hover:bg-[var(--admin-card-subtle)] hover:text-text"
           >
-            <Upload className="h-3.5 w-3.5 text-brand-blue" />
-            <span className="hidden md:inline">Image</span>
+            <Upload className="h-3.5 w-3.5" />
+            <span className="sr-only">Upload image</span>
           </label>
-          <ToolbarBtn
-            label="Media Library Image"
-            active={false}
-            onClick={() =>
-              onPickMediaImage((url, alt) => {
-                editor
-                  .chain()
-                  .focus()
-                  .setImage({ src: url, alt: alt || "Story image" })
-                  .run();
-              })
-            }
-            icon={<ImagePlus className="h-3.5 w-3.5" />}
-          />
           <ToolbarBtn
             label="Image Gallery"
             active={false}
@@ -937,8 +968,32 @@ export function TiptapEditor({
         )}
 
         {uploadError && (
-          <div className="border-b border-brand-red/30 bg-brand-red/10 px-4 py-2 text-xs font-semibold text-brand-red">
-            {uploadError}
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-2 border-b border-brand-red/30 bg-brand-red/10 px-4 py-2 text-xs font-semibold text-brand-red"
+          >
+            <span>{uploadError}</span>
+            <div className="flex items-center gap-2">
+              {failedFiles.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => void handleComputerFiles(failedFiles)}
+                  className="rounded-lg bg-brand-red px-2.5 py-1 text-[11px] font-bold text-on-brand"
+                >
+                  Retry
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setUploadError("");
+                  setFailedFiles([]);
+                }}
+                className="underline"
+              >
+                Dismiss
+              </button>
+            </div>
           </div>
         )}
 

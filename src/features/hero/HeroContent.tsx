@@ -30,7 +30,6 @@ export function HeroContent({ article }: HeroContentProps) {
   const isHindi = locale === "hi";
   const hasHindi = hasHindiTranslation(article);
   const effectiveLang = isHindi && hasHindi ? "hi" : "en";
-  const showEnglishBadge = isHindi && !hasHindi;
   let wordCounter = 0;
 
   return (
@@ -50,14 +49,6 @@ export function HeroContent({ article }: HeroContentProps) {
             className="animate-underline-draw mt-1.5 block h-[3px] w-12 bg-brand-red"
           />
         </div>
-        {showEnglishBadge && (
-          <span
-            lang="en"
-            className="rounded-pill border border-border bg-surface-glass-strong px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-text uppercase"
-          >
-            {messages.article.englishOnlyBadge}
-          </span>
-        )}
       </div>
 
       {/* Condensed Hero Headline (word-by-word mask slide-up + Devanagari support) */}

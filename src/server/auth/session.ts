@@ -116,13 +116,16 @@ export interface UserSocialLinks {
 export interface UserDto {
   id: string;
   name: string;
+  nameHi?: string;
   slug: string;
   email: string;
   role: SessionRole;
   status: "active" | "pending" | "inactive";
   avatar: string;
   bio: string;
+  bioHi?: string;
   authorTitle: string;
+  authorTitleHi?: string;
   socials?: UserSocialLinks;
   mustChangePassword?: boolean;
   joinedAt: string;
@@ -131,13 +134,16 @@ export interface UserDto {
 export function toUserDto(doc: {
   _id: { toString(): string };
   name: string;
+  nameHi?: string | null;
   slug: string;
   email: string;
   role: SessionRole;
   status: "active" | "pending" | "inactive";
   avatar?: string | null;
   bio?: string | null;
+  bioHi?: string | null;
   authorTitle?: string | null;
+  authorTitleHi?: string | null;
   socials?: {
     x?: string | null;
     instagram?: string | null;
@@ -149,13 +155,16 @@ export function toUserDto(doc: {
   return {
     id: doc._id.toString(),
     name: doc.name,
+    nameHi: doc.nameHi || "",
     slug: doc.slug,
     email: doc.email,
     role: doc.role,
     status: doc.status,
     avatar: doc.avatar || "/brand/logo-app-icon.png",
     bio: doc.bio || "",
+    bioHi: doc.bioHi || "",
     authorTitle: doc.authorTitle || "Contributor",
+    authorTitleHi: doc.authorTitleHi || "",
     socials: {
       x: doc.socials?.x || "",
       instagram: doc.socials?.instagram || "",

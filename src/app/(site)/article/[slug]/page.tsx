@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { Container } from "@/components/ui/Container";
 import { ArticlePageView } from "@/features/articles/ArticlePageView";
 import { buildSafeArticleHtmlAndToc } from "@/features/articles/articleHtml.utils";
+import { getRequestLocale } from "@/i18n/server";
 import { getCloudinaryOgUrl } from "@/lib/cloudinary";
 import { slugify } from "@/lib/editorial";
 import { SITE_CONFIG } from "@/lib/site.config";
@@ -118,9 +119,10 @@ function ArticleSkeleton() {
 }
 
 async function ArticleLoader({ params, searchParams }: ArticlePageProps) {
-  const [{ slug }, resolvedSearch] = await Promise.all([
+  const [{ slug }, resolvedSearch, siteLocale] = await Promise.all([
     params,
     searchParams ? searchParams : Promise.resolve<{ preview?: string; lang?: string }>({}),
+    getRequestLocale(),
   ]);
 
   const wantsPreview = resolvedSearch?.preview === "1";
@@ -150,11 +152,11 @@ async function ArticleLoader({ params, searchParams }: ArticlePageProps) {
 
   const [relatedArticles, trendingArticles, categoryArticles, authorData, adjacent, activeCats] =
     await Promise.all([
-      getCachedRelatedArticles(article, 6),
-      getCachedTrendingArticles(5),
-      getCachedCategoryArticles(article.category, 8),
-      getCachedAuthorProfile(authorSlug, 1, 4).catch(() => null),
-      getCachedAdjacentCategoryArticles(article),
+      getCachedRelatedArticles(article, 6, siteLocale),
+      getCachedTrendingArticles(5, siteLocale),
+      getCachedCategoryArticles(article.category, 8, 0, siteLocale),
+      getCachedAuthorProfile(authorSlug, 1, 4, siteLocale).catch(() => null),
+      getCachedAdjacentCategoryArticles(article, siteLocale),
       getCachedActiveCategories(),
     ]);
 

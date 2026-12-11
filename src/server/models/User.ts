@@ -3,6 +3,7 @@ import { Schema, model, models, type InferSchemaType, type Model, type Types } f
 const userSchema = new Schema(
   {
     name: { type: String, required: true, trim: true },
+    nameHi: { type: String, trim: true, default: "" },
     slug: { type: String, required: true, unique: true, trim: true, lowercase: true },
     email: { type: String, required: true, unique: true, trim: true, lowercase: true },
     passwordHash: { type: String, required: true, select: false },
@@ -20,7 +21,9 @@ const userSchema = new Schema(
     },
     avatar: { type: String, default: "/brand/logo-app-icon.png" },
     bio: { type: String, default: "" },
+    bioHi: { type: String, default: "" },
     authorTitle: { type: String, default: "Contributor" },
+    authorTitleHi: { type: String, default: "" },
     socials: {
       x: { type: String, trim: true, default: "" },
       instagram: { type: String, trim: true, default: "" },

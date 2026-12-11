@@ -552,7 +552,6 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsDto = {
   defaultWeatherLat: 30.7046,
   defaultWeatherLon: 76.7179,
   defaultLanguage: "en" as const,
-  showEnglishInHindiMode: true,
   analyticsId: "",
   maintenanceMode: false,
   announcementBanner: { enabled: false, text: "", href: "" },
@@ -581,8 +580,6 @@ export async function getSiteSettings(): Promise<SiteSettingsDto> {
     ...DEFAULT_SITE_SETTINGS,
     ...raw,
     defaultLanguage: raw.defaultLanguage === "hi" ? "hi" : "en",
-    showEnglishInHindiMode:
-      typeof raw.showEnglishInHindiMode === "boolean" ? raw.showEnglishInHindiMode : true,
     navItems: Array.isArray(raw.navItems) ? raw.navItems : DEFAULT_SITE_SETTINGS.navItems,
     footerLinks: Array.isArray(raw.footerLinks)
       ? raw.footerLinks

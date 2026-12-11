@@ -146,8 +146,11 @@
   },
   "article": {
     "categoryBadge": "Category Section",
-    "englishOnlyBadge": "English",
-    "englishOnlyNote": "Hindi version not available — showing English edition.",
+    "unavailableInSelectedEn": "This article is not available in English",
+    "unavailableInSelectedHi": "यह लेख हिन्दी में उपलब्ध नहीं है",
+    "onlyEnglishDirectNote": "Showing the English edition because a Hindi version does not exist yet.",
+    "onlyHindiDirectNote": "Showing the Hindi edition because an English version does not exist yet.",
+    "emptyEnglishFeed": "No English editions available in this section yet.",
     "emptyHindiFeed": "No Hindi editions available in this section yet.",
     "comingSoonPrefix": "Stories for",
     "comingSoonSuffix": "will appear in full in the upcoming section build."

@@ -4,7 +4,6 @@ import Link from "next/link";
 import { Tag } from "lucide-react";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Container } from "@/components/ui/Container";
-import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
 import { useLocale, useMessages } from "@/i18n/context";
 import { filterArticlesForLocale, localized } from "@/i18n/localized";
 import type { Article } from "@/types";
@@ -26,13 +25,9 @@ export function TagArchiveView({
   totalPages: number;
 }) {
   const { locale } = useLocale();
-  const { settings } = useSiteSettings();
   const messages = useMessages();
-  const articles = filterArticlesForLocale(
-    rawArticles,
-    locale,
-    settings.showEnglishInHindiMode !== false
-  );
+  const articles = filterArticlesForLocale(rawArticles, locale);
+  const displayedTotal = articles.length === rawArticles.length ? total : articles.length;
 
   return (
     <div className="bg-bg pb-16 text-text">
@@ -49,10 +44,10 @@ export function TagArchiveView({
           </h1>
           <div className="mt-2 h-[4px] w-14 rounded-full bg-brand-red" />
           <p className="mt-3 text-sm text-muted">
-            {total}{" "}
+            {displayedTotal}{" "}
             {locale === "hi"
               ? "प्रकाशित खबरें इस टैग से जुड़ी हैं।"
-              : `published ${total === 1 ? "story" : "stories"} tagged under "${displayLabel}".`}
+              : `published ${displayedTotal === 1 ? "story" : "stories"} tagged under "${displayLabel}".`}
           </p>
         </div>
 

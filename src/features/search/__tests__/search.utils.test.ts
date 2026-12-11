@@ -11,6 +11,7 @@ const MOCK_ARTICLES: Article[] = [
     excerpt: "Parliament debates digital privacy safeguards.",
     excerptHi: "संसद में डिजिटल प्राइवेसी सुरक्षा पर बहस।",
     body: ["Full body."],
+    bodyHi: "<p>डेटा प्राइवेसी पर विस्तृत रिपोर्ट।</p>",
     category: "politiq",
     tag: "Parliament",
     author: { name: "Aanya Sharma", avatar: "/a.svg" },
@@ -75,6 +76,7 @@ describe("filterArticlesByQuery", () => {
     expect(
       filterArticlesByQuery(MOCK_ARTICLES, "प्राइवेसी", { locale: "hi" }).map((a) => a.id)
     ).toEqual(["a1"]);
+    expect(filterArticlesByQuery(MOCK_ARTICLES, "UPI", { locale: "hi" })).toEqual([]);
   });
 
   it("respects result limit when specified", () => {

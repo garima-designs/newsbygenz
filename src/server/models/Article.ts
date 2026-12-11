@@ -90,12 +90,18 @@ articleSchema.index({ category: 1, status: 1, publishedAt: -1 });
 articleSchema.index({ tags: 1 });
 articleSchema.index({ status: 1, scheduledAt: 1 });
 articleSchema.index({ author: 1, status: 1 });
-articleSchema.index({
-  title: "text",
-  excerpt: "text",
-  "translations.hi.title": "text",
-  "translations.hi.standfirst": "text",
-});
+articleSchema.index(
+  {
+    title: "text",
+    excerpt: "text",
+    "translations.hi.title": "text",
+    "translations.hi.standfirst": "text",
+  },
+  {
+    default_language: "none",
+    language_override: "textIndexLanguage",
+  }
+);
 
 export type ArticleDocument = InferSchemaType<typeof articleSchema> & {
   _id: Types.ObjectId;
@@ -104,3 +110,29 @@ export type ArticleDocument = InferSchemaType<typeof articleSchema> & {
 export const ArticleModel =
   (models.Article as Model<ArticleDocument> | undefined) ??
   model<ArticleDocument>("Article", articleSchema);
+
+let articleTextIndexVerified = false;
+
+/**
+ * Ensures any legacy MongoDB text index using `language_override: "language"` is replaced
+ * so articles with `language: "hi"` never fail with "language override unsupported: hi".
+ */
+export async function ensureSafeArticleTextIndex(): Promise<void> {
+  if (articleTextIndexVerified) return;
+  try {
+    const indexes = await ArticleModel.collection.indexes();
+    for (const idx of indexes) {
+      if (
+        idx.weights &&
+        typeof idx.name === "string" &&
+        idx.language_override !== "textIndexLanguage"
+      ) {
+        await ArticleModel.collection.dropIndex(idx.name);
+      }
+    }
+    await ArticleModel.createIndexes();
+  } catch {
+    // Non-fatal if collection does not exist yet or user lacks index admin permissions.
+  }
+  articleTextIndexVerified = true;
+}

@@ -15,21 +15,37 @@ const LANGUAGES: ReadonlyArray<{
 interface LanguageSwitcherProps {
   className?: string;
   compact?: boolean;
+  size?: "default" | "mobile";
 }
 
-export function LanguageSwitcher({ className, compact = false }: LanguageSwitcherProps) {
+export function LanguageSwitcher({
+  className,
+  compact = false,
+  size = "default",
+}: LanguageSwitcherProps) {
   const { locale, setLocale } = useLocale();
   const messages = useMessages();
   const isHindi = locale === "hi";
+  const isMobileHeader = size === "mobile";
 
   return (
     <div
       role="group"
       aria-label={messages.language.selectAria}
-      data-testid="header-language-switcher"
+      data-testid={
+        compact
+          ? "drawer-language-switcher"
+          : isMobileHeader
+            ? "mobile-header-language-switcher"
+            : "header-language-switcher"
+      }
       className={cn(
         "relative grid grid-cols-2 items-center rounded-pill border border-border bg-surface-glass p-0.5 shadow-card backdrop-blur-glass",
-        compact ? "h-10 w-full" : "h-11 min-w-[116px] md:h-10 xl:min-w-[126px]",
+        compact
+          ? "h-10 w-full"
+          : isMobileHeader
+            ? "h-9 min-w-[86px]"
+            : "h-11 min-w-[116px] md:h-10 xl:min-w-[126px]",
         withDefaultDisplay("inline-grid", className)
       )}
     >
@@ -53,7 +69,8 @@ export function LanguageSwitcher({ className, compact = false }: LanguageSwitche
             aria-label={item.locale === "hi" ? messages.language.hindi : messages.language.english}
             onClick={() => setLocale(item.locale)}
             className={cn(
-              "relative z-10 inline-flex h-full items-center justify-center rounded-pill px-2.5 text-xs font-bold whitespace-nowrap transition-colors duration-150 motion-reduce:transition-none",
+              "relative z-10 inline-flex h-full items-center justify-center rounded-pill font-bold whitespace-nowrap transition-colors duration-150 motion-reduce:transition-none",
+              isMobileHeader ? "px-1.5 text-[10px]" : "px-2.5 text-xs",
               active ? "text-on-brand" : "text-muted hover:text-text"
             )}
           >

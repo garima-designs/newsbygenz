@@ -18,7 +18,6 @@ const FALLBACK_PUBLIC_SETTINGS: SiteSettingsDto = {
   defaultWeatherLat: 30.7046,
   defaultWeatherLon: 76.7179,
   defaultLanguage: "en",
-  showEnglishInHindiMode: true,
   analyticsId: "",
   maintenanceMode: false,
   announcementBanner: { enabled: false, text: "", href: "" },

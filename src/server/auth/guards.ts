@@ -77,6 +77,25 @@ export function authErrorResponse(error: unknown): NextResponse {
   if (error instanceof ApiAuthError) {
     return NextResponse.json({ error: error.message }, { status: error.status });
   }
-  const message = error instanceof Error ? error.message : "Request failed.";
-  return NextResponse.json({ error: message }, { status: 400 });
+  if (
+    error &&
+    typeof error === "object" &&
+    "name" in error &&
+    error.name === "StorageConfigurationError"
+  ) {
+    return NextResponse.json(
+      {
+        error:
+          error instanceof Error
+            ? error.message
+            : "Image storage is not configured on this server. Set the Cloudinary variables.",
+      },
+      { status: 503 }
+    );
+  }
+  const rawMessage = error instanceof Error ? error.message : "Request failed.";
+  const safeMessage = /ENOENT|EACCES|EPERM|EROSFS|mkdir\s+'?\//i.test(rawMessage)
+    ? "Image storage write failed. Check server storage configuration or folder permissions."
+    : rawMessage;
+  return NextResponse.json({ error: safeMessage }, { status: 400 });
 }

@@ -1,27 +1,52 @@
 import type { Locale } from "@/i18n/config";
+import { isArticleAvailableInLocale } from "@/i18n/localized";
 import type { Article } from "@/types";
 
-function scoreArticleMatch(article: Article, normalizedQuery: string, tokens: string[]): number {
+function scoreArticleMatch(
+  article: Article,
+  normalizedQuery: string,
+  tokens: string[],
+  locale?: Locale
+): number {
   const hi = article.translations?.hi;
-  const titleFields = [article.title, hi?.title ?? article.titleHi ?? ""].map((s) =>
-    s.toLowerCase()
-  );
-  const tagFields = [
-    article.tag ?? "",
-    article.tagHi ?? "",
-    article.category,
-    ...(article.tags ?? []),
-  ].map((s) => s.toLowerCase());
-  const excerptFields = [
-    article.excerpt,
-    hi?.standfirst ?? article.excerptHi ?? "",
-    hi?.coverCaption ?? "",
-  ].map((s) => s.toLowerCase());
-  const bodyFields = [
-    (article.bodyHtml ?? article.body.join(" ")).replace(/<[^>]*>/g, " "),
-    (hi?.body ?? article.bodyHi ?? "").replace(/<[^>]*>/g, " "),
-  ].map((s) => s.toLowerCase());
-  const authorFields = [article.author.name, article.authorHi ?? ""].map((s) => s.toLowerCase());
+  const titleFields = (
+    locale === "en"
+      ? [article.title]
+      : locale === "hi"
+        ? [hi?.title ?? article.titleHi ?? ""]
+        : [article.title, hi?.title ?? article.titleHi ?? ""]
+  ).map((s) => s.toLowerCase());
+  const tagFields = (
+    locale === "en"
+      ? [article.tag ?? "", article.category, ...(article.tags ?? [])]
+      : locale === "hi"
+        ? [article.tagHi ?? "", article.tag ?? "", article.category, ...(article.tags ?? [])]
+        : [article.tag ?? "", article.tagHi ?? "", article.category, ...(article.tags ?? [])]
+  ).map((s) => s.toLowerCase());
+  const excerptFields = (
+    locale === "en"
+      ? [article.excerpt, article.heroImage.caption ?? ""]
+      : locale === "hi"
+        ? [hi?.standfirst ?? article.excerptHi ?? "", hi?.coverCaption ?? ""]
+        : [article.excerpt, hi?.standfirst ?? article.excerptHi ?? "", hi?.coverCaption ?? ""]
+  ).map((s) => s.toLowerCase());
+  const bodyFields = (
+    locale === "en"
+      ? [(article.bodyHtml ?? article.body.join(" ")).replace(/<[^>]*>/g, " ")]
+      : locale === "hi"
+        ? [(hi?.body ?? article.bodyHi ?? "").replace(/<[^>]*>/g, " ")]
+        : [
+            (article.bodyHtml ?? article.body.join(" ")).replace(/<[^>]*>/g, " "),
+            (hi?.body ?? article.bodyHi ?? "").replace(/<[^>]*>/g, " "),
+          ]
+  ).map((s) => s.toLowerCase());
+  const authorFields = (
+    locale === "en"
+      ? [article.author.name]
+      : locale === "hi"
+        ? [article.authorHi ?? article.author.nameHi ?? article.author.name]
+        : [article.author.name, article.authorHi ?? "", article.author.nameHi ?? ""]
+  ).map((s) => s.toLowerCase());
 
   const allText = [
     ...titleFields,
@@ -58,7 +83,8 @@ export interface SearchFilterOptions {
 
 /**
  * Filters and ranks published articles against a query string across localized
- * titles, excerpts, tags, categories, and author names.
+ * titles, excerpts, tags, categories, and author names. When `options.locale`
+ * is specified, restricts results strictly to articles published in that language.
  */
 export function filterArticlesByQuery(
   articles: readonly Article[],
@@ -75,16 +101,22 @@ export function filterArticlesByQuery(
     return [];
   }
 
-  // Favor locale preference lightly if identical scores ever need tie-breaking,
-  // while matching both English and Hindi fields so queries in either script succeed.
+  const nowMs = Date.now();
   const scored = articles
-    .filter((article) => article.status === "published")
+    .filter(
+      (article) =>
+        article.status === "published" &&
+        new Date(article.publishedAt).getTime() <= nowMs &&
+        (!options.locale || isArticleAvailableInLocale(article, options.locale))
+    )
     .map((article, index) => {
-      const baseScore = scoreArticleMatch(article, normalizedQuery, tokens);
+      const baseScore = scoreArticleMatch(article, normalizedQuery, tokens, options.locale);
       const localeBoost =
         baseScore > 0 &&
         options.locale === "hi" &&
-        article.titleHi?.toLowerCase().includes(normalizedQuery)
+        (article.translations?.hi?.title ?? article.titleHi ?? "")
+          .toLowerCase()
+          .includes(normalizedQuery)
           ? 2
           : 0;
       return {

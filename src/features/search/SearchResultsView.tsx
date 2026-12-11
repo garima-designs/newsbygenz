@@ -6,7 +6,6 @@ import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Container } from "@/components/ui/Container";
 import { getPillClassName } from "@/components/ui/Pill";
 import { ArticleCard } from "@/features/articles/ArticleCard";
-import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
 import { useLocale, useMessages } from "@/i18n/context";
 import { filterArticlesForLocale } from "@/i18n/localized";
 import { formatMessage } from "@/i18n/messages";
@@ -21,13 +20,8 @@ interface SearchResultsViewProps {
 export function SearchResultsView({ initialQuery, articles: rawArticles }: SearchResultsViewProps) {
   const router = useRouter();
   const { locale } = useLocale();
-  const { settings } = useSiteSettings();
   const messages = useMessages();
-  const articles = filterArticlesForLocale(
-    rawArticles,
-    locale,
-    settings.showEnglishInHindiMode !== false
-  );
+  const articles = filterArticlesForLocale(rawArticles, locale);
   const [inputValue, setInputValue] = useState(initialQuery);
   const trimmedQuery = initialQuery.trim();
 

@@ -23,12 +23,15 @@ export const loginSchema = z.object({
 
 export const createUserSchema = z.object({
   name: z.string().trim().min(2, "Name is required.").max(80),
+  nameHi: z.string().trim().max(100).optional().default(""),
   slug: z.string().trim().regex(slugPattern).max(80).optional(),
   email: z.string().trim().email("Valid email required.").toLowerCase(),
   role: z.enum(USER_ROLES),
   status: z.enum(USER_STATUSES).default("active"),
   authorTitle: z.string().trim().max(80).default("Contributor"),
+  authorTitleHi: z.string().trim().max(100).optional().default(""),
   bio: z.string().trim().max(500).default(""),
+  bioHi: z.string().trim().max(650).optional().default(""),
   avatar: z.string().trim().max(500).default(""),
   socials: z
     .object({
@@ -43,12 +46,15 @@ export const createUserSchema = z.object({
 
 export const updateUserSchema = z.object({
   name: z.string().trim().min(2).max(80).optional(),
+  nameHi: z.string().trim().max(100).optional(),
   slug: z.string().trim().regex(slugPattern).max(80).optional(),
   email: z.string().trim().email().toLowerCase().optional(),
   role: z.enum(USER_ROLES).optional(),
   status: z.enum(USER_STATUSES).optional(),
   authorTitle: z.string().trim().max(80).optional(),
+  authorTitleHi: z.string().trim().max(100).optional(),
   bio: z.string().trim().max(500).optional(),
+  bioHi: z.string().trim().max(650).optional(),
   avatar: z.string().trim().max(500).optional(),
   socials: z
     .object({
@@ -266,6 +272,7 @@ export const categoryInputSchema = z.object({
   label: z.string().trim().min(2).max(60),
   labelHi: z.string().trim().max(80).default(""),
   description: z.string().trim().min(4).max(240),
+  descriptionHi: z.string().trim().max(320).optional().default(""),
   coverImage: z.string().trim().max(500).default("/brand/logo-app-icon.png"),
   color: z.string().trim().max(40).default("brand-blue"),
   showInNav: z.boolean().default(true),
@@ -354,7 +361,6 @@ export const siteSettingsSchema = z.object({
   defaultWeatherLat: z.number().min(-90).max(90).optional().default(30.7046),
   defaultWeatherLon: z.number().min(-180).max(180).optional().default(76.7179),
   defaultLanguage: z.enum(["en", "hi"]).optional().default("en"),
-  showEnglishInHindiMode: z.boolean().optional().default(true),
   analyticsId: z.string().trim().max(80).optional().default(""),
   maintenanceMode: z.boolean().optional().default(false),
   announcementBanner: z

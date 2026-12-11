@@ -4,11 +4,12 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
 import { Logo } from "@/components/brand/Logo";
+import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
 import { HomeIcon } from "@/components/ui/HomeIcon";
 import { IconButton } from "@/components/ui/IconButton";
 import { getPillClassName } from "@/components/ui/Pill";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
-import { useMessages } from "@/i18n/context";
+import { useLocale, useMessages } from "@/i18n/context";
 import { CATEGORIES } from "@/lib/categories.config";
 import { getPrimaryNavItems, isNavItemActive, triggerHomeReset } from "@/lib/navigation";
 import { SITE_CONFIG } from "@/lib/site.config";
@@ -34,7 +35,12 @@ export function MobileDrawer({
 }: MobileDrawerProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const { locale } = useLocale();
   const messages = useMessages();
+  const { settings, navCategories } = useSiteSettings();
+  const orderedCategories = (
+    navCategories && navCategories.length > 0 ? navCategories : CATEGORIES
+  ).filter((c) => c.showInNav !== false);
   const [searchValue, setSearchValue] = useState("");
   const drawerRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -103,6 +109,7 @@ export function MobileDrawer({
 
   return (
     <div
+      id="mobile-nav-drawer"
       className="fixed inset-0 z-[var(--z-drawer)] flex h-[100dvh]"
       role="dialog"
       aria-modal="true"
@@ -202,11 +209,14 @@ export function MobileDrawer({
             {getPrimaryNavItems(
               messages.nav.home,
               Object.fromEntries(
-                CATEGORIES.map((category) => [
+                orderedCategories.map((category) => [
                   category.slug,
-                  messages.categories[category.id]?.label ?? category.label,
+                  locale === "hi"
+                    ? category.labelHi || messages.categories[category.id]?.label || category.label
+                    : (messages.categories[category.id]?.label ?? category.label),
                 ])
-              ) as Partial<Record<CategorySlug, string>>
+              ) as Partial<Record<CategorySlug, string>>,
+              orderedCategories
             ).map((item) => {
               const isActive = isNavItemActive(pathname, item.href);
               return (
@@ -332,16 +342,17 @@ export function MobileDrawer({
             <ThemeToggle />
           </div>
 
-          <button
-            type="button"
+          <Link
+            href={settings.subscribeUrl || "/contact"}
+            onClick={onClose}
             className={getPillClassName(
               "red",
               "md",
               "btn-press btn-shine min-h-11 w-full font-bold"
             )}
           >
-            {messages.header.subscribe}
-          </button>
+            {settings.subscribeText || messages.header.subscribe}
+          </Link>
         </div>
       </div>
     </div>

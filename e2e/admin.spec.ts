@@ -34,7 +34,10 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
 
     page.on("pageerror", (err) => consoleErrors.push(err.message));
     page.on("console", (msg) => {
-      if (msg.type() === "error") consoleErrors.push(msg.text());
+      if (msg.type() !== "error") return;
+      const text = msg.text();
+      if (text.includes("Permissions policy violation: compute-pressure")) return;
+      consoleErrors.push(text);
     });
     page.on("response", (res) => {
       if (res.url().startsWith(APP_ORIGIN) && res.status() >= 400) {
@@ -156,7 +159,7 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
       mimeType: "image/png",
       buffer: coverPng,
     });
-    await expect(page.getByText(/Hero image uploaded and optimized/i)).toBeVisible();
+    await expect(page.getByText(/Hero image uploaded and saved to Media Library/i)).toBeVisible();
     await page.fill('input[placeholder*="Descriptive alt text"]', "E2E Regression Cover");
 
     // Upload Body PNG via Tiptap toolbar Image Upload
@@ -403,7 +406,10 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
 
     page.on("pageerror", (err) => consoleErrors.push(err.message));
     page.on("console", (msg) => {
-      if (msg.type() === "error") consoleErrors.push(msg.text());
+      if (msg.type() !== "error") return;
+      const text = msg.text();
+      if (text.includes("Permissions policy violation: compute-pressure")) return;
+      consoleErrors.push(text);
     });
     page.on("response", (res) => {
       if (res.url().startsWith(APP_ORIGIN) && res.status() >= 400) {
@@ -604,12 +610,156 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
       "Phase E Unsaved Live Preview"
     );
 
-    // Hindi-less article visited in Hindi mode shows "English" badge and note (never auto-translated)
+    // Hindi-less direct link visited in Hindi mode shows English edition + polite note (never auto-translated)
     await publicPage.goto(`/article/${enOnlySlug}?lang=hi`);
     await expect(publicPage.getByRole("heading", { level: 1 })).toContainText(
       "English Only Fallback Story"
     );
-    await expect(publicPage.getByText("इस लेख का हिंदी संस्करण उपलब्ध नहीं है")).toBeVisible();
+    await expect(publicPage.getByText("यह लेख केवल अंग्रेज़ी संस्करण में उपलब्ध है।")).toBeVisible();
+
+    // Switch back to EN cleanly before strict filtering & Phase 5 checks
+    await publicPage.goto("/");
+    await headerSwitcher.getByRole("button", { name: /English/ }).click();
+    await expect.poll(() => publicPage.evaluate(() => document.documentElement.lang)).toBe("en");
+
+    // Editor "How does this work?" bilingual guide + Media library upload sync check
+    await page.goto("/admin/articles/new");
+    const guideBtn = page.getByRole("button", { name: /How does this work/i });
+    await guideBtn.click();
+    await expect(page.getByText("Manual Bilingual Writing Guide")).toBeVisible();
+    await expect(page.getByText(/Stacked \(EN \+ HI\):/)).toBeVisible();
+
+    const coverPng = await createSamplePngBuffer(99, 55, 190, 1200, 675);
+    const uploadMediaRes = await page.request.post("/api/admin/media", {
+      headers: { origin: APP_ORIGIN },
+      multipart: {
+        file: { name: "phase5-cover.png", mimeType: "image/png", buffer: coverPng },
+        alt: "Phase 5 Hindi exclusive cover image",
+        kind: "cover",
+      },
+    });
+    expect(uploadMediaRes.status()).toBe(201);
+    const uploadedMedia = (await uploadMediaRes.json()) as { url: string };
+
+    // Verify all uploaded assets (avatar, cover, body, phase5-cover) appear in /admin/media
+    await page.goto("/admin/media");
+    await expect(page.getByText("phase5-cover.png").first()).toBeVisible();
+    await expect(page.getByText("e2e-cover.png").first()).toBeVisible();
+    await expect(page.getByText("e2e-body-inline.png").first()).toBeVisible();
+    await expect(page.getByText("rhea-avatar-avatar.png").first()).toBeVisible();
+
+    // Publish a Hindi-only article via authenticated API to test strict language filtering & reverse notice
+    const authorsRes = await page.request.get("/api/admin/authors");
+    expect(authorsRes.status()).toBe(200);
+    const authorsJson = (await authorsRes.json()) as { items?: Array<{ id: string }> };
+    const fallbackAuthorId = authorsJson.items?.[0]?.id;
+    expect(fallbackAuthorId).toBeTruthy();
+
+    const hiOnlySlug = `phase5-hi-only-${Date.now()}`;
+    const hiCreateRes = await page.request.post("/api/admin/articles", {
+      headers: { origin: APP_ORIGIN },
+      data: {
+        title: "",
+        excerpt: "",
+        body: "",
+        titleHi: "फेज 5 केवल हिन्दी विशेष",
+        excerptHi: "यह कहानी विशेष रूप से हिन्दी पाठकों के लिए प्रकाशित की गई है।",
+        bodyHi: "<p>केवल हिन्दी संस्करण का पूर्ण समाचार विवरण और विश्लेषण।</p>",
+        slug: hiOnlySlug,
+        language: "hi",
+        category: "politiq",
+        tag: "Parliament",
+        authorId: fallbackAuthorId,
+        heroImage: {
+          src: uploadedMedia.url,
+          alt: "Phase 5 Hindi cover",
+        },
+        translations: {
+          hi: {
+            title: "फेज 5 केवल हिन्दी विशेष",
+            standfirst: "यह कहानी विशेष रूप से हिन्दी पाठकों के लिए प्रकाशित की गई है।",
+            body: "<p>केवल हिन्दी संस्करण का पूर्ण समाचार विवरण और विश्लेषण।</p>",
+            coverAlt: "फेज 5 हिन्दी कवर फोटो",
+          },
+        },
+        status: "published",
+      },
+    });
+    expect(hiCreateRes.status()).toBe(201);
+
+    // Strict filtering on home page: EN hides HI-only, HI shows bilingual HI + HI-only and hides EN-only
+    await publicPage.goto("/");
+    await expect(publicPage.getByText("Phase E Unsaved Live Preview").first()).toBeVisible();
+    await expect(publicPage.getByText("English Only Fallback Story").first()).toBeVisible();
+    await expect(publicPage.getByText("फेज 5 केवल हिन्दी विशेष")).toHaveCount(0);
+
+    await headerSwitcher.getByRole("button", { name: /हिन्दी/ }).click();
+    await expect(publicPage).toHaveURL(/\?lang=hi/);
+    await expect(publicPage.getByText("फेज ई द्विभाषी समाचार").first()).toBeVisible();
+    await expect(publicPage.getByText("फेज 5 केवल हिन्दी विशेष").first()).toBeVisible();
+    await expect(publicPage.getByText("English Only Fallback Story")).toHaveCount(0);
+
+    // Desktop 1440px CategoryNav shows Home + all 7 beats left-aligned in one horizontal row
+    await publicPage.setViewportSize({ width: 1440, height: 900 });
+    await publicPage.goto("/");
+    await headerSwitcher.getByRole("button", { name: /English/ }).click();
+    await expect.poll(() => publicPage.evaluate(() => document.documentElement.lang)).toBe("en");
+    const desktopNavLinks = await publicPage
+      .locator('nav[aria-label="Primary news categories"] a')
+      .evaluateAll((els) =>
+        els.map((el) => {
+          const rect = el.getBoundingClientRect();
+          return {
+            text: (el.textContent || "").trim(),
+            left: Math.round(rect.left),
+            top: Math.round(rect.top),
+          };
+        })
+      );
+    expect(desktopNavLinks.length).toBeGreaterThanOrEqual(8);
+    expect(desktopNavLinks[0]?.text).toContain("Home");
+    const firstRowTop = desktopNavLinks[0]!.top;
+    for (let idx = 0; idx < desktopNavLinks.length; idx++) {
+      expect(Math.abs(desktopNavLinks[idx]!.top - firstRowTop)).toBeLessThanOrEqual(6);
+      if (idx > 0) {
+        expect(desktopNavLinks[idx]!.left).toBeGreaterThan(desktopNavLinks[idx - 1]!.left);
+      }
+    }
+
+    // Header language switch redirect notice: EN-only -> switch to HI -> home + HI notice
+    await publicPage.goto(`/article/${enOnlySlug}`);
+    await expect(publicPage.getByRole("heading", { level: 1 })).toContainText(
+      "English Only Fallback Story"
+    );
+    await headerSwitcher.getByRole("button", { name: /हिन्दी/ }).click();
+    await expect(publicPage).toHaveURL(/\/\?lang=hi/);
+    await expect(publicPage.getByTestId("language-unavailable-notice")).toContainText(
+      "यह लेख हिन्दी में उपलब्ध नहीं है"
+    );
+
+    // Reverse redirect notice: HI-only -> switch to EN -> home + EN notice
+    await publicPage.goto(`/article/${hiOnlySlug}?lang=hi`);
+    await expect(publicPage.getByRole("heading", { level: 1 })).toContainText(
+      "फेज 5 केवल हिन्दी विशेष"
+    );
+    await headerSwitcher.getByRole("button", { name: /English/ }).click();
+    await expect(publicPage).toHaveURL(/\/$/);
+    await expect(publicPage.getByTestId("language-unavailable-notice")).toContainText(
+      "This article is not available in English"
+    );
+
+    // Mobile 360px: no bottom tab bar, compact switcher visible, drawer opens & ESC closes cleanly
+    await publicPage.setViewportSize({ width: 360, height: 800 });
+    await publicPage.goto("/");
+    await expect(publicPage.locator('nav[aria-label*="Bottom"]')).toHaveCount(0);
+    await expect(publicPage.getByTestId("mobile-header-language-switcher")).toBeVisible();
+    await publicPage.getByRole("button", { name: /Open navigation menu/i }).click();
+    const drawer = publicPage.locator("#mobile-nav-drawer");
+    await expect(drawer).toBeVisible();
+    await expect(drawer.getByTestId("drawer-language-switcher")).toBeVisible();
+    await expect(drawer.getByRole("link", { name: /Sports Zila/i })).toBeVisible();
+    await publicPage.keyboard.press("Escape");
+    await expect(drawer).not.toBeVisible();
 
     // Responsive 360 / 768 / 1440 px in Light & Dark under reduced motion
     for (const theme of ["light", "dark"] as const) {

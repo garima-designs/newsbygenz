@@ -1,11 +1,12 @@
 "use client";
 
 import Image from "next/image";
-import { useState, type ChangeEvent, type DragEvent } from "react";
+import { useCallback, useEffect, useState, type ChangeEvent, type DragEvent } from "react";
 import { Check, Copy, Edit3, ImagePlus, Search, Trash2, UploadCloud } from "lucide-react";
 import { cloudinaryImageLoader, isCloudinaryUrl } from "@/lib/cloudinary";
 import { cn } from "@/lib/utils";
 import { useAdminFeedback } from "../components/AdminToast";
+import { uploadImageFileWithProgress } from "../editor/uploadMedia";
 
 interface MediaItem {
   id: string;
@@ -55,6 +56,9 @@ export function MediaManagerClient({
   const [data, setData] = useState<MediaPayload>(initialData);
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadPercent, setUploadPercent] = useState<number | null>(null);
+  const [uploadError, setUploadError] = useState("");
+  const [failedFiles, setFailedFiles] = useState<File[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [editingAltId, setEditingAltId] = useState<string | null>(null);
   const [altDraft, setAltDraft] = useState("");
@@ -63,40 +67,58 @@ export function MediaManagerClient({
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [bulkDeleting, setBulkDeleting] = useState(false);
 
-  async function refresh(
-    page = data.page,
-    query = search,
-    nextFilter: "all" | "unused" = filterMode
-  ) {
-    const qs = new URLSearchParams({ page: String(page), filter: nextFilter });
-    if (query.trim()) qs.set("search", query.trim());
-    const res = await fetch(`/api/admin/media?${qs.toString()}`);
-    if (res.ok) {
-      setData((await res.json()) as MediaPayload);
-      setSelectedIds([]);
-    }
-  }
+  const refresh = useCallback(
+    async (page = data.page, query = search, nextFilter: "all" | "unused" = filterMode) => {
+      const qs = new URLSearchParams({ page: String(page), filter: nextFilter });
+      if (query.trim()) qs.set("search", query.trim());
+      const res = await fetch(`/api/admin/media?${qs.toString()}`);
+      if (res.ok) {
+        setData((await res.json()) as MediaPayload);
+        setSelectedIds([]);
+      }
+    },
+    [data.page, filterMode, search]
+  );
 
-  async function uploadFiles(files: FileList | null) {
-    if (!files || files.length === 0) return;
+  useEffect(() => {
+    const onExternalUpload = () => {
+      void refresh(1);
+    };
+    window.addEventListener("kbg:media-uploaded", onExternalUpload);
+    return () => window.removeEventListener("kbg:media-uploaded", onExternalUpload);
+  }, [refresh]);
+
+  async function uploadFiles(files: FileList | File[] | null) {
+    const list = files ? Array.from(files) : [];
+    if (list.length === 0) return;
     setUploading(true);
+    setUploadError("");
+    setFailedFiles([]);
     let uploaded = 0;
     let deduplicated = 0;
+    const retries: File[] = [];
     try {
-      for (const file of Array.from(files)) {
-        const fd = new FormData();
-        fd.append("file", file);
-        fd.append("kind", "general");
-        const res = await fetch("/api/admin/media", { method: "POST", body: fd });
-        if (res.ok) {
-          const json = (await res.json()) as { deduplicated?: boolean };
+      for (let i = 0; i < list.length; i += 1) {
+        const file = list[i]!;
+        const base = Math.round((i / list.length) * 100);
+        setUploadPercent(base);
+        try {
+          const asset = await uploadImageFileWithProgress(
+            file,
+            file.name.replace(/\.[^.]+$/, ""),
+            (pct) => setUploadPercent(Math.min(99, Math.round(base + pct / list.length))),
+            { kind: "general" }
+          );
           uploaded += 1;
-          if (json.deduplicated) deduplicated += 1;
-        } else {
-          const j = (await res.json().catch(() => ({}))) as { error?: string };
-          notify(j.error || `Failed to upload ${file.name}.`, "error");
+          if (asset.deduplicated) deduplicated += 1;
+        } catch (err) {
+          retries.push(file);
+          const msg = err instanceof Error ? err.message : `Failed to upload ${file.name}.`;
+          setUploadError(msg);
+          notify(msg, "error");
         }
       }
+      if (retries.length > 0) setFailedFiles(retries);
       if (uploaded > 0) {
         notify(
           deduplicated > 0
@@ -108,6 +130,7 @@ export function MediaManagerClient({
       }
     } finally {
       setUploading(false);
+      setUploadPercent(null);
     }
   }
 
@@ -335,12 +358,52 @@ export function MediaManagerClient({
           )}
         </span>
         <p className="mt-3 text-sm font-semibold text-text">
-          {uploading ? "Optimising and storing images..." : "Drop images here or click to upload"}
+          {uploading
+            ? `Optimising and storing images${uploadPercent !== null ? ` (${uploadPercent}%)` : ""}...`
+            : "Drop images here or click to upload"}
         </p>
         <p className="mt-1 text-xs text-muted">
           Max 10 MB per file (GIFs max 3 MB) • Magic-byte validated • SHA-256 deduplicated
         </p>
+        {uploading && uploadPercent !== null && (
+          <div className="mt-3 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-border">
+            <div
+              className="h-full bg-brand-blue transition-[width] duration-150"
+              style={{ width: `${uploadPercent}%` }}
+            />
+          </div>
+        )}
       </label>
+
+      {uploadError && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-red/40 bg-[var(--admin-status-red-bg)] px-4 py-2.5 text-xs font-medium text-[var(--admin-status-red-text)]"
+        >
+          <span>{uploadError}</span>
+          <div className="flex items-center gap-2">
+            {failedFiles.length > 0 && (
+              <button
+                type="button"
+                onClick={() => void uploadFiles(failedFiles)}
+                className="rounded-lg bg-brand-red px-2.5 py-1 text-[11px] font-bold text-on-brand"
+              >
+                Retry Upload
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setUploadError("");
+                setFailedFiles([]);
+              }}
+              className="font-bold underline"
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
 
       {data.items.length === 0 ? (
         <div className="rounded-2xl border border-border bg-[var(--admin-card)] p-12 text-center text-sm text-muted shadow-card">

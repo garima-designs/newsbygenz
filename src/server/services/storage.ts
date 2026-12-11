@@ -49,6 +49,22 @@ export interface SingleCloudAsset {
   height: number;
 }
 
+export class StorageConfigurationError extends Error {
+  readonly status = 503;
+
+  constructor(message: string) {
+    super(message);
+    this.name = "StorageConfigurationError";
+  }
+}
+
+export function resolveUploadRoot(): string {
+  const configured = process.env.UPLOAD_DIR?.trim();
+  return configured
+    ? path.resolve(process.cwd(), configured)
+    : path.join(process.cwd(), "public", "uploads");
+}
+
 const MAX_ANIMATED_GIF_BYTES = 3 * 1024 * 1024;
 
 function buildSafeStem(originalName: string): { year: string; month: string; uniqueId: string } {
@@ -204,12 +220,12 @@ async function optimizeImageAssets(
 }
 
 /**
- * Development/local filesystem storage under `public/uploads/YYYY/MM/`.
+ * Development/EC2 local filesystem storage under `UPLOAD_DIR/YYYY/MM/` (defaults to `public/uploads`).
  * Processed cleanly with Sharp into WebP + AVIF + 400px thumbnail + tiny blurDataURL.
  */
 export class LocalStorageProvider implements StorageProvider {
   readonly name = "local";
-  private readonly baseDir = path.join(process.cwd(), "public", "uploads");
+  private readonly baseDir = resolveUploadRoot();
 
   async saveImage(
     buffer: Buffer,
@@ -219,36 +235,45 @@ export class LocalStorageProvider implements StorageProvider {
     const assets = await optimizeImageAssets(buffer, originalName, options?.kind ?? "general");
     const relFolder = path.posix.join("/uploads", assets.year, assets.month);
     const absFolder = path.join(this.baseDir, assets.year, assets.month);
-    fs.mkdirSync(absFolder, { recursive: true });
 
-    const mainFile = `${assets.uniqueId}.webp`;
-    const avifFile = `${assets.uniqueId}.avif`;
-    const thumbFile = `${assets.uniqueId}-thumb.webp`;
+    try {
+      fs.mkdirSync(absFolder, { recursive: true });
 
-    await Promise.all([
-      fs.promises.writeFile(path.join(absFolder, mainFile), assets.webpBuffer),
-      fs.promises.writeFile(path.join(absFolder, avifFile), assets.avifBuffer),
-      fs.promises.writeFile(path.join(absFolder, thumbFile), assets.thumbBuffer),
-    ]);
+      const mainFile = `${assets.uniqueId}.webp`;
+      const avifFile = `${assets.uniqueId}.avif`;
+      const thumbFile = `${assets.uniqueId}-thumb.webp`;
 
-    return {
-      url: `${relFolder}/${mainFile}`,
-      secureUrl: `${relFolder}/${mainFile}`,
-      avifUrl: `${relFolder}/${avifFile}`,
-      thumbUrl: `${relFolder}/${thumbFile}`,
-      blurDataURL: assets.blurDataURL,
-      width: assets.width,
-      height: assets.height,
-      size: assets.webpBuffer.length,
-      bytes: assets.webpBuffer.length,
-      mime: "image/webp",
-      format: "webp",
-    };
+      await Promise.all([
+        fs.promises.writeFile(path.join(absFolder, mainFile), assets.webpBuffer),
+        fs.promises.writeFile(path.join(absFolder, avifFile), assets.avifBuffer),
+        fs.promises.writeFile(path.join(absFolder, thumbFile), assets.thumbBuffer),
+      ]);
+
+      return {
+        url: `${relFolder}/${mainFile}`,
+        secureUrl: `${relFolder}/${mainFile}`,
+        avifUrl: `${relFolder}/${avifFile}`,
+        thumbUrl: `${relFolder}/${thumbFile}`,
+        blurDataURL: assets.blurDataURL,
+        width: assets.width,
+        height: assets.height,
+        size: assets.webpBuffer.length,
+        bytes: assets.webpBuffer.length,
+        mime: "image/webp",
+        format: "webp",
+      };
+    } catch (err) {
+      console.error("[storage:local] Failed to write image to upload directory:", err);
+      throw new Error(
+        "Could not save image to local upload storage. Check folder permissions for UPLOAD_DIR."
+      );
+    }
   }
 
   async deleteImage(publicUrl: string): Promise<void> {
     if (!publicUrl.startsWith("/uploads/")) return;
-    const target = path.join(process.cwd(), "public", publicUrl);
+    const rel = publicUrl.replace(/^\/uploads\//, "");
+    const target = path.join(this.baseDir, rel);
     const stem = target.replace(/\.(webp|png)$/i, "");
     for (const candidate of [target, `${stem}.avif`, `${stem}-thumb.webp`]) {
       await fs.promises.unlink(candidate).catch(() => {});
@@ -583,6 +608,10 @@ export function getStorageProvider(): StorageProvider {
     .trim()
     .toLowerCase();
 
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
+  const cloudKey = process.env.CLOUDINARY_API_KEY?.trim();
+  const cloudSecret = process.env.CLOUDINARY_API_SECRET?.trim();
+
   const blobToken = process.env.BLOB_READ_WRITE_TOKEN?.trim();
 
   const r2Endpoint = process.env.R2_ENDPOINT?.trim();
@@ -591,25 +620,47 @@ export function getStorageProvider(): StorageProvider {
   const r2Secret = process.env.R2_SECRET_ACCESS_KEY?.trim();
   const r2BaseUrl = process.env.R2_PUBLIC_BASE_URL?.trim();
 
-  const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
-  const cloudKey = process.env.CLOUDINARY_API_KEY?.trim();
-  const cloudSecret = process.env.CLOUDINARY_API_SECRET?.trim();
+  const assertNonServerlessLocal = () => {
+    if (process.env.VERCEL) {
+      console.error(
+        "[storage] Blocked local disk write on serverless host (VERCEL env is set; Cloudinary variables missing or STORAGE_PROVIDER=local)."
+      );
+      throw new StorageConfigurationError(
+        "Image storage is not configured on this server. Set the Cloudinary variables."
+      );
+    }
+    return new LocalStorageProvider();
+  };
 
   if (driver === "local") {
-    return new LocalStorageProvider();
+    return assertNonServerlessLocal();
+  }
+
+  if (driver === "cloudinary" || (!driver && cloudName && cloudKey && cloudSecret)) {
+    if (!cloudName || !cloudKey || !cloudSecret) {
+      throw new StorageConfigurationError(
+        "Image storage is not configured on this server. Set the Cloudinary variables."
+      );
+    }
+    return new CloudinaryStorageProvider({
+      cloudName,
+      apiKey: cloudKey,
+      apiSecret: cloudSecret,
+      folder: process.env.CLOUDINARY_FOLDER?.trim() || "khabar-by-genz",
+    });
   }
 
   if (driver === "blob" || (!driver && blobToken)) {
     if (!blobToken) {
-      throw new Error("STORAGE_PROVIDER=blob requires BLOB_READ_WRITE_TOKEN.");
+      throw new StorageConfigurationError("STORAGE_PROVIDER=blob requires BLOB_READ_WRITE_TOKEN.");
     }
     return new VercelBlobStorageProvider(blobToken);
   }
 
   if (driver === "r2" || (!driver && r2Endpoint && r2Bucket && r2Access && r2Secret && r2BaseUrl)) {
     if (!r2Endpoint || !r2Bucket || !r2Access || !r2Secret || !r2BaseUrl) {
-      throw new Error(
-        "STORAGE_DRIVER=r2 requires R2_ENDPOINT, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, and R2_PUBLIC_BASE_URL."
+      throw new StorageConfigurationError(
+        "STORAGE_PROVIDER=r2 requires R2_ENDPOINT, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, and R2_PUBLIC_BASE_URL."
       );
     }
     return new R2StorageProvider({
@@ -622,19 +673,5 @@ export function getStorageProvider(): StorageProvider {
     });
   }
 
-  if (driver === "cloudinary" || (!driver && cloudName && cloudKey && cloudSecret)) {
-    if (!cloudName || !cloudKey || !cloudSecret) {
-      throw new Error(
-        "STORAGE_DRIVER=cloudinary requires CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET."
-      );
-    }
-    return new CloudinaryStorageProvider({
-      cloudName,
-      apiKey: cloudKey,
-      apiSecret: cloudSecret,
-      folder: process.env.CLOUDINARY_FOLDER?.trim() || "khabar-by-genz",
-    });
-  }
-
-  return new LocalStorageProvider();
+  return assertNonServerlessLocal();
 }

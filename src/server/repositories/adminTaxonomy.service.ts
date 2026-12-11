@@ -45,6 +45,7 @@ export async function listAdminCategories(params?: {
       label: c.label,
       labelHi: c.labelHi,
       description: c.description,
+      descriptionHi: (c as { descriptionHi?: string }).descriptionHi || "",
       coverImage: c.coverImage,
       status: c.status,
       color: c.color ?? "brand-blue",
@@ -211,6 +212,17 @@ export async function createAdminAuthor(actor: UserDto, rawInput: unknown) {
   if (dup) throw new Error("An account with this email already exists.");
 
   const baseSlug = slugify(data.slug || data.name) || "contributor";
+  const existingBySlug = await UserModel.findOne({ slug: baseSlug }).lean();
+  if (existingBySlug) {
+    if (data.slug) {
+      throw new Error(`Author slug "${baseSlug}" is already used.`);
+    }
+    if (existingBySlug.name.trim().toLowerCase() === data.name.trim().toLowerCase()) {
+      throw new Error(
+        `An author named "${data.name}" (${baseSlug}) already exists. Edit the existing author profile instead of creating a duplicate.`
+      );
+    }
+  }
   let slug = baseSlug;
   let n = 2;
   while (await UserModel.exists({ slug })) {
@@ -222,13 +234,16 @@ export async function createAdminAuthor(actor: UserDto, rawInput: unknown) {
 
   const created = await UserModel.create({
     name: data.name,
+    nameHi: data.nameHi || "",
     slug,
     email: data.email,
     passwordHash,
     role: data.role,
     status: data.status,
     authorTitle: data.authorTitle,
+    authorTitleHi: data.authorTitleHi || "",
     bio: data.bio,
+    bioHi: data.bioHi || "",
     avatar: data.avatar,
     socials: data.socials ?? { x: "", instagram: "", linkedin: "" },
     mustChangePassword: data.mustChangePassword ?? !data.password,
@@ -265,6 +280,7 @@ export async function updateAdminAuthor(actor: UserDto, userId: string, rawInput
     existing.email = data.email;
   }
   if (data.name !== undefined) existing.name = data.name;
+  if (data.nameHi !== undefined) existing.nameHi = data.nameHi;
   if (data.slug && data.slug !== existing.slug) {
     const slugDup = await UserModel.exists({ slug: data.slug, _id: { $ne: existing._id } });
     if (slugDup) throw new Error(`Author slug "${data.slug}" is already used.`);
@@ -273,7 +289,9 @@ export async function updateAdminAuthor(actor: UserDto, userId: string, rawInput
   if (data.role !== undefined) existing.role = data.role;
   if (data.status !== undefined) existing.status = data.status;
   if (data.authorTitle !== undefined) existing.authorTitle = data.authorTitle;
+  if (data.authorTitleHi !== undefined) existing.authorTitleHi = data.authorTitleHi;
   if (data.bio !== undefined) existing.bio = data.bio;
+  if (data.bioHi !== undefined) existing.bioHi = data.bioHi;
   if (data.avatar !== undefined) existing.avatar = data.avatar;
   if (data.socials !== undefined) {
     existing.socials = {

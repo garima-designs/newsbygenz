@@ -37,44 +37,58 @@ export function CategoryNav() {
     top: 0,
   });
 
+  const orderedCategories = (
+    navCategories && navCategories.length > 0 ? navCategories : CATEGORIES
+  ).filter((c) => c.showInNav !== false);
+
   const categoryLabels = Object.fromEntries(
-    (navCategories ?? CATEGORIES).map((category) => [
+    orderedCategories.map((category) => [
       category.slug,
-      messages.categories[category.id]?.label ?? category.label,
+      locale === "hi"
+        ? category.labelHi || messages.categories[category.id]?.label || category.label
+        : messages.categories[category.id]?.label || category.label,
     ])
   ) as Partial<Record<CategorySlug, string>>;
 
-  const visibleSlugs = navCategories ? new Set(navCategories.map((c) => c.slug)) : null;
+  const baseNavItems = getPrimaryNavItems(messages.nav.home, categoryLabels, orderedCategories);
+  const existingHrefs = new Set(baseNavItems.map((i) => i.href));
+  const extraCustomItems = (settings.navItems ?? [])
+    .filter(
+      (n) =>
+        n.visible !== false && n.href.trim() && n.label.trim() && !existingHrefs.has(n.href.trim())
+    )
+    .sort((a, b) => a.order - b.order)
+    .map((n, idx) => ({
+      id: `custom-${idx}` as unknown as "home",
+      href: n.href.trim(),
+      label: n.label.trim(),
+      isHome: false,
+    }));
 
-  const baseNavItems = getPrimaryNavItems(messages.nav.home, categoryLabels).filter((item) =>
-    item.isHome || !visibleSlugs ? true : visibleSlugs.has(item.id as CategorySlug)
-  );
-
-  const customNavItems =
-    settings.navItems && settings.navItems.length > 0
-      ? [
-          baseNavItems[0],
-          ...settings.navItems
-            .filter((n) => n.visible !== false && n.href.trim() && n.label.trim())
-            .sort((a, b) => a.order - b.order)
-            .map((n, idx) => ({
-              id: `custom-${idx}` as unknown as "home",
-              href: n.href.trim(),
-              label: n.label.trim(),
-              isHome: n.href.trim() === "/",
-            })),
-        ]
-      : baseNavItems;
-
-  const navItems = customNavItems;
+  const navItems = [...baseNavItems, ...extraCustomItems];
+  const [fadeEdges, setFadeEdges] = useState<{ left: boolean; right: boolean }>({
+    left: false,
+    right: false,
+  });
 
   useEffect(() => {
     const container = scrollContainerRef.current;
     if (!container) return;
 
+    function updateOverflowMask() {
+      const el = scrollContainerRef.current;
+      if (!el) return;
+      const canLeft = el.scrollLeft > 4;
+      const canRight = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
+      setFadeEdges((prev) =>
+        prev.left === canLeft && prev.right === canRight ? prev : { left: canLeft, right: canRight }
+      );
+    }
+
     function measureActive() {
       const target = scrollContainerRef.current;
       if (!target) return;
+      updateOverflowMask();
       const activeChip = target.querySelector<HTMLElement>('[aria-current="page"]');
       if (!activeChip) {
         setIndicator((prev) => ({ ...prev, ready: false }));
@@ -114,13 +128,24 @@ export function CategoryNav() {
     const resizeObserver =
       typeof ResizeObserver !== "undefined" ? new ResizeObserver(measureActive) : null;
     if (resizeObserver) resizeObserver.observe(container);
+    container.addEventListener("scroll", updateOverflowMask, { passive: true });
     window.addEventListener("resize", measureActive, { passive: true });
     return () => {
       cancelled = true;
       resizeObserver?.disconnect();
+      container.removeEventListener("scroll", updateOverflowMask);
       window.removeEventListener("resize", measureActive);
     };
-  }, [pathname, locale]);
+  }, [pathname, locale, navItems.length]);
+
+  const maskGradient =
+    fadeEdges.left && fadeEdges.right
+      ? "linear-gradient(to right, transparent, black 24px, black calc(100% - 24px), transparent)"
+      : fadeEdges.left
+        ? "linear-gradient(to right, transparent, black 24px, black 100%)"
+        : fadeEdges.right
+          ? "linear-gradient(to right, black 0, black calc(100% - 24px), transparent)"
+          : undefined;
 
   return (
     <Container
@@ -131,7 +156,10 @@ export function CategoryNav() {
       <div className="rounded-pill border border-border bg-surface-glass shadow-glass backdrop-blur-glass md:p-1.5">
         <div
           ref={scrollContainerRef}
-          className="no-scrollbar relative flex snap-x snap-proximity scroll-px-4 items-center gap-1 overflow-x-auto [mask-image:linear-gradient(to_right,black_calc(100%-24px),transparent)] py-1.5 pr-4 pl-4 md:scroll-px-1 md:px-1 md:py-0 xl:justify-between xl:gap-1 xl:[mask-image:none] xl:px-2"
+          style={
+            maskGradient ? { maskImage: maskGradient, WebkitMaskImage: maskGradient } : undefined
+          }
+          className="no-scrollbar relative flex snap-x snap-proximity scroll-px-4 items-center justify-start gap-1.5 overflow-x-auto px-3 py-1.5 md:scroll-px-2 md:gap-2 md:px-2 md:py-0"
         >
           {/* Sliding active-pill indicator animated exclusively with GPU transform */}
           {indicator.ready && (

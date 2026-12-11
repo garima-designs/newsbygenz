@@ -12,7 +12,6 @@ export interface SiteSettingsDto {
   defaultWeatherLat: number;
   defaultWeatherLon: number;
   defaultLanguage: "en" | "hi";
-  showEnglishInHindiMode?: boolean;
   analyticsId: string;
   maintenanceMode: boolean;
   announcementBanner: { enabled: boolean; text: string; href: string };

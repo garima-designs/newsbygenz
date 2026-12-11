@@ -261,6 +261,7 @@ describe("MockArticleRepository defaults & search utilities", () => {
           title: "Youth Push Digital Privacy Bill",
           titleHi: "युवाओं ने डिजिटल प्राइवेसी बिल की मांग की",
           excerpt: "Students rally around stronger data consent protections.",
+          bodyHi: "<p>डिजिटल प्राइवेसी सुरक्षा कानून पर छात्रों की मांग।</p>",
           category: "politiq",
           tag: "Policy",
           publishedAt: "2026-12-01T08:00:00Z",

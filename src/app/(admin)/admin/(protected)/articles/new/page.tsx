@@ -83,7 +83,12 @@ async function NewArticleContent() {
         label: c.label,
         subTags: c.subTags,
       }))}
-      authors={authorsData.items.map((a) => ({ id: a.id, name: a.name }))}
+      authors={authorsData.items.map((a) => ({
+        id: a.id,
+        name: a.name,
+        email: a.email,
+        slug: a.slug,
+      }))}
       availableTags={tagsData.items.map((t) => t.name)}
       canChooseAuthor={user.role !== "author"}
       maxFeatured={Number(settings.featuredCount ?? 4)}

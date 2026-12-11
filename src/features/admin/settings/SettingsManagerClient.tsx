@@ -1,10 +1,22 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Globe, KeyRound, Plus, Save, Share2, Trash2, UserCircle2 } from "lucide-react";
+import {
+  Globe,
+  ImagePlus,
+  KeyRound,
+  Plus,
+  Save,
+  Share2,
+  Trash2,
+  Upload,
+  UserCircle2,
+} from "lucide-react";
 import type { SiteSettingsDto } from "@/types/settings";
 import { useAdminFeedback } from "../components/AdminToast";
 import { ProfilePhotoUploader } from "../components/ProfilePhotoUploader";
+import { MediaPickerModal } from "../editor/MediaPickerModal";
+import { uploadImageFileWithProgress } from "../editor/uploadMedia";
 
 export function SettingsManagerClient({
   initialSettings,
@@ -35,6 +47,58 @@ export function SettingsManagerClient({
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [savingPassword, setSavingPassword] = useState(false);
+
+  const [uploadingAssetField, setUploadingAssetField] = useState<string | null>(null);
+  const [assetProgress, setAssetProgress] = useState<number>(0);
+  const [assetError, setAssetError] = useState<{
+    field: string;
+    message: string;
+    file: File;
+  } | null>(null);
+  const [mediaTargetField, setMediaTargetField] = useState<
+    "ogImage" | "logoLightUrl" | "logoDarkUrl" | "faviconUrl" | null
+  >(null);
+
+  function applyAssetUrl(
+    field: "ogImage" | "logoLightUrl" | "logoDarkUrl" | "faviconUrl",
+    url: string
+  ) {
+    if (field === "ogImage") {
+      setSettings((prev) => ({
+        ...prev,
+        defaultSeo: { ...prev.defaultSeo, ogImage: url },
+      }));
+    } else {
+      setSettings((prev) => ({ ...prev, [field]: url }));
+    }
+  }
+
+  async function uploadSettingImage(
+    field: "ogImage" | "logoLightUrl" | "logoDarkUrl" | "faviconUrl",
+    file: File | undefined | null
+  ) {
+    if (!file || !canEditSiteSettings) return;
+    setUploadingAssetField(field);
+    setAssetProgress(5);
+    setAssetError(null);
+    try {
+      const asset = await uploadImageFileWithProgress(
+        file,
+        `Site setting ${field}`,
+        (pct) => setAssetProgress(pct),
+        { kind: "general" }
+      );
+      applyAssetUrl(field, asset.url);
+      notify("Image uploaded and saved to Media Library. Remember to Save Settings.", "success");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Settings image upload failed.";
+      setAssetError({ field, message, file });
+      notify(message, "error");
+    } finally {
+      setUploadingAssetField(null);
+      setAssetProgress(0);
+    }
+  }
 
   async function saveSettings(e: FormEvent) {
     e.preventDefault();
@@ -231,19 +295,56 @@ export function SettingsManagerClient({
               <label className="mb-1 block text-xs font-semibold text-muted">
                 Default Social OG Image URL
               </label>
-              <input
-                type="text"
-                disabled={!canEditSiteSettings}
-                value={settings.defaultSeo.ogImage || ""}
-                onChange={(e) =>
-                  setSettings({
-                    ...settings,
-                    defaultSeo: { ...settings.defaultSeo, ogImage: e.target.value },
-                  })
-                }
-                placeholder="/brand/logo-app-icon.png"
-                className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-text disabled:opacity-60"
-              />
+              <div className="flex flex-wrap gap-2">
+                <input
+                  type="text"
+                  disabled={!canEditSiteSettings}
+                  value={settings.defaultSeo.ogImage || ""}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      defaultSeo: { ...settings.defaultSeo, ogImage: e.target.value },
+                    })
+                  }
+                  placeholder="/brand/logo-app-icon.png"
+                  className="min-w-[180px] flex-1 rounded-xl border border-border bg-surface px-3 py-2 text-sm text-text disabled:opacity-60"
+                />
+                <label className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-brand-blue px-3 py-2 text-xs font-semibold text-on-brand">
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>{uploadingAssetField === "ogImage" ? `${assetProgress}%` : "Upload"}</span>
+                  <input
+                    type="file"
+                    disabled={!canEditSiteSettings}
+                    accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+                    className="sr-only"
+                    onChange={(e) => {
+                      void uploadSettingImage("ogImage", e.target.files?.[0]);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+                <button
+                  type="button"
+                  disabled={!canEditSiteSettings}
+                  onClick={() => setMediaTargetField("ogImage")}
+                  className="inline-flex items-center gap-1 rounded-xl border border-border px-3 py-2 text-xs font-semibold text-text hover:bg-[var(--admin-card-subtle)] disabled:opacity-60"
+                >
+                  <ImagePlus className="h-3.5 w-3.5" />
+                  Library
+                </button>
+              </div>
+              {assetError?.field === "ogImage" && (
+                <p className="mt-1 flex items-center gap-2 text-xs text-brand-red">
+                  <span>{assetError.message}</span>
+                  <button
+                    type="button"
+                    onClick={() => void uploadSettingImage("ogImage", assetError.file)}
+                    className="font-bold underline"
+                  >
+                    Retry
+                  </button>
+                </p>
+              )}
             </div>
           </div>
 
@@ -252,36 +353,60 @@ export function SettingsManagerClient({
               Brand Identity, CTA &amp; Localization
             </h3>
             <div className="grid gap-3 sm:grid-cols-3">
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-muted">Logo (Light)</label>
-                <input
-                  type="text"
-                  disabled={!canEditSiteSettings}
-                  value={settings.logoLightUrl}
-                  onChange={(e) => setSettings({ ...settings, logoLightUrl: e.target.value })}
-                  className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-xs text-text disabled:opacity-60"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-muted">Logo (Dark)</label>
-                <input
-                  type="text"
-                  disabled={!canEditSiteSettings}
-                  value={settings.logoDarkUrl}
-                  onChange={(e) => setSettings({ ...settings, logoDarkUrl: e.target.value })}
-                  className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-xs text-text disabled:opacity-60"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-muted">Favicon URL</label>
-                <input
-                  type="text"
-                  disabled={!canEditSiteSettings}
-                  value={settings.faviconUrl}
-                  onChange={(e) => setSettings({ ...settings, faviconUrl: e.target.value })}
-                  className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-xs text-text disabled:opacity-60"
-                />
-              </div>
+              {(
+                [
+                  { key: "logoLightUrl", label: "Logo (Light)" },
+                  { key: "logoDarkUrl", label: "Logo (Dark)" },
+                  { key: "faviconUrl", label: "Favicon URL" },
+                ] as const
+              ).map(({ key, label }) => (
+                <div key={key} className="space-y-1.5">
+                  <label className="block text-xs font-semibold text-muted">{label}</label>
+                  <input
+                    type="text"
+                    disabled={!canEditSiteSettings}
+                    value={settings[key]}
+                    onChange={(e) => setSettings({ ...settings, [key]: e.target.value })}
+                    className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-xs text-text disabled:opacity-60"
+                  />
+                  <div className="flex items-center gap-1.5">
+                    <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-brand-blue/10 px-2 py-1 text-[11px] font-semibold text-brand-blue hover:bg-brand-blue/20">
+                      <Upload className="h-3 w-3" />
+                      {uploadingAssetField === key ? `${assetProgress}%` : "Upload"}
+                      <input
+                        type="file"
+                        disabled={!canEditSiteSettings}
+                        accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+                        className="sr-only"
+                        onChange={(e) => {
+                          void uploadSettingImage(key, e.target.files?.[0]);
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      disabled={!canEditSiteSettings}
+                      onClick={() => setMediaTargetField(key)}
+                      className="rounded-lg border border-border px-2 py-1 text-[11px] font-semibold text-muted hover:text-text disabled:opacity-60"
+                    >
+                      Library
+                    </button>
+                  </div>
+                  {assetError?.field === key && (
+                    <p className="flex items-center gap-2 text-[11px] text-brand-red">
+                      <span>{assetError.message}</span>
+                      <button
+                        type="button"
+                        onClick={() => void uploadSettingImage(key, assetError.file)}
+                        className="font-bold underline"
+                      >
+                        Retry
+                      </button>
+                    </p>
+                  )}
+                </div>
+              ))}
             </div>
 
             <div className="grid gap-3 sm:grid-cols-3">
@@ -329,28 +454,6 @@ export function SettingsManagerClient({
                 </select>
               </div>
             </div>
-
-            <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-surface px-3.5 py-2.5 text-xs">
-              <div>
-                <p className="font-semibold text-text">Show English-only articles in Hindi mode</p>
-                <p className="text-[11px] text-muted">
-                  When on, articles without a manual Hindi version remain visible with an
-                  &ldquo;English&rdquo; badge instead of hiding them.
-                </p>
-              </div>
-              <input
-                type="checkbox"
-                disabled={!canEditSiteSettings}
-                checked={settings.showEnglishInHindiMode !== false}
-                onChange={(e) =>
-                  setSettings({
-                    ...settings,
-                    showEnglishInHindiMode: e.target.checked,
-                  })
-                }
-                className="h-4 w-4 accent-brand-blue"
-              />
-            </label>
 
             <div className="grid gap-3 sm:grid-cols-4">
               <div className="sm:col-span-2">
@@ -793,6 +896,17 @@ export function SettingsManagerClient({
           </form>
         </div>
       </div>
+
+      <MediaPickerModal
+        open={Boolean(mediaTargetField)}
+        onClose={() => setMediaTargetField(null)}
+        onSelect={(url) => {
+          if (mediaTargetField) {
+            applyAssetUrl(mediaTargetField, url);
+          }
+          setMediaTargetField(null);
+        }}
+      />
     </div>
   );
 }

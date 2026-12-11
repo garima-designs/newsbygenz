@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Eye, Languages, List, Sparkles, TrendingUp } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
@@ -11,9 +11,13 @@ import { Container } from "@/components/ui/Container";
 import { getPillClassName } from "@/components/ui/Pill";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
 import { useLocale, useMessages } from "@/i18n/context";
-import { filterArticlesForLocale, localized } from "@/i18n/localized";
+import {
+  filterArticlesForLocale,
+  hasMeaningfulHtmlOrText,
+  localized,
+  localizedAuthor,
+} from "@/i18n/localized";
 import { CATEGORIES, getCategoryBySlug } from "@/lib/categories.config";
 import { computeReadTimeMinutes, slugify } from "@/lib/editorial";
 import { formatPublishedDate, formatReadTime } from "@/lib/formatters";
@@ -55,25 +59,38 @@ export function ArticlePageView({
   activeCategories = [...CATEGORIES],
   isPreview = false,
 }: ArticlePageViewProps) {
-  const { locale } = useLocale();
-  const { settings } = useSiteSettings();
+  const { locale, registerArticleAvailability } = useLocale();
   const messages = useMessages();
-  const showEnglish = settings.showEnglishInHindiMode !== false;
-  const filteredTrending = filterArticlesForLocale(trendingArticles, locale, showEnglish);
-  const filteredRelated = filterArticlesForLocale(relatedArticles, locale, showEnglish);
-  const filteredMoreInCategory = filterArticlesForLocale(moreInCategory, locale, showEnglish);
+  const filteredTrending = filterArticlesForLocale(trendingArticles, locale);
+  const filteredRelated = filterArticlesForLocale(relatedArticles, locale);
+  const filteredMoreInCategory = filterArticlesForLocale(moreInCategory, locale);
+  const filteredMoreByAuthor = filterArticlesForLocale(moreByAuthor, locale);
+  const filteredAdjacentPrev =
+    adjacent.prev && filterArticlesForLocale([adjacent.prev], locale).length > 0
+      ? adjacent.prev
+      : null;
+  const filteredAdjacentNext =
+    adjacent.next && filterArticlesForLocale([adjacent.next], locale).length > 0
+      ? adjacent.next
+      : null;
   const hiT = article.translations?.hi;
   const hiTitle = (hiT?.title || article.titleHi || "").trim();
   const hiStandfirst = (hiT?.standfirst || article.excerptHi || "").trim();
   const hiBody = (safeBodyHtmlHi ?? hiT?.body ?? article.bodyHi ?? "").trim();
 
-  const hasEnglish = Boolean(article.title?.trim() && safeBodyHtml?.trim());
-  const hasHindi = Boolean(hiTitle && hiBody);
+  const hasEnglish = Boolean(article.title?.trim() && hasMeaningfulHtmlOrText(safeBodyHtml));
+  const hasHindi = Boolean(hiTitle && hasMeaningfulHtmlOrText(hiBody));
   const isStacked = article.displayMode === "stacked" && hasEnglish && hasHindi;
 
   const [selectedLang, setSelectedLang] = useState<"en" | "hi" | null>(initialArticleLang ?? null);
 
-  // Sync article language smoothly unless reader explicitly toggled on-page or Hindi is absent
+  useEffect(() => {
+    if (isPreview) return;
+    registerArticleAvailability({ hasEn: hasEnglish, hasHi: hasHindi });
+    return () => registerArticleAvailability(null);
+  }, [hasEnglish, hasHindi, isPreview, registerArticleAvailability]);
+
+  // Sync article language smoothly unless reader explicitly toggled on-page or target version is absent
   const requestedLang: "en" | "hi" = selectedLang ?? locale;
   const effectiveLang: "en" | "hi" = isStacked
     ? "en"
@@ -85,8 +102,11 @@ export function ArticlePageView({
         ? "en"
         : "hi";
 
-  const showHindiMissingNotice =
-    !hasHindi && (locale === "hi" || selectedLang === "hi") && hasEnglish;
+  const showDirectLanguageFallbackNote =
+    (locale === "hi" && !hasHindi && hasEnglish) || (locale === "en" && !hasEnglish && hasHindi);
+  const directFallbackNoteText =
+    locale === "hi" ? messages.article.onlyEnglishDirectNote : messages.article.onlyHindiDirectNote;
+  const displayAuthor = localizedAuthor(article.author, effectiveLang);
 
   function handleArticleLangChange(nextLang: "en" | "hi") {
     const savedY = typeof window !== "undefined" ? window.scrollY : 0;
@@ -200,14 +220,6 @@ export function ArticlePageView({
                   {localizedArticle.tag}
                 </Link>
               )}
-              {showHindiMissingNotice && (
-                <span
-                  lang="en"
-                  className="rounded-pill border border-border bg-surface px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-text uppercase"
-                >
-                  {messages.article.englishOnlyBadge}
-                </span>
-              )}
             </div>
 
             {/* Reader Language Switcher (manual editions, sliding pill, preserves scroll + URL) */}
@@ -264,10 +276,13 @@ export function ArticlePageView({
             )}
           </div>
 
-          {showHindiMissingNotice && (
-            <p className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-3.5 py-2 text-xs font-medium text-muted">
+          {showDirectLanguageFallbackNote && (
+            <p
+              data-testid="direct-article-lang-note"
+              className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-3.5 py-2 text-xs font-medium text-muted"
+            >
               <Languages className="h-3.5 w-3.5 text-brand-red" />
-              <span>{messages.article.englishOnlyNote}</span>
+              <span>{directFallbackNoteText}</span>
             </p>
           )}
 
@@ -300,7 +315,7 @@ export function ArticlePageView({
                     : ""}
                 </p>
                 <p className="text-xs text-muted">
-                  {article.author.title ||
+                  {displayAuthor.title ||
                     (effectiveLang === "hi" ? "संपादकीय संवाददाता" : "Editorial Correspondent")}
                 </p>
               </div>
@@ -548,11 +563,11 @@ export function ArticlePageView({
                     </Link>
                   </div>
                   <p className="text-xs font-semibold tracking-wide text-muted uppercase">
-                    {article.author.title ||
+                    {displayAuthor.title ||
                       (locale === "hi" ? "खबर बाय GenZ न्यूज़़रूम" : "Khabar By GenZ Staff")}
                   </p>
                   <p className="text-sm leading-relaxed text-muted">
-                    {article.author.bio ||
+                    {displayAuthor.bio ||
                       (locale === "hi"
                         ? "युवा दृष्टिकोण से भारतीय राजनीति, संस्कृति और जमीनी हकीकत की रिपोर्टिंग।"
                         : "Reporting at the intersection of Indian civic life, youth culture, and accountability journalism.")}
@@ -560,9 +575,9 @@ export function ArticlePageView({
                 </div>
               </div>
 
-              {moreByAuthor.length > 0 && (
+              {filteredMoreByAuthor.length > 0 && (
                 <div className="mt-4 grid gap-3 border-t border-border pt-4 sm:grid-cols-2">
-                  {moreByAuthor.slice(0, 2).map((item) => (
+                  {filteredMoreByAuthor.slice(0, 2).map((item) => (
                     <Link
                       key={item.id}
                       href={`/article/${item.slug}`}
@@ -576,14 +591,14 @@ export function ArticlePageView({
             </section>
 
             {/* Previous / Next Article in Same Category */}
-            {(adjacent.prev || adjacent.next) && (
+            {(filteredAdjacentPrev || filteredAdjacentNext) && (
               <nav
                 aria-label="Adjacent category stories"
                 className="grid gap-4 border-t border-border pt-6 sm:grid-cols-2"
               >
-                {adjacent.prev ? (
+                {filteredAdjacentPrev ? (
                   <Link
-                    href={`/article/${adjacent.prev.slug}`}
+                    href={`/article/${filteredAdjacentPrev.slug}`}
                     className="group rounded-2xl border border-border bg-surface p-4 transition-colors hover:border-brand-blue"
                   >
                     <span className="inline-flex items-center gap-1 text-xs font-bold text-muted uppercase group-hover:text-link">
@@ -591,16 +606,16 @@ export function ArticlePageView({
                       {locale === "hi" ? "पिछली खबर" : "Previous Story"}
                     </span>
                     <p className="mt-1.5 line-clamp-2 font-heading text-sm font-bold text-text">
-                      {localized(adjacent.prev, locale).title}
+                      {localized(filteredAdjacentPrev, locale).title}
                     </p>
                   </Link>
                 ) : (
                   <div className="hidden sm:block" />
                 )}
 
-                {adjacent.next && (
+                {filteredAdjacentNext && (
                   <Link
-                    href={`/article/${adjacent.next.slug}`}
+                    href={`/article/${filteredAdjacentNext.slug}`}
                     className="group rounded-2xl border border-border bg-surface p-4 text-right transition-colors hover:border-brand-blue"
                   >
                     <span className="inline-flex items-center justify-end gap-1 text-xs font-bold text-muted uppercase group-hover:text-link">
@@ -608,7 +623,7 @@ export function ArticlePageView({
                       <ArrowRight className="h-3.5 w-3.5" />
                     </span>
                     <p className="mt-1.5 line-clamp-2 font-heading text-sm font-bold text-text">
-                      {localized(adjacent.next, locale).title}
+                      {localized(filteredAdjacentNext, locale).title}
                     </p>
                   </Link>
                 )}

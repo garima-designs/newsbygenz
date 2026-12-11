@@ -14,13 +14,25 @@ export const articleSchema: z.ZodType<Article> = z
   .object({
     id: z.string().min(1),
     slug: z.string().min(1),
-    title: z.string().min(1),
+    title: z.string(),
     titleHi: z.string().min(1).optional(),
     titleHighlight: z.string().min(1).optional(),
     titleHighlightHi: z.string().min(1).optional(),
-    excerpt: z.string().min(1),
+    excerpt: z.string(),
     excerptHi: z.string().min(1).optional(),
-    body: z.array(z.string().min(1)).min(1),
+    body: z.array(z.string()),
+    bodyHi: z.string().optional(),
+    translations: z
+      .object({
+        hi: z
+          .object({
+            title: z.string().optional(),
+            standfirst: z.string().optional(),
+            body: z.string().optional(),
+          })
+          .optional(),
+      })
+      .optional(),
     category: categorySlugSchema,
     tag: z.string().min(1).optional(),
     tagHi: z.string().min(1).optional(),
@@ -49,6 +61,17 @@ export const articleSchema: z.ZodType<Article> = z
     status: articleStatusSchema,
   })
   .superRefine((article, ctx) => {
+    const hasEn = article.title.trim().length > 0 && article.body.some((p) => p.trim().length > 0);
+    const hiTitle = (article.translations?.hi?.title ?? article.titleHi ?? "").trim();
+    const hiBody = (article.translations?.hi?.body ?? article.bodyHi ?? "").trim();
+    const hasHi = hiTitle.length > 0 && hiBody.length > 0;
+    if (!hasEn && !hasHi) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["title"],
+        message: "Article must provide non-empty title and body in English or Hindi.",
+      });
+    }
     if (article.tag !== undefined && !isValidTagForCategory(article.category, article.tag)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState, type ChangeEvent } from "react";
-import { Upload, X } from "lucide-react";
+import { useCallback, useEffect, useState, type ChangeEvent } from "react";
+import { RotateCcw, Search, Upload, X } from "lucide-react";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { useAdminFeedback } from "../components/AdminToast";
+import { uploadImageFileWithProgress } from "./uploadMedia";
 
 interface MediaOption {
   id: string;
@@ -23,51 +24,73 @@ export function MediaPickerModal({
 }) {
   const { notify } = useAdminFeedback();
   const [items, setItems] = useState<MediaOption[]>([]);
+  const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [progress, setProgress] = useState<number | null>(null);
+  const [errorMsg, setErrorMsg] = useState("");
+  const [failedFile, setFailedFile] = useState<File | null>(null);
+
+  const loadItems = useCallback(async (query = "") => {
+    setLoading(true);
+    try {
+      const qs = new URLSearchParams({ limit: "36" });
+      if (query.trim()) qs.set("search", query.trim());
+      const r = await fetch(`/api/admin/media?${qs.toString()}`);
+      const d = (await r.json()) as { items?: MediaOption[] };
+      setItems(d.items ?? []);
+    } catch {
+      // Non-fatal
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (!open) return;
     let active = true;
-    Promise.resolve()
-      .then(() => {
-        if (active) setLoading(true);
-        return fetch("/api/admin/media?limit=30");
-      })
-      .then((r) => r.json())
-      .then((d: { items?: MediaOption[] }) => {
-        if (active) setItems(d.items ?? []);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    void Promise.resolve().then(() => {
+      if (active) return loadItems(search);
+    });
     return () => {
       active = false;
     };
-  }, [open]);
+  }, [open, loadItems, search]);
 
   if (!open) return null;
 
-  async function handleUpload(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
+  async function processFile(file: File | null | undefined) {
     if (!file) return;
     setUploading(true);
+    setProgress(5);
+    setErrorMsg("");
+    setFailedFile(null);
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("alt", file.name.replace(/\.[^.]+$/, ""));
-      const res = await fetch("/api/admin/media", { method: "POST", body: formData });
-      const data = (await res.json()) as MediaOption & { error?: string };
-      if (!res.ok) {
-        notify(data.error || "Upload failed.", "error");
-        return;
-      }
-      setItems((prev) => [data, ...prev]);
-      notify("Image uploaded.", "success");
+      const data = await uploadImageFileWithProgress(
+        file,
+        file.name.replace(/\.[^.]+$/, ""),
+        (pct) => setProgress(pct),
+        { kind: "general" }
+      );
+      setItems((prev) => [
+        { id: data.id, url: data.url, filename: data.filename, alt: data.alt || data.filename },
+        ...prev.filter((row) => row.id !== data.id),
+      ]);
+      notify("Image uploaded and added to Media Library.", "success");
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Upload failed.";
+      setErrorMsg(msg);
+      setFailedFile(file);
+      notify(msg, "error");
     } finally {
       setUploading(false);
+      setProgress(null);
     }
+  }
+
+  function handleUpload(e: ChangeEvent<HTMLInputElement>) {
+    void processFile(e.target.files?.[0]);
+    e.target.value = "";
   }
 
   return (
@@ -78,15 +101,25 @@ export function MediaPickerModal({
       className="fixed inset-0 z-[85] flex items-center justify-center bg-bg/70 p-4 backdrop-blur-sm"
     >
       <div className="flex max-h-[85vh] w-full max-w-3xl flex-col rounded-2xl border border-border bg-[var(--admin-card)] shadow-glass">
-        <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-3.5">
           <h3 className="font-heading text-lg font-bold text-text">Media Library</h3>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-1 items-center justify-end gap-2">
+            <div className="relative max-w-[220px] flex-1">
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search media..."
+                className="w-full rounded-lg border border-border bg-bg py-1.5 pr-2.5 pl-8 text-xs text-text"
+              />
+            </div>
             <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-brand-blue px-3 py-1.5 text-xs font-semibold text-on-brand">
               <Upload className="h-3.5 w-3.5" />
-              <span>{uploading ? "Uploading..." : "Upload Image"}</span>
+              <span>{uploading ? `Uploading ${progress ?? 0}%` : "Upload New"}</span>
               <input
                 type="file"
-                accept="image/jpeg,image/png,image/webp,image/avif"
+                accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
                 onChange={handleUpload}
                 className="sr-only"
               />
@@ -101,6 +134,39 @@ export function MediaPickerModal({
             </button>
           </div>
         </div>
+
+        {progress !== null && (
+          <div className="h-1 w-full bg-border">
+            <div
+              className="h-full bg-brand-blue transition-[width] duration-150"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+        )}
+
+        {errorMsg && (
+          <div
+            role="alert"
+            className="flex items-center justify-between gap-2 border-b border-brand-red/30 bg-[var(--admin-status-red-bg)] px-5 py-2 text-xs text-[var(--admin-status-red-text)]"
+          >
+            <span>{errorMsg}</span>
+            <div className="flex items-center gap-2">
+              {failedFile && (
+                <button
+                  type="button"
+                  onClick={() => void processFile(failedFile)}
+                  className="inline-flex items-center gap-1 rounded-md bg-brand-red px-2 py-0.5 text-[11px] font-bold text-on-brand"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  Retry
+                </button>
+              )}
+              <button type="button" onClick={() => setErrorMsg("")} className="underline">
+                Dismiss
+              </button>
+            </div>
+          </div>
+        )}
 
         <div className="flex-1 overflow-y-auto p-5">
           {loading ? (

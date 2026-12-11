@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Container } from "@/components/ui/Container";
 import { CategoryPageView } from "@/features/articles/CategoryPageView";
+import { getRequestLocale } from "@/i18n/server";
 import { SITE_CONFIG } from "@/lib/site.config";
 import { CATEGORIES, getCategoryBySlug } from "@/lib/categories.config";
 import { isCategorySlug } from "@/lib/categories.config";
@@ -61,9 +62,10 @@ function CategorySkeleton() {
 }
 
 async function CategoryLoader({ params, searchParams }: CategoryPageProps) {
-  const [{ category: slug }, query] = await Promise.all([
+  const [{ category: slug }, query, locale] = await Promise.all([
     params,
     searchParams ? searchParams : Promise.resolve<{ page?: string; tag?: string }>({}),
+    getRequestLocale(),
   ]);
   const fallback = getCategoryBySlug(slug);
   const category = await getCachedCategoryMeta(slug, fallback);
@@ -72,7 +74,7 @@ async function CategoryLoader({ params, searchParams }: CategoryPageProps) {
     notFound();
   }
 
-  const allInCategory = await getCachedCategoryArticles(slug, 200, 0);
+  const allInCategory = await getCachedCategoryArticles(slug, 200, 0, locale);
   const activeTag = query?.tag?.trim() || undefined;
   const filtered = activeTag
     ? allInCategory.filter((item) => {

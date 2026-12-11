@@ -26,10 +26,8 @@ export async function CategoryArticlesSection({
   viewAllHref,
   tone = "base",
 }: CategoryArticlesSectionProps) {
-  const [articles, locale] = await Promise.all([
-    getCachedCategoryArticles(category, limit),
-    getRequestLocale(),
-  ]);
+  const locale = await getRequestLocale();
+  const articles = await getCachedCategoryArticles(category, limit, 0, locale);
   const messages = getMessages(locale);
   const localizedSection =
     id in messages.sections ? messages.sections[id as keyof typeof messages.sections] : undefined;
