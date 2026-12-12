@@ -62,7 +62,8 @@ describe("Footer configuration & bilingual copy", () => {
       expect(messages.footer.staff.length).toBeGreaterThan(0);
 
       for (const item of FOOTER_COVERAGE_LINKS) {
-        expect(messages.footer.coverageLinks[item.slug].length).toBeGreaterThan(0);
+        const links = messages.footer.coverageLinks as Record<string, string>;
+        expect(links[item.slug]?.length ?? 0).toBeGreaterThan(0);
       }
 
       for (const key of ["instagram", "facebook", "x", "linkedin", "gmail"] as const) {

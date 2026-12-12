@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { Tag } from "lucide-react";
+import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Container } from "@/components/ui/Container";
 import { useLocale, useMessages } from "@/i18n/context";
 import { filterArticlesForLocale, localized } from "@/i18n/localized";
+import { resolveCategoryDisplayName } from "@/lib/categories.config";
 import type { Article } from "@/types";
 import { ArticleCard } from "./ArticleCard";
 
@@ -26,6 +28,7 @@ export function TagArchiveView({
 }) {
   const { locale } = useLocale();
   const messages = useMessages();
+  const { activeCategories } = useSiteSettings();
   const articles = filterArticlesForLocale(rawArticles, locale);
   const displayedTotal = articles.length === rawArticles.length ? total : articles.length;
 
@@ -64,9 +67,14 @@ export function TagArchiveView({
                 key={article.id}
                 article={article}
                 badgeLabel={
-                  messages.categories[article.category]?.label ||
+                  resolveCategoryDisplayName(
+                    article.category,
+                    locale,
+                    activeCategories,
+                    messages.categories
+                  ) ||
                   localized(article, locale).tag ||
-                  article.category
+                  ""
                 }
                 pillVariant="white-blue"
                 className="w-full sm:w-full lg:w-full xl:w-full"

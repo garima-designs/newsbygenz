@@ -2,7 +2,7 @@ import type { Locale } from "@/i18n/config";
 import { isArticleAvailableInLocale } from "@/i18n/localized";
 import { cacheLife, cacheTag } from "next/cache";
 import { resolveHeroSlidesAndPool } from "@/features/hero/heroSlider.utils";
-import { CATEGORIES, isCategorySlug } from "@/lib/categories.config";
+import { CATEGORIES } from "@/lib/categories.config";
 import { HERO_SIDE_CARD_COUNT, SECTION_CAROUSEL_LIMIT } from "@/lib/constants";
 import { connectToDatabase, isDatabaseConfigured } from "@/server/db/connect";
 import { ArticleModel, CategoryModel } from "@/server/models";
@@ -13,6 +13,7 @@ import {
 } from "@/server/repositories/adminOperations.service";
 import { getHomepageConfig, type HomepageConfig } from "@/server/repositories/homepage.service";
 import {
+  findCanonicalSlugForLegacyCategory,
   getAuthorBySlugWithArticles,
   getCachedPublicCategoryMeta,
   getTrendingArticles,
@@ -213,27 +214,35 @@ export async function getCachedActiveCategories(): Promise<CategoryConfig[]> {
   if (isDatabaseConfigured()) {
     try {
       await connectToDatabase();
-      const docs = await CategoryModel.find({ status: "active" }).sort({ order: 1 }).lean();
+      const docs = await CategoryModel.find({ status: "active" }).sort({ order: 1, label: 1 }).lean();
       if (docs.length > 0) {
-        return docs
-          .filter((d) => isCategorySlug(d.slug))
-          .map((d) => ({
+        return docs.map((d) => {
+          const raw = d as {
+            descriptionHi?: string;
+            showOnHomepage?: boolean;
+            legacySlugs?: string[];
+          };
+          return {
             id: d.slug as CategorySlug,
             slug: d.slug as CategorySlug,
             label: d.label,
             labelHi: d.labelHi || undefined,
             description: d.description,
-            descriptionHi: (d as { descriptionHi?: string }).descriptionHi || undefined,
+            descriptionHi: raw.descriptionHi || undefined,
             subTopics: d.subTags,
             color: d.color,
             showInNav: d.showInNav !== false,
-          }));
+            showOnHomepage: raw.showOnHomepage !== false,
+            order: d.order,
+            legacySlugs: Array.isArray(raw.legacySlugs) ? raw.legacySlugs : [],
+          };
+        });
       }
     } catch {
       // Fallback cleanly to config categories
     }
   }
-  return CATEGORIES.map((c) => ({ ...c, showInNav: true }));
+  return CATEGORIES.map((c) => ({ ...c, showInNav: true, showOnHomepage: true }));
 }
 
 export async function getCachedNavCategories(): Promise<CategoryConfig[]> {
@@ -250,6 +259,12 @@ export async function getCachedCategoryMeta(
   "use cache";
   tagCache("minutes", "categories", `category:${slug}`);
   return getCachedPublicCategoryMeta(slug, fallback);
+}
+
+export async function getCachedLegacyCategoryTarget(slug: string): Promise<string | null> {
+  "use cache";
+  tagCache("hours", "categories");
+  return findCanonicalSlugForLegacyCategory(slug);
 }
 
 export async function getCachedArticlesByTagSlug(

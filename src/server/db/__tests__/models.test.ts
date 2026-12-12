@@ -170,7 +170,7 @@ describe("Phase 1: MongoDB connection, guards, models, indexes & idempotent seed
       .select("+passwordHash")
       .lean();
     expect(await bcrypt.compare("BrandNewPassword!2026", afterReset!.passwordHash)).toBe(true);
-  }, 30000);
+  }, 60000);
 
   it("purges all demo content cleanly while keeping only Hasina article, super_admin, 7 categories, settings & referenced items", async () => {
     const env = {

@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
 import { AuthorAvatar } from "@/components/ui/AuthorAvatar";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Container } from "@/components/ui/Container";
 import { useLocale, useMessages } from "@/i18n/context";
 import { filterArticlesForLocale, localized, localizedAuthor } from "@/i18n/localized";
+import { resolveCategoryDisplayName } from "@/lib/categories.config";
 import type { Article } from "@/types";
 import { ArticleCard } from "./ArticleCard";
 
@@ -41,6 +43,7 @@ export function AuthorArchiveView({
 }) {
   const { locale } = useLocale();
   const messages = useMessages();
+  const { activeCategories } = useSiteSettings();
   const articles = filterArticlesForLocale(rawArticles, locale);
   const displayAuthor = localizedAuthor(author, locale);
   const displayedTotal = articles.length === rawArticles.length ? total : articles.length;
@@ -125,8 +128,12 @@ export function AuthorArchiveView({
                 article={article}
                 badgeLabel={
                   localized(article, locale).tag ||
-                  messages.categories[article.category]?.label ||
-                  article.category
+                  resolveCategoryDisplayName(
+                    article.category,
+                    locale,
+                    activeCategories,
+                    messages.categories
+                  )
                 }
                 pillVariant="white-blue"
                 className="w-full sm:w-full lg:w-full xl:w-full"

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { LOCALE_COOKIE_NAME, resolveLocale } from "@/i18n/config";
+import { LEGACY_CATEGORY_REDIRECTS } from "@/lib/categories.config";
 import { CSP_FRAME_SRC_DOMAINS } from "@/lib/embeds";
 import { SESSION_COOKIE_NAME, verifySessionToken } from "@/server/auth/session";
 
@@ -34,6 +35,36 @@ function applySecurityHeaders(response: NextResponse, pathname: string): NextRes
 
 export async function proxy(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl;
+
+  // HTTP 301 permanent redirects for legacy category slugs and category-embedded article paths
+  const segments = pathname.split("/").filter(Boolean);
+  if (segments[0] === "category" && segments.length === 2) {
+    const target = LEGACY_CATEGORY_REDIRECTS[segments[1]!.toLowerCase()];
+    if (target) {
+      const dest = request.nextUrl.clone();
+      dest.pathname = `/category/${target}`;
+      return applySecurityHeaders(NextResponse.redirect(dest, 301), pathname);
+    }
+  } else if (segments[0] === "category" && segments.length === 3) {
+    const dest = request.nextUrl.clone();
+    dest.pathname = `/article/${segments[2]}`;
+    return applySecurityHeaders(NextResponse.redirect(dest, 301), pathname);
+  } else if (segments.length === 1) {
+    const target = LEGACY_CATEGORY_REDIRECTS[segments[0]!.toLowerCase()];
+    if (target) {
+      const dest = request.nextUrl.clone();
+      dest.pathname = `/${target}`;
+      return applySecurityHeaders(NextResponse.redirect(dest, 301), pathname);
+    }
+  } else if (segments.length === 2) {
+    const legacyTarget = LEGACY_CATEGORY_REDIRECTS[segments[0]!.toLowerCase()];
+    if (legacyTarget) {
+      const dest = request.nextUrl.clone();
+      dest.pathname = `/article/${segments[1]}`;
+      return applySecurityHeaders(NextResponse.redirect(dest, 301), pathname);
+    }
+  }
+
   const rawQueryLang = searchParams.get("lang");
   const explicitQueryLocale =
     rawQueryLang === "hi" || rawQueryLang === "en" ? resolveLocale(rawQueryLang) : null;

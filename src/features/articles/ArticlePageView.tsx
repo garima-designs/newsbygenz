@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Eye, Languages, List, Sparkles, TrendingUp } from "lucide-react";
+import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
 import { Logo } from "@/components/brand/Logo";
 import { AuthorAvatar } from "@/components/ui/AuthorAvatar";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
@@ -18,7 +19,7 @@ import {
   localized,
   localizedAuthor,
 } from "@/i18n/localized";
-import { CATEGORIES, getCategoryBySlug } from "@/lib/categories.config";
+import { CATEGORIES, resolveCategoryDisplayName } from "@/lib/categories.config";
 import { computeReadTimeMinutes, slugify } from "@/lib/editorial";
 import { formatPublishedDate, formatReadTime } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
@@ -60,6 +61,7 @@ export function ArticlePageView({
   isPreview = false,
 }: ArticlePageViewProps) {
   const { locale, registerArticleAvailability } = useLocale();
+  const { setActiveArticleCategory } = useSiteSettings();
   const messages = useMessages();
   const filteredTrending = filterArticlesForLocale(trendingArticles, locale);
   const filteredRelated = filterArticlesForLocale(relatedArticles, locale);
@@ -87,8 +89,12 @@ export function ArticlePageView({
   useEffect(() => {
     if (isPreview) return;
     registerArticleAvailability({ hasEn: hasEnglish, hasHi: hasHindi });
-    return () => registerArticleAvailability(null);
-  }, [hasEnglish, hasHindi, isPreview, registerArticleAvailability]);
+    setActiveArticleCategory(article.category);
+    return () => {
+      registerArticleAvailability(null);
+      setActiveArticleCategory(null);
+    };
+  }, [article.category, hasEnglish, hasHindi, isPreview, registerArticleAvailability, setActiveArticleCategory]);
 
   // Sync article language smoothly unless reader explicitly toggled on-page or target version is absent
   const requestedLang: "en" | "hi" = selectedLang ?? locale;
@@ -134,10 +140,12 @@ export function ArticlePageView({
       ? hiT.coverCaption
       : article.heroImage.caption;
 
-  const categoryLabel =
-    messages.categories[article.category]?.label ??
-    getCategoryBySlug(article.category)?.label ??
-    article.category;
+  const categoryLabel = resolveCategoryDisplayName(
+    article.category,
+    locale,
+    activeCategories,
+    messages.categories
+  );
 
   const authorSlug = article.author.slug || slugify(article.author.name);
   const publishedMs = new Date(article.publishedAt).getTime();
@@ -707,7 +715,12 @@ export function ArticlePageView({
                               {localized(item, locale).title}
                             </p>
                             <p className="mt-1 text-[11px] text-muted">
-                              {messages.categories[item.category]?.label ?? item.category}
+                              {resolveCategoryDisplayName(
+                                item.category,
+                                locale,
+                                activeCategories,
+                                messages.categories
+                              )}
                             </p>
                           </div>
                         </Link>
@@ -723,15 +736,22 @@ export function ArticlePageView({
                   {locale === "hi" ? "सभी अनुभाग" : "Coverage Beats"}
                 </h2>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {activeCategories.map((cat) => (
-                    <Link
-                      key={cat.slug}
-                      href={`/${cat.slug}`}
-                      className="rounded-pill border border-border bg-bg px-3 py-1 text-xs font-semibold text-text transition-colors hover:border-link hover:text-link"
-                    >
-                      {messages.categories[cat.slug]?.label ?? cat.label}
-                    </Link>
-                  ))}
+                  {activeCategories
+                    .filter((c) => c.showInNav !== false)
+                    .map((cat) => (
+                      <Link
+                        key={cat.slug}
+                        href={`/${cat.slug}`}
+                        className="rounded-pill border border-border bg-bg px-3 py-1 text-xs font-semibold text-text transition-colors hover:border-link hover:text-link"
+                      >
+                        {resolveCategoryDisplayName(
+                          cat.slug,
+                          locale,
+                          activeCategories,
+                          messages.categories
+                        )}
+                      </Link>
+                    ))}
                 </div>
               </div>
             </div>
@@ -764,8 +784,12 @@ export function ArticlePageView({
                   article={rel}
                   badgeLabel={
                     localized(rel, locale).tag ||
-                    messages.categories[rel.category]?.label ||
-                    rel.category
+                    resolveCategoryDisplayName(
+                      rel.category,
+                      locale,
+                      activeCategories,
+                      messages.categories
+                    )
                   }
                   pillVariant="white-blue"
                   className="w-full sm:w-full lg:w-full xl:w-full"

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Container } from "@/components/ui/Container";
 import { getPillClassName } from "@/components/ui/Pill";
@@ -9,7 +10,7 @@ import { ArticleCard } from "@/features/articles/ArticleCard";
 import { useLocale, useMessages } from "@/i18n/context";
 import { filterArticlesForLocale } from "@/i18n/localized";
 import { formatMessage } from "@/i18n/messages";
-import { getCategoryBySlug } from "@/lib/categories.config";
+import { resolveCategoryDisplayName } from "@/lib/categories.config";
 import type { Article } from "@/types";
 
 interface SearchResultsViewProps {
@@ -21,6 +22,7 @@ export function SearchResultsView({ initialQuery, articles: rawArticles }: Searc
   const router = useRouter();
   const { locale } = useLocale();
   const messages = useMessages();
+  const { activeCategories } = useSiteSettings();
   const articles = filterArticlesForLocale(rawArticles, locale);
   const [inputValue, setInputValue] = useState(initialQuery);
   const trimmedQuery = initialQuery.trim();
@@ -105,10 +107,12 @@ export function SearchResultsView({ initialQuery, articles: rawArticles }: Searc
             </p>
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {articles.map((article) => {
-                const badgeLabel =
-                  messages.categories[article.category]?.label ??
-                  getCategoryBySlug(article.category)?.label ??
-                  article.category;
+                const badgeLabel = resolveCategoryDisplayName(
+                  article.category,
+                  locale,
+                  activeCategories,
+                  messages.categories
+                );
 
                 return (
                   <ArticleCard

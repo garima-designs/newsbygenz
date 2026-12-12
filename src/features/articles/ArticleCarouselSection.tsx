@@ -1,5 +1,6 @@
 "use client";
 
+import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
 import { ScreenSection } from "@/components/layout/ScreenSection";
 import { CarouselArrows } from "@/components/ui/Carousel";
 import { SectionHeader } from "@/components/ui/SectionHeader";
@@ -7,7 +8,7 @@ import { useCarousel } from "@/components/ui/useCarousel";
 import { useReveal } from "@/hooks/useReveal";
 import { useLocale, useMessages } from "@/i18n/context";
 import { filterArticlesForLocale } from "@/i18n/localized";
-import { getCategoryBySlug } from "@/lib/categories.config";
+import { resolveCategoryDisplayName } from "@/lib/categories.config";
 import type { Article } from "@/types";
 import { ArticleCard, type ArticlePillVariant } from "./ArticleCard";
 
@@ -36,6 +37,7 @@ export function ArticleCarouselSection({
 }: ArticleCarouselSectionProps) {
   const { locale } = useLocale();
   const messages = useMessages();
+  const { activeCategories } = useSiteSettings();
   const articles = filterArticlesForLocale(rawArticles, locale);
   const { trackRef, canScrollPrev, canScrollNext, scrollPrev, scrollNext, trackProps } =
     useCarousel({ itemCount: articles.length });
@@ -105,10 +107,12 @@ export function ArticleCarouselSection({
           className="no-scrollbar flex snap-x snap-mandatory scroll-px-0 gap-4 overflow-x-auto px-0 py-2 focus:outline-none md:gap-5"
         >
           {articles.map((article) => {
-            const categoryLabel =
-              messages.categories[article.category]?.label ??
-              getCategoryBySlug(article.category)?.label ??
-              article.category;
+            const categoryLabel = resolveCategoryDisplayName(
+              article.category,
+              locale,
+              activeCategories,
+              messages.categories
+            );
             const badgeLabel = pillMode === "tag" ? (article.tag ?? categoryLabel) : categoryLabel;
 
             return (

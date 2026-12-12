@@ -8,7 +8,7 @@ import { Container } from "@/components/ui/Container";
 import { HomeIcon } from "@/components/ui/HomeIcon";
 import { getPillClassName } from "@/components/ui/Pill";
 import { useLocale, useMessages } from "@/i18n/context";
-import { CATEGORIES } from "@/lib/categories.config";
+import { CATEGORIES, resolveCategoryDisplayName } from "@/lib/categories.config";
 import { getPrimaryNavItems, isNavItemActive, triggerHomeReset } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import type { CategorySlug } from "@/types";
@@ -27,7 +27,7 @@ export function CategoryNav() {
   const pathname = usePathname();
   const { locale } = useLocale();
   const messages = useMessages();
-  const { settings, navCategories } = useSiteSettings();
+  const { settings, navCategories, activeArticleCategory } = useSiteSettings();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [indicator, setIndicator] = useState<PillIndicatorState>({
     ready: false,
@@ -44,9 +44,7 @@ export function CategoryNav() {
   const categoryLabels = Object.fromEntries(
     orderedCategories.map((category) => [
       category.slug,
-      locale === "hi"
-        ? category.labelHi || messages.categories[category.id]?.label || category.label
-        : messages.categories[category.id]?.label || category.label,
+      resolveCategoryDisplayName(category.slug, locale, orderedCategories, messages.categories),
     ])
   ) as Partial<Record<CategorySlug, string>>;
 
@@ -136,7 +134,7 @@ export function CategoryNav() {
       container.removeEventListener("scroll", updateOverflowMask);
       window.removeEventListener("resize", measureActive);
     };
-  }, [pathname, locale, navItems.length]);
+  }, [pathname, locale, navItems.length, activeArticleCategory]);
 
   const maskGradient =
     fadeEdges.left && fadeEdges.right
@@ -177,7 +175,7 @@ export function CategoryNav() {
           )}
 
           {navItems.map((item, index) => {
-            const isActive = isNavItemActive(pathname, item.href);
+            const isActive = isNavItemActive(pathname, item.href, activeArticleCategory);
             const isOverlayActive = isActive && !indicator.ready;
 
             return (

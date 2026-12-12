@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Container } from "@/components/ui/Container";
+import { HomeIcon } from "@/components/ui/HomeIcon";
 import { getPillClassName } from "@/components/ui/Pill";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { useLocale, useMessages } from "@/i18n/context";
 import { filterArticlesForLocale, localized } from "@/i18n/localized";
+import { CATEGORIES, resolveCategoryDisplayName } from "@/lib/categories.config";
 import { formatPublishedDate, formatReadTime } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import type { Article, CategoryConfig } from "@/types";
@@ -19,6 +22,7 @@ interface CategoryPageViewProps {
   page: number;
   totalPages: number;
   activeTag?: string;
+  basePath?: string;
 }
 
 export function CategoryPageView({
@@ -28,30 +32,39 @@ export function CategoryPageView({
   page,
   totalPages,
   activeTag,
+  basePath,
 }: CategoryPageViewProps) {
   const { locale } = useLocale();
   const messages = useMessages();
+  const { navCategories } = useSiteSettings();
   const articles = filterArticlesForLocale(rawArticles, locale);
-  const localizedCategory = messages.categories[category.id];
-  const label =
-    locale === "hi"
-      ? category.labelHi || localizedCategory?.label || category.label
-      : localizedCategory?.label || category.label;
+  const localizedCategory = messages.categories[category.id as keyof typeof messages.categories];
+  const label = resolveCategoryDisplayName(
+    category.slug,
+    locale,
+    [category],
+    messages.categories
+  );
   const description =
     locale === "hi"
-      ? category.descriptionHi || localizedCategory?.description || category.description
+      ? category.descriptionHi?.trim() || localizedCategory?.description || category.description
       : localizedCategory?.description || category.description;
+
+  const otherSections = (
+    navCategories && navCategories.length > 0 ? navCategories : CATEGORIES
+  ).filter((c) => c.showInNav !== false && c.slug !== category.slug);
 
   const displayedTotal = articles.length === rawArticles.length ? total : articles.length;
   const leadArticle = page === 1 && !activeTag ? articles[0] : undefined;
   const gridArticles = leadArticle ? articles.slice(1) : articles;
+  const effectiveBasePath = basePath || `/${category.slug}`;
 
   function pageHref(targetPage: number) {
     const qs = new URLSearchParams();
     if (activeTag) qs.set("tag", activeTag);
     if (targetPage > 1) qs.set("page", String(targetPage));
     const q = qs.toString();
-    return q ? `/${category.slug}?${q}` : `/${category.slug}`;
+    return q ? `${effectiveBasePath}?${q}` : effectiveBasePath;
   }
 
   return (
@@ -80,7 +93,7 @@ export function CategoryPageView({
           {category.subTopics && category.subTopics.length > 0 && (
             <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-border pt-4">
               <Link
-                href={`/${category.slug}`}
+                href={effectiveBasePath}
                 className={cn(
                   "rounded-pill border px-3.5 py-1 text-xs font-bold transition-colors",
                   !activeTag
@@ -95,7 +108,7 @@ export function CategoryPageView({
                 return (
                   <Link
                     key={topic}
-                    href={`/${category.slug}?tag=${encodeURIComponent(topic)}`}
+                    href={`${effectiveBasePath}?tag=${encodeURIComponent(topic)}`}
                     className={cn(
                       "rounded-pill border px-3.5 py-1 text-xs font-semibold transition-colors",
                       selected
@@ -157,10 +170,47 @@ export function CategoryPageView({
           </Link>
         )}
 
-        {/* Articles Grid */}
+        {/* Articles Grid or Polished Empty State */}
         {gridArticles.length === 0 && !leadArticle ? (
-          <div className="mt-8 rounded-2xl border border-border bg-surface p-10 text-center text-sm text-muted">
-            {locale === "hi" ? messages.article.emptyHindiFeed : messages.article.emptyEnglishFeed}
+          <div className="mt-8 rounded-card border border-border bg-surface p-8 text-center shadow-card md:p-12 dark:bg-surface-glass dark:shadow-glass">
+            <h2 className="font-heading text-xl font-bold text-text sm:text-2xl">
+              {messages.article.storiesComingSoon}
+            </h2>
+            <p className="mx-auto mt-2 max-w-md text-sm text-muted">
+              {locale === "hi" ? messages.article.emptyHindiFeed : messages.article.emptyEnglishFeed}
+            </p>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+              <Link
+                href="/"
+                className={getPillClassName("blue", "md", "inline-flex h-11 items-center gap-2 px-6 font-bold")}
+              >
+                <HomeIcon className="h-4 w-4 shrink-0" />
+                <span>{messages.errors.goToHome}</span>
+              </Link>
+            </div>
+            {otherSections.length > 0 && (
+              <div className="mt-8 border-t border-border pt-6">
+                <p className="mb-3 text-xs font-bold tracking-wider text-muted uppercase">
+                  {messages.article.otherSectionsHeading}
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  {otherSections.map((sec) => (
+                    <Link
+                      key={sec.slug}
+                      href={`/${sec.slug}`}
+                      className={getPillClassName("glass", "sm", "min-h-9")}
+                    >
+                      {resolveCategoryDisplayName(
+                        sec.slug,
+                        locale,
+                        otherSections,
+                        messages.categories
+                      )}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         ) : (
           <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

@@ -703,17 +703,43 @@ export async function getCachedPublicCategoryMeta(
     await connectToDatabase();
     const doc = await CategoryModel.findOne({ slug, status: "active" }).lean();
     if (!doc) return fallbackConfig;
+    const raw = doc as {
+      descriptionHi?: string;
+      showOnHomepage?: boolean;
+      legacySlugs?: string[];
+    };
     return {
       id: doc.slug as CategorySlug,
       slug: doc.slug as CategorySlug,
       label: doc.label,
       labelHi: doc.labelHi || fallbackConfig?.labelHi,
       description: doc.description,
-      descriptionHi:
-        (doc as { descriptionHi?: string }).descriptionHi || fallbackConfig?.descriptionHi,
+      descriptionHi: raw.descriptionHi || fallbackConfig?.descriptionHi,
       subTopics: doc.subTags,
+      color: doc.color,
+      showInNav: doc.showInNav !== false,
+      showOnHomepage: raw.showOnHomepage !== false,
+      order: doc.order,
+      legacySlugs: Array.isArray(raw.legacySlugs) ? raw.legacySlugs : fallbackConfig?.legacySlugs,
     };
   } catch {
     return fallbackConfig;
+  }
+}
+
+export async function findCanonicalSlugForLegacyCategory(legacySlug: string): Promise<string | null> {
+  const normalized = legacySlug.trim().toLowerCase();
+  if (!normalized || !isDatabaseConfigured()) return null;
+  try {
+    await connectToDatabase();
+    const match = await CategoryModel.findOne({
+      legacySlugs: normalized,
+      status: "active",
+    })
+      .select("slug")
+      .lean();
+    return match?.slug ?? null;
+  } catch {
+    return null;
   }
 }

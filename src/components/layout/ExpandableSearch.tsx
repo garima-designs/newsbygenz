@@ -11,9 +11,11 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from "react";
+import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
 import { useLocale, useMessages } from "@/i18n/context";
 import { localized } from "@/i18n/localized";
 import { formatMessage } from "@/i18n/messages";
+import { resolveCategoryDisplayName } from "@/lib/categories.config";
 import { formatReadTime } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import type { Article } from "@/types";
@@ -26,6 +28,7 @@ export function ExpandableSearch({ onExpandedChange }: ExpandableSearchProps) {
   const router = useRouter();
   const { locale } = useLocale();
   const messages = useMessages();
+  const { activeCategories } = useSiteSettings();
   const listboxId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -291,8 +294,12 @@ export function ExpandableSearch({ onExpandedChange }: ExpandableSearchProps) {
               <>
                 {suggestions.map((article, index) => {
                   const loc = localized(article, locale);
-                  const categoryLabel =
-                    messages.categories[article.category]?.label ?? article.category;
+                  const categoryLabel = resolveCategoryDisplayName(
+                    article.category,
+                    locale,
+                    activeCategories,
+                    messages.categories
+                  );
                   const isActive = index === activeIndex;
 
                   return (

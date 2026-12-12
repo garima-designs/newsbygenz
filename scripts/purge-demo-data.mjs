@@ -4,12 +4,12 @@ import mongoose from "mongoose";
 
 const CANONICAL_CATEGORIES = new Set([
   "politiq",
-  "genz",
-  "samajik-vibe",
-  "hisaab-kitaab",
-  "hustle",
-  "virasaat",
-  "sports-zila",
+  "social-samaaj",
+  "private-patrachaar",
+  "desi-archive",
+  "entertainment-zila",
+  "genz-awaaz",
+  "geo-tea",
 ]);
 
 function loadEnvIfPresent() {

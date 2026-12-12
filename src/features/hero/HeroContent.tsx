@@ -3,9 +3,10 @@
 import { Fragment, type CSSProperties } from "react";
 import Link from "next/link";
 import { AuthorAvatar } from "@/components/ui/AuthorAvatar";
+import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
 import { useLocale, useMessages } from "@/i18n/context";
 import { hasHindiTranslation, localized } from "@/i18n/localized";
-import { getCategoryBySlug } from "@/lib/categories.config";
+import { resolveCategoryDisplayName } from "@/lib/categories.config";
 import { formatReadTime, splitTitleForHighlight } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import type { Article } from "@/types";
@@ -17,11 +18,14 @@ interface HeroContentProps {
 export function HeroContent({ article }: HeroContentProps) {
   const { locale } = useLocale();
   const messages = useMessages();
+  const { activeCategories } = useSiteSettings();
   const localizedArticle = localized(article, locale);
-  const categoryLabel =
-    messages.categories[article.category]?.label ??
-    getCategoryBySlug(article.category)?.label ??
-    article.category;
+  const categoryLabel = resolveCategoryDisplayName(
+    article.category,
+    locale,
+    activeCategories,
+    messages.categories
+  );
   const titleSegments = splitTitleForHighlight(
     localizedArticle.title,
     localizedArticle.titleHighlight

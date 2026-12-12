@@ -7,27 +7,46 @@ import { SocialLinks } from "@/components/layout/footer/SocialLinks";
 import { Container } from "@/components/ui/Container";
 import type { Locale } from "@/i18n/config";
 import { getMessages } from "@/i18n/messages";
+import { CATEGORIES, resolveCategoryDisplayName } from "@/lib/categories.config";
 import { SITE_CONFIG } from "@/lib/site.config";
+import type { CategoryConfig } from "@/types";
 import type { SiteSettingsDto } from "@/types/settings";
 
 interface FooterProps {
   locale?: Locale;
   siteSettings?: SiteSettingsDto;
+  navCategories?: CategoryConfig[];
 }
 
 /**
  * Editorial 4-column footer matching `docs/design-reference/footer-reference.png`
  * across Light and Dark site themes, collapsing to 2 columns on tablet and 1 column on mobile.
  */
-export function Footer({ locale = "en", siteSettings }: FooterProps) {
+export function Footer({ locale = "en", siteSettings, navCategories }: FooterProps) {
   const messages = getMessages(locale);
   const { footer, header } = messages;
   const brandName = siteSettings?.siteName?.trim() || SITE_CONFIG.name;
 
-  const coverageLinks = FOOTER_COVERAGE_LINKS.map((item) => ({
-    href: item.href,
-    label: footer.coverageLinks[item.slug],
-  }));
+  const activeFooterCategories =
+    navCategories && navCategories.length > 0
+      ? navCategories.filter((c) => c.showInNav !== false)
+      : CATEGORIES;
+
+  const coverageLinks =
+    activeFooterCategories.length > 0
+      ? activeFooterCategories.map((cat) => ({
+          href: `/${cat.slug}`,
+          label: resolveCategoryDisplayName(
+            cat.slug,
+            locale,
+            activeFooterCategories,
+            messages.categories
+          ),
+        }))
+      : FOOTER_COVERAGE_LINKS.map((item) => ({
+          href: item.href,
+          label: resolveCategoryDisplayName(item.slug, locale, CATEGORIES, messages.categories),
+        }));
 
   const defaultBottomLinks: ReadonlyArray<{ label: string; href: string }> = [
     { label: footer.about, href: "/about" },

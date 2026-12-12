@@ -8,6 +8,7 @@ import {
   Eye,
   FileText,
   FolderKanban,
+  GripVertical,
   Layers,
   Plus,
   Search,
@@ -26,9 +27,12 @@ interface CategoryItem {
   label: string;
   labelHi: string;
   description: string;
+  descriptionHi?: string;
   coverImage: string;
   color?: string;
   showInNav?: boolean;
+  showOnHomepage?: boolean;
+  legacySlugs?: string[];
   status: "active" | "inactive";
   order: number;
   subTags: string[];
@@ -60,14 +64,18 @@ export function CategoriesManagerClient({ initialData }: { initialData: Categori
   const [labelHi, setLabelHi] = useState("");
   const [slug, setSlug] = useState("");
   const [description, setDescription] = useState("");
+  const [descriptionHi, setDescriptionHi] = useState("");
   const [coverImage, setCoverImage] = useState("/brand/logo-app-icon.png");
   const [color, setColor] = useState("#0d44dc");
   const [showInNav, setShowInNav] = useState(true);
+  const [showOnHomepage, setShowOnHomepage] = useState(true);
+  const [legacySlugsText, setLegacySlugsText] = useState("");
   const [status, setStatus] = useState<"active" | "inactive">("active");
   const [order, setOrder] = useState(1);
   const [subTags, setSubTags] = useState<string[]>([]);
   const [newSubTag, setNewSubTag] = useState("");
   const [saving, setSaving] = useState(false);
+  const [draggedId, setDraggedId] = useState<string | null>(null);
 
   // Reassignment modal state when deleting non-empty category
   const [deleteTarget, setDeleteTarget] = useState<CategoryItem | null>(null);
@@ -84,9 +92,12 @@ export function CategoriesManagerClient({ initialData }: { initialData: Categori
     setLabelHi("");
     setSlug("");
     setDescription("");
+    setDescriptionHi("");
     setCoverImage("/brand/logo-app-icon.png");
     setColor("#0d44dc");
     setShowInNav(true);
+    setShowOnHomepage(true);
+    setLegacySlugsText("");
     setStatus("active");
     setOrder(data.items.length + 1);
     setSubTags([]);
@@ -99,9 +110,12 @@ export function CategoriesManagerClient({ initialData }: { initialData: Categori
     setLabelHi(cat.labelHi);
     setSlug(cat.slug);
     setDescription(cat.description);
+    setDescriptionHi(cat.descriptionHi || "");
     setCoverImage(cat.coverImage);
     setColor(cat.color || "#0d44dc");
     setShowInNav(cat.showInNav !== false);
+    setShowOnHomepage(cat.showOnHomepage !== false);
+    setLegacySlugsText((cat.legacySlugs ?? []).join(", "));
     setStatus(cat.status);
     setOrder(cat.order);
     setSubTags(cat.subTags);
@@ -114,6 +128,10 @@ export function CategoriesManagerClient({ initialData }: { initialData: Categori
     try {
       const url = editing ? `/api/admin/categories/${editing.id}` : "/api/admin/categories";
       const method = editing ? "PATCH" : "POST";
+      const parsedLegacy = legacySlugsText
+        .split(",")
+        .map((s) => slugify(s))
+        .filter(Boolean);
       const res = await fetch(url, {
         method,
         headers: { "content-type": "application/json" },
@@ -122,9 +140,12 @@ export function CategoriesManagerClient({ initialData }: { initialData: Categori
           labelHi,
           slug: slug || slugify(label),
           description,
+          descriptionHi,
           coverImage,
           color,
           showInNav,
+          showOnHomepage,
+          legacySlugs: parsedLegacy,
           status,
           order,
           subTags,
@@ -153,9 +174,12 @@ export function CategoriesManagerClient({ initialData }: { initialData: Categori
         label: cat.label,
         labelHi: cat.labelHi,
         description: cat.description,
+        descriptionHi: cat.descriptionHi || "",
         coverImage: cat.coverImage,
         color: cat.color || "#0d44dc",
         showInNav: cat.showInNav !== false,
+        showOnHomepage: cat.showOnHomepage !== false,
+        legacySlugs: cat.legacySlugs ?? [],
         status: cat.status,
         order: nextOrder,
         subTags: cat.subTags,
@@ -179,9 +203,12 @@ export function CategoriesManagerClient({ initialData }: { initialData: Categori
         label: cat.label,
         labelHi: cat.labelHi,
         description: cat.description,
+        descriptionHi: cat.descriptionHi || "",
         coverImage: cat.coverImage,
         color: cat.color || "#0d44dc",
         showInNav: cat.showInNav !== false,
+        showOnHomepage: cat.showOnHomepage !== false,
+        legacySlugs: cat.legacySlugs ?? [],
         status: nextStatus,
         order: cat.order,
         subTags: cat.subTags,
@@ -233,6 +260,35 @@ export function CategoriesManagerClient({ initialData }: { initialData: Categori
     } else {
       const j = (await res.json().catch(() => ({}))) as { error?: string };
       notify(j.error || "Could not delete category.", "error");
+    }
+  }
+
+  async function handleDropReorder(targetId: string) {
+    if (!draggedId || draggedId === targetId) {
+      setDraggedId(null);
+      return;
+    }
+    const current = [...data.items];
+    const fromIdx = current.findIndex((c) => c.id === draggedId);
+    const toIdx = current.findIndex((c) => c.id === targetId);
+    setDraggedId(null);
+    if (fromIdx === -1 || toIdx === -1) return;
+    const [moved] = current.splice(fromIdx, 1);
+    current.splice(toIdx, 0, moved!);
+    const reordered = current.map((item, idx) => ({ ...item, order: idx + 1 }));
+    setData((prev) => ({ ...prev, items: reordered }));
+
+    const res = await fetch("/api/admin/categories/reorder", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ orderedIds: reordered.map((c) => c.id) }),
+    });
+    if (res.ok) {
+      notify("Category order updated.", "success");
+      await refreshList();
+    } else {
+      notify("Could not save category order.", "error");
+      await refreshList();
     }
   }
 
@@ -345,9 +401,34 @@ export function CategoriesManagerClient({ initialData }: { initialData: Categori
             </thead>
             <tbody className="divide-y divide-border">
               {visible.map((cat) => (
-                <tr key={cat.id} className="hover:bg-[var(--admin-card-subtle)]/60">
+                <tr
+                  key={cat.id}
+                  draggable={!q && tab === "all"}
+                  onDragStart={() => setDraggedId(cat.id)}
+                  onDragOver={(e) => {
+                    if (!q && tab === "all") e.preventDefault();
+                  }}
+                  onDrop={() => {
+                    if (!q && tab === "all") void handleDropReorder(cat.id);
+                  }}
+                  onDragEnd={() => setDraggedId(null)}
+                  className={cn(
+                    "transition-colors hover:bg-[var(--admin-card-subtle)]/60",
+                    draggedId === cat.id && "opacity-50"
+                  )}
+                >
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
+                      <span
+                        title={
+                          !q && tab === "all"
+                            ? "Drag row to reorder"
+                            : "Clear search/filter to drag-reorder"
+                        }
+                        className="cursor-grab text-muted hover:text-text active:cursor-grabbing"
+                      >
+                        <GripVertical className="h-4 w-4" />
+                      </span>
                       <div className="relative h-10 w-14 shrink-0 overflow-hidden rounded-lg bg-[var(--admin-card-subtle)]">
                         <SafeImage
                           src={cat.coverImage}
@@ -489,13 +570,41 @@ export function CategoriesManagerClient({ initialData }: { initialData: Categori
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-text">Description *</label>
+              <label className="mb-1 block text-xs font-semibold text-text">
+                Description (EN) *
+              </label>
               <textarea
                 required
                 rows={2}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-text">
+                Hindi Description (Optional, manual)
+              </label>
+              <textarea
+                lang="hi"
+                rows={2}
+                value={descriptionHi}
+                onChange={(e) => setDescriptionHi(e.target.value)}
+                placeholder="यदि आवश्यक हो तो हिंदी विवरण लिखें..."
+                className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 [font-family:var(--font-devanagari),sans-serif] text-xs text-text"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-text">
+                Legacy Slugs for 301 Redirects (comma-separated)
+              </label>
+              <input
+                value={legacySlugsText}
+                onChange={(e) => setLegacySlugsText(e.target.value)}
+                placeholder="e.g. private-patrachar, the-desi-archive"
+                className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 font-mono text-xs text-text"
               />
             </div>
 
@@ -517,7 +626,7 @@ export function CategoriesManagerClient({ initialData }: { initialData: Categori
                   />
                 </div>
               </div>
-              <div className="flex items-end pb-1.5">
+              <div className="flex flex-col justify-end gap-2 pb-1">
                 <label className="flex items-center gap-2 text-xs font-semibold text-text">
                   <input
                     type="checkbox"
@@ -525,7 +634,16 @@ export function CategoriesManagerClient({ initialData }: { initialData: Categori
                     onChange={(e) => setShowInNav(e.target.checked)}
                     className="h-4 w-4 rounded accent-brand-blue"
                   />
-                  <span>Show in header navigation bar</span>
+                  <span>Show in navigation</span>
+                </label>
+                <label className="flex items-center gap-2 text-xs font-semibold text-text">
+                  <input
+                    type="checkbox"
+                    checked={showOnHomepage}
+                    onChange={(e) => setShowOnHomepage(e.target.checked)}
+                    className="h-4 w-4 rounded accent-brand-blue"
+                  />
+                  <span>Show on homepage when it has articles</span>
                 </label>
               </div>
             </div>
@@ -606,10 +724,10 @@ export function CategoriesManagerClient({ initialData }: { initialData: Categori
           className="fixed inset-0 z-[85] flex items-center justify-center bg-bg/70 p-4 backdrop-blur-sm"
         >
           <div className="w-full max-w-md space-y-4 rounded-2xl border border-border bg-[var(--admin-card)] p-6 shadow-glass">
-            <h3 className="font-heading text-lg font-bold text-text">Reassign Articles First</h3>
+            <h3 className="font-heading text-lg font-bold text-text">Move Articles to Another Category First</h3>
             <p className="text-xs text-muted">
               &ldquo;{deleteTarget.label}&rdquo; currently has {deleteTarget.articleCount}{" "}
-              article(s). Choose another category to move them into before deleting:
+              article(s) and cannot be deleted directly. Move articles to:
             </p>
             <select
               value={reassignSlug}

@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
+import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
 import { IconButton } from "@/components/ui/IconButton";
 import { useLocale, useMessages } from "@/i18n/context";
 import { localized } from "@/i18n/localized";
 import { formatMessage } from "@/i18n/messages";
+import { resolveCategoryDisplayName } from "@/lib/categories.config";
 import { formatReadTime } from "@/lib/formatters";
 import type { Article } from "@/types";
 
@@ -20,6 +22,7 @@ export function MobileSearchSheet({ open, onClose, returnFocusRef }: MobileSearc
   const router = useRouter();
   const { locale } = useLocale();
   const messages = useMessages();
+  const { activeCategories } = useSiteSettings();
   const inputRef = useRef<HTMLInputElement>(null);
   const wasOpenRef = useRef(false);
   const [query, setQuery] = useState("");
@@ -194,8 +197,12 @@ export function MobileSearchSheet({ open, onClose, returnFocusRef }: MobileSearc
           <div className="space-y-2">
             {results.map((article) => {
               const loc = localized(article, locale);
-              const categoryLabel =
-                messages.categories[article.category]?.label ?? article.category;
+              const categoryLabel = resolveCategoryDisplayName(
+                article.category,
+                locale,
+                activeCategories,
+                messages.categories
+              );
 
               return (
                 <Link

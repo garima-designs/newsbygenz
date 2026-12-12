@@ -66,7 +66,7 @@ async function NewArticleContent() {
           src: "",
           alt: "",
           caption: "",
-          credit: "Khabar By GenZ Desk",
+          credit: "",
           focalPoint: { x: 50, y: 45 },
         },
         thumbnailSrc: "",

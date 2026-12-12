@@ -15,6 +15,7 @@
     "admin:reset": "node scripts/admin-reset.mjs",
     "db:check": "node scripts/db-check.mjs",
     "db:backup": "node scripts/backup.mjs",
+    "db:sync-categories": "node scripts/sync-categories.mjs",
     "db:purge-demo": "node scripts/purge-demo-data.mjs",
     "test:api": "vitest run src/server",
     "test:e2e": "playwright test"

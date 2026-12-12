@@ -19,6 +19,8 @@ const categorySchema = new Schema(
     },
     color: { type: String, trim: true, default: "brand-blue" },
     showInNav: { type: Boolean, default: true },
+    showOnHomepage: { type: Boolean, default: true },
+    legacySlugs: { type: [String], default: [] },
     order: { type: Number, default: 0 },
     subTags: { type: [String], default: [] },
   },
@@ -26,6 +28,7 @@ const categorySchema = new Schema(
 );
 
 categorySchema.index({ order: 1, status: 1 });
+categorySchema.index({ legacySlugs: 1 });
 
 export type CategoryDocument = InferSchemaType<typeof categorySchema> & {
   _id: Types.ObjectId;

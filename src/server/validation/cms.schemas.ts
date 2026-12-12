@@ -276,9 +276,15 @@ export const categoryInputSchema = z.object({
   coverImage: z.string().trim().max(500).default("/brand/logo-app-icon.png"),
   color: z.string().trim().max(40).default("brand-blue"),
   showInNav: z.boolean().default(true),
+  showOnHomepage: z.boolean().default(true),
+  legacySlugs: z.array(z.string().trim().regex(slugPattern).max(64)).max(24).default([]),
   status: z.enum(CATEGORY_STATUSES).default("active"),
   order: z.number().int().min(0).default(0),
   subTags: z.array(z.string().trim().min(1).max(40)).max(24).default([]),
+});
+
+export const reorderCategoriesSchema = z.object({
+  orderedIds: z.array(z.string().trim().min(1)).min(1),
 });
 
 export const showInputSchema = z.object({

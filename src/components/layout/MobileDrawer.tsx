@@ -10,7 +10,7 @@ import { IconButton } from "@/components/ui/IconButton";
 import { getPillClassName } from "@/components/ui/Pill";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { useLocale, useMessages } from "@/i18n/context";
-import { CATEGORIES } from "@/lib/categories.config";
+import { CATEGORIES, resolveCategoryDisplayName } from "@/lib/categories.config";
 import { getPrimaryNavItems, isNavItemActive, triggerHomeReset } from "@/lib/navigation";
 import { SITE_CONFIG } from "@/lib/site.config";
 import { cn } from "@/lib/utils";
@@ -37,7 +37,7 @@ export function MobileDrawer({
   const router = useRouter();
   const { locale } = useLocale();
   const messages = useMessages();
-  const { settings, navCategories } = useSiteSettings();
+  const { settings, navCategories, activeArticleCategory } = useSiteSettings();
   const orderedCategories = (
     navCategories && navCategories.length > 0 ? navCategories : CATEGORIES
   ).filter((c) => c.showInNav !== false);
@@ -211,14 +211,17 @@ export function MobileDrawer({
               Object.fromEntries(
                 orderedCategories.map((category) => [
                   category.slug,
-                  locale === "hi"
-                    ? category.labelHi || messages.categories[category.id]?.label || category.label
-                    : (messages.categories[category.id]?.label ?? category.label),
+                  resolveCategoryDisplayName(
+                    category.slug,
+                    locale,
+                    orderedCategories,
+                    messages.categories
+                  ),
                 ])
               ) as Partial<Record<CategorySlug, string>>,
               orderedCategories
             ).map((item) => {
-              const isActive = isNavItemActive(pathname, item.href);
+              const isActive = isNavItemActive(pathname, item.href, activeArticleCategory);
               return (
                 <Link
                   key={item.id}

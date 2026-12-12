@@ -64,31 +64,31 @@
   "categories": {
     "politiq": {
       "label": "PolitiQ",
-      "description": "Governance, Parliament, diplomacy, elections, and legal debates decoded."
+      "description": "Politics, policy, governance, and civic accountability simplified for Gen Z."
     },
-    "genz": {
-      "label": "Social Circuit",
-      "description": "Campus movements, internet culture, gaming, lifestyle, and careers."
+    "social-samaaj": {
+      "label": "Social Samaaj",
+      "description": "Society, communities, public issues, education, and human stories across India."
     },
-    "samajik-vibe": {
-      "label": "Samaj Central",
-      "description": "Society, changemakers, education, mental health, and lived India."
+    "private-patrachaar": {
+      "label": "Private Patrachaar",
+      "description": "Sharp letters, unfiltered essays, youth opinions, and personal dispatches."
     },
-    "hisaab-kitaab": {
-      "label": "Hisaab Kitaab",
-      "description": "Markets, budgets, UPI finance, economic policy, and youth jobs."
+    "desi-archive": {
+      "label": "Desi Archive",
+      "description": "Heritage, history, architecture, crafts, and cultural roots revisited."
     },
-    "hustle": {
-      "label": "Hustle",
-      "description": "Founders, creator economy, side-hustles, skills, and work culture."
+    "entertainment-zila": {
+      "label": "Entertainment Zila",
+      "description": "Cinema, music, OTT releases, pop culture, and digital creator spotlights."
     },
-    "virasaat": {
-      "label": "The Desi Archive",
-      "description": "Heritage, architecture, classical arts, language, and living roots."
+    "genz-awaaz": {
+      "label": "GenZ Awaaz",
+      "description": "Campus voices, youth movements, trends, lifestyle, and unfiltered perspectives."
     },
-    "sports-zila": {
-      "label": "Sports Zila",
-      "description": "Cricket, Olympic sports, domestic leagues, and breakthrough athletes."
+    "geo-tea": {
+      "label": "Geo Tea",
+      "description": "Global affairs, geopolitics, diplomacy, and world stories that hit home."
     }
   },
   "hero": {
@@ -152,6 +152,8 @@
     "onlyHindiDirectNote": "Showing the Hindi edition because an English version does not exist yet.",
     "emptyEnglishFeed": "No English editions available in this section yet.",
     "emptyHindiFeed": "No Hindi editions available in this section yet.",
+    "storiesComingSoon": "Stories are coming soon.",
+    "otherSectionsHeading": "Explore Other Sections",
     "comingSoonPrefix": "Stories for",
     "comingSoonSuffix": "will appear in full in the upcoming section build."
   },
@@ -181,13 +183,13 @@
     "tipsForUs": "Tips for Us",
     "staff": "Staff",
     "coverageLinks": {
-      "politiq": "Political + Government",
-      "genz": "GenZ View, Lifestyle and Trends",
-      "samajik-vibe": "Social Sector",
-      "hisaab-kitaab": "Economy",
-      "virasaat": "History and Heritage",
-      "sports-zila": "Sports",
-      "hustle": "Hustle and Startups"
+      "politiq": "PolitiQ",
+      "social-samaaj": "Social Samaaj",
+      "private-patrachaar": "Private Patrachaar",
+      "desi-archive": "Desi Archive",
+      "entertainment-zila": "Entertainment Zila",
+      "genz-awaaz": "GenZ Awaaz",
+      "geo-tea": "Geo Tea"
     },
     "socials": {
       "instagram": "Instagram",

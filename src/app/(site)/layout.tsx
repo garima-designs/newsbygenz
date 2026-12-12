@@ -11,13 +11,14 @@ import { SiteSettingsProvider } from "@/components/providers/SiteSettingsContext
 import { LocaleProvider } from "@/i18n/context";
 import { getMessages } from "@/i18n/messages";
 import { getRequestLocale } from "@/i18n/server";
-import { getCachedNavCategories, getCachedSiteSettings } from "@/services/cachedContent";
+import { getCachedActiveCategories, getCachedSiteSettings } from "@/services/cachedContent";
 
 export default async function SiteLayout({ children }: { children: ReactNode }) {
-  const [siteSettings, navCategories] = await Promise.all([
+  const [siteSettings, activeCategories] = await Promise.all([
     getCachedSiteSettings(),
-    getCachedNavCategories(),
+    getCachedActiveCategories(),
   ]);
+  const navCategories = activeCategories.filter((c) => c.showInNav !== false);
   const locale = await getRequestLocale(siteSettings.defaultLanguage);
   const messages = getMessages(locale);
 
@@ -26,7 +27,11 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
     : null;
 
   return (
-    <SiteSettingsProvider settings={siteSettings} navCategories={navCategories}>
+    <SiteSettingsProvider
+      settings={siteSettings}
+      navCategories={navCategories}
+      activeCategories={activeCategories}
+    >
       <LocaleProvider initialLocale={locale}>
         {siteSettings.faviconUrl?.trim() && (
           <link rel="icon" href={siteSettings.faviconUrl.trim()} />
@@ -97,7 +102,11 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
             <main id="main" className="flex-1 overflow-x-clip">
               {children}
             </main>
-            <Footer locale={locale} siteSettings={siteSettings} />
+            <Footer
+              locale={locale}
+              siteSettings={siteSettings}
+              navCategories={navCategories}
+            />
             <BackToTopButton />
           </>
         )}

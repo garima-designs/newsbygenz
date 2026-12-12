@@ -8,11 +8,13 @@ describe("HOME_SECTIONS config", () => {
       "shows",
       "latest",
       "politiq",
-      "genz",
+      "social-samaaj",
       "originals",
-      "samajik-vibe",
-      "hisaab-kitaab",
-      "hustle",
+      "private-patrachaar",
+      "desi-archive",
+      "entertainment-zila",
+      "genz-awaaz",
+      "geo-tea",
     ]);
   });
 

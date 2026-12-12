@@ -197,15 +197,15 @@ describe("MockArticleRepository (synthetic cases)", () => {
   });
 
   it("validates tag-per-category rules via helper and Zod schema", () => {
-    expect(isValidTagForCategory("genz", "Gaming")).toBe(true);
-    expect(isValidTagForCategory("genz", "Governance")).toBe(false);
-    expect(isValidTagForCategory("virasaat", "Campus")).toBe(false);
+    expect(isValidTagForCategory("genz-awaaz", "Gaming")).toBe(true);
+    expect(isValidTagForCategory("genz-awaaz", "Governance")).toBe(false);
+    expect(isValidTagForCategory("geo-tea", "Campus")).toBe(false);
 
     expect(() =>
       parseArticlesData([
         makeArticle({
           id: "invalid-tag",
-          category: "genz",
+          category: "genz-awaaz",
           tag: "Parliament",
         }),
       ])

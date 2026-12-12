@@ -2,8 +2,9 @@ import { NextResponse } from "next/server";
 import { resolveLocale } from "@/i18n/config";
 import { localized } from "@/i18n/localized";
 import { getMessages } from "@/i18n/messages";
+import { resolveCategoryDisplayName } from "@/lib/categories.config";
 import { SITE_CONFIG } from "@/lib/site.config";
-import { getCachedLatestArticles } from "@/services/cachedContent";
+import { getCachedActiveCategories, getCachedLatestArticles } from "@/services/cachedContent";
 
 function escapeXml(value: string): string {
   return value
@@ -18,12 +19,15 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const locale = resolveLocale(searchParams.get("lang"));
   const messages = getMessages(locale);
-  const articles = await getCachedLatestArticles(50, locale);
+  const [articles, activeCats] = await Promise.all([
+    getCachedLatestArticles(50, locale),
+    getCachedActiveCategories(),
+  ]);
 
   const itemsXml = articles
     .map((a) => {
       const loc = localized(a, locale);
-      const catLabel = messages.categories[a.category]?.label ?? a.category;
+      const catLabel = resolveCategoryDisplayName(a.category, locale, activeCats, messages.categories);
       const link =
         locale === "hi"
           ? `${SITE_CONFIG.url}/article/${a.slug}?lang=hi`

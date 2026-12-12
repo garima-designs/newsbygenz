@@ -96,12 +96,12 @@ export function AdminStatusBadge({ status }: { status: string }) {
 export function AdminCategoryPill({ label, slug }: { label: string; slug: string }) {
   const palette: Record<string, string> = {
     politiq: "bg-[var(--admin-status-blue-bg)] text-[var(--admin-status-blue-text)]",
-    genz: "bg-[var(--admin-status-purple-bg)] text-[var(--admin-status-purple-text)]",
-    "samajik-vibe": "bg-[var(--admin-status-green-bg)] text-[var(--admin-status-green-text)]",
-    "hisaab-kitaab": "bg-[var(--admin-status-red-bg)] text-[var(--admin-status-red-text)]",
-    hustle: "bg-[var(--admin-status-amber-bg)] text-[var(--admin-status-amber-text)]",
-    virasaat: "bg-[var(--admin-status-blue-bg)] text-[var(--admin-status-blue-text)]",
-    "sports-zila": "bg-[var(--admin-status-green-bg)] text-[var(--admin-status-green-text)]",
+    "social-samaaj": "bg-[var(--admin-status-red-bg)] text-[var(--admin-status-red-text)]",
+    "private-patrachaar": "bg-[var(--admin-status-purple-bg)] text-[var(--admin-status-purple-text)]",
+    "desi-archive": "bg-[var(--admin-status-blue-bg)] text-[var(--admin-status-blue-text)]",
+    "entertainment-zila": "bg-[var(--admin-status-red-bg)] text-[var(--admin-status-red-text)]",
+    "genz-awaaz": "bg-[var(--admin-status-green-bg)] text-[var(--admin-status-green-text)]",
+    "geo-tea": "bg-[var(--admin-status-amber-bg)] text-[var(--admin-status-amber-text)]",
   };
   return (
     <span

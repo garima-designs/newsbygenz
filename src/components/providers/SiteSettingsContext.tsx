@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 import type { SiteSettingsDto } from "@/types/settings";
 import type { CategoryConfig } from "@/types";
 
@@ -41,24 +41,41 @@ const FALLBACK_PUBLIC_SETTINGS: SiteSettingsDto = {
 interface SiteSettingsContextValue {
   settings: SiteSettingsDto;
   navCategories: CategoryConfig[] | null;
+  activeCategories: CategoryConfig[] | null;
+  activeArticleCategory: string | null;
+  setActiveArticleCategory: (slug: string | null) => void;
 }
 
 const SiteSettingsContext = createContext<SiteSettingsContextValue>({
   settings: FALLBACK_PUBLIC_SETTINGS,
   navCategories: null,
+  activeCategories: null,
+  activeArticleCategory: null,
+  setActiveArticleCategory: () => {},
 });
 
 export function SiteSettingsProvider({
   settings,
   navCategories,
+  activeCategories,
   children,
 }: {
   settings: SiteSettingsDto;
   navCategories?: CategoryConfig[];
+  activeCategories?: CategoryConfig[];
   children: ReactNode;
 }) {
+  const [activeArticleCategory, setActiveArticleCategory] = useState<string | null>(null);
   return (
-    <SiteSettingsContext.Provider value={{ settings, navCategories: navCategories ?? null }}>
+    <SiteSettingsContext.Provider
+      value={{
+        settings,
+        navCategories: navCategories ?? null,
+        activeCategories: activeCategories ?? navCategories ?? null,
+        activeArticleCategory,
+        setActiveArticleCategory,
+      }}
+    >
       {children}
     </SiteSettingsContext.Provider>
   );

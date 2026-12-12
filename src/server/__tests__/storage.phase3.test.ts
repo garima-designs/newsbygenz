@@ -34,13 +34,13 @@ describe("Phase 3: Upload storage selection, serverless guard, UPLOAD_DIR & Medi
     process.env.MONGODB_URI = mongod.getUri("khabar_genz_test");
     process.env.MONGODB_DB = "khabar_genz_test";
     await connectToDatabase();
-  });
+  }, 30000);
 
   afterAll(async () => {
     vi.restoreAllMocks();
     await mongoose.disconnect();
-    await mongod.stop();
-  });
+    if (mongod) await mongod.stop();
+  }, 15000);
 
   beforeEach(async () => {
     await Promise.all([

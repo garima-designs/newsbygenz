@@ -10,6 +10,7 @@ import {
   categoryInputSchema,
   createUserSchema,
   mergeTagsSchema,
+  reorderCategoriesSchema,
   tagInputSchema,
   updateUserSchema,
 } from "@/server/validation/cms.schemas";
@@ -50,6 +51,10 @@ export async function listAdminCategories(params?: {
       status: c.status,
       color: c.color ?? "brand-blue",
       showInNav: c.showInNav !== false,
+      showOnHomepage: (c as { showOnHomepage?: boolean }).showOnHomepage !== false,
+      legacySlugs: Array.isArray((c as { legacySlugs?: string[] }).legacySlugs)
+        ? (c as { legacySlugs?: string[] }).legacySlugs!
+        : [],
       order: c.order,
       subTags: c.subTags ?? [],
       articleCount: metrics.count,
@@ -94,12 +99,21 @@ export async function createOrUpdateCategory(
     const existing = await CategoryModel.findById(categoryId);
     if (!existing) throw new Error("Category not found.");
     const prevSlug = existing.slug;
+    const mergedLegacy = new Set<string>([
+      ...((existing as { legacySlugs?: string[] }).legacySlugs ?? []),
+      ...(data.legacySlugs ?? []),
+    ]);
     if (data.slug !== existing.slug) {
       const conflict = await CategoryModel.exists({ slug: data.slug, _id: { $ne: existing._id } });
       if (conflict) throw new Error(`Slug "${data.slug}" is already used.`);
+      mergedLegacy.add(prevSlug);
+      mergedLegacy.delete(data.slug);
       await ArticleModel.updateMany({ category: prevSlug }, { $set: { category: data.slug } });
     }
-    Object.assign(existing, data);
+    Object.assign(existing, {
+      ...data,
+      legacySlugs: Array.from(mergedLegacy),
+    });
     await existing.save();
     await recordAuditLog({
       actor,
@@ -124,6 +138,29 @@ export async function createOrUpdateCategory(
   });
   invalidateContentTags({ category: created.slug });
   return { id: created._id.toString(), slug: created.slug };
+}
+
+export async function reorderCategories(actor: UserDto, rawInput: unknown) {
+  await connectToDatabase();
+  const parsed = reorderCategoriesSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    throw new Error(parsed.error.issues[0]?.message ?? "Invalid category order payload.");
+  }
+  const { orderedIds } = parsed.data;
+  await Promise.all(
+    orderedIds.map((id, idx) =>
+      CategoryModel.updateOne({ _id: id }, { $set: { order: idx + 1 } })
+    )
+  );
+  await recordAuditLog({
+    actor,
+    action: "update",
+    targetType: "category",
+    targetId: orderedIds[0] || "categories",
+    summary: `Reordered ${orderedIds.length} categories`,
+  });
+  invalidateContentTags({ tags: ["categories"] });
+  return { ok: true };
 }
 
 export async function deleteCategorySafely(

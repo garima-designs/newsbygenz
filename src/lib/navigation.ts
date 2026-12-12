@@ -38,13 +38,30 @@ export function getPrimaryNavItems(
 
 /**
  * Determines whether a navigation href is active for the current pathname.
- * Home ("/") matches only exact "/", whereas categories match exact or nested routes.
+ * Home ("/") matches only exact "/", whereas categories match `/{slug}`, `/category/{slug}`,
+ * nested routes, and active article pages belonging to that category.
  */
-export function isNavItemActive(pathname: string, href: string): boolean {
+export function isNavItemActive(
+  pathname: string,
+  href: string,
+  activeCategorySlug?: string | null
+): boolean {
   if (href === "/") {
     return pathname === "/";
   }
-  return pathname === href || pathname.startsWith(`${href}/`);
+  const cleanSlug = href.replace(/^\//, "");
+  if (
+    pathname === href ||
+    pathname.startsWith(`${href}/`) ||
+    pathname === `/category/${cleanSlug}` ||
+    pathname.startsWith(`/category/${cleanSlug}/`)
+  ) {
+    return true;
+  }
+  if (pathname.startsWith("/article/") && activeCategorySlug) {
+    return activeCategorySlug.toLowerCase() === cleanSlug.toLowerCase();
+  }
+  return false;
 }
 
 /**

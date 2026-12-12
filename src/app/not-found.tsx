@@ -1,14 +1,18 @@
 "use client";
 
 import Link from "next/link";
+import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
 import { Container } from "@/components/ui/Container";
 import { HomeIcon } from "@/components/ui/HomeIcon";
 import { getPillClassName } from "@/components/ui/Pill";
-import { useMessages } from "@/i18n/context";
-import { CATEGORIES } from "@/lib/categories.config";
+import { useLocale, useMessages } from "@/i18n/context";
+import { CATEGORIES, resolveCategoryDisplayName } from "@/lib/categories.config";
 
 export default function NotFoundPage() {
+  const { locale } = useLocale();
   const messages = useMessages();
+  const { navCategories } = useSiteSettings();
+  const items = navCategories && navCategories.length > 0 ? navCategories : CATEGORIES;
 
   return (
     <Container as="section" className="py-14 md:py-20">
@@ -35,13 +39,13 @@ export default function NotFoundPage() {
           aria-label={messages.footer.navAria}
           className="mt-8 flex flex-wrap items-center justify-center gap-2 border-t border-border pt-6"
         >
-          {CATEGORIES.map((category) => (
+          {items.map((category) => (
             <Link
-              key={category.id}
+              key={category.slug}
               href={`/${category.slug}`}
               className={getPillClassName("glass", "sm", "min-h-9")}
             >
-              {messages.categories[category.id]?.label ?? category.label}
+              {resolveCategoryDisplayName(category.slug, locale, items, messages.categories)}
             </Link>
           ))}
         </nav>

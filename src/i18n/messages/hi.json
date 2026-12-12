@@ -64,31 +64,31 @@
   "categories": {
     "politiq": {
       "label": "PolitiQ",
-      "description": "शासन, संसद, कूटनीति, चुनाव और कानूनी बहसों का सरल विश्लेषण।"
+      "description": "राजनीति, नीति, शासन और जन-सरोकार के मुद्दे नई पीढ़ी के लिए सरल भाषा में।"
     },
-    "genz": {
-      "label": "सोशल सर्किट",
-      "description": "कैंपस आंदोलन, इंटरनेट संस्कृति, गेमिंग, लाइफस्टाइल और करियर।"
+    "social-samaaj": {
+      "label": "Social Samaaj",
+      "description": "समाज, समुदाय, जन-मुद्दे, शिक्षा और भारत की जमीनी कहानियां।"
     },
-    "samajik-vibe": {
-      "label": "समाज सेंट्रल",
-      "description": "समाज, बदलाव लाने वाले युवा, शिक्षा, मानसिक स्वास्थ्य और भारत की कहानियां।"
+    "private-patrachaar": {
+      "label": "Private Patrachaar",
+      "description": "तीखे पत्र, बेबाक निबंध, युवाओं के विचार और व्यक्तिगत टिप्पणियां।"
     },
-    "hisaab-kitaab": {
-      "label": "हिसाब किताब",
-      "description": "बाज़ार, बजट, यूपीआई फाइनेंस, आर्थिक नीति और युवाओं के लिए नौकरियां।"
+    "desi-archive": {
+      "label": "Desi Archive",
+      "description": "विरासत, इतिहास, वास्तुकला, शिल्प और सांस्कृतिक जड़ें।"
     },
-    "hustle": {
-      "label": "हसल",
-      "description": "स्टार्टअप्स, क्रिएटर इकॉनमी, साइड-हसल, कौशल और वर्क कल्चर।"
+    "entertainment-zila": {
+      "label": "Entertainment Zila",
+      "description": "सिनेमा, संगीत, ओटीटी रिलीज़, पॉप संस्कृति और क्रिएटर्स की कहानियां।"
     },
-    "virasaat": {
-      "label": "द देसी आर्काइव",
-      "description": "धरोहर, वास्तुकला, शास्त्रीय कला, भाषा और जीवंत सांस्कृतिक जड़ें।"
+    "genz-awaaz": {
+      "label": "GenZ Awaaz",
+      "description": "कैंपस की आवाज़, युवा आंदोलन, ट्रेंड्स, लाइफस्टाइल और बेबाक दृष्टिकोण।"
     },
-    "sports-zila": {
-      "label": "स्पोर्ट्स ज़िला",
-      "description": "क्रिकेट, ओलंपिक खेल, घरेलू लीग और उभरते खिलाड़ियों की कहानियां।"
+    "geo-tea": {
+      "label": "Geo Tea",
+      "description": "विश्व घटनाएं, भू-राजनीति, कूटनीति और अंतरराष्ट्रीय खबरें।"
     }
   },
   "hero": {
@@ -152,6 +152,8 @@
     "onlyHindiDirectNote": "यह लेख केवल हिन्दी संस्करण में उपलब्ध है।",
     "emptyEnglishFeed": "इस अनुभाग में अभी अंग्रेज़ी खबरें उपलब्ध नहीं हैं।",
     "emptyHindiFeed": "इस अनुभाग में अभी हिंदी खबरें उपलब्ध नहीं हैं।",
+    "storiesComingSoon": "जल्द ही इस अनुभाग में नई कहानियाँ प्रकाशित होंगी।",
+    "otherSectionsHeading": "अन्य अनुभाग देखें",
     "comingSoonPrefix": "की विस्तृत कहानियां",
     "comingSoonSuffix": "आगामी अपडेट में यहाँ उपलब्ध होंगी।"
   },
@@ -181,13 +183,13 @@
     "tipsForUs": "हमें खबर भेजें",
     "staff": "हमारी टीम",
     "coverageLinks": {
-      "politiq": "राजनीति + शासन",
-      "genz": "GenZ नज़र, लाइफस्टाइल और ट्रेंड्स",
-      "samajik-vibe": "सामाजिक क्षेत्र",
-      "hisaab-kitaab": "अर्थव्यवस्था",
-      "virasaat": "इतिहास और विरासत",
-      "sports-zila": "खेल",
-      "hustle": "हसल और स्टार्टअप्स"
+      "politiq": "PolitiQ",
+      "social-samaaj": "Social Samaaj",
+      "private-patrachaar": "Private Patrachaar",
+      "desi-archive": "Desi Archive",
+      "entertainment-zila": "Entertainment Zila",
+      "genz-awaaz": "GenZ Awaaz",
+      "geo-tea": "Geo Tea"
     },
     "socials": {
       "instagram": "इंस्टाग्राम",

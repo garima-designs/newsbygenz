@@ -1,8 +1,11 @@
 import { z } from "zod";
-import { CATEGORY_SLUGS, isValidTagForCategory } from "@/lib/categories.config";
+import { getTagsForCategory, isValidTagForCategory } from "@/lib/categories.config";
 import type { Article, Show, Video } from "@/types";
 
-export const categorySlugSchema = z.enum(CATEGORY_SLUGS);
+export const categorySlugSchema = z
+  .string()
+  .trim()
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 export const articleStatusSchema = z.enum(["draft", "published"]);
 
 export const focalPointSchema = z.object({
@@ -72,7 +75,11 @@ export const articleSchema: z.ZodType<Article> = z
         message: "Article must provide non-empty title and body in English or Hindi.",
       });
     }
-    if (article.tag !== undefined && !isValidTagForCategory(article.category, article.tag)) {
+    if (
+      article.tag !== undefined &&
+      getTagsForCategory(article.category).length > 0 &&
+      !isValidTagForCategory(article.category, article.tag)
+    ) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["tag"],
