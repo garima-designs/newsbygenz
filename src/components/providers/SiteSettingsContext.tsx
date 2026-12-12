@@ -30,7 +30,7 @@ const FALLBACK_PUBLIC_SETTINGS: SiteSettingsDto = {
     ogImage: "",
   },
   socialLinks: {
-    youtube: "https://www.youtube.com/@khabarbygenz",
+    youtube: "",
     instagram: "",
     facebook: "",
     x: "",

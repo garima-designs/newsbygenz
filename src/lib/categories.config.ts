@@ -260,7 +260,9 @@ export function resolveCategoryDisplayName(
   categoriesList?: readonly CategoryConfig[] | null,
   dictCategories?: Record<string, { label?: string }>
 ): string {
-  const rawSlug = String(slug || "").trim().toLowerCase();
+  const rawSlug = String(slug || "")
+    .trim()
+    .toLowerCase();
   if (!rawSlug) return "";
   const canonicalSlug = LEGACY_CATEGORY_REDIRECTS[rawSlug] ?? rawSlug;
 

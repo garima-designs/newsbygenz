@@ -1,6 +1,7 @@
 import { getMessages } from "@/i18n/messages";
 import { getRequestLocale } from "@/i18n/server";
 import { getCachedOriginals } from "@/services/cachedContent";
+import type { Video } from "@/types";
 import { OriginalsCarousel } from "./OriginalsCarousel";
 
 interface OriginalsSectionProps {
@@ -8,6 +9,7 @@ interface OriginalsSectionProps {
   title?: string;
   subtitle?: string;
   tone?: "base" | "elevated";
+  prefetchedVideos?: readonly Video[];
 }
 
 export async function OriginalsSection({
@@ -15,8 +17,15 @@ export async function OriginalsSection({
   title,
   subtitle,
   tone = "elevated",
+  prefetchedVideos,
 }: OriginalsSectionProps) {
-  const [videos, locale] = await Promise.all([getCachedOriginals(), getRequestLocale()]);
+  const [videos, locale] = await Promise.all([
+    prefetchedVideos ? Promise.resolve(prefetchedVideos) : getCachedOriginals(),
+    getRequestLocale(),
+  ]);
+  if (videos.length === 0) {
+    return null;
+  }
   const messages = getMessages(locale);
 
   return (

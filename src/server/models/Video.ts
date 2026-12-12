@@ -12,6 +12,9 @@ const videoSchema = new Schema(
     youtubeUrl: { type: String, required: true },
     durationLabel: { type: String },
     order: { type: Number, default: 0 },
+    published: { type: Boolean, default: true },
+    showOnHomepage: { type: Boolean, default: true },
+    createdBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
   },
   { timestamps: true }
 );

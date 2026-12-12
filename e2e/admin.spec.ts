@@ -780,9 +780,48 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
     const drawer = publicPage.locator("#mobile-nav-drawer");
     await expect(drawer).toBeVisible();
     await expect(drawer.getByTestId("drawer-language-switcher")).toBeVisible();
-    await expect(drawer.getByRole("link", { name: /Sports Zila/i })).toBeVisible();
+    await expect(drawer.getByRole("link", { name: /Geo Tea/i })).toBeVisible();
     await publicPage.keyboard.press("Escape");
     await expect(drawer).not.toBeVisible();
+
+    // Verify all 7 official category pages work (with empty state for empty categories), legacy slugs 301 redirect,
+    // homepage hides empty categories & hides empty Originals section, and Originals renders after adding one via Admin
+    await publicPage.setViewportSize({ width: 1440, height: 900 });
+    await publicPage.goto("/");
+    await expect(publicPage.locator("section#geo-tea")).toHaveCount(0);
+    await expect(publicPage.locator("section#originals")).toHaveCount(0);
+
+    await publicPage.goto("/category/geo-tea");
+    await expect(publicPage.getByRole("heading", { level: 1 })).toContainText("Geo Tea");
+    await expect(publicPage.getByText(/Stories are coming soon/i)).toBeVisible();
+
+    // 301 redirect check for legacy slugs
+    const legacyResp = await publicCtx.request.get(`${APP_ORIGIN}/category/private-patrachar`, {
+      maxRedirects: 0,
+    });
+    expect(legacyResp.status()).toBe(301);
+    expect(legacyResp.headers()["location"]).toContain("/category/private-patrachaar");
+
+    // Admin adds an Original video using 11-char YouTube ID -> appears on homepage with auto YouTube thumbnail
+    await page.goto("/admin/shows");
+    await page.getByRole("button", { name: /Originals Videos/i }).click();
+    await page.getByRole("button", { name: /Add Video/i }).click();
+    const videoDialog = page.getByRole("dialog");
+    await videoDialog.locator("input").first().fill("E2E Original Explainer");
+    await videoDialog.getByPlaceholder(/watch\?v=/i).fill("M7lc1UVf-VE");
+    await videoDialog.getByRole("button", { name: "Save Video" }).click();
+    await expect(page.getByText("Original video added.")).toBeVisible();
+
+    await publicPage.goto("/");
+    await expect(publicPage.locator("section#originals")).toBeVisible();
+    await expect(publicPage.getByText("E2E Original Explainer")).toBeVisible();
+
+    // Delete E2E Original video -> Originals section hides again on homepage
+    await page.getByLabel("Delete E2E Original Explainer").first().click();
+    await page.getByRole("button", { name: "Delete" }).last().click();
+    await expect(page.getByText("Original video deleted.")).toBeVisible();
+    await publicPage.goto("/");
+    await expect(publicPage.locator("section#originals")).toHaveCount(0);
 
     // Responsive 360 / 768 / 1440 px in Light & Dark under reduced motion
     for (const theme of ["light", "dark"] as const) {

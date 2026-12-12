@@ -3,10 +3,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { Container } from "@/components/ui/Container";
 import { CategoryPageView } from "@/features/articles/CategoryPageView";
 import { getRequestLocale } from "@/i18n/server";
-import {
-  getCategoryBySlug,
-  LEGACY_CATEGORY_REDIRECTS,
-} from "@/lib/categories.config";
+import { getCategoryBySlug, LEGACY_CATEGORY_REDIRECTS } from "@/lib/categories.config";
 import { SITE_CONFIG } from "@/lib/site.config";
 import {
   getCachedCategoryArticles,

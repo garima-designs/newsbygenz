@@ -214,7 +214,9 @@ export async function getCachedActiveCategories(): Promise<CategoryConfig[]> {
   if (isDatabaseConfigured()) {
     try {
       await connectToDatabase();
-      const docs = await CategoryModel.find({ status: "active" }).sort({ order: 1, label: 1 }).lean();
+      const docs = await CategoryModel.find({ status: "active" })
+        .sort({ order: 1, label: 1 })
+        .lean();
       if (docs.length > 0) {
         return docs.map((d) => {
           const raw = d as {

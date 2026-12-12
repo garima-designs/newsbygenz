@@ -27,7 +27,12 @@ export async function GET(request: Request) {
   const itemsXml = articles
     .map((a) => {
       const loc = localized(a, locale);
-      const catLabel = resolveCategoryDisplayName(a.category, locale, activeCats, messages.categories);
+      const catLabel = resolveCategoryDisplayName(
+        a.category,
+        locale,
+        activeCats,
+        messages.categories
+      );
       const link =
         locale === "hi"
           ? `${SITE_CONFIG.url}/article/${a.slug}?lang=hi`

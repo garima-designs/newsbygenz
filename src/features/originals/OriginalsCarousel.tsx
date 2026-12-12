@@ -1,13 +1,13 @@
 "use client";
 
+import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
 import { ScreenSection } from "@/components/layout/ScreenSection";
 import { CarouselArrowButton } from "@/components/ui/Carousel";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { useCarousel } from "@/components/ui/useCarousel";
 import { useReveal } from "@/hooks/useReveal";
-import { useLocale, useMessages } from "@/i18n/context";
+import { useMessages } from "@/i18n/context";
 import { formatMessage } from "@/i18n/messages";
-import { SITE_CONFIG } from "@/lib/site.config";
 import { cn } from "@/lib/utils";
 import type { Video } from "@/types";
 import { VideoCard } from "./VideoCard";
@@ -20,10 +20,10 @@ interface OriginalsCarouselProps {
   tone?: "base" | "elevated";
 }
 
-function WatchOnYouTubeCta({ label }: { label: string }) {
+function WatchOnYouTubeCta({ href, label }: { href: string; label: string }) {
   return (
     <a
-      href={SITE_CONFIG.youtubeChannelUrl}
+      href={href}
       target="_blank"
       rel="noopener noreferrer"
       className="btn-press btn-shine inline-flex min-h-11 items-center gap-2.5 rounded-pill bg-pill-red-bg px-5 py-2.5 font-heading text-sm font-bold text-pill-red-text shadow-card transition-opacity hover:opacity-95 md:min-h-10"
@@ -55,8 +55,10 @@ export function OriginalsCarousel({
   videos,
   tone = "elevated",
 }: OriginalsCarouselProps) {
-  const { locale } = useLocale();
   const messages = useMessages();
+  const { settings } = useSiteSettings();
+  const youtubeChannelUrl = settings.socialLinks.youtube?.trim() || "";
+  const validYoutubeChannelUrl = /^https?:\/\//i.test(youtubeChannelUrl) ? youtubeChannelUrl : "";
   const {
     trackRef,
     activeIndex,
@@ -72,21 +74,7 @@ export function OriginalsCarousel({
   const headingId = `${id}-heading`;
 
   if (videos.length === 0) {
-    return (
-      <ScreenSection id={id} ariaLabelledBy={headingId} tone={tone} inverted>
-        <SectionHeader
-          title={title}
-          subtitle={subtitle}
-          headingId={headingId}
-          rightSlot={<WatchOnYouTubeCta label={messages.actions.watchOnYoutube} />}
-        />
-        <div className="mt-7 rounded-2xl border border-on-brand/15 bg-on-brand/5 px-6 py-10 text-center text-sm text-on-brand/75">
-          {locale === "hi"
-            ? "नए ओरिजिनल वीडियो और एक्सप्लेनर जल्द प्रकाशित होंगे।"
-            : "New Originals videos and deep-dive explainers will appear here soon."}
-        </div>
-      </ScreenSection>
-    );
+    return null;
   }
 
   return (
@@ -95,7 +83,14 @@ export function OriginalsCarousel({
         title={title}
         subtitle={subtitle}
         headingId={headingId}
-        rightSlot={<WatchOnYouTubeCta label={messages.actions.watchOnYoutube} />}
+        rightSlot={
+          validYoutubeChannelUrl ? (
+            <WatchOnYouTubeCta
+              href={validYoutubeChannelUrl}
+              label={messages.actions.watchOnYoutube}
+            />
+          ) : undefined
+        }
       />
 
       <div

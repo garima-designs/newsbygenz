@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizeYouTubeVideoInput } from "@/lib/youtube";
 
 export const USER_ROLES = ["super_admin", "editor", "author"] as const;
 export const USER_STATUSES = ["active", "pending", "inactive"] as const;
@@ -302,19 +303,51 @@ export const showInputSchema = z.object({
     ])
     .default("show-gradient-purple"),
   order: z.number().int().min(1).max(50).default(1),
+  published: z.boolean().default(true),
+  showOnHomepage: z.boolean().default(true),
 });
 
-export const videoInputSchema = z.object({
-  slug: z.string().trim().regex(slugPattern, "Valid lowercase slug required.").max(80),
-  title: z.string().trim().min(2).max(140),
-  titleHi: z.string().trim().max(160).optional().or(z.literal("")),
-  tag: z.string().trim().min(1).max(60).default("KHABAR ORIGINALS"),
-  tagHi: z.string().trim().max(60).optional().or(z.literal("")),
-  thumbnail: z.string().trim().min(1).max(500),
-  youtubeUrl: z.string().trim().url("Valid YouTube URL required.").max(300),
-  durationLabel: z.string().trim().max(24).optional().or(z.literal("")),
-  order: z.number().int().min(0).max(50).default(0),
-});
+export const videoInputSchema = z
+  .object({
+    slug: z.string().trim().regex(slugPattern, "Valid lowercase slug required.").max(80),
+    title: z.string().trim().min(2).max(140),
+    titleHi: z.string().trim().max(160).optional().or(z.literal("")),
+    tag: z.string().trim().min(1).max(60).default("Originals"),
+    tagHi: z.string().trim().max(60).optional().or(z.literal("")),
+    thumbnail: z.string().trim().max(500).optional().default(""),
+    youtubeUrl: z.string().trim().min(5, "Valid YouTube URL or video ID required.").max(300),
+    durationLabel: z.string().trim().max(24).optional().or(z.literal("")),
+    order: z.number().int().min(0).max(50).default(0),
+    published: z.boolean().default(true),
+    showOnHomepage: z.boolean().default(true),
+  })
+  .transform((data, ctx) => {
+    const yt = normalizeYouTubeVideoInput(data.youtubeUrl);
+    if (!yt.videoId && !/^https?:\/\//i.test(data.youtubeUrl)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["youtubeUrl"],
+        message: "Valid YouTube URL or 11-character video ID required.",
+      });
+      return z.NEVER;
+    }
+
+    const resolvedThumb = data.thumbnail.trim() || yt.thumbnailUrl;
+    if (!resolvedThumb) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["thumbnail"],
+        message: "Provide a thumbnail URL or a valid YouTube video URL/ID.",
+      });
+      return z.NEVER;
+    }
+
+    return {
+      ...data,
+      youtubeUrl: yt.url,
+      thumbnail: resolvedThumb,
+    };
+  });
 
 export const categoryDeleteSchema = z.object({
   reassignToSlug: z.string().trim().regex(slugPattern).optional(),

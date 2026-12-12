@@ -17,6 +17,8 @@ export async function listAdminShows() {
       coverImage: s.coverImage,
       gradient: s.gradient,
       order: s.order,
+      published: s.published !== false,
+      showOnHomepage: s.showOnHomepage !== false,
     })),
   };
 }
@@ -49,7 +51,7 @@ export async function createOrUpdateShow(actor: UserDto, rawInput: unknown, show
   if (await ShowModel.exists({ slug: data.slug })) {
     throw new Error(`Show slug "${data.slug}" already exists.`);
   }
-  const created = await ShowModel.create(data);
+  const created = await ShowModel.create({ ...data, createdBy: actor.id });
   await recordAuditLog({
     actor,
     action: "create",
@@ -92,6 +94,8 @@ export async function listAdminVideos() {
       youtubeUrl: v.youtubeUrl,
       durationLabel: v.durationLabel || "",
       order: v.order ?? 0,
+      published: v.published !== false,
+      showOnHomepage: v.showOnHomepage !== false,
     })),
   };
 }
@@ -124,7 +128,7 @@ export async function createOrUpdateVideo(actor: UserDto, rawInput: unknown, vid
   if (await VideoModel.exists({ slug: data.slug })) {
     throw new Error(`Video slug "${data.slug}" already exists.`);
   }
-  const created = await VideoModel.create(data);
+  const created = await VideoModel.create({ ...data, createdBy: actor.id });
   await recordAuditLog({
     actor,
     action: "create",

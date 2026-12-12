@@ -724,7 +724,9 @@ export function CategoriesManagerClient({ initialData }: { initialData: Categori
           className="fixed inset-0 z-[85] flex items-center justify-center bg-bg/70 p-4 backdrop-blur-sm"
         >
           <div className="w-full max-w-md space-y-4 rounded-2xl border border-border bg-[var(--admin-card)] p-6 shadow-glass">
-            <h3 className="font-heading text-lg font-bold text-text">Move Articles to Another Category First</h3>
+            <h3 className="font-heading text-lg font-bold text-text">
+              Move Articles to Another Category First
+            </h3>
             <p className="text-xs text-muted">
               &ldquo;{deleteTarget.label}&rdquo; currently has {deleteTarget.articleCount}{" "}
               article(s) and cannot be deleted directly. Move articles to:

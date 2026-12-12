@@ -14,6 +14,7 @@ interface ArticleCardProps {
   article: Article;
   badgeLabel: string;
   pillVariant?: ArticlePillVariant;
+  layout?: "card" | "spotlight";
   className?: string;
 }
 
@@ -21,6 +22,7 @@ export function ArticleCard({
   article,
   badgeLabel,
   pillVariant = "white-blue",
+  layout = "card",
   className,
 }: ArticleCardProps) {
   const { locale } = useLocale();
@@ -31,6 +33,7 @@ export function ArticleCard({
     effectiveLang === "hi" && article.translations?.hi?.readTimeMinutes
       ? article.translations.hi.readTimeMinutes
       : article.readTimeMinutes;
+  const isSpotlight = layout === "spotlight";
 
   return (
     <Link
@@ -38,10 +41,16 @@ export function ArticleCard({
       lang={effectiveLang}
       className={cn(
         "group relative flex w-[78vw] shrink-0 snap-start flex-col overflow-hidden rounded-card-sm border border-border bg-surface shadow-card transition-[transform,box-shadow,border-color] duration-300 ease-[var(--ease-out)] hover:-translate-y-1.5 hover:border-border-strong hover:shadow-glass active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 sm:w-[248px] lg:w-[252px] xl:w-[256px] dark:bg-surface-glass dark:shadow-glass dark:backdrop-blur-glass",
+        isSpotlight && "w-full sm:w-full md:flex-row lg:w-full xl:w-full",
         className
       )}
     >
-      <div className="relative aspect-[16/10] w-full overflow-hidden bg-bg-elevated">
+      <div
+        className={cn(
+          "relative aspect-[16/10] w-full overflow-hidden bg-bg-elevated",
+          isSpotlight && "md:w-[48%] md:shrink-0 lg:w-[46%]"
+        )}
+      >
         <SafeImage
           src={article.thumbnail.src}
           alt={
@@ -53,7 +62,11 @@ export function ArticleCard({
           loading="lazy"
           placeholder={article.thumbnail.blurDataURL ? "blur" : undefined}
           blurDataURL={article.thumbnail.blurDataURL}
-          sizes="(max-width: 640px) 78vw, (max-width: 1024px) 248px, 256px"
+          sizes={
+            isSpotlight
+              ? "(max-width: 768px) 100vw, 48vw"
+              : "(max-width: 640px) 78vw, (max-width: 1024px) 248px, 256px"
+          }
           className="object-cover transition-transform duration-300 ease-[var(--ease-out)] group-hover:scale-[1.06] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
         />
         <span
@@ -62,22 +75,51 @@ export function ArticleCard({
         />
       </div>
 
-      <span
+      {!isSpotlight && (
+        <span
+          className={cn(
+            "relative z-10 -mt-3.5 ml-4 self-start rounded-pill px-3.5 py-1 font-heading text-[11px] font-bold tracking-[0.06em] uppercase shadow-card transition-transform duration-300 ease-[var(--ease-out)] group-hover:-translate-y-1 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0",
+            pillVariant === "red-white"
+              ? "bg-pill-red-bg text-pill-red-text"
+              : "border border-border bg-pill-white-bg text-pill-white-text"
+          )}
+        >
+          {badgeLabel}
+        </span>
+      )}
+
+      <div
         className={cn(
-          "relative z-10 -mt-3.5 ml-4 self-start rounded-pill px-3.5 py-1 font-heading text-[11px] font-bold tracking-[0.06em] uppercase shadow-card transition-transform duration-300 ease-[var(--ease-out)] group-hover:-translate-y-1 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0",
-          pillVariant === "red-white"
-            ? "bg-pill-red-bg text-pill-red-text"
-            : "border border-border bg-pill-white-bg text-pill-white-text"
+          "flex flex-1 flex-col justify-between p-4 pt-3",
+          isSpotlight && "md:p-7 lg:p-8"
         )}
       >
-        {badgeLabel}
-      </span>
-
-      <div className="flex flex-1 flex-col justify-between p-4 pt-3">
         <div className="relative">
-          <h3 className="line-clamp-3 font-heading text-[16px] leading-[1.28] font-bold text-text md:text-[16.5px]">
+          {isSpotlight && (
+            <span
+              className={cn(
+                "mb-3 inline-flex rounded-pill px-3.5 py-1 font-heading text-[11px] font-bold tracking-[0.06em] uppercase shadow-card",
+                pillVariant === "red-white"
+                  ? "bg-pill-red-bg text-pill-red-text"
+                  : "border border-border bg-pill-white-bg text-pill-white-text"
+              )}
+            >
+              {badgeLabel}
+            </span>
+          )}
+          <h3
+            className={cn(
+              "line-clamp-3 font-heading text-[16px] leading-[1.28] font-bold text-text md:text-[16.5px]",
+              isSpotlight && "text-xl leading-snug md:text-2xl"
+            )}
+          >
             {localizedArticle.title}
           </h3>
+          {isSpotlight && localizedArticle.excerpt && (
+            <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-muted md:text-base">
+              {localizedArticle.excerpt}
+            </p>
+          )}
           <span
             aria-hidden="true"
             className="mt-1.5 block h-[2px] w-10 origin-left scale-x-0 rounded-full bg-brand-red transition-transform duration-300 ease-[var(--ease-out)] group-hover:scale-x-100 motion-reduce:hidden"

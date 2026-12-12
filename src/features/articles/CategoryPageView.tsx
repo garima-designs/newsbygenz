@@ -39,12 +39,7 @@ export function CategoryPageView({
   const { navCategories } = useSiteSettings();
   const articles = filterArticlesForLocale(rawArticles, locale);
   const localizedCategory = messages.categories[category.id as keyof typeof messages.categories];
-  const label = resolveCategoryDisplayName(
-    category.slug,
-    locale,
-    [category],
-    messages.categories
-  );
+  const label = resolveCategoryDisplayName(category.slug, locale, [category], messages.categories);
   const description =
     locale === "hi"
       ? category.descriptionHi?.trim() || localizedCategory?.description || category.description
@@ -177,12 +172,18 @@ export function CategoryPageView({
               {messages.article.storiesComingSoon}
             </h2>
             <p className="mx-auto mt-2 max-w-md text-sm text-muted">
-              {locale === "hi" ? messages.article.emptyHindiFeed : messages.article.emptyEnglishFeed}
+              {locale === "hi"
+                ? messages.article.emptyHindiFeed
+                : messages.article.emptyEnglishFeed}
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <Link
                 href="/"
-                className={getPillClassName("blue", "md", "inline-flex h-11 items-center gap-2 px-6 font-bold")}
+                className={getPillClassName(
+                  "blue",
+                  "md",
+                  "inline-flex h-11 items-center gap-2 px-6 font-bold"
+                )}
               >
                 <HomeIcon className="h-4 w-4 shrink-0" />
                 <span>{messages.errors.goToHome}</span>

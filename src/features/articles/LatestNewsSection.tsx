@@ -1,6 +1,7 @@
 import { getMessages } from "@/i18n/messages";
 import { getRequestLocale } from "@/i18n/server";
 import { getCachedLatestArticles } from "@/services/cachedContent";
+import type { Article } from "@/types";
 import { ArticleCarouselSection } from "./ArticleCarouselSection";
 
 interface LatestNewsSectionProps {
@@ -9,6 +10,7 @@ interface LatestNewsSectionProps {
   subtitle?: string;
   limit?: number;
   tone?: "base" | "elevated";
+  prefetchedArticles?: readonly Article[];
 }
 
 export async function LatestNewsSection({
@@ -17,9 +19,13 @@ export async function LatestNewsSection({
   subtitle,
   limit = 8,
   tone = "base",
+  prefetchedArticles,
 }: LatestNewsSectionProps) {
   const locale = await getRequestLocale();
-  const articles = await getCachedLatestArticles(limit, locale);
+  const articles = prefetchedArticles ?? (await getCachedLatestArticles(limit, locale));
+  if (articles.length === 0) {
+    return null;
+  }
   const messages = getMessages(locale);
 
   return (

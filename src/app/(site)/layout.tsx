@@ -102,11 +102,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
             <main id="main" className="flex-1 overflow-x-clip">
               {children}
             </main>
-            <Footer
-              locale={locale}
-              siteSettings={siteSettings}
-              navCategories={navCategories}
-            />
+            <Footer locale={locale} siteSettings={siteSettings} navCategories={navCategories} />
             <BackToTopButton />
           </>
         )}

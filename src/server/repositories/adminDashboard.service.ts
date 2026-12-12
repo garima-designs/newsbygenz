@@ -66,7 +66,7 @@ export async function getAdminDashboardData(activityRangeDays: 7 | 30 = 7) {
 
   const metrics = totalsAgg[0] ?? { views: 0, likes: 0, shares: 0 };
   const articleGrowthPct =
-    prev30Count > 0 ? Math.round(((curr30Count - prev30Count) / prev30Count) * 100) : 12;
+    prev30Count > 0 ? Math.round(((curr30Count - prev30Count) / prev30Count) * 100) : 0;
 
   const countMap = new Map<string, number>();
   for (const row of categoryCounts) {

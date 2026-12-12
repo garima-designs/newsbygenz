@@ -1,6 +1,23 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { CategoryArticlesSection } from "@/features/articles/CategoryArticlesSection";
+import { LatestNewsSection } from "@/features/articles/LatestNewsSection";
+import { BreakingTickerBar } from "@/features/hero/BreakingTickerBar";
+import { HeroSection } from "@/features/hero/HeroSection";
+import { HeroSkeleton } from "@/features/hero/HeroSkeleton";
+import { buildHomeSectionsSequence, type DynamicHomeSection } from "@/features/home/homeSections";
+import { OriginalsSection } from "@/features/originals/OriginalsSection";
+import { ShowsSection } from "@/features/shows/ShowsSection";
+import { getRequestLocale } from "@/i18n/server";
 import { SITE_CONFIG } from "@/lib/site.config";
+import {
+  getCachedActiveCategories,
+  getCachedCategoryArticles,
+  getCachedHomepageConfig,
+  getCachedLatestArticles,
+  getCachedOriginals,
+  getCachedShows,
+} from "@/services/cachedContent";
 
 export const metadata: Metadata = {
   alternates: {
@@ -12,20 +29,8 @@ export const metadata: Metadata = {
     },
   },
 };
-import { ArticleCarouselSkeleton } from "@/features/articles/ArticleCarouselSkeleton";
-import { CategoryArticlesSection } from "@/features/articles/CategoryArticlesSection";
-import { LatestNewsSection } from "@/features/articles/LatestNewsSection";
-import { BreakingTickerBar } from "@/features/hero/BreakingTickerBar";
-import { HeroSection } from "@/features/hero/HeroSection";
-import { HeroSkeleton } from "@/features/hero/HeroSkeleton";
-import { HOME_SECTIONS, type HomeSectionConfig } from "@/features/home/sections.config";
-import { OriginalsSection } from "@/features/originals/OriginalsSection";
-import { OriginalsSkeleton } from "@/features/originals/OriginalsSkeleton";
-import { ShowsSection } from "@/features/shows/ShowsSection";
-import { ShowsSkeleton } from "@/features/shows/ShowsSkeleton";
-import { getCachedHomepageConfig } from "@/services/cachedContent";
 
-function renderSection(section: HomeSectionConfig) {
+function renderSection(section: DynamicHomeSection) {
   switch (section.type) {
     case "hero":
       return (
@@ -35,69 +40,73 @@ function renderSection(section: HomeSectionConfig) {
       );
 
     case "shows":
-      return (
-        <Suspense key={section.id} fallback={<ShowsSkeleton />}>
-          <ShowsSection />
-        </Suspense>
-      );
+      return <ShowsSection key={section.id} tone={section.tone} prefetchedShows={section.shows} />;
 
     case "latest":
       return (
-        <Suspense key={section.id} fallback={<ArticleCarouselSkeleton />}>
-          <LatestNewsSection
-            id={section.id}
-            title={section.title}
-            subtitle={section.subtitle}
-            limit={section.limit}
-            tone={section.tone}
-          />
-        </Suspense>
+        <LatestNewsSection
+          key={section.id}
+          id={section.id}
+          limit={8}
+          tone={section.tone}
+          prefetchedArticles={section.articles}
+        />
       );
 
     case "category":
       return (
-        <Suspense key={section.id} fallback={<ArticleCarouselSkeleton />}>
-          <CategoryArticlesSection
-            id={section.id}
-            category={section.category}
-            title={section.title}
-            subtitle={section.subtitle}
-            pillVariant={section.pillVariant}
-            limit={section.limit}
-            viewAllHref={section.viewAllHref}
-            tone={section.tone}
-          />
-        </Suspense>
+        <CategoryArticlesSection
+          key={section.id}
+          id={section.id}
+          category={section.category.slug}
+          categoryDoc={section.category}
+          prefetchedArticles={section.articles}
+          pillVariant={section.pillVariant}
+          limit={6}
+          viewAllHref={`/${section.category.slug}`}
+          tone={section.tone}
+        />
       );
 
     case "originals":
       return (
-        <Suspense key={section.id} fallback={<OriginalsSkeleton />}>
-          <OriginalsSection
-            id={section.id}
-            title={section.title}
-            subtitle={section.subtitle}
-            tone={section.tone}
-          />
-        </Suspense>
+        <OriginalsSection
+          key={section.id}
+          id={section.id}
+          tone={section.tone}
+          prefetchedVideos={section.videos}
+        />
       );
   }
 }
 
 async function OrderedHomeContent() {
-  const config = await getCachedHomepageConfig();
-  const overrides = new Map(config.sections.map((s) => [s.id, s]));
+  const locale = await getRequestLocale();
+  const [config, activeCategories, latestArticles, shows, videos] = await Promise.all([
+    getCachedHomepageConfig(),
+    getCachedActiveCategories(),
+    getCachedLatestArticles(8, locale),
+    getCachedShows(),
+    getCachedOriginals(),
+  ]);
 
-  const visibleSections = [...HOME_SECTIONS]
-    .filter((section) => {
-      const rule = overrides.get(section.id);
-      return rule ? rule.visible !== false : true;
-    })
-    .sort((a, b) => {
-      const orderA = overrides.get(a.id)?.order ?? HOME_SECTIONS.indexOf(a);
-      const orderB = overrides.get(b.id)?.order ?? HOME_SECTIONS.indexOf(b);
-      return orderA - orderB;
-    });
+  const categoryEntries = await Promise.all(
+    activeCategories
+      .filter((cat) => cat.showOnHomepage !== false)
+      .map(
+        async (cat) => [cat.slug, await getCachedCategoryArticles(cat.slug, 6, 0, locale)] as const
+      )
+  );
+  const categoryArticlesBySlug = Object.fromEntries(categoryEntries);
+
+  const visibleSections = buildHomeSectionsSequence({
+    activeCategories,
+    categoryArticlesBySlug,
+    sectionOverrides: config.sections,
+    shows,
+    latestArticles,
+    videos,
+  });
 
   return (
     <>

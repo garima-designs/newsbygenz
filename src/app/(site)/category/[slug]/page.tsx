@@ -25,13 +25,7 @@ export async function generateMetadata({ params }: CategorySlugPageProps): Promi
 
 async function Loader({ params, searchParams }: CategorySlugPageProps) {
   const { slug } = await params;
-  return (
-    <CategoryRouteLoader
-      rawSlug={slug}
-      searchParams={searchParams}
-      basePrefix="/category"
-    />
-  );
+  return <CategoryRouteLoader rawSlug={slug} searchParams={searchParams} basePrefix="/category" />;
 }
 
 export default function CategorySlugPage({ params, searchParams }: CategorySlugPageProps) {

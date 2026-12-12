@@ -207,7 +207,11 @@ async function main() {
       existingCats.find(
         (c) =>
           !claimedIds.has(String(c._id)) &&
-          spec.matchNames.includes(String(c.label || "").trim().toLowerCase())
+          spec.matchNames.includes(
+            String(c.label || "")
+              .trim()
+              .toLowerCase()
+          )
       );
 
     if (matched) {

@@ -19,6 +19,9 @@ const showSchema = new Schema(
       default: "show-gradient-purple",
     },
     order: { type: Number, required: true, min: 1 },
+    published: { type: Boolean, default: true },
+    showOnHomepage: { type: Boolean, default: true },
+    createdBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
   },
   { timestamps: true }
 );

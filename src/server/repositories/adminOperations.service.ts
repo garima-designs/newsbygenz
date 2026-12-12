@@ -569,7 +569,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsDto = {
     ogImage: "",
   },
   socialLinks: {
-    youtube: "https://www.youtube.com/@khabarbygenz",
+    youtube: "",
     instagram: "",
     facebook: "",
     x: "",

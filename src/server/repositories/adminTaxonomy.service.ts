@@ -148,9 +148,7 @@ export async function reorderCategories(actor: UserDto, rawInput: unknown) {
   }
   const { orderedIds } = parsed.data;
   await Promise.all(
-    orderedIds.map((id, idx) =>
-      CategoryModel.updateOne({ _id: id }, { $set: { order: idx + 1 } })
-    )
+    orderedIds.map((id, idx) => CategoryModel.updateOne({ _id: id }, { $set: { order: idx + 1 } }))
   );
   await recordAuditLog({
     actor,

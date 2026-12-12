@@ -94,7 +94,14 @@ export function ArticlePageView({
       registerArticleAvailability(null);
       setActiveArticleCategory(null);
     };
-  }, [article.category, hasEnglish, hasHindi, isPreview, registerArticleAvailability, setActiveArticleCategory]);
+  }, [
+    article.category,
+    hasEnglish,
+    hasHindi,
+    isPreview,
+    registerArticleAvailability,
+    setActiveArticleCategory,
+  ]);
 
   // Sync article language smoothly unless reader explicitly toggled on-page or target version is absent
   const requestedLang: "en" | "hi" = selectedLang ?? locale;

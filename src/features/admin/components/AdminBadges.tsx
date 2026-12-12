@@ -97,7 +97,8 @@ export function AdminCategoryPill({ label, slug }: { label: string; slug: string
   const palette: Record<string, string> = {
     politiq: "bg-[var(--admin-status-blue-bg)] text-[var(--admin-status-blue-text)]",
     "social-samaaj": "bg-[var(--admin-status-red-bg)] text-[var(--admin-status-red-text)]",
-    "private-patrachaar": "bg-[var(--admin-status-purple-bg)] text-[var(--admin-status-purple-text)]",
+    "private-patrachaar":
+      "bg-[var(--admin-status-purple-bg)] text-[var(--admin-status-purple-text)]",
     "desi-archive": "bg-[var(--admin-status-blue-bg)] text-[var(--admin-status-blue-text)]",
     "entertainment-zila": "bg-[var(--admin-status-red-bg)] text-[var(--admin-status-red-text)]",
     "genz-awaaz": "bg-[var(--admin-status-green-bg)] text-[var(--admin-status-green-text)]",

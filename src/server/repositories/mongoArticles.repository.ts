@@ -513,7 +513,12 @@ export class MongoArticleRepository implements ArticleRepository {
   async getShows(): Promise<Show[]> {
     return this.withDbOrEmpty(
       async () => {
-        const docs = await ShowModel.find().sort({ order: 1 }).lean();
+        const docs = await ShowModel.find({
+          published: { $ne: false },
+          showOnHomepage: { $ne: false },
+        })
+          .sort({ order: 1 })
+          .lean();
         return docs.map((d) => ({
           id: d._id.toString(),
           slug: d.slug,
@@ -523,6 +528,8 @@ export class MongoArticleRepository implements ArticleRepository {
           blurDataURL: d.blurDataURL ?? undefined,
           gradient: d.gradient as Show["gradient"],
           order: d.order,
+          published: d.published !== false,
+          showOnHomepage: d.showOnHomepage !== false,
         }));
       },
       [],
@@ -533,7 +540,10 @@ export class MongoArticleRepository implements ArticleRepository {
   async getOriginals(limit?: number): Promise<Video[]> {
     return this.withDbOrEmpty(
       async () => {
-        const q = VideoModel.find().sort({ order: 1 });
+        const q = VideoModel.find({
+          published: { $ne: false },
+          showOnHomepage: { $ne: false },
+        }).sort({ order: 1 });
         if (limit !== undefined) q.limit(Math.max(0, limit));
         const docs = await q.lean();
         return docs.map((d) => ({
@@ -547,6 +557,8 @@ export class MongoArticleRepository implements ArticleRepository {
           blurDataURL: d.blurDataURL ?? undefined,
           youtubeUrl: d.youtubeUrl,
           durationLabel: d.durationLabel ?? undefined,
+          published: d.published !== false,
+          showOnHomepage: d.showOnHomepage !== false,
         }));
       },
       [],
@@ -727,7 +739,9 @@ export async function getCachedPublicCategoryMeta(
   }
 }
 
-export async function findCanonicalSlugForLegacyCategory(legacySlug: string): Promise<string | null> {
+export async function findCanonicalSlugForLegacyCategory(
+  legacySlug: string
+): Promise<string | null> {
   const normalized = legacySlug.trim().toLowerCase();
   if (!normalized || !isDatabaseConfigured()) return null;
   try {

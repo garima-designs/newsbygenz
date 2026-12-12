@@ -9,6 +9,7 @@ import { useReveal } from "@/hooks/useReveal";
 import { useLocale, useMessages } from "@/i18n/context";
 import { filterArticlesForLocale } from "@/i18n/localized";
 import { resolveCategoryDisplayName } from "@/lib/categories.config";
+import { cn } from "@/lib/utils";
 import type { Article } from "@/types";
 import { ArticleCard, type ArticlePillVariant } from "./ArticleCard";
 
@@ -46,28 +47,18 @@ export function ArticleCarouselSection({
   const headingId = `${id}-heading`;
 
   if (articles.length === 0) {
-    const emptyDueToFilter = rawArticles.length > 0;
-    return (
-      <ScreenSection id={id} ariaLabelledBy={headingId} tone={tone}>
-        <SectionHeader
-          title={title}
-          subtitle={subtitle}
-          headingId={headingId}
-          actionHref={actionHref}
-          actionLabel={actionLabel}
-        />
-        <div className="mt-7 rounded-2xl border border-border bg-surface/80 px-6 py-10 text-center text-sm text-muted">
-          {emptyDueToFilter
-            ? locale === "hi"
-              ? messages.article.emptyHindiFeed
-              : messages.article.emptyEnglishFeed
-            : locale === "hi"
-              ? messages.article.emptyHindiFeed
-              : messages.article.emptyEnglishFeed}
-        </div>
-      </ScreenSection>
-    );
+    return null;
   }
+
+  const isCarousel = articles.length >= 5;
+  const gridClassName =
+    articles.length === 1
+      ? "grid grid-cols-1 gap-4 py-2"
+      : articles.length === 2
+        ? "grid grid-cols-1 gap-4 py-2 sm:grid-cols-2 md:gap-5"
+        : articles.length === 3
+          ? "grid grid-cols-1 gap-4 py-2 sm:grid-cols-2 md:gap-5 lg:grid-cols-3"
+          : "grid grid-cols-1 gap-4 py-2 sm:grid-cols-2 md:gap-5 lg:grid-cols-4";
 
   return (
     <ScreenSection id={id} ariaLabelledBy={headingId} tone={tone}>
@@ -78,7 +69,7 @@ export function ArticleCarouselSection({
         actionHref={actionHref}
         actionLabel={actionLabel}
         rightSlot={
-          articles.length > 1 ? (
+          isCarousel ? (
             <CarouselArrows
               canScrollPrev={canScrollPrev}
               canScrollNext={canScrollNext}
@@ -93,18 +84,22 @@ export function ArticleCarouselSection({
       <div
         ref={revealRef}
         role="region"
-        aria-roledescription="carousel"
+        aria-roledescription={isCarousel ? "carousel" : undefined}
         aria-label={title}
         className="mt-7 w-full min-w-0 md:mt-10"
       >
         <div
           ref={trackRef}
-          tabIndex={0}
+          tabIndex={isCarousel ? 0 : undefined}
           aria-label={`${title} stories`}
           data-reveal-group="true"
           data-revealed={isVisible ? "true" : "false"}
-          {...trackProps}
-          className="no-scrollbar flex snap-x snap-mandatory scroll-px-0 gap-4 overflow-x-auto px-0 py-2 focus:outline-none md:gap-5"
+          {...(isCarousel ? trackProps : {})}
+          className={cn(
+            isCarousel
+              ? "no-scrollbar flex snap-x snap-mandatory scroll-px-0 gap-4 overflow-x-auto px-0 py-2 focus:outline-none md:gap-5"
+              : gridClassName
+          )}
         >
           {articles.map((article) => {
             const categoryLabel = resolveCategoryDisplayName(
@@ -121,6 +116,8 @@ export function ArticleCarouselSection({
                 article={article}
                 badgeLabel={badgeLabel}
                 pillVariant={pillVariant}
+                layout={!isCarousel && articles.length === 1 ? "spotlight" : "card"}
+                className={!isCarousel ? "w-full sm:w-full lg:w-full xl:w-full" : undefined}
               />
             );
           })}

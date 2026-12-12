@@ -5,6 +5,7 @@ import { Edit3, Film, Plus, Trash2, Video as VideoIcon, X } from "lucide-react";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { slugify } from "@/lib/editorial";
 import { cn } from "@/lib/utils";
+import { buildYouTubeThumbnailUrl, extractYouTubeVideoId } from "@/lib/youtube";
 import type { ShowGradientToken } from "@/types";
 import { useAdminFeedback } from "../components/AdminToast";
 
@@ -16,6 +17,8 @@ interface ShowRow {
   coverImage: string;
   gradient: ShowGradientToken;
   order: number;
+  published: boolean;
+  showOnHomepage: boolean;
 }
 
 interface VideoRow {
@@ -29,6 +32,8 @@ interface VideoRow {
   youtubeUrl: string;
   durationLabel: string;
   order: number;
+  published: boolean;
+  showOnHomepage: boolean;
 }
 
 const GRADIENT_OPTIONS: ShowGradientToken[] = [
@@ -59,6 +64,8 @@ export function ShowsManagerClient({
   const [sCover, setSCover] = useState("/brand/logo-app-icon.png");
   const [sGradient, setSGradient] = useState<ShowGradientToken>("show-gradient-purple");
   const [sOrder, setSOrder] = useState(0);
+  const [sPublished, setSPublished] = useState(true);
+  const [sShowOnHomepage, setSShowOnHomepage] = useState(true);
 
   const [videoModal, setVideoModal] = useState(false);
   const [editingVideo, setEditingVideo] = useState<VideoRow | null>(null);
@@ -67,10 +74,12 @@ export function ShowsManagerClient({
   const [vSlug, setVSlug] = useState("");
   const [vTag, setVTag] = useState("Originals");
   const [vTagHi, setVTagHi] = useState("");
-  const [vThumb, setVThumb] = useState("/brand/logo-app-icon.png");
-  const [vYoutube, setVYoutube] = useState("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
-  const [vDuration, setVDuration] = useState("08:30");
+  const [vThumb, setVThumb] = useState("");
+  const [vYoutube, setVYoutube] = useState("");
+  const [vDuration, setVDuration] = useState("");
   const [vOrder, setVOrder] = useState(0);
+  const [vPublished, setVPublished] = useState(true);
+  const [vShowOnHomepage, setVShowOnHomepage] = useState(true);
 
   const [saving, setSaving] = useState(false);
 
@@ -98,6 +107,8 @@ export function ShowsManagerClient({
     setSCover("/brand/logo-app-icon.png");
     setSGradient("show-gradient-purple");
     setSOrder(shows.length + 1);
+    setSPublished(true);
+    setSShowOnHomepage(true);
     setShowModal(true);
   }
 
@@ -109,6 +120,8 @@ export function ShowsManagerClient({
     setSCover(row.coverImage);
     setSGradient(row.gradient);
     setSOrder(row.order);
+    setSPublished(row.published !== false);
+    setSShowOnHomepage(row.showOnHomepage !== false);
     setShowModal(true);
   }
 
@@ -128,6 +141,8 @@ export function ShowsManagerClient({
           coverImage: sCover,
           gradient: sGradient,
           order: sOrder,
+          published: sPublished,
+          showOnHomepage: sShowOnHomepage,
         }),
       });
       if (!res.ok) {
@@ -167,10 +182,12 @@ export function ShowsManagerClient({
     setVSlug("");
     setVTag("Explainer");
     setVTagHi("");
-    setVThumb("/brand/logo-app-icon.png");
+    setVThumb("");
     setVYoutube("");
-    setVDuration("06:45");
+    setVDuration("");
     setVOrder(videos.length + 1);
+    setVPublished(true);
+    setVShowOnHomepage(true);
     setVideoModal(true);
   }
 
@@ -185,6 +202,8 @@ export function ShowsManagerClient({
     setVYoutube(row.youtubeUrl);
     setVDuration(row.durationLabel);
     setVOrder(row.order);
+    setVPublished(row.published !== false);
+    setVShowOnHomepage(row.showOnHomepage !== false);
     setVideoModal(true);
   }
 
@@ -194,6 +213,9 @@ export function ShowsManagerClient({
     try {
       const url = editingVideo ? `/api/admin/videos/${editingVideo.id}` : "/api/admin/videos";
       const method = editingVideo ? "PATCH" : "POST";
+      const derivedThumbId = extractYouTubeVideoId(vYoutube);
+      const effectiveThumb =
+        vThumb.trim() || (derivedThumbId ? buildYouTubeThumbnailUrl(derivedThumbId) : "");
       const res = await fetch(url, {
         method,
         headers: { "content-type": "application/json" },
@@ -203,10 +225,12 @@ export function ShowsManagerClient({
           slug: vSlug || slugify(vTitle),
           tag: vTag,
           tagHi: vTagHi,
-          thumbnail: vThumb,
+          thumbnail: effectiveThumb,
           youtubeUrl: vYoutube,
           durationLabel: vDuration,
           order: vOrder,
+          published: vPublished,
+          showOnHomepage: vShowOnHomepage,
         }),
       });
       if (!res.ok) {
@@ -313,7 +337,12 @@ export function ShowsManagerClient({
                   <div>
                     <p className="font-heading text-sm font-bold text-text">{s.title}</p>
                     <p className="font-mono text-[11px] text-muted">
-                      /{s.slug} • Order #{s.order}
+                      /{s.slug} • Order #{s.order} •{" "}
+                      {s.published === false
+                        ? "Draft"
+                        : s.showOnHomepage === false
+                          ? "Hidden on home"
+                          : "Published"}
                     </p>
                   </div>
                   <div className="flex items-center justify-end gap-1.5 border-t border-border pt-2">
@@ -356,9 +385,19 @@ export function ShowsManagerClient({
                 </div>
                 <div className="flex flex-1 flex-col justify-between gap-3 p-4">
                   <div>
-                    <span className="inline-flex rounded-pill bg-[var(--admin-status-blue-bg)] px-2 py-0.5 text-[10px] font-bold text-[var(--admin-status-blue-text)] uppercase">
-                      {v.tag} {v.durationLabel ? `• ${v.durationLabel}` : ""}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="inline-flex rounded-pill bg-[var(--admin-status-blue-bg)] px-2 py-0.5 text-[10px] font-bold text-[var(--admin-status-blue-text)] uppercase">
+                        {v.tag} {v.durationLabel ? `• ${v.durationLabel}` : ""}
+                      </span>
+                      <span className="inline-flex rounded-pill bg-[var(--admin-card)] px-2 py-0.5 text-[10px] font-semibold text-muted">
+                        #{v.order} •{" "}
+                        {v.published === false
+                          ? "Draft"
+                          : v.showOnHomepage === false
+                            ? "Off homepage"
+                            : "Live"}
+                      </span>
+                    </div>
                     <p className="mt-1.5 line-clamp-2 font-heading text-sm font-bold text-text">
                       {v.title}
                     </p>
@@ -475,6 +514,26 @@ export function ShowsManagerClient({
                 />
               </div>
             </div>
+            <div className="flex flex-wrap gap-4 pt-1 text-xs font-semibold text-text">
+              <label className="inline-flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={sPublished}
+                  onChange={(e) => setSPublished(e.target.checked)}
+                  className="h-4 w-4 rounded accent-brand-blue"
+                />
+                <span>Published</span>
+              </label>
+              <label className="inline-flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={sShowOnHomepage}
+                  onChange={(e) => setSShowOnHomepage(e.target.checked)}
+                  className="h-4 w-4 rounded accent-brand-blue"
+                />
+                <span>Show on homepage</span>
+              </label>
+            </div>
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
@@ -536,6 +595,24 @@ export function ShowsManagerClient({
                 />
               </div>
             </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-text">Title (HI)</label>
+                <input
+                  value={vTitleHi}
+                  onChange={(e) => setVTitleHi(e.target.value)}
+                  className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-text">Tag (HI)</label>
+                <input
+                  value={vTagHi}
+                  onChange={(e) => setVTagHi(e.target.value)}
+                  className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text"
+                />
+              </div>
+            </div>
             <div className="grid gap-3 sm:grid-cols-3">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-text">Tag *</label>
@@ -551,7 +628,7 @@ export function ShowsManagerClient({
                 <input
                   value={vDuration}
                   onChange={(e) => setVDuration(e.target.value)}
-                  placeholder="08:30"
+                  placeholder="06:45"
                   className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text"
                 />
               </div>
@@ -566,24 +643,72 @@ export function ShowsManagerClient({
               </div>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-text">YouTube URL *</label>
+              <label className="mb-1 block text-xs font-semibold text-text">
+                YouTube URL or Video ID *
+              </label>
               <input
                 required
-                type="url"
+                type="text"
                 value={vYoutube}
-                onChange={(e) => setVYoutube(e.target.value)}
-                placeholder="https://www.youtube.com/watch?v=..."
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setVYoutube(next);
+                  const ytId = extractYouTubeVideoId(next);
+                  if (ytId && (!vThumb.trim() || vThumb.includes("i.ytimg.com/vi/"))) {
+                    setVThumb(buildYouTubeThumbnailUrl(ytId));
+                  }
+                }}
+                placeholder="https://www.youtube.com/watch?v=... or 11-char ID"
                 className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text"
               />
+              <p className="mt-1 text-[11px] text-muted">
+                Accepts watch, Shorts, youtu.be URLs or an 11-character YouTube video ID.
+              </p>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-text">Thumbnail URL *</label>
+              <label className="mb-1 block text-xs font-semibold text-text">
+                Thumbnail URL (auto-filled from YouTube ID if blank)
+              </label>
               <input
-                required
                 value={vThumb}
                 onChange={(e) => setVThumb(e.target.value)}
+                placeholder="https://i.ytimg.com/vi/.../hqdefault.jpg"
                 className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text"
               />
+              {(vThumb.trim() || extractYouTubeVideoId(vYoutube)) && (
+                <div className="relative mt-2 aspect-video w-40 overflow-hidden rounded-xl border border-border bg-surface">
+                  <SafeImage
+                    src={
+                      vThumb.trim() ||
+                      buildYouTubeThumbnailUrl(extractYouTubeVideoId(vYoutube) || "")
+                    }
+                    alt="YouTube video thumbnail preview"
+                    fill
+                    sizes="160px"
+                    className="object-cover"
+                  />
+                </div>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-4 pt-1 text-xs font-semibold text-text">
+              <label className="inline-flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={vPublished}
+                  onChange={(e) => setVPublished(e.target.checked)}
+                  className="h-4 w-4 rounded accent-brand-blue"
+                />
+                <span>Published</span>
+              </label>
+              <label className="inline-flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={vShowOnHomepage}
+                  onChange={(e) => setVShowOnHomepage(e.target.checked)}
+                  className="h-4 w-4 rounded accent-brand-blue"
+                />
+                <span>Show on homepage</span>
+              </label>
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button
