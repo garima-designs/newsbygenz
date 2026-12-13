@@ -391,4 +391,10 @@
   :is(.dark, [data-theme="dark"]) .article-prose [style*="color"]:not([class*="kbg-tone-"]) {
     color: inherit !important;
   }
+
+  /* Defer off-screen layout/paint for homepage below-the-fold bands */
+  .below-fold-section {
+    content-visibility: auto;
+    contain-intrinsic-size: 1px 640px;
+  }
 }

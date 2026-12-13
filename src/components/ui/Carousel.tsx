@@ -184,8 +184,8 @@ export function Carousel({
                     <span
                       aria-hidden="true"
                       className={cn(
-                        "block h-2.5 rounded-pill transition-[width,background-color] duration-200 motion-reduce:transition-none",
-                        isActive ? "w-6 bg-brand-blue" : "w-2.5 bg-dot-inactive"
+                        "block h-2.5 w-6 origin-center rounded-pill transition-[transform,background-color] duration-200 motion-reduce:transition-none",
+                        isActive ? "scale-x-100 bg-brand-blue" : "scale-x-[0.42] bg-dot-inactive"
                       )}
                     />
                   </button>

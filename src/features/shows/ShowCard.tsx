@@ -85,7 +85,7 @@ export function ShowCard({ show }: ShowCardProps) {
         loading="lazy"
         placeholder={show.blurDataURL ? "blur" : undefined}
         blurDataURL={show.blurDataURL}
-        sizes="(max-width: 640px) 72vw, (max-width: 1024px) 205px, 186px"
+        sizes="(max-width: 640px) 68vw, (max-width: 1024px) 216px, 224px"
         className="object-cover opacity-100 transition-transform duration-300 ease-[var(--ease-out)] group-hover:scale-[1.06] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
       />
 

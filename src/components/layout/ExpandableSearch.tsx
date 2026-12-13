@@ -168,7 +168,7 @@ export function ExpandableSearch({ onExpandedChange }: ExpandableSearchProps) {
         role="search"
         onSubmit={handleSubmit}
         className={cn(
-          "absolute top-0 right-0 z-30 transition-[width] duration-[250ms] ease-out motion-reduce:transition-none",
+          "absolute top-0 right-0 z-30 transition-[box-shadow,transform,opacity] duration-200 ease-out motion-reduce:transition-none",
           expanded
             ? "w-[min(360px,calc(100vw-300px))] xl:w-[min(400px,calc(100vw-360px))]"
             : "w-11 xl:w-[210px]"

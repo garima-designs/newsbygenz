@@ -156,8 +156,8 @@ export function OriginalsCarousel({ id, title, subtitle, videos }: OriginalsCaro
                   <span
                     aria-hidden="true"
                     className={cn(
-                      "block h-2.5 rounded-pill transition-all duration-200 motion-reduce:transition-none",
-                      isActive ? "w-7 bg-brand-red" : "w-2.5 bg-dot-inactive"
+                      "block h-2.5 w-7 origin-center rounded-pill transition-[transform,background-color] duration-200 motion-reduce:transition-none",
+                      isActive ? "scale-x-100 bg-brand-red" : "scale-x-[0.36] bg-dot-inactive"
                     )}
                   />
                 </button>

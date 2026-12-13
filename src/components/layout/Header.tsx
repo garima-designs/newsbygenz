@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { memo, useCallback, useRef, useState } from "react";
@@ -18,8 +19,15 @@ import { ExpandableSearch } from "./ExpandableSearch";
 import { HeaderScrollProgress } from "./HeaderScrollProgress";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { LiveDate } from "./LiveDate";
-import { MobileDrawer } from "./MobileDrawer";
-import { MobileSearchSheet } from "./MobileSearchSheet";
+
+const MobileDrawer = dynamic(() => import("./MobileDrawer").then((mod) => mod.MobileDrawer), {
+  ssr: false,
+});
+
+const MobileSearchSheet = dynamic(
+  () => import("./MobileSearchSheet").then((mod) => mod.MobileSearchSheet),
+  { ssr: false }
+);
 
 const HeaderDesktopMeta = memo(function HeaderDesktopMeta({ hidden }: { hidden: boolean }) {
   return (
@@ -122,7 +130,9 @@ export function Header() {
   const { settings } = useSiteSettings();
   const scrolled = useScrolledHeader();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerMounted, setDrawerMounted] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [mobileSearchMounted, setMobileSearchMounted] = useState(false);
   const [searchExpanded, setSearchExpanded] = useState(false);
   const [focusSearchOnOpen, setFocusSearchOnOpen] = useState(false);
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
@@ -135,6 +145,7 @@ export function Header() {
       activeMenuTriggerRef.current = triggerEl;
     }
     setFocusSearchOnOpen(focusSearch);
+    setDrawerMounted(true);
     setDrawerOpen(true);
   }, []);
 
@@ -142,6 +153,7 @@ export function Header() {
 
   const openMobileSearch = useCallback((triggerEl: HTMLButtonElement) => {
     mobileSearchTriggerRef.current = triggerEl;
+    setMobileSearchMounted(true);
     setMobileSearchOpen(true);
   }, []);
 
@@ -152,7 +164,7 @@ export function Header() {
       <header
         data-scrolled={scrolled ? "true" : "false"}
         className={cn(
-          "vt-header intro-header-drop sticky top-0 z-[var(--z-header)] translate-z-0 border-b backdrop-blur-glass transition-[background-color,border-color,box-shadow,backdrop-filter] duration-300 ease-[var(--ease-out)] will-change-[background-color,box-shadow] motion-reduce:transition-none",
+          "vt-header intro-header-drop sticky top-0 z-[var(--z-header)] translate-z-0 border-b backdrop-blur-glass transition-[background-color,border-color,box-shadow] duration-300 ease-[var(--ease-out)] will-change-[background-color,box-shadow] motion-reduce:transition-none",
           scrolled
             ? "border-border bg-surface-glass-strong shadow-glass"
             : "border-border/40 bg-surface-glass shadow-none"
@@ -186,7 +198,6 @@ export function Header() {
                     darkSurface="glow"
                     customSrc={settings.logoLightUrl}
                     customDarkSrc={settings.logoDarkUrl}
-                    priority
                   />
                 </Link>
               </div>
@@ -258,7 +269,6 @@ export function Header() {
                     darkSurface="glow"
                     customSrc={settings.logoLightUrl}
                     customDarkSrc={settings.logoDarkUrl}
-                    priority
                   />
                 </span>
                 <span className="inline-flex xl:hidden">
@@ -268,7 +278,6 @@ export function Header() {
                     darkSurface="glow"
                     customSrc={settings.logoLightUrl}
                     customDarkSrc={settings.logoDarkUrl}
-                    priority
                   />
                 </span>
               </Link>
@@ -285,18 +294,22 @@ export function Header() {
         <HeaderScrollProgress />
       </header>
 
-      <MobileDrawer
-        open={drawerOpen}
-        onClose={closeDrawer}
-        focusSearchOnOpen={focusSearchOnOpen}
-        returnFocusRef={activeMenuTriggerRef}
-      />
+      {drawerMounted && (
+        <MobileDrawer
+          open={drawerOpen}
+          onClose={closeDrawer}
+          focusSearchOnOpen={focusSearchOnOpen}
+          returnFocusRef={activeMenuTriggerRef}
+        />
+      )}
 
-      <MobileSearchSheet
-        open={mobileSearchOpen}
-        onClose={closeMobileSearch}
-        returnFocusRef={mobileSearchTriggerRef}
-      />
+      {mobileSearchMounted && (
+        <MobileSearchSheet
+          open={mobileSearchOpen}
+          onClose={closeMobileSearch}
+          returnFocusRef={mobileSearchTriggerRef}
+        />
+      )}
     </>
   );
 }

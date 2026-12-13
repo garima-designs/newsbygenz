@@ -13,10 +13,12 @@ export const bebasNeue = Bebas_Neue({
   subsets: ["latin"],
   variable: "--font-display-alt",
   display: "swap",
+  preload: false,
   adjustFontFallback: true,
 });
 
 export const leagueSpartan = League_Spartan({
+  weight: ["600", "700"],
   subsets: ["latin"],
   variable: "--font-heading",
   display: "swap",
@@ -24,18 +26,20 @@ export const leagueSpartan = League_Spartan({
 });
 
 export const dmSans = DM_Sans({
+  weight: ["400", "500", "700"],
   subsets: ["latin"],
-  style: ["normal", "italic"],
+  style: ["normal"],
   variable: "--font-sans",
   display: "swap",
   adjustFontFallback: true,
 });
 
 export const notoSansDevanagari = Noto_Sans_Devanagari({
-  weight: ["400", "500", "600", "700", "800"],
-  subsets: ["devanagari", "latin"],
+  weight: ["400", "700", "800"],
+  subsets: ["devanagari"],
   variable: "--font-devanagari",
   display: "swap",
+  preload: false,
   adjustFontFallback: true,
 });
 

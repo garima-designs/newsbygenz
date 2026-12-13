@@ -81,13 +81,13 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
         <span className="relative flex h-4 w-4 items-center justify-center">
           <SunIcon
             className={cn(
-              "absolute h-4 w-4 transition-all duration-200 motion-reduce:transition-none",
+              "absolute h-4 w-4 transition-[transform,opacity] duration-200 motion-reduce:transition-none",
               isDark ? "scale-0 rotate-90 opacity-0" : "scale-100 rotate-0 opacity-100"
             )}
           />
           <MoonIcon
             className={cn(
-              "absolute h-4 w-4 transition-all duration-200 motion-reduce:transition-none",
+              "absolute h-4 w-4 transition-[transform,opacity] duration-200 motion-reduce:transition-none",
               isDark ? "scale-100 rotate-0 opacity-100" : "scale-0 -rotate-90 opacity-0"
             )}
           />

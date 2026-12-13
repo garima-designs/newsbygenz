@@ -124,8 +124,10 @@ export function GalleryBlockRenderer({
                 aria-selected={dotIdx === safeIndex}
                 onClick={() => setIndex(dotIdx)}
                 className={cn(
-                  "h-2 rounded-full transition-all",
-                  dotIdx === safeIndex ? "w-5 bg-brand-red" : "w-2 bg-border hover:bg-muted"
+                  "h-2 w-5 origin-center rounded-full transition-[transform,background-color] duration-200",
+                  dotIdx === safeIndex
+                    ? "scale-x-100 bg-brand-red"
+                    : "scale-x-[0.4] bg-border hover:bg-muted"
                 )}
               />
             ))}
