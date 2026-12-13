@@ -759,25 +759,38 @@ export function SettingsManagerClient({
                 <span
                   data-testid="settings-translation-status"
                   className={
-                    initialTranslationStatus.configured
-                      ? "rounded-pill bg-[var(--admin-status-green-bg)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--admin-status-green-text)]"
-                      : "rounded-pill bg-[var(--admin-status-amber-bg)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--admin-status-amber-text)]"
+                    initialTranslationStatus.circuitOpenUntil
+                      ? "rounded-pill bg-[var(--admin-status-amber-bg)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--admin-status-amber-text)]"
+                      : initialTranslationStatus.configured
+                        ? "rounded-pill bg-[var(--admin-status-green-bg)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--admin-status-green-text)]"
+                        : "rounded-pill bg-[var(--admin-status-amber-bg)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--admin-status-amber-text)]"
                   }
                 >
-                  {initialTranslationStatus.configured
-                    ? `Active: Google Cloud Translation v2`
-                    : "Translation not configured"}
+                  {initialTranslationStatus.circuitOpenUntil
+                    ? `Paused (Circuit Open · ${initialTranslationStatus.provider})`
+                    : initialTranslationStatus.configured
+                      ? `Active: ${initialTranslationStatus.providerLabel || initialTranslationStatus.provider}`
+                      : `Disabled (${initialTranslationStatus.provider})`}
                 </span>
               )}
             </div>
 
+            {initialTranslationStatus?.circuitOpenUntil && (
+              <p className="rounded-xl border border-brand-yellow/40 bg-brand-yellow/10 px-3 py-2 text-xs text-text">
+                <strong>Rate-limit cooldown active:</strong> The unofficial free endpoint triggered
+                repeated 429/403 responses and is paused until{" "}
+                {new Date(initialTranslationStatus.circuitOpenUntil).toLocaleTimeString("en-IN", {
+                  timeZone: "Asia/Kolkata",
+                })}{" "}
+                IST. Queued stories stay published in source language as{" "}
+                <code className="font-mono">pending-retry</code>.
+              </p>
+            )}
+
             {initialTranslationStatus && !initialTranslationStatus.configured && (
               <p className="rounded-xl border border-brand-yellow/40 bg-brand-yellow/10 px-3 py-2 text-xs text-text">
-                Auto-translation is currently disabled (
-                {initialTranslationStatus.reason || "missing key"}). Set{" "}
-                <code className="font-mono">TRANSLATE_PROVIDER=google</code> and{" "}
-                <code className="font-mono">GOOGLE_TRANSLATE_API_KEY</code> in your server
-                environment.
+                Auto-translation is disabled ({initialTranslationStatus.reason || "disabled"}).{" "}
+                {initialTranslationStatus.setupHint || "Configure TRANSLATE_PROVIDER on the server."}
               </p>
             )}
 

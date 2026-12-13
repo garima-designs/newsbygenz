@@ -1086,32 +1086,40 @@ export function ArticleEditorClient({
                       meta?.jobStatus === "pending" ||
                       (form.translationJob?.status === "pending" &&
                         form.translationJob?.targetLang === langKey);
+                    const isPendingRetry =
+                      meta?.jobStatus === "pending-retry" ||
+                      (form.translationJob?.status === "pending-retry" &&
+                        form.translationJob?.targetLang === langKey);
                     const isFailed =
                       meta?.jobStatus === "failed" ||
                       (form.translationJob?.status === "failed" &&
                         form.translationJob?.targetLang === langKey);
                     const label = isPending
                       ? "Pending"
-                      : isFailed
-                        ? "Failed"
-                        : readyState === "Empty"
-                          ? "Empty"
-                          : meta?.source === "auto"
-                            ? meta.reviewed
-                              ? "Auto · Reviewed"
-                              : `Auto${meta.translatedAt ? ` · ${new Date(meta.translatedAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })}` : ""}`
-                            : meta?.edited
-                              ? "Manual · Edited"
-                              : "Manual";
+                      : isPendingRetry
+                        ? "Pending Retry"
+                        : isFailed
+                          ? "Failed"
+                          : readyState === "Empty"
+                            ? "Empty"
+                            : meta?.source === "auto"
+                              ? meta.reviewed
+                                ? "Auto · Reviewed"
+                                : `Auto${meta.translatedAt ? ` · ${new Date(meta.translatedAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })}` : ""}`
+                              : meta?.edited
+                                ? "Manual · Edited"
+                                : "Manual";
                     const toneClass = isPending
                       ? "bg-[var(--admin-status-amber-bg)] text-[var(--admin-status-amber-text)] animate-pulse"
-                      : isFailed
-                        ? "bg-brand-red/15 text-brand-red"
-                        : readyState === "Empty"
-                          ? "bg-[var(--admin-card-subtle)] text-muted"
-                          : meta?.source === "auto"
-                            ? "bg-brand-blue/15 text-brand-blue"
-                            : "bg-[var(--admin-status-green-bg)] text-[var(--admin-status-green-text)]";
+                      : isPendingRetry
+                        ? "bg-[var(--admin-status-amber-bg)] text-[var(--admin-status-amber-text)]"
+                        : isFailed
+                          ? "bg-brand-red/15 text-brand-red"
+                          : readyState === "Empty"
+                            ? "bg-[var(--admin-card-subtle)] text-muted"
+                            : meta?.source === "auto"
+                              ? "bg-brand-blue/15 text-brand-blue"
+                              : "bg-[var(--admin-status-green-bg)] text-[var(--admin-status-green-text)]";
                     return (
                       <span
                         key={langKey}
@@ -1223,10 +1231,10 @@ export function ArticleEditorClient({
                   className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-yellow/40 bg-brand-yellow/10 px-3 py-2 text-xs text-text"
                 >
                   <span>
-                    <strong>Translation not configured:</strong> Set{" "}
-                    <code className="font-mono">TRANSLATE_PROVIDER=google</code> and{" "}
-                    <code className="font-mono">GOOGLE_TRANSLATE_API_KEY</code> on the server to
-                    enable automatic EN ↔ HI translation.
+                    <strong>Translation disabled:</strong>{" "}
+                    {translationStatus?.providerLabel || translationStatus?.provider || "none"} (
+                    {translationStatus?.reason || "disabled"}).{" "}
+                    {translationStatus?.setupHint || "Configure TRANSLATE_PROVIDER on the server."}
                   </span>
                   <Link href="/admin/settings" className="font-semibold text-brand-blue underline">
                     View Settings
@@ -1254,6 +1262,9 @@ export function ArticleEditorClient({
                     const targetIsManual =
                       targetReady && (targetMeta?.source === "manual" || !targetMeta?.source);
                     const targetIsAuto = targetReady && targetMeta?.source === "auto";
+                    const isPendingRetry =
+                      targetMeta?.jobStatus === "pending-retry" ||
+                      form.translationJob?.status === "pending-retry";
                     const isFailed =
                       targetMeta?.jobStatus === "failed" ||
                       form.translationJob?.status === "failed";
@@ -1268,13 +1279,33 @@ export function ArticleEditorClient({
                                 targetMeta?.jobError ||
                                 "Unknown error"}
                             </span>
+                          ) : isPendingRetry ? (
+                            <span className="font-semibold text-[var(--admin-status-amber-text)]">
+                              Pending retry (rate-limited):{" "}
+                              {form.translationJob?.lastError ||
+                                targetMeta?.jobError ||
+                                "Queued for automatic cron retry."}
+                            </span>
+                          ) : translationStatus.circuitOpenUntil ? (
+                            <span className="font-semibold text-[var(--admin-status-amber-text)]">
+                              Free provider paused until{" "}
+                              {new Date(translationStatus.circuitOpenUntil).toLocaleTimeString(
+                                "en-IN",
+                                { timeZone: "Asia/Kolkata" }
+                              )}{" "}
+                              IST after rate limit
+                            </span>
                           ) : translationStatus.budget.isPaused100 ? (
                             <span className="font-semibold text-brand-red">
                               Translation paused (100% monthly budget used)
                             </span>
                           ) : (
                             <span>
-                              Active target:{" "}
+                              Provider:{" "}
+                              <strong className="text-text uppercase">
+                                {translationStatus.provider}
+                              </strong>{" "}
+                              · Target:{" "}
                               <strong className="text-text">
                                 {targetLang === "hi" ? "Hindi" : "English"}
                               </strong>
@@ -1299,7 +1330,7 @@ export function ArticleEditorClient({
                                 setManualOverwriteChecked(false);
                               } else {
                                 void executeTranslationAction({
-                                  action: isFailed ? "retry" : "translate",
+                                  action: isFailed || isPendingRetry ? "retry" : "translate",
                                   sourceLang,
                                   targetLang,
                                 });
@@ -1311,7 +1342,7 @@ export function ArticleEditorClient({
                             <span>
                               {translationBusy
                                 ? "Translating..."
-                                : isFailed
+                                : isFailed || isPendingRetry
                                   ? "Retry"
                                   : "Translate now"}
                             </span>

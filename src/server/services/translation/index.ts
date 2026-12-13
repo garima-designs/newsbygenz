@@ -32,12 +32,22 @@ export async function translate(
   return res.translations;
 }
 
+function formatProviderLabel(name: TranslationProviderStatus["provider"]): string {
+  if (name === "free") return "Free (Keyless Unofficial)";
+  if (name === "libretranslate") return "LibreTranslate";
+  if (name === "google") return "Google Cloud Translation v2";
+  return "Disabled (none)";
+}
+
 export async function getTranslationServiceStatus(): Promise<TranslationProviderStatus> {
   const summary = getTranslationConfigSummary();
   const budget = await getTranslationUsageStatus();
   const circuit = summary.providerName === "free" ? getFreeProviderCircuitState() : null;
   return {
     provider: summary.providerName,
+    providerLabel: formatProviderLabel(summary.providerName),
+    setupHint:
+      "Set TRANSLATE_PROVIDER=free (default, keyless), libretranslate (with LIBRETRANSLATE_URL), or google (with GOOGLE_TRANSLATE_API_KEY).",
     configured: summary.configured,
     reason: circuit?.isOpen ? `Circuit breaker open until ${circuit.openUntil}` : summary.reason,
     circuitOpenUntil: circuit?.openUntil,

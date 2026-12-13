@@ -8,8 +8,15 @@ import {
 import { updateSiteSettings } from "@/server/repositories/adminOperations.service";
 import type { UserDto } from "@/server/auth/session";
 import {
+  FreeGoogleTranslateProvider,
   GoogleCloudTranslationProvider,
+  LibreTranslateProvider,
   consumeTranslationBudget,
+  getFreeProviderCircuitState,
+  getTranslationProvider,
+  parseFreeTranslateResponse,
+  resetFreeProviderCircuitForTests,
+  retryPendingOrFailedTranslations,
   runArticleTranslationById,
   setTranslationProviderForTests,
   translateHtmlDocumentSafely,
@@ -48,6 +55,7 @@ describe("Phase 3: HTML-safe translation, glossary, chunking & pipeline rules", 
 
   beforeEach(async () => {
     setTranslationProviderForTests(null);
+    resetFreeProviderCircuitForTests();
     await clearTestMongoCollections();
 
     await CategoryModel.create({
@@ -324,5 +332,195 @@ describe("Phase 3: HTML-safe translation, glossary, chunking & pipeline rules", 
     expect(budgetRes.isPaused100).toBe(true);
     const pausedAudit = await AuditLogModel.findOne({ targetId: "translationUsage" }).lean();
     expect(pausedAudit?.summary).toContain("paused");
+  });
+
+  it("defaults to pluggable free provider, chunks ~1500 chars sequentially with pauses, supports LibreTranslate, and protects plain-text glossary", async () => {
+    const prevDriver = process.env.TRANSLATE_PROVIDER;
+    delete process.env.TRANSLATE_PROVIDER;
+    expect(getTranslationProvider().name).toBe("free");
+    expect(getTranslationProvider().isConfigured()).toBe(true);
+
+    process.env.TRANSLATE_PROVIDER = "none";
+    expect(getTranslationProvider().name).toBe("none");
+    expect(getTranslationProvider().isConfigured()).toBe(false);
+
+    if (prevDriver === undefined) delete process.env.TRANSLATE_PROVIDER;
+    else process.env.TRANSLATE_PROVIDER = prevDriver;
+
+    // Verify defensive parsing on translate_a/single
+    expect(
+      parseFreeTranslateResponse([
+        [
+          ["पहला वाक्य। ", "First sentence. ", null, null, 1],
+          ["दूसरा वाक्य।", "Second sentence.", null, null, 1],
+        ],
+        null,
+        "en",
+      ])
+    ).toBe("पहला वाक्य। दूसरा वाक्य।");
+
+    const sleepCalls: number[] = [];
+    const fetchCalls: Array<{ url: string; method: string; userAgent?: string; body?: string }> =
+      [];
+    const freeFetch = vi.fn<typeof fetch>(async (url, init) => {
+      const headers = new Headers(init?.headers);
+      fetchCalls.push({
+        url: String(url),
+        method: init?.method || "GET",
+        userAgent: headers.get("user-agent") || undefined,
+        body: init?.body ? String(init.body) : undefined,
+      });
+      const textParam = init?.body
+        ? new URLSearchParams(String(init.body)).get("q") || ""
+        : new URL(String(url)).searchParams.get("q") || "";
+      return new Response(JSON.stringify([[[`[HI]${textParam}`, textParam]]]), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    });
+
+    const freeProvider = new FreeGoogleTranslateProvider({
+      fetchImpl: freeFetch,
+      sleepImpl: async (ms) => {
+        sleepCalls.push(ms);
+      },
+      getPauseMs: () => 550,
+      retryDelaysMs: [10, 20, 30],
+    });
+
+    const longFreeText = Array.from(
+      { length: 16 },
+      (_, idx) => `Paragraph ${idx}: Youth civic reporting matters across towns.`
+    )
+      .map((s) => `${s} ${"Additional context line. ".repeat(5)}`)
+      .join("\n\n");
+    expect(longFreeText.length).toBeGreaterThan(2500);
+
+    const outFree = await freeProvider.translateBatch(["Short line", longFreeText], {
+      source: "en",
+      target: "hi",
+      format: "text",
+    });
+
+    expect(outFree.translations[0]).toBe("[HI]Short line");
+    // Short item uses GET, long chunks (>400 chars) use POST form body
+    expect(fetchCalls[0]?.method).toBe("GET");
+    expect(fetchCalls[0]?.userAgent).toContain("Mozilla/5.0");
+    expect(fetchCalls.slice(1).every((c) => c.method === "POST")).toBe(true);
+    // Sequential 400-800ms pause between requests
+    expect(sleepCalls.length).toBeGreaterThanOrEqual(2);
+    expect(sleepCalls.every((ms) => ms === 550)).toBe(true);
+
+    // Plain-text glossary protection (no <span class="notranslate"> tags leaked on free provider)
+    const htmlWithGlossary = await translateHtmlDocumentSafely(
+      "<p>Khabar By GenZ covers Digital India Act carefully.</p>",
+      {
+        provider: freeProvider,
+        source: "en",
+        target: "hi",
+        glossary: ["Digital India Act"],
+      }
+    );
+    expect(htmlWithGlossary.html).toContain("Khabar By GenZ");
+    expect(htmlWithGlossary.html).toContain("Digital India Act");
+    expect(htmlWithGlossary.html).not.toContain("notranslate");
+
+    // LibreTranslate provider test
+    const ltFetch = vi.fn<typeof fetch>(async (_u, init) => {
+      const payload = JSON.parse(String(init?.body || "{}")) as { q?: string; format?: string };
+      return new Response(
+        JSON.stringify({ translatedText: `LT(${payload.format}):${payload.q}` }),
+        {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }
+      );
+    });
+    const ltProvider = new LibreTranslateProvider(
+      "http://127.0.0.1:5000",
+      "lt-secret-key",
+      ltFetch
+    );
+    const ltRes = await ltProvider.translateBatch(["<p>Hello</p>"], {
+      source: "en",
+      target: "hi",
+      format: "html",
+    });
+    expect(ltRes.translations[0]).toBe("LT(html):<p>Hello</p>");
+  });
+
+  it("opens 15-minute circuit breaker after repeated 429/403, keeps article published as pending-retry, and recovers on cron retry", async () => {
+    let nowClock = Date.now();
+    const dateNowSpy = vi.spyOn(Date, "now").mockImplementation(() => nowClock);
+    try {
+      let shouldRateLimit = true;
+      const rateLimitedFetch = vi.fn<typeof fetch>(async (_url, init) => {
+        if (shouldRateLimit) {
+          return new Response("Too Many Requests", { status: 429 });
+        }
+        const textParam = init?.body
+          ? new URLSearchParams(String(init.body)).get("q") || ""
+          : new URL(String(_url)).searchParams.get("q") || "";
+        return new Response(JSON.stringify([[[`[HI] ${textParam}`, textParam]]]), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      });
+
+      const freeProvider = new FreeGoogleTranslateProvider({
+        fetchImpl: rateLimitedFetch,
+        sleepImpl: async () => {},
+        getPauseMs: () => 0,
+        retryDelaysMs: [1, 1],
+        nowImpl: () => nowClock,
+      });
+      setTranslationProviderForTests(freeProvider);
+
+      const created = await createAdminArticle(adminActor, {
+        title: "Circuit Breaker Story Under Rate Limit",
+        slug: "circuit-breaker-story",
+        excerpt: "Remains published while rate limited.",
+        body: "<p>Verified ground story that stays live even when unofficial endpoint returns 429.</p>",
+        category: "politiq",
+        tag: "Governance",
+        authorId: adminActor.id,
+        heroImage: { src: "/brand/logo-app-icon.png", alt: "Cover", focalPoint: { x: 64, y: 42 } },
+        status: "published",
+        isFeatured: false,
+        featuredOrder: 0,
+      });
+
+      const runPendingRetry = await runArticleTranslationById(created.id, {
+        actor: adminActor,
+        trigger: "publish",
+      });
+      expect(runPendingRetry.status).toBe("pending-retry");
+      expect(getFreeProviderCircuitState(nowClock).isOpen).toBe(true);
+
+      const docPendingRetry = await ArticleModel.findById(created.id).lean();
+      expect(docPendingRetry?.status).toBe("published");
+      expect(docPendingRetry?.translationJob?.status).toBe("pending-retry");
+      expect(docPendingRetry?.translations?.hi?.jobStatus).toBe("pending-retry");
+
+      // While circuit is open, cron retry skips cleanly without burning attempts
+      const skippedWhileOpen = await retryPendingOrFailedTranslations(10);
+      expect(skippedWhileOpen.checked).toBe(0);
+
+      // Advance past 15-minute cooldown & restore HTTP 200
+      shouldRateLimit = false;
+      nowClock += 15 * 60 * 1000 + 1000;
+      expect(getFreeProviderCircuitState(nowClock).isOpen).toBe(false);
+
+      const recovered = await retryPendingOrFailedTranslations(10);
+      expect(recovered.checked).toBe(1);
+      expect(recovered.succeeded).toBe(1);
+
+      const docDone = await ArticleModel.findById(created.id).lean();
+      expect(docDone?.translationJob?.status).toBe("done");
+      expect(docDone?.translations?.hi?.source).toBe("auto");
+      expect(docDone?.translations?.hi?.title).toContain("[HI]");
+    } finally {
+      dateNowSpy.mockRestore();
+    }
   });
 });

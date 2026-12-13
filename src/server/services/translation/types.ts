@@ -48,6 +48,8 @@ export interface TranslationBudgetStatus {
 
 export interface TranslationProviderStatus {
   provider: TranslationProviderName;
+  providerLabel?: string;
+  setupHint?: string;
   configured: boolean;
   reason?: string;
   circuitOpenUntil?: string;
