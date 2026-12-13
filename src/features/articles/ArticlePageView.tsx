@@ -871,7 +871,7 @@ export function ArticlePageView({
                     key={item.id}
                     article={item}
                     badgeLabel={localized(item, locale).tag || categoryLabel}
-                    pillVariant="red-white"
+                    pillVariant="white-blue"
                   />
                 ))}
               </Carousel>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { Edit3, Film, Plus, Trash2, Video as VideoIcon, X } from "lucide-react";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { slugify } from "@/lib/editorial";
@@ -53,6 +54,7 @@ export function ShowsManagerClient({
   initialShows: ShowRow[];
   initialVideos: VideoRow[];
 }) {
+  const router = useRouter();
   const { notify, confirmAction } = useAdminFeedback();
   const [tab, setTab] = useState<"shows" | "videos">("shows");
   const [shows, setShows] = useState<ShowRow[]>(initialShows);
@@ -155,6 +157,7 @@ export function ShowsManagerClient({
       notify(editingShow ? "Show updated." : "Show created.", "success");
       setShowModal(false);
       await reloadShows();
+      router.refresh();
     } finally {
       setSaving(false);
     }
@@ -172,6 +175,7 @@ export function ShowsManagerClient({
     if (res.ok) {
       notify("Show deleted.", "success");
       await reloadShows();
+      router.refresh();
     } else {
       notify("Failed to delete show.", "error");
     }
@@ -243,6 +247,7 @@ export function ShowsManagerClient({
       notify(editingVideo ? "Original video updated." : "Original video added.", "success");
       setVideoModal(false);
       await reloadVideos();
+      router.refresh();
     } finally {
       setSaving(false);
     }
@@ -644,7 +649,10 @@ export function ShowsManagerClient({
                 <input
                   type="number"
                   value={vOrder}
-                  onChange={(e) => setVOrder(Number.parseInt(e.target.value || "0", 10))}
+                  onChange={(e) => {
+                    const parsed = Number.parseInt(e.target.value || "0", 10);
+                    setVOrder(Number.isNaN(parsed) ? 0 : parsed);
+                  }}
                   className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text"
                 />
               </div>

@@ -409,7 +409,7 @@
 
   /* Reusable responsive carousel track: exact cards-per-view from container width + phone edge-bleed peek */
   .kbg-carousel-track {
-    --carousel-gap: 16px;
+    --carousel-gap: 20px;
     --carousel-cols: 1;
     display: flex;
     align-items: stretch;
@@ -421,16 +421,20 @@
 
   .kbg-carousel-track > * {
     min-width: 0;
-    flex: 0 0 calc((100% - 2 * var(--container-gutter)) * 0.84);
+    flex: 0 0 calc((100% - 2 * var(--container-gutter)) * 0.88);
     scroll-snap-align: start;
   }
 
+  .kbg-carousel-track--shows {
+    --carousel-gap: 16px;
+  }
+
   .kbg-carousel-track--shows > * {
-    flex: 0 0 calc((100% - 2 * var(--container-gutter)) * 0.62);
+    flex: 0 0 calc((100% - 2 * var(--container-gutter)) * 0.68);
   }
 
   .kbg-carousel-track--originals > * {
-    flex: 0 0 calc((100% - 2 * var(--container-gutter)) * 0.86);
+    flex: 0 0 calc((100% - 2 * var(--container-gutter)) * 0.88);
   }
 
   @media (min-width: 640px) {
@@ -447,37 +451,49 @@
       --carousel-gap: 16px;
     }
 
-    .kbg-carousel-track--originals {
-      --carousel-cols: 2;
-      --carousel-gap: 20px;
-    }
-
     .kbg-carousel-track > * {
       flex: 0 0
         calc((100% - (var(--carousel-cols) - 1) * var(--carousel-gap)) / var(--carousel-cols));
+    }
+
+    .kbg-carousel-track--originals > * {
+      flex: 0 0 calc((100% - 2 * var(--carousel-gap)) * 0.455);
+    }
+
+    .kbg-carousel-track--originals[data-item-count="1"] > *,
+    .kbg-carousel-track--originals[data-item-count="2"] > * {
+      flex: 0 0 calc((100% - var(--carousel-gap)) / 2);
     }
   }
 
   @media (min-width: 1024px) {
     .kbg-carousel-track {
       --carousel-cols: 3;
-      --carousel-gap: 24px;
+      --carousel-gap: 20px;
     }
 
     .kbg-carousel-track--shows {
       --carousel-cols: 4;
       --carousel-gap: 16px;
     }
-
-    .kbg-carousel-track--originals {
-      --carousel-cols: 2;
-      --carousel-gap: 24px;
-    }
   }
 
   @media (min-width: 1280px) {
     .kbg-carousel-track {
       --carousel-cols: 4;
+      --carousel-gap: 20px;
+    }
+
+    .kbg-carousel-track--shows {
+      --carousel-cols: 4;
+      --carousel-gap: 16px;
+    }
+  }
+
+  @media (min-width: 1536px) {
+    .kbg-carousel-track {
+      --carousel-cols: 5;
+      --carousel-gap: 20px;
     }
 
     .kbg-carousel-track--shows {

@@ -3,13 +3,6 @@ import type { HomepageSectionOrderItem } from "@/server/repositories/homepage.se
 import type { Article, CategoryConfig, Show, Video } from "@/types";
 import type { SectionTone } from "./sections.config";
 
-const RED_PILL_CATEGORIES = new Set([
-  "private-patrachaar",
-  "desi-archive",
-  "entertainment-zila",
-  "geo-tea",
-]);
-
 export type DynamicHomeSection =
   | {
       id: "hero";
@@ -91,13 +84,11 @@ export function buildHomeSectionsSequence({
       const articles = categoryArticlesBySlug[cat.slug] ?? [];
       return articles.length > 0;
     })
-    .map((category, idx) => ({
+    .map((category) => ({
       id: category.slug,
       type: "category" as const,
       category,
-      pillVariant: (RED_PILL_CATEGORIES.has(category.slug) || idx % 2 === 1
-        ? "red-white"
-        : "white-blue") as ArticlePillVariant,
+      pillVariant: "white-blue" as ArticlePillVariant,
       articles: categoryArticlesBySlug[category.slug] ?? [],
     }));
 

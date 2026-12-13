@@ -103,8 +103,8 @@ export function HeroSlider({
     derived.sideArticles.length > 0
       ? derived.sideArticles
       : filterArticlesForLocale(legacySideArticles ?? [], locale)
-          .filter((item) => item.id !== activeSlide.id)
-          .slice(0, 3);
+        .filter((item) => item.id !== activeSlide.id)
+        .slice(0, 3);
   const activeLocalized = localized(activeSlide, locale);
   const hasSideRail = resolvedSideArticles.length > 0;
 

@@ -70,7 +70,7 @@ export function ShowCard({ show }: ShowCardProps) {
       ref={cardRef}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
-      className="group relative aspect-[224/396] w-full min-w-0 overflow-hidden rounded-[var(--radius-card)] border border-border shadow-card transition-[transform,box-shadow] duration-300 ease-[var(--ease-out)] hover:-translate-y-1 hover:shadow-glass active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100"
+      className="group relative aspect-[9/16] w-full min-w-0 overflow-hidden rounded-[var(--radius-showcase)] border border-border shadow-card transition-[transform,box-shadow] duration-300 ease-[var(--ease-out)] hover:-translate-y-1 hover:shadow-glass active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100"
       style={{
         backgroundImage: `var(--${show.gradient})`,
         transform: tilt.active
@@ -106,7 +106,7 @@ export function ShowCard({ show }: ShowCardProps) {
       />
 
       <div className="relative z-20 flex h-full items-end justify-between gap-2 p-5">
-        <h3 className="font-heading text-xl leading-[1.08] font-bold text-on-brand">
+        <h3 className="py-[0.08em] font-heading text-xl leading-[1.15] font-bold text-brand-white">
           {localizedShow.title}
         </h3>
         <span

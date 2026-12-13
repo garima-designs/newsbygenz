@@ -54,7 +54,7 @@ export function SectionShell({
       id={id}
       aria-labelledby={resolvedHeadingId}
       className={cn(
-        "scroll-mt-[var(--header-height)] overflow-x-clip py-8 md:py-[var(--space-12)]",
+        "scroll-mt-[var(--header-height)] overflow-x-clip py-10 md:py-[var(--space-16)]",
         belowFold && "below-fold-section",
         VARIANT_CLASSES[variant],
         className
@@ -63,7 +63,7 @@ export function SectionShell({
       <Container>
         {title && headerLayout === "split" ? (
           <div className="flex flex-col gap-[var(--space-6)] lg:flex-row lg:items-center lg:gap-[var(--space-8)]">
-            <div className="lg:w-1/4 lg:shrink-0">
+            <div className="lg:w-[24%] lg:shrink-0">
               <SectionHeader
                 title={title}
                 subtitle={subtitle}

@@ -21,7 +21,7 @@ function WatchOnYouTubeCta({ href, label }: { href: string; label: string }) {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="btn-press btn-shine inline-flex min-h-11 items-center gap-2.5 rounded-pill bg-pill-red-bg px-5 py-2.5 font-heading text-sm font-bold text-pill-red-text shadow-card transition-opacity hover:opacity-95 md:min-h-10"
+      className="btn-press btn-shine inline-flex h-11 min-h-11 items-center gap-2.5 rounded-pill bg-pill-red-bg px-5 py-2.5 font-heading text-sm font-bold text-pill-red-text shadow-card transition-opacity hover:opacity-95"
     >
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="h-4 w-4 shrink-0">
         <path d="M8 5.14v14l11-7-11-7Z" />
@@ -68,6 +68,7 @@ export function OriginalsCarousel({ id, title, subtitle, videos }: OriginalsCaro
           title,
           subtitle,
           headingId,
+          dividerTone: "red",
           rightSlot: validYoutubeChannelUrl ? (
             <WatchOnYouTubeCta
               href={validYoutubeChannelUrl}

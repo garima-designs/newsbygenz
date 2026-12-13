@@ -12,6 +12,7 @@ interface SectionHeaderProps {
   actionHref?: string;
   actionLabel?: string;
   layout?: "inline" | "stacked";
+  dividerTone?: "default" | "red";
   rightSlot?: ReactNode;
   className?: string;
 }
@@ -23,6 +24,7 @@ export function SectionHeader({
   actionHref,
   actionLabel = "View all",
   layout = "inline",
+  dividerTone = "default",
   rightSlot,
   className,
 }: SectionHeaderProps) {
@@ -58,7 +60,10 @@ export function SectionHeader({
             {!isStacked && (
               <span
                 aria-hidden="true"
-                className="hidden h-7 w-px shrink-0 bg-border-strong md:block"
+                className={cn(
+                  "hidden h-7 shrink-0 md:block",
+                  dividerTone === "red" ? "w-[2px] bg-brand-red" : "w-px bg-border-strong"
+                )}
               />
             )}
             <p

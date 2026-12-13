@@ -57,7 +57,7 @@ export function VideoCard({ video }: VideoCardProps) {
             ? `${localizedVideo.title} वीडियो चलाएं`
             : `Play video: ${localizedVideo.title}`
         }
-        className="group relative aspect-[3/2] max-h-[430px] w-full min-w-0 overflow-hidden rounded-[var(--radius-card)] border border-border bg-surface text-left shadow-card transition-[transform,box-shadow] duration-300 ease-[var(--ease-out)] hover:-translate-y-1 hover:shadow-glass active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100"
+        className="group relative aspect-[3/2] w-full min-w-0 overflow-hidden rounded-[var(--radius-showcase)] border border-border bg-surface text-left shadow-card transition-[transform,box-shadow] duration-300 ease-[var(--ease-out)] hover:-translate-y-1 hover:shadow-glass active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100"
       >
         <SafeImage
           src={resolvedThumbnail}
@@ -84,31 +84,41 @@ export function VideoCard({ video }: VideoCardProps) {
         {/* Top-right circular play icon with hover pulse & scale */}
         <span
           aria-hidden="true"
-          className="absolute top-4 right-4 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full border-2 border-brand-white/90 bg-bg/35 text-on-brand backdrop-blur-sm transition-transform duration-300 ease-[var(--ease-spring)] group-hover:scale-110 group-hover:bg-brand-red motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+          className="absolute top-3.5 right-3.5 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full border-2 border-brand-white/90 bg-brand-navy/45 text-brand-white backdrop-blur-sm transition-transform duration-300 ease-[var(--ease-spring)] group-hover:scale-110 group-hover:bg-brand-red sm:top-4 sm:right-4 sm:h-12 sm:w-12 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
         >
           <span
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 rounded-full border border-brand-white/60 opacity-0 group-hover:animate-ping motion-reduce:hidden"
           />
-          <svg viewBox="0 0 24 24" fill="currentColor" className="ml-0.5 h-5 w-5">
+          <svg viewBox="0 0 24 24" fill="currentColor" className="ml-0.5 h-4 w-4 sm:h-5 sm:w-5">
             <path d="M8 5.14v14l11-7-11-7Z" />
           </svg>
         </span>
 
         {/* Bottom-left tag pill + title with red vertical bar */}
-        <span className="relative z-20 flex h-full flex-col justify-end p-5 md:p-6">
-          <span className="mb-3 flex items-center gap-2 transition-transform duration-300 ease-[var(--ease-out)] group-hover:-translate-y-1 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0">
-            <span className="rounded-md bg-pill-red-bg px-3 py-1 font-heading text-[11px] font-bold tracking-[0.06em] text-pill-red-text uppercase">
+        <span className="relative z-20 flex h-full flex-col justify-end p-4 sm:p-5 md:p-6">
+          <span className="mb-2 flex items-center gap-2 transition-transform duration-300 ease-[var(--ease-out)] group-hover:-translate-y-1 sm:mb-3 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0">
+            <span
+              className={`rounded-md bg-pill-red-bg px-2.5 py-1 font-heading text-[11px] font-bold tracking-[0.06em] text-pill-red-text sm:px-3 ${
+                /[\u0900-\u097F]/.test(localizedVideo.tag) ? "normal-case" : "uppercase"
+              }`}
+            >
               {localizedVideo.tag}
             </span>
             {video.durationLabel && (
-              <span className="text-meta rounded-pill bg-bg/70 px-2.5 py-0.5 text-on-brand backdrop-blur-sm">
+              <span className="text-meta rounded-pill bg-brand-navy/70 px-2.5 py-0.5 text-brand-white backdrop-blur-sm">
                 {video.durationLabel}
               </span>
             )}
           </span>
 
-          <span className="line-clamp-2 border-l-4 border-brand-red pl-3.5 font-heading text-lg leading-snug font-bold text-on-brand md:text-[22px]">
+          <span
+            className={`border-l-4 border-brand-red py-[0.06em] pl-3 font-heading text-[19px] font-bold text-brand-white sm:pl-3.5 sm:text-[24px] lg:text-[26px] ${
+              locale === "hi" || /[\u0900-\u097F]/.test(localizedVideo.title)
+                ? "leading-[1.45]"
+                : "leading-[1.2]"
+            }`}
+          >
             {localizedVideo.title}
           </span>
         </span>

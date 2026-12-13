@@ -49,8 +49,9 @@ export function ArticleCard({
     >
       <div
         className={cn(
-          "relative aspect-[16/10] w-full overflow-hidden bg-bg-elevated",
-          isSpotlight && "md:w-[48%] md:shrink-0 lg:w-[46%]"
+          "relative aspect-[3/2] w-full overflow-hidden rounded-t-[calc(var(--radius-card)-1px)] bg-bg-elevated",
+          isSpotlight &&
+            "md:w-[48%] md:shrink-0 md:rounded-t-none md:rounded-l-[calc(var(--radius-card)-1px)] lg:w-[46%]"
         )}
       >
         <SafeImage
@@ -64,7 +65,11 @@ export function ArticleCard({
           loading="lazy"
           placeholder={article.thumbnail.blurDataURL ? "blur" : undefined}
           blurDataURL={article.thumbnail.blurDataURL}
-          sizes={isSpotlight ? "(max-width: 768px) 100vw, 48vw" : "(max-width: 640px) 78vw, 300px"}
+          sizes={
+            isSpotlight
+              ? "(max-width: 768px) 100vw, 48vw"
+              : "(max-width: 639px) 88vw, (max-width: 1023px) 46vw, (max-width: 1535px) 320px, 360px"
+          }
           className="object-cover transition-transform duration-300 ease-[var(--ease-out)] group-hover:scale-[1.05] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
         />
         <span
@@ -104,8 +109,8 @@ export function ArticleCard({
           )}
           <h3
             className={cn(
-              "line-clamp-3 py-[0.12em] font-heading text-[16px] leading-[1.35] font-bold [overflow-wrap:anywhere] [hyphens:manual] text-text md:text-[16.5px]",
-              effectiveLang === "hi" && "leading-[1.5]",
+              "line-clamp-3 py-[0.14em] font-heading text-[18px] leading-[1.35] font-bold [overflow-wrap:anywhere] [hyphens:manual] text-text",
+              effectiveLang === "hi" && "leading-[1.52]",
               isSpotlight && "text-xl leading-snug md:text-2xl"
             )}
           >

@@ -71,12 +71,7 @@ export function CarouselArrows({
   className,
 }: CarouselArrowsProps) {
   return (
-    <div
-      className={cn(
-        "hidden items-center gap-2 md:[@media(hover:hover)_and_(pointer:fine)]:flex",
-        className
-      )}
-    >
+    <div className={cn("hidden items-center gap-2 md:flex", className)}>
       <CarouselArrowButton
         direction="prev"
         disabled={!canScrollPrev}
@@ -97,6 +92,7 @@ export interface CarouselHeaderConfig {
   title: string;
   subtitle?: string;
   headingId?: string;
+  dividerTone?: "default" | "red";
   actionHref?: string;
   actionLabel?: string;
   rightSlot?: ReactNode;
@@ -176,12 +172,12 @@ export function Carousel({
             <span
               aria-hidden="true"
               className={cn(
-                "block h-2.5 w-6 origin-center rounded-pill transition-[transform,background-color] duration-200 motion-reduce:transition-none",
+                "block h-2.5 rounded-pill transition-[width,background-color] duration-200 motion-reduce:transition-none",
                 isActive
                   ? dotColor === "red"
-                    ? "scale-x-100 bg-brand-red"
-                    : "scale-x-100 bg-brand-blue"
-                  : "scale-x-[0.38] bg-dot-inactive"
+                    ? "w-12 bg-brand-red"
+                    : "w-7 bg-brand-blue"
+                  : "w-2.5 bg-dot-inactive"
               )}
             />
           </button>
@@ -197,6 +193,7 @@ export function Carousel({
           title={header.title}
           subtitle={header.subtitle}
           headingId={header.headingId}
+          dividerTone={header.dividerTone}
           actionHref={header.actionHref}
           actionLabel={header.actionLabel}
           rightSlot={
@@ -229,6 +226,7 @@ export function Carousel({
           ref={trackRef}
           tabIndex={0}
           aria-label={`${ariaLabel} track`}
+          data-item-count={itemCount}
           data-reveal-group="true"
           data-revealed={isVisible ? "true" : "false"}
           {...trackProps}
@@ -242,25 +240,25 @@ export function Carousel({
         </div>
 
         {showOverlayArrows && canScrollPrev && (
-          <div className="absolute top-1/2 left-2 z-20 hidden -translate-y-1/2 md:[@media(hover:hover)_and_(pointer:fine)]:block">
+          <div className="absolute top-1/2 left-3 z-20 hidden -translate-y-1/2 md:block">
             <CarouselArrowButton
               direction="prev"
               disabled={!canScrollPrev}
               onClick={scrollPrev}
               sectionLabel={ariaLabel}
-              className="bg-surface-glass-strong text-text shadow-glass"
+              className="!border-black/10 !bg-brand-white !text-brand-navy shadow-glass hover:!bg-brand-white/95 hover:!text-brand-navy"
             />
           </div>
         )}
 
         {showOverlayArrows && canScrollNext && (
-          <div className="absolute top-1/2 right-2 z-20 hidden -translate-y-1/2 md:[@media(hover:hover)_and_(pointer:fine)]:block">
+          <div className="absolute top-1/2 right-3 z-20 hidden -translate-y-1/2 md:block">
             <CarouselArrowButton
               direction="next"
               disabled={!canScrollNext}
               onClick={scrollNext}
               sectionLabel={ariaLabel}
-              className="bg-surface-glass-strong text-text shadow-glass"
+              className="!border-black/10 !bg-brand-white !text-brand-navy shadow-glass hover:!bg-brand-white/95 hover:!text-brand-navy"
             />
           </div>
         )}
@@ -276,7 +274,7 @@ export function Carousel({
               disabled={!canScrollPrev}
               onClick={scrollPrev}
               sectionLabel={ariaLabel}
-              className="hidden md:[@media(hover:hover)_and_(pointer:fine)]:inline-flex"
+              className="hidden md:inline-flex"
             />
             {showDots && dotsNode}
             <CarouselArrowButton
@@ -284,7 +282,7 @@ export function Carousel({
               disabled={!canScrollNext}
               onClick={scrollNext}
               sectionLabel={ariaLabel}
-              className="hidden md:[@media(hover:hover)_and_(pointer:fine)]:inline-flex"
+              className="hidden md:inline-flex"
             />
           </div>
         )}
