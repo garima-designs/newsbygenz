@@ -19,7 +19,8 @@ export function HeroNextCard({ nextArticle, onSelectNext }: HeroNextCardProps) {
   if (!nextArticle) return null;
 
   const localizedArticle = localized(nextArticle, locale);
-  const { x, y } = nextArticle.heroImage.focalPoint;
+  const x = nextArticle.heroImage.focalPoint?.x ?? 64;
+  const y = nextArticle.heroImage.focalPoint?.y ?? 42;
 
   return (
     <div className="space-y-[var(--space-2)]">

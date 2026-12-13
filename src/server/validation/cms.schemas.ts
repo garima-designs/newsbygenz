@@ -133,9 +133,10 @@ const articleCoreFields = {
         x: z.number().min(0).max(100),
         y: z.number().min(0).max(100),
       })
-      .default({ x: 50, y: 45 }),
+      .default({ x: 64, y: 42 }),
     blurDataURL: z.string().optional(),
   }),
+  heroImageStyle: z.enum(["photo", "graphic"]).default("photo").optional(),
   thumbnail: z
     .object({
       src: z.string().trim().min(1),
@@ -212,6 +213,7 @@ export const cmsArticlePatchSchema = z
     allowComments: articleCoreFields.allowComments,
     relatedArticleIds: articleCoreFields.relatedArticleIds,
     heroImage: articleCoreFields.heroImage,
+    heroImageStyle: articleCoreFields.heroImageStyle,
     thumbnail: articleCoreFields.thumbnail,
     publishedAt: articleCoreFields.publishedAt,
     scheduledAt: articleCoreFields.scheduledAt,

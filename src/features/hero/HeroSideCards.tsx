@@ -39,7 +39,7 @@ function CompactSideCard({ article, className }: { article: Article; className?:
       </span>
       <span aria-hidden="true" className="hidden h-12 w-px shrink-0 bg-border sm:block" />
       <span className="min-w-0 flex-1">
-        <span className="text-card-title line-clamp-3 block py-[0.12em] leading-[1.45] text-text">
+        <span className="text-card-title block py-[0.08em] leading-[1.35] text-text">
           {localizedArticle.title}
         </span>
         <span className="mt-1.5 flex items-center justify-between gap-[var(--space-2)]">
@@ -81,11 +81,11 @@ export function HeroSideCards({ articles }: HeroSideCardsProps) {
       </div>
 
       {/* Tablet 768-1023px (2-col grid) & Desktop >=1024px (vertical stack: 1 large + 2 compact) */}
-      <div className="hidden gap-[var(--space-4)] md:grid md:grid-cols-2 lg:flex lg:flex-col">
+      <div className="hidden gap-[var(--space-3)] md:grid md:grid-cols-2 lg:flex lg:flex-col">
         {leadArticle && localizedLead && (
           <Link
             href={`/article/${leadArticle.slug}`}
-            className="group block rounded-[var(--radius-card)] border border-border bg-surface-glass p-[var(--space-4)] shadow-glass backdrop-blur-glass transition-[transform,box-shadow,background-color,border-color] duration-200 ease-[var(--ease-out)] hover:-translate-y-1 hover:border-border-strong hover:bg-surface-glass-strong active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0 md:col-span-2 lg:col-span-1"
+            className="group block rounded-[var(--radius-card)] border border-border bg-surface-glass p-[var(--space-3)] shadow-glass backdrop-blur-glass transition-[transform,box-shadow,background-color,border-color] duration-200 ease-[var(--ease-out)] hover:-translate-y-1 hover:border-border-strong hover:bg-surface-glass-strong active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0 md:col-span-2 lg:col-span-1 xl:p-[var(--space-4)]"
           >
             <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[var(--radius-thumb)] bg-surface">
               <SafeImage
@@ -99,13 +99,13 @@ export function HeroSideCards({ articles }: HeroSideCardsProps) {
                 style={{ objectPosition: `${leadFocal.x}% ${leadFocal.y}%` }}
               />
             </div>
-            <h2 className="text-card-title-lg mt-[var(--space-3)] line-clamp-3 py-[0.12em] leading-[1.42] text-text">
+            <h2 className="text-card-title-lg mt-[var(--space-3)] py-[0.08em] leading-[1.35] text-text">
               {localizedLead.title}
             </h2>
-            <p className="text-body mt-[var(--space-2)] line-clamp-3 text-[13px] leading-snug text-muted">
+            <p className="text-body mt-[var(--space-1)] line-clamp-2 text-[13px] leading-snug text-muted">
               {localizedLead.excerpt}
             </p>
-            <div className="mt-[var(--space-3)] flex items-center justify-between gap-[var(--space-2)]">
+            <div className="mt-[var(--space-2)] flex items-center justify-between gap-[var(--space-2)]">
               <p className="text-meta text-muted">
                 {formatReadTime(leadArticle.readTimeMinutes, locale)}
               </p>

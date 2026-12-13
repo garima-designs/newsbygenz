@@ -45,11 +45,12 @@ const articleSchema = new Schema(
       caption: { type: String, default: "" },
       credit: { type: String, default: "" },
       focalPoint: {
-        x: { type: Number, min: 0, max: 100, default: 50 },
-        y: { type: Number, min: 0, max: 100, default: 45 },
+        x: { type: Number, min: 0, max: 100, default: 64 },
+        y: { type: Number, min: 0, max: 100, default: 42 },
       },
       blurDataURL: { type: String },
     },
+    heroImageStyle: { type: String, enum: ["photo", "graphic"], default: "photo" },
     thumbnail: {
       src: { type: String, required: true },
       alt: { type: String, required: true },

@@ -114,7 +114,7 @@ export function HeroSlider({
       aria-label={messages.hero.carouselAria}
       tabIndex={0}
       {...containerProps}
-      className="relative overflow-hidden bg-bg pt-[var(--space-4)] pb-[var(--space-8)] focus:outline-none md:pt-[var(--space-6)] lg:-mt-[148px] lg:flex lg:min-h-[clamp(660px,calc(100svh-40px),820px)] lg:flex-col lg:justify-center lg:pt-[188px] lg:pb-[var(--space-8)]"
+      className="relative overflow-hidden bg-bg pt-[var(--space-4)] pb-[var(--space-6)] focus:outline-none md:pt-[var(--space-6)] lg:-mt-[148px] lg:flex lg:min-h-[clamp(620px,100svh,860px)] lg:flex-col lg:justify-center lg:pt-[156px] lg:pb-[var(--space-6)]"
     >
       {/* Single Responsive Hero Background behind Hero */}
       <HeroBackground slides={slides} activeIndex={safeIndex} nextIndex={nextIndex} />
@@ -129,15 +129,15 @@ export function HeroSlider({
       </p>
 
       {/* Main Hero Grid */}
-      <Container className="relative z-30 -mt-8 flex flex-1 flex-col justify-center gap-[var(--space-6)] md:-mt-10 lg:mt-0 lg:flex-row lg:items-center lg:justify-between lg:gap-[var(--space-8)]">
+      <Container className="relative z-30 -mt-8 flex flex-1 flex-col justify-center gap-[var(--space-5)] md:-mt-10 lg:mt-0 lg:flex-row lg:items-center lg:justify-between lg:gap-[var(--space-8)]">
         {/* Left Column: Story Content + Pagination + balanced Next Preview */}
         <div
           className={cn(
-            "flex min-w-0 flex-1 flex-col justify-between gap-[var(--space-6)] lg:min-h-[396px]",
-            hasSideRail ? "lg:max-w-[56%] xl:max-w-[58%]" : "max-w-3xl lg:w-[70%] xl:w-[62%]"
+            "flex min-w-0 flex-1 flex-col justify-between gap-[var(--space-4)] lg:min-h-[372px]",
+            hasSideRail ? "lg:max-w-[52%] xl:max-w-[680px]" : "max-w-3xl lg:w-[68%] xl:w-[60%]"
           )}
         >
-          <div className="flex min-h-[210px] flex-col justify-between gap-[var(--space-4)] sm:min-h-[235px] lg:min-h-[268px]">
+          <div className="flex min-h-[200px] flex-col justify-between gap-[var(--space-3)] sm:min-h-[224px] lg:min-h-[248px]">
             <HeroContent article={activeSlide} />
             <HeroPagination
               slides={slides}

@@ -431,6 +431,7 @@ export async function createAdminArticle(actor: UserDto, rawInput: unknown) {
     author: effectiveAuthorId,
     coAuthors: data.coAuthorIds ?? [],
     heroImage: resolvedHeroImage,
+    heroImageStyle: data.heroImageStyle ?? "photo",
     thumbnail: resolvedThumbnail,
     status: effectiveStatus,
     reviewRequested: Boolean(data.reviewRequested),
@@ -636,6 +637,9 @@ export async function updateAdminArticle(actor: UserDto, articleId: string, rawI
         blurDataURL: data.heroImage.blurDataURL,
       };
     }
+  }
+  if (data.heroImageStyle !== undefined) {
+    existing.heroImageStyle = data.heroImageStyle;
   }
   if (data.thumbnail) {
     const thumbFallbackAlt = existing.heroImage?.alt || existing.title || "Editorial photograph";
@@ -892,6 +896,8 @@ export async function duplicateAdminArticle(actor: UserDto, articleId: string) {
     tags: source.tags ?? [],
     author: actor.role === "author" ? actor.id : source.author,
     heroImage: source.heroImage,
+    heroImageStyle:
+      (source as { heroImageStyle?: "photo" | "graphic" }).heroImageStyle ?? "photo",
     thumbnail: source.thumbnail,
     status: "draft",
     isFeatured: false,

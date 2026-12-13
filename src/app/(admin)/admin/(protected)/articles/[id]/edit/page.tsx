@@ -106,10 +106,12 @@ async function EditArticleContent({ params }: { params: Promise<{ id: string }> 
           caption: doc.heroImage?.caption ?? "",
           credit: doc.heroImage?.credit ?? "",
           focalPoint: {
-            x: doc.heroImage?.focalPoint?.x ?? 50,
-            y: doc.heroImage?.focalPoint?.y ?? 45,
+            x: doc.heroImage?.focalPoint?.x ?? 64,
+            y: doc.heroImage?.focalPoint?.y ?? 42,
           },
         },
+        heroImageStyle:
+          (doc as { heroImageStyle?: string }).heroImageStyle === "graphic" ? "graphic" : "photo",
         thumbnailSrc:
           doc.thumbnail?.src && doc.thumbnail.src !== doc.heroImage?.src ? doc.thumbnail.src : "",
         status: doc.status as "draft" | "published" | "scheduled" | "archived",

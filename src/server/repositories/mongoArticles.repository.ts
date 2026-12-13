@@ -183,11 +183,12 @@ export function mapMongoDocToArticle(doc: Record<string, unknown>): Article {
       caption: hero.caption ? String(hero.caption) : undefined,
       credit: hero.credit ? String(hero.credit) : undefined,
       focalPoint: {
-        x: Number(focal.x ?? 50),
-        y: Number(focal.y ?? 45),
+        x: Number(focal.x ?? 64),
+        y: Number(focal.y ?? 42),
       },
       blurDataURL: hero.blurDataURL ? String(hero.blurDataURL) : undefined,
     },
+    heroImageStyle: doc.heroImageStyle === "graphic" ? "graphic" : "photo",
     thumbnail: {
       src: String(thumb.src ?? hero.src ?? ""),
       alt: String(thumb.alt ?? doc.title ?? ""),

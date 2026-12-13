@@ -94,6 +94,7 @@ export interface Article {
   publishedAt: string;
   updatedAt?: string;
   heroImage: ArticleHeroImage;
+  heroImageStyle?: "photo" | "graphic";
   thumbnail: ArticleThumbnail;
   isFeatured: boolean;
   featuredOrder: number;

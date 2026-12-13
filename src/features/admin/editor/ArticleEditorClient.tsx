@@ -101,6 +101,7 @@ export interface EditorInitialArticle {
     credit: string;
     focalPoint: { x: number; y: number };
   };
+  heroImageStyle?: "photo" | "graphic";
   thumbnailSrc?: string;
   status: "draft" | "published" | "scheduled" | "archived";
   reviewRequested?: boolean;
@@ -218,6 +219,7 @@ export function ArticleEditorClient({
         alt: enDerivedAlt,
         credit: "",
       },
+      heroImageStyle: form.heroImageStyle ?? "photo",
       translations: {
         hi: {
           title: form.titleHi || "",
@@ -2149,7 +2151,41 @@ export function ArticleEditorClient({
               </div>
             )}
 
-            {/* 3. Caption (per active language) */}
+            {/* 3. Hero image style ("Photo" vs "Graphic") */}
+            <div>
+              <span className="mb-1.5 block text-xs font-medium text-muted">
+                Hero image style
+              </span>
+              <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-border bg-[var(--admin-card-subtle)] p-1">
+                {(
+                  [
+                    { value: "photo", label: "Photo (Full-bleed)" },
+                    { value: "graphic", label: "Graphic (Right 60%)" },
+                  ] as const
+                ).map((opt) => {
+                  const active = (form.heroImageStyle ?? "photo") === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => updateField("heroImageStyle", opt.value)}
+                      className={cn(
+                        "rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors",
+                        active ? "bg-brand-blue text-on-brand" : "text-muted hover:text-text"
+                      )}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-1 text-[11px] text-muted">
+                Use &ldquo;Graphic&rdquo; for infographics/posters with embedded text so it stays
+                sharp on the right without sitting behind the headline.
+              </p>
+            </div>
+
+            {/* 4. Caption (per active language) */}
             <div>
               <label
                 htmlFor="art-hero-caption"
