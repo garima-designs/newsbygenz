@@ -358,6 +358,7 @@ export const categoryDeleteSchema = z.object({
 
 export const tagInputSchema = z.object({
   name: z.string().trim().min(1, "Tag name required.").max(40),
+  nameHi: z.string().trim().max(60).optional().default(""),
   slug: z.string().trim().regex(slugPattern, "Valid slug required.").max(48).optional(),
 });
 

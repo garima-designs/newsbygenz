@@ -91,6 +91,7 @@ async function EditArticleContent({ params }: { params: Promise<{ id: string }> 
         },
         category: doc.category,
         tag: doc.tag ?? "",
+        tagHi: doc.tagHi ?? "",
         tags: doc.tags ?? [],
         authorId: doc.author.toString(),
         coAuthorIds: Array.isArray(doc.coAuthors) ? doc.coAuthors.map((c) => String(c)) : [],

@@ -3,6 +3,7 @@ import { Schema, model, models, type InferSchemaType, type Model, type Types } f
 const tagSchema = new Schema(
   {
     name: { type: String, required: true, trim: true },
+    nameHi: { type: String, trim: true, default: "" },
     slug: { type: String, required: true, unique: true, trim: true, lowercase: true },
     lastUsedAt: { type: Date, default: null },
   },

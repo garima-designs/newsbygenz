@@ -60,6 +60,7 @@ async function NewArticleContent() {
         },
         category: firstCat?.slug ?? "politiq",
         tag: firstCat?.subTags[0] ?? "",
+        tagHi: "",
         tags: [],
         authorId: preferredAuthor,
         heroImage: {

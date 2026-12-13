@@ -214,7 +214,7 @@ export function CategoryPageView({
             )}
           </div>
         ) : (
-          <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6 lg:grid-cols-4">
+          <div className="mt-8 grid auto-rows-fr grid-cols-1 items-stretch gap-5 md:grid-cols-2 md:gap-6 lg:grid-cols-4">
             {gridArticles.map((article) => (
               <ArticleCard
                 key={article.id}

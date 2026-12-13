@@ -407,6 +407,7 @@ export async function listAdminTags(params?: { search?: string; tab?: "all" | "u
     return {
       id: t._id.toString(),
       name: t.name,
+      nameHi: (t as { nameHi?: string }).nameHi ?? "",
       slug: t.slug,
       articleCount: usage.count,
       lastUsedAt: usage.lastUsed
@@ -442,6 +443,7 @@ export async function createOrUpdateTag(actor: UserDto, rawInput: unknown, tagId
   const parsed = tagInputSchema.safeParse(rawInput);
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Invalid tag data.");
   const name = parsed.data.name;
+  const nameHi = parsed.data.nameHi?.trim() || "";
   const slug = parsed.data.slug || slugify(name);
   if (!slug) throw new Error("Invalid tag slug.");
 
@@ -450,6 +452,7 @@ export async function createOrUpdateTag(actor: UserDto, rawInput: unknown, tagId
     if (!existing) throw new Error("Tag not found.");
     const oldName = existing.name;
     existing.name = name;
+    existing.nameHi = nameHi;
     existing.slug = slug;
     await existing.save();
     if (oldName !== name) {
@@ -457,12 +460,17 @@ export async function createOrUpdateTag(actor: UserDto, rawInput: unknown, tagId
       await ArticleModel.updateMany({ tag: oldName }, { $set: { tag: name } });
     }
     invalidateContentTags({ tags: [slug, oldName] });
-    return { id: existing._id.toString(), name: existing.name, slug: existing.slug };
+    return {
+      id: existing._id.toString(),
+      name: existing.name,
+      nameHi: existing.nameHi ?? "",
+      slug: existing.slug,
+    };
   }
 
   const dup = await TagModel.exists({ slug });
   if (dup) throw new Error(`Tag "${slug}" already exists.`);
-  const created = await TagModel.create({ name, slug });
+  const created = await TagModel.create({ name, nameHi, slug });
   await recordAuditLog({
     actor,
     action: "create",
@@ -470,7 +478,12 @@ export async function createOrUpdateTag(actor: UserDto, rawInput: unknown, tagId
     targetId: created._id.toString(),
     summary: `Created tag #${created.name}`,
   });
-  return { id: created._id.toString(), name: created.name, slug: created.slug };
+  return {
+    id: created._id.toString(),
+    name: created.name,
+    nameHi: created.nameHi ?? "",
+    slug: created.slug,
+  };
 }
 
 export async function mergeAdminTags(actor: UserDto, rawInput: unknown) {

@@ -34,6 +34,8 @@ export function ArticleCard({
       ? article.translations.hi.readTimeMinutes
       : article.readTimeMinutes;
   const isSpotlight = layout === "spotlight";
+  const hasDevanagariBadge = /[\u0900-\u097F]/.test(badgeLabel);
+  const pillTextClass = hasDevanagariBadge || locale === "hi" ? "normal-case" : "uppercase";
 
   return (
     <Link
@@ -74,7 +76,8 @@ export function ArticleCard({
       {!isSpotlight && (
         <span
           className={cn(
-            "relative z-10 -mt-3.5 ml-4 self-start rounded-pill px-3.5 py-1 font-heading text-[11px] font-bold tracking-[0.06em] uppercase shadow-card transition-transform duration-300 ease-[var(--ease-out)] group-hover:-translate-y-1 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0",
+            "relative z-10 -mt-3.5 ml-4 self-start rounded-pill px-3.5 py-1 font-heading text-[11px] font-bold tracking-[0.06em] shadow-card transition-transform duration-300 ease-[var(--ease-out)] group-hover:-translate-y-1 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0",
+            pillTextClass,
             pillVariant === "red-white"
               ? "bg-pill-red-bg text-pill-red-text"
               : "border border-border bg-pill-white-bg text-pill-white-text"
@@ -89,7 +92,8 @@ export function ArticleCard({
           {isSpotlight && (
             <span
               className={cn(
-                "mb-3 inline-flex rounded-pill px-3.5 py-1 font-heading text-[11px] font-bold tracking-[0.06em] uppercase shadow-card",
+                "mb-3 inline-flex rounded-pill px-3.5 py-1 font-heading text-[11px] font-bold tracking-[0.06em] shadow-card",
+                pillTextClass,
                 pillVariant === "red-white"
                   ? "bg-pill-red-bg text-pill-red-text"
                   : "border border-border bg-pill-white-bg text-pill-white-text"
@@ -100,8 +104,8 @@ export function ArticleCard({
           )}
           <h3
             className={cn(
-              "line-clamp-3 py-[0.08em] font-heading text-[16px] leading-[1.35] font-bold text-text md:text-[16.5px]",
-              effectiveLang === "hi" && "leading-[1.55]",
+              "line-clamp-3 py-[0.12em] font-heading text-[16px] leading-[1.35] font-bold [overflow-wrap:anywhere] [hyphens:manual] text-text md:text-[16.5px]",
+              effectiveLang === "hi" && "leading-[1.5]",
               isSpotlight && "text-xl leading-snug md:text-2xl"
             )}
           >

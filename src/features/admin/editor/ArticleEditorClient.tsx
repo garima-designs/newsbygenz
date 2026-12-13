@@ -91,6 +91,7 @@ export interface EditorInitialArticle {
   translationsHi?: EditorHindiTranslation;
   category: string;
   tag: string;
+  tagHi?: string;
   tags: string[];
   authorId: string;
   coAuthorIds?: string[];
@@ -1945,6 +1946,22 @@ export function ArticleEditorClient({
                     </option>
                   ))}
                 </select>
+              </div>
+            )}
+
+            {editorLangTab === "hi" && (
+              <div>
+                <label htmlFor="art-tag-hi" className="mb-1 block text-xs font-semibold text-text">
+                  Tag (Hindi / हिन्दी)
+                </label>
+                <input
+                  id="art-tag-hi"
+                  lang="hi"
+                  value={form.tagHi ?? ""}
+                  onChange={(e) => updateField("tagHi", e.target.value)}
+                  placeholder="उदा. राजनीति, स्टार्टअप..."
+                  className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
+                />
               </div>
             )}
 

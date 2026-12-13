@@ -4,8 +4,8 @@ import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
 import { SectionShell } from "@/components/layout/SectionShell";
 import { Carousel } from "@/components/ui/Carousel";
 import { useLocale, useMessages } from "@/i18n/context";
-import { filterArticlesForLocale } from "@/i18n/localized";
 import { resolveCategoryDisplayName } from "@/lib/categories.config";
+import { filterArticlesForLocale, localized } from "@/i18n/localized";
 import type { Article } from "@/types";
 import { ArticleCard, type ArticlePillVariant } from "./ArticleCard";
 
@@ -68,7 +68,10 @@ export function ArticleCarouselSection({
             activeCategories,
             messages.categories
           );
-          const badgeLabel = pillMode === "tag" ? (article.tag ?? categoryLabel) : categoryLabel;
+          const badgeLabel =
+            pillMode === "tag"
+              ? localized(article, locale).tag || categoryLabel
+              : categoryLabel;
 
           return (
             <ArticleCard

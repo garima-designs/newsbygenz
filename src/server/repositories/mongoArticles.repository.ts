@@ -9,6 +9,7 @@ import {
   AuditLogModel,
   CategoryModel,
   ShowModel,
+  TagModel,
   UserModel,
   VideoModel,
 } from "@/server/models";
@@ -28,6 +29,39 @@ function warnDbUnavailableOnce(reason: string) {
 }
 
 const AUTHOR_PUBLIC_SELECT = "name nameHi slug avatar bio bioHi authorTitle authorTitleHi";
+
+async function enrichArticlesWithTagHi(articles: Article[]): Promise<Article[]> {
+  const missingNames = Array.from(
+    new Set(
+      articles
+        .filter((a) => a.tag?.trim() && !a.tagHi?.trim())
+        .map((a) => a.tag!.trim())
+    )
+  );
+  if (missingNames.length === 0) return articles;
+
+  const tagDocs = await TagModel.find({
+    name: { $in: missingNames },
+    nameHi: { $exists: true, $ne: "" },
+  })
+    .select("name nameHi")
+    .lean();
+
+  if (tagDocs.length === 0) return articles;
+
+  const byLowerName = new Map(
+    tagDocs
+      .map((t) => [t.name.toLowerCase(), (t as { nameHi?: string }).nameHi?.trim() || ""] as const)
+      .filter(([, hi]) => Boolean(hi))
+  );
+  if (byLowerName.size === 0) return articles;
+
+  return articles.map((a) => {
+    if (!a.tag?.trim() || a.tagHi?.trim()) return a;
+    const resolvedHi = byLowerName.get(a.tag.trim().toLowerCase());
+    return resolvedHi ? { ...a, tagHi: resolvedHi } : a;
+  });
+}
 
 function buildLocaleMongoFilter(locale?: Locale): Record<string, unknown> {
   if (locale === "en") {
@@ -297,9 +331,10 @@ export class MongoArticleRepository implements ArticleRepository {
         const mapped = docs.map((d) =>
           mapMongoDocToArticle(d as unknown as Record<string, unknown>)
         );
-        return (
+        const filtered = (
           locale ? mapped.filter((a) => isArticleAvailableInLocale(a, locale)) : mapped
         ).slice(0, HERO_FEATURED_SLOTS);
+        return enrichArticlesWithTagHi(filtered);
       },
       [],
       "getHeroArticles"
@@ -324,9 +359,10 @@ export class MongoArticleRepository implements ArticleRepository {
         const mapped = docs.map((d) =>
           mapMongoDocToArticle(d as unknown as Record<string, unknown>)
         );
-        return (
+        const filtered = (
           locale ? mapped.filter((a) => isArticleAvailableInLocale(a, locale)) : mapped
         ).slice(0, HERO_SIDE_CARD_COUNT);
+        return enrichArticlesWithTagHi(filtered);
       },
       [],
       "getHeroSideArticles"
@@ -346,7 +382,7 @@ export class MongoArticleRepository implements ArticleRepository {
           .populate("author", AUTHOR_PUBLIC_SELECT)
           .lean();
 
-        return docs
+        const latest = docs
           .map((d) => mapMongoDocToArticle(d as unknown as Record<string, unknown>))
           .filter((a) => !locale || isArticleAvailableInLocale(a, locale))
           .sort((a, b) => {
@@ -356,6 +392,7 @@ export class MongoArticleRepository implements ArticleRepository {
             return new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime();
           })
           .slice(0, safeLimit);
+        return enrichArticlesWithTagHi(latest);
       },
       [],
       "getLatest"
@@ -383,7 +420,9 @@ export class MongoArticleRepository implements ArticleRepository {
         const mapped = docs
           .map((d) => mapMongoDocToArticle(d as unknown as Record<string, unknown>))
           .filter((a) => !locale || isArticleAvailableInLocale(a, locale));
-        return limit !== undefined ? mapped.slice(offset, offset + limit) : mapped.slice(offset);
+        const sliced =
+          limit !== undefined ? mapped.slice(offset, offset + limit) : mapped.slice(offset);
+        return enrichArticlesWithTagHi(sliced);
       },
       [],
       "getByCategory"
@@ -422,7 +461,7 @@ export class MongoArticleRepository implements ArticleRepository {
         const mapped = docs
           .map((d) => mapMongoDocToArticle(d as unknown as Record<string, unknown>))
           .filter((a) => !locale || isArticleAvailableInLocale(a, locale));
-        return mapped.slice(0, safeLimit);
+        return enrichArticlesWithTagHi(mapped.slice(0, safeLimit));
       },
       [],
       "getByTag"
@@ -442,7 +481,10 @@ export class MongoArticleRepository implements ArticleRepository {
           .populate("coAuthors", AUTHOR_PUBLIC_SELECT)
           .lean();
         if (!doc) return null;
-        return mapMongoDocToArticle(doc as unknown as Record<string, unknown>);
+        const [enriched] = await enrichArticlesWithTagHi([
+          mapMongoDocToArticle(doc as unknown as Record<string, unknown>),
+        ]);
+        return enriched ?? null;
       },
       null,
       "getBySlug"
@@ -504,7 +546,7 @@ export class MongoArticleRepository implements ArticleRepository {
           candidates,
           Math.max(0, safeLimit - manualRelated.length)
         );
-        return [...manualRelated, ...autoRanked];
+        return enrichArticlesWithTagHi([...manualRelated, ...autoRanked]);
       },
       [],
       "getRelated"

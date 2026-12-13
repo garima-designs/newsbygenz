@@ -20,6 +20,7 @@ import { useAdminFeedback } from "../components/AdminToast";
 interface TagItem {
   id: string;
   name: string;
+  nameHi?: string;
   slug: string;
   articleCount: number;
   lastUsedAt: string | null;
@@ -46,6 +47,7 @@ export function TagsManagerClient({ initialData }: { initialData: TagsPayload })
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<TagItem | null>(null);
   const [name, setName] = useState("");
+  const [nameHi, setNameHi] = useState("");
   const [slug, setSlug] = useState("");
   const [mergeTargetId, setMergeTargetId] = useState("");
   const [mergeModalOpen, setMergeModalOpen] = useState(false);
@@ -65,7 +67,7 @@ export function TagsManagerClient({ initialData }: { initialData: TagsPayload })
     const res = await fetch(url, {
       method,
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ name, slug: slug || slugify(name) }),
+      body: JSON.stringify({ name, nameHi: nameHi.trim(), slug: slug || slugify(name) }),
     });
     if (res.ok) {
       notify(editing ? "Tag updated." : "Tag created.", "success");
@@ -138,6 +140,7 @@ export function TagsManagerClient({ initialData }: { initialData: TagsPayload })
           onClick={() => {
             setEditing(null);
             setName("");
+            setNameHi("");
             setSlug("");
             setModalOpen(true);
           }}
@@ -285,6 +288,7 @@ export function TagsManagerClient({ initialData }: { initialData: TagsPayload })
                         onClick={() => {
                           setEditing(tag);
                           setName(tag.name);
+                          setNameHi(tag.nameHi ?? "");
                           setSlug(tag.slug);
                           setModalOpen(true);
                         }}
@@ -332,6 +336,18 @@ export function TagsManagerClient({ initialData }: { initialData: TagsPayload })
                   setName(e.target.value);
                   if (!editing) setSlug(slugify(e.target.value));
                 }}
+                className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-text">
+                Hindi Name (हिन्दी)
+              </label>
+              <input
+                lang="hi"
+                value={nameHi}
+                onChange={(e) => setNameHi(e.target.value)}
+                placeholder="उदा. संसद, अर्थव्यवस्था..."
                 className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text"
               />
             </div>

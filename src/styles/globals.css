@@ -101,6 +101,7 @@
     background-color: var(--bg);
     color: var(--text);
     font-family: var(--font-sans);
+    hyphens: manual;
     overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -118,7 +119,7 @@
     }
   }
 
-  /* Hindi (Devanagari) typographic adjustments: subset=devanagari 800, >=1.4 heading / >=1.7 body leading, zero tracking & zero synthetic italic */
+  /* Hindi (Devanagari) typographic adjustments: subset=devanagari bold, >=1.45 heading / >=1.7 body leading, zero tracking & zero uppercase/synthetic italic */
   :lang(hi) {
     --font-display: var(--font-devanagari), system-ui, sans-serif;
     --font-display-alt: var(--font-devanagari), system-ui, sans-serif;
@@ -131,7 +132,13 @@
     letter-spacing: 0 !important;
   }
 
+  :lang(hi) .uppercase,
+  :lang(hi) [class*="uppercase"] {
+    text-transform: none !important;
+  }
+
   :lang(hi) .font-display,
+  :lang(hi) .font-heading,
   :lang(hi) .text-hero,
   :lang(hi) .text-section-title,
   :lang(hi) h1,
@@ -139,11 +146,11 @@
   :lang(hi) h3,
   :lang(hi) h4 {
     font-family: var(--font-devanagari), system-ui, sans-serif;
-    font-weight: 800;
+    font-weight: 700;
     line-height: 1.45;
     padding-block: 0.08em;
     overflow: visible;
-    text-transform: none;
+    text-transform: none !important;
     font-style: normal;
     letter-spacing: 0 !important;
   }

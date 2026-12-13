@@ -229,7 +229,7 @@ export function ArticlePageView({
               </Link>
               {localizedArticle.tag && (
                 <Link
-                  href={`/tag/${slugify(localizedArticle.tag)}`}
+                  href={`/tag/${slugify(article.tag || localizedArticle.tag)}`}
                   className={getPillClassName("blue", "sm")}
                 >
                   {localizedArticle.tag}
@@ -784,7 +784,7 @@ export function ArticlePageView({
                 : "No related follow-up stories published yet."}
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6 lg:grid-cols-4">
+            <div className="grid auto-rows-fr grid-cols-1 items-stretch gap-5 md:grid-cols-2 md:gap-6 lg:grid-cols-4">
               {filteredRelated.slice(0, 6).map((rel) => (
                 <ArticleCard
                   key={rel.id}

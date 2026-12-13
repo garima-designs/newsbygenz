@@ -38,7 +38,7 @@ export function SectionHeader({
     >
       <div
         className={cn(
-          "flex min-w-0 flex-col gap-3",
+          "flex min-w-0 flex-1 flex-col gap-3",
           !isStacked && "md:flex-row md:items-center md:gap-5"
         )}
       >
@@ -61,7 +61,12 @@ export function SectionHeader({
                 className="hidden h-7 w-px shrink-0 bg-border-strong md:block"
               />
             )}
-            <p className="text-body max-w-xl text-muted">{subtitle}</p>
+            <p
+              title={subtitle}
+              className="text-body line-clamp-2 min-w-0 max-w-2xl py-[0.06em] text-muted"
+            >
+              {subtitle}
+            </p>
           </>
         )}
       </div>
