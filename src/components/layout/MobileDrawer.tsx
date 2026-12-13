@@ -203,8 +203,39 @@ export function MobileDrawer({
   const drawerRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const scrollListRef = useRef<HTMLDivElement>(null);
   const wasOpenRef = useRef(false);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const [scrollFade, setScrollFade] = useState<{ top: boolean; bottom: boolean }>({
+    top: false,
+    bottom: false,
+  });
+
+  useEffect(() => {
+    const el = scrollListRef.current;
+    if (!open || !el) return;
+
+    function syncScrollFade() {
+      const node = scrollListRef.current;
+      if (!node) return;
+      const top = node.scrollTop > 4;
+      const bottom = node.scrollTop + node.clientHeight < node.scrollHeight - 4;
+      setScrollFade((prev) =>
+        prev.top === top && prev.bottom === bottom ? prev : { top, bottom }
+      );
+    }
+
+    const rafId = window.requestAnimationFrame(syncScrollFade);
+    el.addEventListener("scroll", syncScrollFade, { passive: true });
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(syncScrollFade) : null;
+    ro?.observe(el);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      el.removeEventListener("scroll", syncScrollFade);
+      ro?.disconnect();
+    };
+  }, [open, orderedCategories.length]);
 
   // Unmount panel cleanly after mirrored exit animation finishes
   useEffect(() => {
@@ -355,7 +386,7 @@ export function MobileDrawer({
         )}
       >
         {/* Top Header Row */}
-        <div className="flex shrink-0 items-center justify-between gap-[var(--space-3)] border-b border-border pt-[max(var(--space-4),env(safe-area-inset-top))] pr-[var(--space-4)] pb-[var(--space-4)] pl-[max(var(--space-4),env(safe-area-inset-left))]">
+        <div className="flex shrink-0 items-center justify-between gap-[var(--space-3)] border-b border-border pt-[max(0.75rem,env(safe-area-inset-top))] pr-[var(--space-4)] pb-3 pl-[max(var(--space-4),env(safe-area-inset-left))]">
           <Link
             href="/"
             onClick={(event) => {
@@ -367,7 +398,7 @@ export function MobileDrawer({
           >
             <Logo
               variant="horizontal"
-              width={186}
+              width={164}
               darkSurface="glow"
               customSrc={settings.logoLightUrl}
               customDarkSrc={settings.logoDarkUrl}
@@ -377,6 +408,7 @@ export function MobileDrawer({
             ref={closeButtonRef}
             aria-label={messages.header.menuCloseAria}
             onClick={onClose}
+            className="h-10 w-10"
           >
             <svg
               viewBox="0 0 24 24"
@@ -393,9 +425,35 @@ export function MobileDrawer({
           </IconButton>
         </div>
 
-        {/* Scrollable Content Groups */}
-        <div className="flex-1 space-y-[var(--space-6)] overflow-y-auto overscroll-contain pt-[var(--space-4)] pr-[var(--space-4)] pb-[var(--space-6)] pl-[max(var(--space-4),env(safe-area-inset-left))]">
-          {/* Search Bar (44px) */}
+        {/* Scrollable List Area (compact so all groups fit at 900px height without scrolling; vertical fade masks when overflowing on shorter screens) */}
+        <div
+          ref={scrollListRef}
+          style={
+            scrollFade.top && scrollFade.bottom
+              ? {
+                  maskImage:
+                    "linear-gradient(to bottom, transparent 0%, #000 18px, #000 calc(100% - 18px), transparent 100%)",
+                  WebkitMaskImage:
+                    "linear-gradient(to bottom, transparent 0%, #000 18px, #000 calc(100% - 18px), transparent 100%)",
+                }
+              : scrollFade.top
+                ? {
+                    maskImage: "linear-gradient(to bottom, transparent 0%, #000 18px, #000 100%)",
+                    WebkitMaskImage:
+                      "linear-gradient(to bottom, transparent 0%, #000 18px, #000 100%)",
+                  }
+                : scrollFade.bottom
+                  ? {
+                      maskImage:
+                        "linear-gradient(to bottom, #000 0%, #000 calc(100% - 18px), transparent 100%)",
+                      WebkitMaskImage:
+                        "linear-gradient(to bottom, #000 0%, #000 calc(100% - 18px), transparent 100%)",
+                    }
+                  : undefined
+          }
+          className="min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain pt-2.5 pr-[var(--space-4)] pb-3 pl-[max(var(--space-4),env(safe-area-inset-left))]"
+        >
+          {/* Search Bar (40px) */}
           <form
             role="search"
             onSubmit={(event: FormEvent) => {
@@ -430,7 +488,7 @@ export function MobileDrawer({
               value={searchValue}
               onChange={(event) => setSearchValue(event.target.value)}
               placeholder={messages.header.searchPlaceholder}
-              className="h-11 w-full rounded-[var(--radius-control)] border border-border bg-surface-glass pr-10 pl-10 text-sm text-text placeholder:text-muted focus:border-border-strong focus:outline-none"
+              className="h-10 w-full rounded-[var(--radius-control)] border border-border bg-surface-glass pr-9 pl-10 text-sm text-text placeholder:text-muted focus:border-border-strong focus:outline-none"
             />
             {searchValue.length > 0 && (
               <button
@@ -440,7 +498,7 @@ export function MobileDrawer({
                   searchInputRef.current?.focus();
                 }}
                 aria-label={messages.header.searchClearAria}
-                className="btn-press absolute right-1.5 inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-muted transition-colors hover:bg-surface-muted hover:text-text"
+                className="btn-press absolute right-1.5 inline-flex h-7 w-7 items-center justify-center rounded-[8px] text-muted transition-colors hover:bg-surface-muted hover:text-text"
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -458,15 +516,15 @@ export function MobileDrawer({
             )}
           </form>
 
-          {/* Sections Group */}
+          {/* Sections Group (44px rows) */}
           <nav
             aria-label={messages.header.drawerNavAria}
             className={cn(
-              "space-y-[var(--space-1)] border-t border-border pt-[var(--space-4)]",
+              "space-y-0.5 border-t border-border pt-2.5",
               !closing && "motion-drawer-stagger"
             )}
           >
-            <p className="text-meta px-[var(--space-2)] pb-[var(--space-2)] text-muted">
+            <p className="text-meta px-[var(--space-2)] pb-1 text-muted">
               {messages.header.sectionsHeading}
             </p>
             {navItems.map((item, idx) => {
@@ -487,8 +545,8 @@ export function MobileDrawer({
                   aria-current={isActive ? "page" : undefined}
                   style={{ "--drawer-idx": idx } as CSSProperties}
                   className={cn(
-                    "group relative flex min-h-12 items-center justify-between gap-[var(--space-3)] rounded-[var(--radius-control)] px-[var(--space-3)] py-2 font-heading text-[15px] font-semibold transition-[background-color,color,transform] duration-200 ease-out focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100",
-                    isHindi && "leading-[1.5] tracking-normal",
+                    "group relative flex min-h-11 items-center justify-between gap-[var(--space-3)] rounded-[var(--radius-control)] px-[var(--space-3)] py-1 font-heading text-[14.5px] font-semibold transition-[background-color,color,transform] duration-200 ease-out focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100",
+                    isHindi && "leading-[1.45] tracking-normal",
                     isActive
                       ? "bg-brand-blue/12 font-bold text-brand-blue dark:bg-brand-blue/25 dark:text-on-brand"
                       : "text-text hover:bg-surface-muted/70"
@@ -498,7 +556,7 @@ export function MobileDrawer({
                     {isActive && (
                       <span
                         aria-hidden="true"
-                        className="h-6 w-[3px] shrink-0 rounded-full bg-brand-red"
+                        className="h-5 w-[3px] shrink-0 rounded-full bg-brand-red"
                       />
                     )}
                     {item.isHome ? (
@@ -526,7 +584,7 @@ export function MobileDrawer({
           {/* More Group */}
           <nav
             aria-label={messages.header.drawerSecondaryAria}
-            className="space-y-[var(--space-3)] border-t border-border pt-[var(--space-4)]"
+            className="space-y-2 border-t border-border pt-2.5"
           >
             <p className="text-meta px-[var(--space-2)] text-muted">
               {messages.header.moreHeading}
@@ -537,8 +595,8 @@ export function MobileDrawer({
               onClick={onClose}
               aria-current={isNavItemActive(pathname, "/about") ? "page" : undefined}
               className={cn(
-                "group relative flex h-12 items-center justify-between gap-[var(--space-3)] rounded-[var(--radius-control)] px-[var(--space-3)] font-heading text-[15px] font-semibold transition-[background-color,color,transform] duration-200 ease-out focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100",
-                isHindi && "leading-[1.5] tracking-normal",
+                "group relative flex min-h-11 items-center justify-between gap-[var(--space-3)] rounded-[var(--radius-control)] px-[var(--space-3)] py-1 font-heading text-[14.5px] font-semibold transition-[background-color,color,transform] duration-200 ease-out focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100",
+                isHindi && "leading-[1.45] tracking-normal",
                 isNavItemActive(pathname, "/about")
                   ? "bg-brand-blue/12 font-bold text-brand-blue dark:bg-brand-blue/25 dark:text-on-brand"
                   : "text-text hover:bg-surface-muted/70"
@@ -548,7 +606,7 @@ export function MobileDrawer({
                 {isNavItemActive(pathname, "/about") && (
                   <span
                     aria-hidden="true"
-                    className="h-6 w-[3px] shrink-0 rounded-full bg-brand-red"
+                    className="h-5 w-[3px] shrink-0 rounded-full bg-brand-red"
                   />
                 )}
                 <svg
@@ -575,12 +633,12 @@ export function MobileDrawer({
               </span>
             </Link>
 
-            {/* Compact 2-column action grid */}
-            <div className="grid grid-cols-2 gap-[var(--space-2)]">
+            {/* Compact 2x2 action grid */}
+            <div className="grid grid-cols-2 gap-1.5">
               <Link
                 href="/tips"
                 onClick={onClose}
-                className="flex min-h-11 items-center gap-[var(--space-2)] rounded-[var(--radius-control)] border border-border bg-surface-glass px-[var(--space-3)] py-[var(--space-2)] text-xs font-semibold text-text transition-[background-color,border-color,transform] duration-150 hover:border-border-strong hover:bg-surface-muted/70 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
+                className="flex min-h-10 items-center gap-[var(--space-2)] rounded-[var(--radius-control)] border border-border bg-surface-glass px-[var(--space-3)] py-1.5 text-xs font-semibold text-text transition-[background-color,border-color,transform] duration-150 hover:border-border-strong hover:bg-surface-muted/70 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
               >
                 <MoreTileIcon kind="tips" />
                 <span className="min-w-0 leading-snug">{messages.footer.tipsForUs}</span>
@@ -588,7 +646,7 @@ export function MobileDrawer({
               <Link
                 href="/careers"
                 onClick={onClose}
-                className="flex min-h-11 items-center gap-[var(--space-2)] rounded-[var(--radius-control)] border border-border bg-surface-glass px-[var(--space-3)] py-[var(--space-2)] text-xs font-semibold text-text transition-[background-color,border-color,transform] duration-150 hover:border-border-strong hover:bg-surface-muted/70 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
+                className="flex min-h-10 items-center gap-[var(--space-2)] rounded-[var(--radius-control)] border border-border bg-surface-glass px-[var(--space-3)] py-1.5 text-xs font-semibold text-text transition-[background-color,border-color,transform] duration-150 hover:border-border-strong hover:bg-surface-muted/70 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
               >
                 <MoreTileIcon kind="careers" />
                 <span className="min-w-0 leading-snug">{messages.footer.career}</span>
@@ -596,7 +654,7 @@ export function MobileDrawer({
               <Link
                 href="/staff"
                 onClick={onClose}
-                className="flex min-h-11 items-center gap-[var(--space-2)] rounded-[var(--radius-control)] border border-border bg-surface-glass px-[var(--space-3)] py-[var(--space-2)] text-xs font-semibold text-text transition-[background-color,border-color,transform] duration-150 hover:border-border-strong hover:bg-surface-muted/70 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
+                className="flex min-h-10 items-center gap-[var(--space-2)] rounded-[var(--radius-control)] border border-border bg-surface-glass px-[var(--space-3)] py-1.5 text-xs font-semibold text-text transition-[background-color,border-color,transform] duration-150 hover:border-border-strong hover:bg-surface-muted/70 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
               >
                 <MoreTileIcon kind="staff" />
                 <span className="min-w-0 leading-snug">{messages.footer.staff}</span>
@@ -604,7 +662,7 @@ export function MobileDrawer({
               <Link
                 href="/contact"
                 onClick={onClose}
-                className="flex min-h-11 items-center gap-[var(--space-2)] rounded-[var(--radius-control)] border border-border bg-surface-glass px-[var(--space-3)] py-[var(--space-2)] text-xs font-semibold text-text transition-[background-color,border-color,transform] duration-150 hover:border-border-strong hover:bg-surface-muted/70 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
+                className="flex min-h-10 items-center gap-[var(--space-2)] rounded-[var(--radius-control)] border border-border bg-surface-glass px-[var(--space-3)] py-1.5 text-xs font-semibold text-text transition-[background-color,border-color,transform] duration-150 hover:border-border-strong hover:bg-surface-muted/70 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
               >
                 <MoreTileIcon kind="contact" />
                 <span className="min-w-0 leading-snug">{messages.footer.contact}</span>
@@ -612,11 +670,11 @@ export function MobileDrawer({
             </div>
 
             {/* Muted Legal Links */}
-            <div className="flex items-center gap-[var(--space-3)] border-t border-border pt-[var(--space-3)] text-xs text-muted">
+            <div className="flex items-center gap-[var(--space-3)] border-t border-border pt-1.5 text-xs text-muted">
               <Link
                 href="/privacy"
                 onClick={onClose}
-                className="inline-flex min-h-9 items-center px-[var(--space-1)] transition-colors hover:text-text"
+                className="inline-flex min-h-8 items-center px-[var(--space-1)] transition-colors hover:text-text"
               >
                 {messages.footer.privacy}
               </Link>
@@ -624,7 +682,7 @@ export function MobileDrawer({
               <Link
                 href="/terms"
                 onClick={onClose}
-                className="inline-flex min-h-9 items-center px-[var(--space-1)] transition-colors hover:text-text"
+                className="inline-flex min-h-8 items-center px-[var(--space-1)] transition-colors hover:text-text"
               >
                 {messages.footer.terms}
               </Link>
@@ -633,14 +691,14 @@ export function MobileDrawer({
         </div>
 
         {/* Sticky Bottom Utilities Bar */}
-        <div className="shrink-0 space-y-[var(--space-3)] border-t border-border bg-surface-glass-strong/95 pt-[var(--space-4)] pr-[var(--space-4)] pb-[max(var(--space-4),env(safe-area-inset-bottom))] pl-[max(var(--space-4),env(safe-area-inset-left))] backdrop-blur-glass">
+        <div className="shrink-0 space-y-2 border-t border-border bg-surface-glass-strong/95 pt-2.5 pr-[var(--space-4)] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(var(--space-4),env(safe-area-inset-left))] backdrop-blur-glass">
           <div className="flex items-center justify-between gap-[var(--space-3)]">
-            <LanguageSwitcher compact className="flex-1" />
-            <ThemeToggle />
+            <LanguageSwitcher compact className="h-10 flex-1" />
+            <ThemeToggle className="h-10 w-10" />
           </div>
 
           {configuredSocials.length > 0 && (
-            <div className="flex items-center justify-center gap-[var(--space-2)]">
+            <div className="flex items-center justify-center gap-1.5">
               {configuredSocials.map(([network, href, label]) => (
                 <a
                   key={network}
@@ -648,7 +706,7 @@ export function MobileDrawer({
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={label}
-                  className="btn-press inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-control)] border border-border bg-surface-glass text-muted transition-colors hover:border-border-strong hover:text-text"
+                  className="btn-press inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-control)] border border-border bg-surface-glass text-muted transition-colors hover:border-border-strong hover:text-text"
                 >
                   <DrawerSocialIcon network={network} />
                 </a>
@@ -662,7 +720,7 @@ export function MobileDrawer({
             className={getPillClassName(
               "red",
               "md",
-              "btn-press btn-shine h-11 w-full rounded-[var(--radius-control)] font-bold"
+              "btn-press btn-shine h-10 w-full rounded-[var(--radius-control)] font-bold"
             )}
           >
             {settings.subscribeText || messages.header.subscribe}
