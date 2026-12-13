@@ -7,6 +7,13 @@ import { ArticleModel, CategoryModel, TagModel, UserModel } from "@/server/model
 import { recordAuditLog } from "@/server/services/audit.service";
 import { invalidateContentTags } from "@/server/services/revalidate";
 import {
+  consumeTranslationBudget,
+  getTranslationProvider,
+  scheduleBackgroundTranslation,
+  translateTaxonomyAndAuthorIfEmpty,
+} from "@/server/services/translation";
+import { getSiteSettings } from "./adminOperations.service";
+import {
   categoryInputSchema,
   createUserSchema,
   mergeTagsSchema,
@@ -115,6 +122,26 @@ export async function createOrUpdateCategory(
       legacySlugs: Array.from(mergedLegacy),
     });
     await existing.save();
+    if (!existing.descriptionHi?.trim()) {
+      scheduleBackgroundTranslation(async () => {
+        const s = await getSiteSettings();
+        if (s.translation?.enabled !== false && getTranslationProvider().isConfigured()) {
+          const used = await translateTaxonomyAndAuthorIfEmpty({
+            sourceLang: "en",
+            targetLang: "hi",
+            categorySlug: existing.slug,
+            tagNames: [],
+            authorId: "",
+            actor,
+          });
+          if (used > 0)
+            await consumeTranslationBudget(used, {
+              budget: s.translation?.monthlyCharBudget,
+              actor,
+            });
+        }
+      });
+    }
     await recordAuditLog({
       actor,
       action: "update",
@@ -129,6 +156,23 @@ export async function createOrUpdateCategory(
   const dup = await CategoryModel.exists({ slug: data.slug });
   if (dup) throw new Error(`Category slug "${data.slug}" already exists.`);
   const created = await CategoryModel.create(data);
+  if (!created.descriptionHi?.trim()) {
+    scheduleBackgroundTranslation(async () => {
+      const s = await getSiteSettings();
+      if (s.translation?.enabled !== false && getTranslationProvider().isConfigured()) {
+        const used = await translateTaxonomyAndAuthorIfEmpty({
+          sourceLang: "en",
+          targetLang: "hi",
+          categorySlug: created.slug,
+          tagNames: [],
+          authorId: "",
+          actor,
+        });
+        if (used > 0)
+          await consumeTranslationBudget(used, { budget: s.translation?.monthlyCharBudget, actor });
+      }
+    });
+  }
   await recordAuditLog({
     actor,
     action: "create",
@@ -341,6 +385,28 @@ export async function updateAdminAuthor(actor: UserDto, userId: string, rawInput
   }
 
   await existing.save();
+  if (
+    (!existing.bioHi?.trim() && existing.bio?.trim()) ||
+    (!existing.bio?.trim() && existing.bioHi?.trim())
+  ) {
+    const sourceLang = existing.bio?.trim() && !existing.bioHi?.trim() ? "en" : "hi";
+    const targetLang = sourceLang === "en" ? "hi" : "en";
+    scheduleBackgroundTranslation(async () => {
+      const s = await getSiteSettings();
+      if (s.translation?.enabled !== false && getTranslationProvider().isConfigured()) {
+        const used = await translateTaxonomyAndAuthorIfEmpty({
+          sourceLang,
+          targetLang,
+          categorySlug: "",
+          tagNames: [],
+          authorId: existing._id.toString(),
+          actor,
+        });
+        if (used > 0)
+          await consumeTranslationBudget(used, { budget: s.translation?.monthlyCharBudget, actor });
+      }
+    });
+  }
   await recordAuditLog({
     actor,
     action: "update",
@@ -471,6 +537,23 @@ export async function createOrUpdateTag(actor: UserDto, rawInput: unknown, tagId
   const dup = await TagModel.exists({ slug });
   if (dup) throw new Error(`Tag "${slug}" already exists.`);
   const created = await TagModel.create({ name, nameHi, slug });
+  if (!nameHi) {
+    scheduleBackgroundTranslation(async () => {
+      const s = await getSiteSettings();
+      if (s.translation?.enabled !== false && getTranslationProvider().isConfigured()) {
+        const used = await translateTaxonomyAndAuthorIfEmpty({
+          sourceLang: "en",
+          targetLang: "hi",
+          categorySlug: "",
+          tagNames: [created.name],
+          authorId: "",
+          actor,
+        });
+        if (used > 0)
+          await consumeTranslationBudget(used, { budget: s.translation?.monthlyCharBudget, actor });
+      }
+    });
+  }
   await recordAuditLog({
     actor,
     action: "create",

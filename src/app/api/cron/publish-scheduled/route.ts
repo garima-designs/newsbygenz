@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 import { publishDueScheduledArticles } from "@/server/repositories/mongoArticles.repository";
+import {
+  retryPendingOrFailedTranslations,
+  scheduleBackgroundTranslation,
+} from "@/server/services/translation";
 
 function isAuthorized(request: Request): boolean {
   const secret = process.env.CRON_SECRET?.trim();
@@ -15,6 +19,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized cron trigger." }, { status: 401 });
   }
   const published = await publishDueScheduledArticles();
+  scheduleBackgroundTranslation(() => retryPendingOrFailedTranslations(10));
   return NextResponse.json({ ok: true, published });
 }
 

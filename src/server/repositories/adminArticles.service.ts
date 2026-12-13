@@ -19,11 +19,13 @@ import {
 import { ensureSafeArticleTextIndex } from "@/server/models/Article";
 import { recordAuditLog } from "@/server/services/audit.service";
 import { invalidateContentTags } from "@/server/services/revalidate";
+import { markTranslationPendingOnDoc, planArticleTranslation } from "@/server/services/translation";
 import {
   bulkArticleActionSchema,
   cmsArticleInputSchema,
   cmsArticlePatchSchema,
 } from "@/server/validation/cms.schemas";
+import { getSiteSettings } from "./adminOperations.service";
 import { publishDueScheduledArticles } from "./mongoArticles.repository";
 
 export interface AdminArticleListParams {
@@ -215,6 +217,124 @@ async function assertCategoryAndSubTag(categorySlug: string, subTag?: string): P
   }
 }
 
+interface TranslationBundleMetaFields {
+  title?: string;
+  standfirst?: string;
+  body?: string;
+  keyPoints?: string[];
+  pullQuote?: string;
+  coverAlt?: string;
+  coverCaption?: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  heroHighlight?: string;
+  status?: "empty" | "draft" | "ready";
+  readTimeMinutes?: number;
+  source?: "manual" | "auto";
+  sourceLang?: "en" | "hi";
+  sourceHash?: string;
+  translatedAt?: Date | string | null;
+  edited?: boolean;
+  reviewed?: boolean;
+  reviewedAt?: Date | string | null;
+  jobStatus?: "idle" | "pending" | "done" | "failed";
+  jobError?: string;
+  jobAttempts?: number;
+  lastAttemptAt?: Date | string | null;
+}
+
+function didBundleTextChange(
+  next: {
+    title: string;
+    standfirst: string;
+    body: string;
+    keyPoints: string[];
+    pullQuote: string;
+    coverCaption: string;
+    seoTitle: string;
+    seoDescription: string;
+    heroHighlight: string;
+  },
+  prev?: TranslationBundleMetaFields
+): boolean {
+  if (!prev) return false;
+  if (next.title.trim() !== (prev.title || "").trim()) return true;
+  if (next.standfirst.trim() !== (prev.standfirst || "").trim()) return true;
+  if (next.body.trim() !== (prev.body || "").trim()) return true;
+  if (next.pullQuote.trim() !== (prev.pullQuote || "").trim()) return true;
+  if (next.coverCaption.trim() !== (prev.coverCaption || "").trim()) return true;
+  if (next.seoTitle.trim() !== (prev.seoTitle || "").trim()) return true;
+  if (next.seoDescription.trim() !== (prev.seoDescription || "").trim()) return true;
+  if (next.heroHighlight.trim() !== (prev.heroHighlight || "").trim()) return true;
+  const prevKp = (prev.keyPoints ?? []).map((k) => k.trim()).join("\n");
+  const nextKp = (next.keyPoints ?? []).map((k) => k.trim()).join("\n");
+  return nextKp !== prevKp;
+}
+
+function resolveEnglishBundle(
+  next: {
+    title: string;
+    standfirst: string;
+    body: string;
+    keyPoints: string[];
+    pullQuote: string;
+    coverAlt: string;
+    coverCaption: string;
+    seoTitle: string;
+    seoDescription: string;
+    heroHighlight: string;
+    explicitSource?: "manual" | "auto";
+    explicitReviewed?: boolean;
+  },
+  fallback?: TranslationBundleMetaFields
+) {
+  const plainBody = next.body.replace(/<[^>]*>/g, " ").trim();
+  const hasAny = Boolean(next.title || next.standfirst || plainBody);
+  const status: "empty" | "draft" | "ready" =
+    next.title && plainBody ? "ready" : hasAny ? "draft" : "empty";
+  const readTimeMinutes = computeReadTimeMinutes(next.body, "en");
+
+  const wasAuto = fallback?.source === "auto";
+  const changed = didBundleTextChange(next, fallback);
+  let source: "manual" | "auto" | undefined = fallback?.source;
+  let edited = Boolean(fallback?.edited);
+
+  if (next.explicitSource === "auto" && !changed) {
+    source = "auto";
+  } else if (wasAuto && changed) {
+    source = "manual";
+    edited = true;
+  } else if (next.title && plainBody) {
+    source = next.explicitSource ?? fallback?.source ?? "manual";
+  }
+
+  return {
+    title: next.title,
+    standfirst: next.standfirst,
+    body: next.body,
+    keyPoints: next.keyPoints,
+    pullQuote: next.pullQuote,
+    coverAlt: next.coverAlt,
+    coverCaption: next.coverCaption,
+    seoTitle: next.seoTitle,
+    seoDescription: next.seoDescription,
+    heroHighlight: next.heroHighlight,
+    status,
+    readTimeMinutes,
+    source,
+    sourceLang: fallback?.sourceLang,
+    sourceHash: fallback?.sourceHash || "",
+    translatedAt: fallback?.translatedAt ? new Date(fallback.translatedAt) : null,
+    edited,
+    reviewed: next.explicitReviewed ?? Boolean(fallback?.reviewed),
+    reviewedAt: fallback?.reviewedAt ? new Date(fallback.reviewedAt) : null,
+    jobStatus: fallback?.jobStatus ?? "idle",
+    jobError: fallback?.jobError || "",
+    jobAttempts: fallback?.jobAttempts ?? 0,
+    lastAttemptAt: fallback?.lastAttemptAt ? new Date(fallback.lastAttemptAt) : null,
+  };
+}
+
 function resolveHindiTranslation(
   data: {
     titleHi?: string;
@@ -223,34 +343,10 @@ function resolveHindiTranslation(
     bodyHi?: string;
     pullQuoteHi?: string;
     translations?: {
-      hi?: {
-        title?: string;
-        standfirst?: string;
-        body?: string;
-        keyPoints?: string[];
-        pullQuote?: string;
-        coverAlt?: string;
-        coverCaption?: string;
-        seoTitle?: string;
-        seoDescription?: string;
-        heroHighlight?: string;
-        status?: "empty" | "draft" | "ready";
-      };
+      hi?: TranslationBundleMetaFields;
     };
   },
-  fallback?: {
-    title?: string;
-    standfirst?: string;
-    body?: string;
-    keyPoints?: string[];
-    pullQuote?: string;
-    coverAlt?: string;
-    coverCaption?: string;
-    seoTitle?: string;
-    seoDescription?: string;
-    heroHighlight?: string;
-    status?: "empty" | "draft" | "ready";
-  }
+  fallback?: TranslationBundleMetaFields
 ) {
   const hiIn = data.translations?.hi;
   const title = (hiIn?.title ?? data.titleHi ?? fallback?.title ?? "").trim();
@@ -290,6 +386,36 @@ function resolveHindiTranslation(
   const status = hiIn?.status && hasAny ? hiIn.status : autoStatus;
   const readTimeMinutes = computeReadTimeMinutes(body, "hi");
 
+  const wasAuto = fallback?.source === "auto";
+  const changed = didBundleTextChange(
+    {
+      title,
+      standfirst,
+      body,
+      keyPoints,
+      pullQuote,
+      coverCaption,
+      seoTitle,
+      seoDescription,
+      heroHighlight,
+    },
+    fallback
+  );
+  let source: "manual" | "auto" | undefined = fallback?.source;
+  let edited = Boolean(fallback?.edited);
+
+  if (hiIn?.source === "auto" && !changed) {
+    source = "auto";
+  } else if (wasAuto && changed) {
+    source = "manual";
+    edited = true;
+  } else if (title && plainHiBody) {
+    source = hiIn?.source ?? fallback?.source ?? "manual";
+  } else if (!hasAny) {
+    source = undefined;
+    edited = false;
+  }
+
   return {
     title,
     standfirst,
@@ -303,6 +429,17 @@ function resolveHindiTranslation(
     heroHighlight,
     status,
     readTimeMinutes,
+    source,
+    sourceLang: fallback?.sourceLang,
+    sourceHash: fallback?.sourceHash || "",
+    translatedAt: fallback?.translatedAt ? new Date(fallback.translatedAt) : null,
+    edited,
+    reviewed: hiIn?.reviewed ?? Boolean(fallback?.reviewed),
+    reviewedAt: fallback?.reviewedAt ? new Date(fallback.reviewedAt) : null,
+    jobStatus: fallback?.jobStatus ?? "idle",
+    jobError: fallback?.jobError || "",
+    jobAttempts: fallback?.jobAttempts ?? 0,
+    lastAttemptAt: fallback?.lastAttemptAt ? new Date(fallback.lastAttemptAt) : null,
   };
 }
 
@@ -408,7 +545,22 @@ export async function createAdminArticle(actor: UserDto, rawInput: unknown) {
         blurDataURL: resolvedHeroImage.blurDataURL,
       };
 
-  const created = await ArticleModel.create({
+  const enBundle = resolveEnglishBundle({
+    title: (data.translations?.en?.title ?? data.title ?? "").trim(),
+    standfirst: (data.translations?.en?.standfirst ?? data.excerpt ?? "").trim(),
+    body: sanitizedBody,
+    keyPoints: data.translations?.en?.keyPoints ?? data.keyPoints ?? [],
+    pullQuote: (data.translations?.en?.pullQuote ?? data.pullQuote ?? "").trim(),
+    coverAlt: resolvedHeroAlt,
+    coverCaption: (data.translations?.en?.coverCaption ?? resolvedHeroImage.caption ?? "").trim(),
+    seoTitle: (data.translations?.en?.seoTitle ?? data.seo?.title ?? "").trim(),
+    seoDescription: (data.translations?.en?.seoDescription ?? data.seo?.description ?? "").trim(),
+    heroHighlight: (data.translations?.en?.heroHighlight ?? data.titleHighlight ?? "").trim(),
+    explicitSource: data.translations?.en?.source,
+    explicitReviewed: data.translations?.en?.reviewed,
+  });
+
+  const created = new ArticleModel({
     title: effectiveTitle,
     titleHi: hiBundle.title || undefined,
     titleHighlight: data.titleHighlight || undefined,
@@ -420,7 +572,8 @@ export async function createAdminArticle(actor: UserDto, rawInput: unknown) {
     bodyHi: hiBundle.body,
     language: data.language ?? (sanitizedBody ? "en" : "hi"),
     displayMode: data.displayMode ?? "toggle",
-    translations: { hi: hiBundle },
+    autoTranslate: data.autoTranslate === undefined ? null : data.autoTranslate,
+    translations: { en: enBundle, hi: hiBundle },
     keyPoints: data.keyPoints,
     pullQuote: data.pullQuote || "",
     pullQuoteHi: hiBundle.pullQuote || "",
@@ -453,6 +606,17 @@ export async function createAdminArticle(actor: UserDto, rawInput: unknown) {
     },
   });
 
+  const siteSettings = await getSiteSettings();
+  const plan = await planArticleTranslation(
+    created.toObject() as unknown as Record<string, unknown>,
+    siteSettings,
+    { isAutosave: data.isAutosave }
+  );
+  if (plan.needed) {
+    markTranslationPendingOnDoc(created, plan);
+  }
+  await created.save();
+
   await saveArticleRevisionSnapshot(
     created._id.toString(),
     {
@@ -479,7 +643,13 @@ export async function createAdminArticle(actor: UserDto, rawInput: unknown) {
   });
 
   invalidateContentTags({ slug: created.slug, category: created.category, tags: allTags });
-  return { id: created._id.toString(), slug: created.slug, status: created.status };
+  return {
+    id: created._id.toString(),
+    slug: created.slug,
+    status: created.status,
+    translationQueued: plan.needed,
+    translationTarget: plan.targetLang,
+  };
 }
 
 export async function updateAdminArticle(actor: UserDto, articleId: string, rawInput: unknown) {
@@ -521,11 +691,16 @@ export async function updateAdminArticle(actor: UserDto, articleId: string, rawI
   const nextOrder = data.featuredOrder ?? existing.featuredOrder;
   await validateFeaturedSlots(nextFeatured, nextOrder, existing._id.toString());
 
-  const prevHiRaw = (
-    existing as unknown as {
-      translations?: { hi?: Parameters<typeof resolveHindiTranslation>[1] };
+  const prevTranslations = (
+    existing.toObject() as unknown as {
+      translations?: {
+        en?: TranslationBundleMetaFields;
+        hi?: TranslationBundleMetaFields;
+      };
     }
-  ).translations?.hi;
+  ).translations;
+  const prevHiRaw = prevTranslations?.hi;
+  const prevEnRaw = prevTranslations?.en;
   const hiBundle = resolveHindiTranslation(data, {
     title: prevHiRaw?.title || existing.titleHi || "",
     standfirst: prevHiRaw?.standfirst || existing.excerptHi || "",
@@ -538,6 +713,17 @@ export async function updateAdminArticle(actor: UserDto, articleId: string, rawI
     seoDescription: prevHiRaw?.seoDescription || "",
     heroHighlight: prevHiRaw?.heroHighlight || existing.titleHighlightHi || "",
     status: prevHiRaw?.status ?? "empty",
+    source: prevHiRaw?.source,
+    sourceLang: prevHiRaw?.sourceLang,
+    sourceHash: prevHiRaw?.sourceHash,
+    translatedAt: prevHiRaw?.translatedAt,
+    edited: prevHiRaw?.edited,
+    reviewed: prevHiRaw?.reviewed,
+    reviewedAt: prevHiRaw?.reviewedAt,
+    jobStatus: prevHiRaw?.jobStatus,
+    jobError: prevHiRaw?.jobError,
+    jobAttempts: prevHiRaw?.jobAttempts,
+    lastAttemptAt: prevHiRaw?.lastAttemptAt,
   });
 
   if (data.body !== undefined) {
@@ -712,6 +898,9 @@ export async function updateAdminArticle(actor: UserDto, articleId: string, rawI
   existing.isFeatured = nextFeatured;
   existing.featuredOrder = nextFeatured ? nextOrder : 0;
   if (data.latestOrder !== undefined) existing.latestOrder = data.latestOrder ?? null;
+  if (data.autoTranslate !== undefined) {
+    existing.set("autoTranslate", data.autoTranslate);
+  }
   if (data.seo) {
     existing.seo = {
       title: data.seo.title ?? existing.seo?.title ?? "",
@@ -719,6 +908,65 @@ export async function updateAdminArticle(actor: UserDto, articleId: string, rawI
       ogImage: data.seo.ogImage ?? existing.seo?.ogImage ?? "",
       canonicalUrl: data.seo.canonicalUrl ?? existing.seo?.canonicalUrl ?? "",
     };
+  }
+
+  const resolvedExistingEnBody = existing.body || "";
+  const resolvedExistingHiTitle = hiBundle.title || "";
+  const currentEnTitle =
+    data.translations?.en?.title ??
+    (resolvedExistingEnBody || existing.title !== resolvedExistingHiTitle ? existing.title : "");
+  const currentEnStandfirst =
+    data.translations?.en?.standfirst ??
+    (resolvedExistingEnBody || existing.excerpt !== hiBundle.standfirst ? existing.excerpt : "");
+
+  const enBundle = resolveEnglishBundle(
+    {
+      title: (currentEnTitle || "").trim(),
+      standfirst: (currentEnStandfirst || "").trim(),
+      body: resolvedExistingEnBody,
+      keyPoints: data.translations?.en?.keyPoints ?? existing.keyPoints ?? [],
+      pullQuote: (data.translations?.en?.pullQuote ?? existing.pullQuote ?? "").trim(),
+      coverAlt: existing.heroImage?.alt ?? "",
+      coverCaption: (
+        data.translations?.en?.coverCaption ??
+        existing.heroImage?.caption ??
+        ""
+      ).trim(),
+      seoTitle: (data.translations?.en?.seoTitle ?? existing.seo?.title ?? "").trim(),
+      seoDescription: (
+        data.translations?.en?.seoDescription ??
+        existing.seo?.description ??
+        ""
+      ).trim(),
+      heroHighlight: (data.translations?.en?.heroHighlight ?? existing.titleHighlight ?? "").trim(),
+      explicitSource: data.translations?.en?.source,
+      explicitReviewed: data.translations?.en?.reviewed,
+    },
+    prevEnRaw
+      ? {
+          ...prevEnRaw,
+          title: prevEnRaw.title || (existing.body ? prevEnRaw.title : ""),
+        }
+      : {
+          title: existing.body
+            ? (prevEnRaw as TranslationBundleMetaFields | undefined)?.title || ""
+            : "",
+        }
+  );
+  // Preserve accurate baseline for edit detection if prevEnRaw wasn't stored on legacy docs
+  if (!prevEnRaw && enBundle.status === "ready") {
+    enBundle.source = data.translations?.en?.source ?? "manual";
+  }
+  existing.set("translations.en", enBundle);
+
+  const siteSettings = await getSiteSettings();
+  const plan = await planArticleTranslation(
+    existing.toObject() as unknown as Record<string, unknown>,
+    siteSettings,
+    { isAutosave: data.isAutosave }
+  );
+  if (plan.needed) {
+    markTranslationPendingOnDoc(existing, plan);
   }
 
   await existing.save();
@@ -762,7 +1010,13 @@ export async function updateAdminArticle(actor: UserDto, articleId: string, rawI
     tags: existing.tags,
   });
 
-  return { id: existing._id.toString(), slug: existing.slug, status: existing.status };
+  return {
+    id: existing._id.toString(),
+    slug: existing.slug,
+    status: existing.status,
+    translationQueued: plan.needed,
+    translationTarget: plan.targetLang,
+  };
 }
 
 export async function deleteAdminArticle(actor: UserDto, articleId: string) {
@@ -809,6 +1063,8 @@ export async function bulkAdminArticles(actor: UserDto, rawInput: unknown) {
   }
 
   const now = new Date();
+  const siteSettings = await getSiteSettings();
+  const queuedTranslationIds: string[] = [];
   let updated = 0;
   for (const doc of docs) {
     if (action === "delete") {
@@ -816,6 +1072,14 @@ export async function bulkAdminArticles(actor: UserDto, rawInput: unknown) {
     } else if (action === "publish") {
       doc.status = "published";
       if (!doc.publishedAt) doc.publishedAt = now;
+      const plan = await planArticleTranslation(
+        doc.toObject() as unknown as Record<string, unknown>,
+        siteSettings
+      );
+      if (plan.needed) {
+        markTranslationPendingOnDoc(doc, plan);
+        queuedTranslationIds.push(doc._id.toString());
+      }
       await doc.save();
     } else if (action === "archive") {
       doc.status = "archived";
@@ -858,7 +1122,7 @@ export async function bulkAdminArticles(actor: UserDto, rawInput: unknown) {
     summary: `Bulk ${action} on ${updated} article(s)`,
   });
 
-  return { ok: true, count: updated };
+  return { ok: true, count: updated, queuedTranslationIds };
 }
 
 export async function duplicateAdminArticle(actor: UserDto, articleId: string) {

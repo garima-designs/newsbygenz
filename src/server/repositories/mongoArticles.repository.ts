@@ -16,6 +16,11 @@ import {
 import type { ArticleRepository, CategoryQueryOptions } from "@/services/articles.repository";
 import type { Article, CategoryConfig, CategorySlug, Show, Video } from "@/types";
 import { invalidateContentTags } from "@/server/services/revalidate";
+import {
+  planArticleTranslation,
+  runArticleTranslationById,
+  scheduleBackgroundTranslation,
+} from "@/server/services/translation";
 
 let loggedDbWarning = false;
 
@@ -99,6 +104,83 @@ interface PopulatedAuthor {
   authorTitleHi?: string;
 }
 
+function mapLangBundle(
+  raw: Record<string, unknown>,
+  fallback: {
+    title?: string;
+    standfirst?: string;
+    body?: string;
+    heroHighlight?: string;
+    pullQuote?: string;
+    coverCaption?: string;
+    coverAlt?: string;
+    seoTitle?: string;
+    seoDescription?: string;
+    keyPoints?: string[];
+  }
+) {
+  const title = raw.title ? String(raw.title) : (fallback.title ?? "");
+  const standfirst = raw.standfirst ? String(raw.standfirst) : (fallback.standfirst ?? "");
+  const body = raw.body ? String(raw.body) : (fallback.body ?? "");
+  const heroHighlight = raw.heroHighlight
+    ? String(raw.heroHighlight)
+    : (fallback.heroHighlight ?? "");
+  const pullQuote = raw.pullQuote ? String(raw.pullQuote) : (fallback.pullQuote ?? "");
+  const coverCaption = raw.coverCaption ? String(raw.coverCaption) : (fallback.coverCaption ?? "");
+  const coverAlt = raw.coverAlt ? String(raw.coverAlt) : (fallback.coverAlt ?? "");
+  const seoTitle = raw.seoTitle ? String(raw.seoTitle) : (fallback.seoTitle ?? "");
+  const seoDescription = raw.seoDescription
+    ? String(raw.seoDescription)
+    : (fallback.seoDescription ?? "");
+  const keyPoints = Array.isArray(raw.keyPoints)
+    ? raw.keyPoints.map(String)
+    : (fallback.keyPoints ?? []);
+
+  return {
+    title,
+    standfirst,
+    body,
+    keyPoints,
+    pullQuote,
+    coverAlt,
+    coverCaption,
+    seoTitle,
+    seoDescription,
+    heroHighlight,
+    status: (raw.status === "ready" || raw.status === "draft"
+      ? raw.status
+      : title && body
+        ? "ready"
+        : title || standfirst || body
+          ? "draft"
+          : "empty") as "empty" | "draft" | "ready",
+    readTimeMinutes: typeof raw.readTimeMinutes === "number" ? raw.readTimeMinutes : undefined,
+    source: (raw.source === "auto" || raw.source === "manual" ? raw.source : undefined) as
+      "manual" | "auto" | undefined,
+    sourceLang: (raw.sourceLang === "en" || raw.sourceLang === "hi"
+      ? raw.sourceLang
+      : undefined) as "en" | "hi" | undefined,
+    sourceHash: raw.sourceHash ? String(raw.sourceHash) : undefined,
+    translatedAt: raw.translatedAt
+      ? new Date(raw.translatedAt as string | Date).toISOString()
+      : undefined,
+    edited: Boolean(raw.edited),
+    reviewed: Boolean(raw.reviewed),
+    reviewedAt: raw.reviewedAt
+      ? new Date(raw.reviewedAt as string | Date).toISOString()
+      : undefined,
+    jobStatus:
+      raw.jobStatus === "pending" || raw.jobStatus === "done" || raw.jobStatus === "failed"
+        ? (raw.jobStatus as "pending" | "done" | "failed")
+        : ("idle" as const),
+    jobError: raw.jobError ? String(raw.jobError) : undefined,
+    jobAttempts: typeof raw.jobAttempts === "number" ? raw.jobAttempts : undefined,
+    lastAttemptAt: raw.lastAttemptAt
+      ? new Date(raw.lastAttemptAt as string | Date).toISOString()
+      : undefined,
+  };
+}
+
 export function mapMongoDocToArticle(doc: Record<string, unknown>): Article {
   const authorRaw = doc.author as PopulatedAuthor | undefined;
   const coAuthorsRaw = Array.isArray(doc.coAuthors) ? (doc.coAuthors as PopulatedAuthor[]) : [];
@@ -111,24 +193,37 @@ export function mapMongoDocToArticle(doc: Record<string, unknown>): Article {
   const seo = (doc.seo as Record<string, unknown> | undefined) ?? {};
   const rawTranslations = (doc.translations as Record<string, unknown> | undefined) ?? {};
   const rawHi = (rawTranslations.hi as Record<string, unknown> | undefined) ?? {};
+  const rawEn = (rawTranslations.en as Record<string, unknown> | undefined) ?? {};
+  const rawJob = (doc.translationJob as Record<string, unknown> | undefined) ?? {};
 
-  const hiTitle = rawHi.title ? String(rawHi.title) : doc.titleHi ? String(doc.titleHi) : undefined;
-  const hiStandfirst = rawHi.standfirst
-    ? String(rawHi.standfirst)
-    : doc.excerptHi
-      ? String(doc.excerptHi)
-      : undefined;
-  const hiBody = rawHi.body ? String(rawHi.body) : doc.bodyHi ? String(doc.bodyHi) : undefined;
-  const hiHighlight = rawHi.heroHighlight
-    ? String(rawHi.heroHighlight)
-    : doc.titleHighlightHi
-      ? String(doc.titleHighlightHi)
-      : undefined;
-  const hiPullQuote = rawHi.pullQuote
-    ? String(rawHi.pullQuote)
-    : doc.pullQuoteHi
-      ? String(doc.pullQuoteHi)
-      : undefined;
+  const hiBundle = mapLangBundle(rawHi, {
+    title: doc.titleHi ? String(doc.titleHi) : "",
+    standfirst: doc.excerptHi ? String(doc.excerptHi) : "",
+    body: doc.bodyHi ? String(doc.bodyHi) : "",
+    heroHighlight: doc.titleHighlightHi ? String(doc.titleHighlightHi) : "",
+    pullQuote: doc.pullQuoteHi ? String(doc.pullQuoteHi) : "",
+  });
+  const enBundle = mapLangBundle(rawEn, {
+    title: bodyHtml || String(doc.title ?? "") !== hiBundle.title ? String(doc.title ?? "") : "",
+    standfirst:
+      bodyHtml || String(doc.excerpt ?? "") !== hiBundle.standfirst
+        ? String(doc.excerpt ?? "")
+        : "",
+    body: bodyHtml,
+    heroHighlight: doc.titleHighlight ? String(doc.titleHighlight) : "",
+    pullQuote: doc.pullQuote ? String(doc.pullQuote) : "",
+    coverCaption: hero.caption ? String(hero.caption) : "",
+    coverAlt: hero.alt ? String(hero.alt) : "",
+    seoTitle: seo.title ? String(seo.title) : "",
+    seoDescription: seo.description ? String(seo.description) : "",
+    keyPoints: Array.isArray(doc.keyPoints) ? doc.keyPoints.map(String) : [],
+  });
+
+  const hiTitle = hiBundle.title || undefined;
+  const hiStandfirst = hiBundle.standfirst || undefined;
+  const hiBody = hiBundle.body || undefined;
+  const hiHighlight = hiBundle.heroHighlight || undefined;
+  const hiPullQuote = hiBundle.pullQuote || undefined;
 
   return {
     id: String(doc._id ?? ""),
@@ -144,29 +239,34 @@ export function mapMongoDocToArticle(doc: Record<string, unknown>): Article {
     bodyHi: hiBody,
     language: doc.language === "hi" ? "hi" : "en",
     displayMode: doc.displayMode === "stacked" ? "stacked" : "toggle",
+    autoTranslate: typeof doc.autoTranslate === "boolean" ? doc.autoTranslate : undefined,
+    translationJob: rawJob.status
+      ? {
+          status: (["pending", "done", "failed"].includes(String(rawJob.status))
+            ? String(rawJob.status)
+            : "idle") as "idle" | "pending" | "done" | "failed",
+          sourceLang:
+            rawJob.sourceLang === "en" || rawJob.sourceLang === "hi"
+              ? rawJob.sourceLang
+              : undefined,
+          targetLang:
+            rawJob.targetLang === "en" || rawJob.targetLang === "hi"
+              ? rawJob.targetLang
+              : undefined,
+          sourceHash: rawJob.sourceHash ? String(rawJob.sourceHash) : undefined,
+          attempts: typeof rawJob.attempts === "number" ? rawJob.attempts : undefined,
+          lastError: rawJob.lastError ? String(rawJob.lastError) : undefined,
+          queuedAt: rawJob.queuedAt
+            ? new Date(rawJob.queuedAt as string | Date).toISOString()
+            : undefined,
+          completedAt: rawJob.completedAt
+            ? new Date(rawJob.completedAt as string | Date).toISOString()
+            : undefined,
+        }
+      : undefined,
     translations: {
-      hi: {
-        title: hiTitle ?? "",
-        standfirst: hiStandfirst ?? "",
-        body: hiBody ?? "",
-        keyPoints: Array.isArray(rawHi.keyPoints) ? rawHi.keyPoints.map(String) : [],
-        pullQuote: hiPullQuote ?? "",
-        coverAlt: rawHi.coverAlt ? String(rawHi.coverAlt) : "",
-        coverCaption: rawHi.coverCaption ? String(rawHi.coverCaption) : "",
-        seoTitle: rawHi.seoTitle ? String(rawHi.seoTitle) : "",
-        seoDescription: rawHi.seoDescription ? String(rawHi.seoDescription) : "",
-        heroHighlight: hiHighlight ?? "",
-        status:
-          rawHi.status === "ready" || rawHi.status === "draft"
-            ? rawHi.status
-            : hiTitle && hiBody
-              ? "ready"
-              : hiTitle || hiStandfirst || hiBody
-                ? "draft"
-                : "empty",
-        readTimeMinutes:
-          typeof rawHi.readTimeMinutes === "number" ? rawHi.readTimeMinutes : undefined,
-      },
+      en: enBundle,
+      hi: hiBundle,
     },
     keyPoints: Array.isArray(doc.keyPoints) ? doc.keyPoints.map(String) : undefined,
     pullQuote: doc.pullQuote ? String(doc.pullQuote) : undefined,
@@ -258,23 +358,40 @@ export async function publishDueScheduledArticles(): Promise<number> {
     const dueDocs = await ArticleModel.find({
       status: "scheduled",
       scheduledAt: { $lte: now },
-    })
-      .select("_id author title slug category tags scheduledAt")
-      .lean();
+    }).lean();
 
     if (dueDocs.length === 0) return 0;
 
     for (const doc of dueDocs) {
       const effectivePubAt = doc.scheduledAt ? new Date(doc.scheduledAt) : now;
-      await ArticleModel.updateOne(
-        { _id: doc._id, status: "scheduled" },
-        {
-          $set: {
-            status: "published",
-            publishedAt: effectivePubAt,
-          },
-        }
-      );
+      const plan = await planArticleTranslation({
+        ...doc,
+        status: "published",
+      } as unknown as Record<string, unknown>);
+      const setUpdate: Record<string, unknown> = {
+        status: "published",
+        publishedAt: effectivePubAt,
+      };
+      if (plan.needed && plan.targetLang && plan.sourceLang && plan.sourceHash) {
+        setUpdate[`translations.${plan.targetLang}.jobStatus`] = "pending";
+        setUpdate.translationJob = {
+          status: "pending",
+          sourceLang: plan.sourceLang,
+          targetLang: plan.targetLang,
+          sourceHash: plan.sourceHash,
+          attempts: 0,
+          lastError: "",
+          queuedAt: now,
+          completedAt: null,
+        };
+      }
+      await ArticleModel.updateOne({ _id: doc._id, status: "scheduled" }, { $set: setUpdate });
+      if (plan.needed) {
+        const idStr = doc._id.toString();
+        scheduleBackgroundTranslation(() =>
+          runArticleTranslationById(idStr, { trigger: "publish" })
+        );
+      }
       await AuditLogModel.create({
         actorId: doc.author,
         actorEmail: "cron@khabarbygenz.in",

@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import { authErrorResponse, requireRole, requireSession } from "@/server/auth/guards";
 import { assertSameOrigin } from "@/server/auth/security";
 import { createAdminArticle, listAdminArticles } from "@/server/repositories/adminArticles.service";
+import {
+  runArticleTranslationById,
+  scheduleBackgroundTranslation,
+} from "@/server/services/translation";
 
 export async function GET(request: Request) {
   try {
@@ -34,6 +38,11 @@ export async function POST(request: Request) {
     const user = await requireRole(["super_admin", "editor", "author"], request);
     const body = await request.json().catch(() => null);
     const created = await createAdminArticle(user, body);
+    if (created.translationQueued) {
+      scheduleBackgroundTranslation(() =>
+        runArticleTranslationById(created.id, { actor: user, trigger: "publish" })
+      );
+    }
     return NextResponse.json(created, { status: 201 });
   } catch (error) {
     return authErrorResponse(error);

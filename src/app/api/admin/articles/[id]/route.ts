@@ -13,6 +13,10 @@ import {
   deleteAdminArticle,
   updateAdminArticle,
 } from "@/server/repositories/adminArticles.service";
+import {
+  runArticleTranslationById,
+  scheduleBackgroundTranslation,
+} from "@/server/services/translation";
 
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
@@ -39,7 +43,9 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
       bodyHi: doc.bodyHi ?? "",
       language: doc.language ?? "en",
       displayMode: (doc as { displayMode?: string }).displayMode ?? "toggle",
+      autoTranslate: (doc as { autoTranslate?: boolean | null }).autoTranslate ?? null,
       translations: (doc as { translations?: unknown }).translations ?? undefined,
+      translationJob: (doc as { translationJob?: unknown }).translationJob ?? undefined,
       keyPoints: doc.keyPoints ?? [],
       pullQuote: doc.pullQuote ?? "",
       pullQuoteHi: doc.pullQuoteHi ?? "",
@@ -71,6 +77,11 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const { id } = await context.params;
     const body = await request.json().catch(() => null);
     const result = await updateAdminArticle(user, id, body);
+    if (result.translationQueued) {
+      scheduleBackgroundTranslation(() =>
+        runArticleTranslationById(result.id, { actor: user, trigger: "publish" })
+      );
+    }
     return NextResponse.json(result);
   } catch (error) {
     if (error instanceof Error && error.message.startsWith("Forbidden")) {

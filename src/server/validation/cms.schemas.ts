@@ -78,7 +78,7 @@ export const focalPointInputSchema = z.object({
   y: z.number().min(0).max(100).default(45),
 });
 
-const hindiTranslationSchema = z.object({
+const languageTranslationSchema = z.object({
   title: z.string().trim().max(240).optional().or(z.literal("")),
   standfirst: z.string().trim().max(1200).optional().or(z.literal("")),
   body: z.string().optional().or(z.literal("")),
@@ -90,6 +90,9 @@ const hindiTranslationSchema = z.object({
   seoDescription: z.string().trim().max(360).optional().or(z.literal("")),
   heroHighlight: z.string().trim().max(80).optional().or(z.literal("")),
   status: z.enum(["empty", "draft", "ready"]).default("empty").optional(),
+  source: z.enum(["manual", "auto"]).optional(),
+  edited: z.boolean().optional(),
+  reviewed: z.boolean().optional(),
 });
 
 const articleCoreFields = {
@@ -108,9 +111,12 @@ const articleCoreFields = {
   bodyHi: z.string().optional().or(z.literal("")),
   language: z.enum(["en", "hi"]).default("en"),
   displayMode: z.enum(["toggle", "stacked"]).default("toggle").optional(),
+  autoTranslate: z.boolean().nullable().optional(),
+  isAutosave: z.boolean().optional(),
   translations: z
     .object({
-      hi: hindiTranslationSchema.optional(),
+      en: languageTranslationSchema.optional(),
+      hi: languageTranslationSchema.optional(),
     })
     .optional(),
   readTimeMinutes: z.number().int().min(1).max(600).optional(),
@@ -201,6 +207,8 @@ export const cmsArticlePatchSchema = z
     bodyHi: articleCoreFields.bodyHi,
     language: z.enum(["en", "hi"]),
     displayMode: z.enum(["toggle", "stacked"]),
+    autoTranslate: z.boolean().nullable().optional(),
+    isAutosave: z.boolean().optional(),
     translations: articleCoreFields.translations,
     readTimeMinutes: articleCoreFields.readTimeMinutes,
     category: articleCoreFields.category,

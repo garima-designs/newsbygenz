@@ -1,5 +1,37 @@
 import { Schema, model, models, type InferSchemaType, type Model, type Types } from "mongoose";
 
+const translationBundleFields = {
+  title: { type: String, trim: true, default: "" },
+  standfirst: { type: String, trim: true, default: "" },
+  body: { type: String, default: "" },
+  keyPoints: { type: [String], default: [] },
+  pullQuote: { type: String, trim: true, default: "" },
+  coverAlt: { type: String, trim: true, default: "" },
+  coverCaption: { type: String, trim: true, default: "" },
+  seoTitle: { type: String, trim: true, default: "" },
+  seoDescription: { type: String, trim: true, default: "" },
+  heroHighlight: { type: String, trim: true, default: "" },
+  status: { type: String, enum: ["empty", "draft", "ready"], default: "empty" },
+  readTimeMinutes: { type: Number, min: 1, default: 1 },
+  source: { type: String, enum: ["manual", "auto"], default: undefined },
+  sourceLang: { type: String, enum: ["en", "hi"], default: undefined },
+  sourceHash: { type: String, trim: true, default: "" },
+  translatedAt: { type: Date, default: null },
+  edited: { type: Boolean, default: false },
+  reviewed: { type: Boolean, default: false },
+  reviewedAt: { type: Date, default: null },
+  jobStatus: {
+    type: String,
+    enum: ["idle", "pending", "done", "failed"],
+    default: "idle",
+  },
+  jobError: { type: String, trim: true, default: "" },
+  jobAttempts: { type: Number, min: 0, default: 0 },
+  lastAttemptAt: { type: Date, default: null },
+};
+
+const translationBundleSubSchema = new Schema(translationBundleFields, { _id: false });
+
 const articleSchema = new Schema(
   {
     title: { type: String, trim: true, default: "" },
@@ -14,20 +46,23 @@ const articleSchema = new Schema(
     language: { type: String, enum: ["en", "hi"], default: "en" },
     displayMode: { type: String, enum: ["toggle", "stacked"], default: "toggle" },
     translations: {
-      hi: {
-        title: { type: String, trim: true, default: "" },
-        standfirst: { type: String, trim: true, default: "" },
-        body: { type: String, default: "" },
-        keyPoints: { type: [String], default: [] },
-        pullQuote: { type: String, trim: true, default: "" },
-        coverAlt: { type: String, trim: true, default: "" },
-        coverCaption: { type: String, trim: true, default: "" },
-        seoTitle: { type: String, trim: true, default: "" },
-        seoDescription: { type: String, trim: true, default: "" },
-        heroHighlight: { type: String, trim: true, default: "" },
-        status: { type: String, enum: ["empty", "draft", "ready"], default: "empty" },
-        readTimeMinutes: { type: Number, min: 1, default: 1 },
+      en: { type: translationBundleSubSchema, default: () => ({}) },
+      hi: { type: translationBundleSubSchema, default: () => ({}) },
+    },
+    autoTranslate: { type: Boolean, default: null },
+    translationJob: {
+      status: {
+        type: String,
+        enum: ["idle", "pending", "done", "failed"],
+        default: "idle",
       },
+      sourceLang: { type: String, enum: ["en", "hi"], default: undefined },
+      targetLang: { type: String, enum: ["en", "hi"], default: undefined },
+      sourceHash: { type: String, trim: true, default: "" },
+      attempts: { type: Number, min: 0, default: 0 },
+      lastError: { type: String, trim: true, default: "" },
+      queuedAt: { type: Date, default: null },
+      completedAt: { type: Date, default: null },
     },
     keyPoints: { type: [String], default: [] },
     pullQuote: { type: String, trim: true, default: "" },
@@ -91,6 +126,7 @@ articleSchema.index({ category: 1, status: 1, publishedAt: -1 });
 articleSchema.index({ tags: 1 });
 articleSchema.index({ status: 1, scheduledAt: 1 });
 articleSchema.index({ author: 1, status: 1 });
+articleSchema.index({ "translationJob.status": 1, status: 1 });
 articleSchema.index(
   {
     title: "text",

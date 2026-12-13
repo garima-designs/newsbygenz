@@ -44,20 +44,51 @@ export interface ArticleSeo {
 
 export type ArticleTranslationStatus = "empty" | "draft" | "ready";
 export type ArticleDisplayMode = "toggle" | "stacked";
+export type TranslationSource = "manual" | "auto";
+export type TranslationJobStatus = "idle" | "pending" | "done" | "failed";
 
-export interface ArticleHindiTranslation {
+export interface ArticleLanguageMeta {
+  source?: TranslationSource;
+  sourceLang?: "en" | "hi";
+  sourceHash?: string;
+  translatedAt?: string;
+  edited?: boolean;
+  reviewed?: boolean;
+  reviewedAt?: string;
+  jobStatus?: TranslationJobStatus;
+  jobError?: string;
+  jobAttempts?: number;
+  lastAttemptAt?: string;
+}
+
+export interface ArticleLanguageBundle extends ArticleLanguageMeta {
   title?: string;
   standfirst?: string;
   body?: string;
   keyPoints?: string[];
+  keyTakeaways?: string[];
   pullQuote?: string;
   coverAlt?: string;
   coverCaption?: string;
   seoTitle?: string;
   seoDescription?: string;
   heroHighlight?: string;
+  highlightWord?: string;
   status?: ArticleTranslationStatus;
   readTimeMinutes?: number;
+}
+
+export type ArticleHindiTranslation = ArticleLanguageBundle;
+
+export interface ArticleTranslationJobSummary {
+  status: TranslationJobStatus;
+  sourceLang?: "en" | "hi";
+  targetLang?: "en" | "hi";
+  sourceHash?: string;
+  attempts?: number;
+  lastError?: string;
+  queuedAt?: string;
+  completedAt?: string;
 }
 
 export interface Article {
@@ -87,8 +118,11 @@ export interface Article {
   coAuthors?: ArticleAuthor[];
   authorHi?: string;
   translations?: {
-    hi?: ArticleHindiTranslation;
+    en?: ArticleLanguageBundle;
+    hi?: ArticleLanguageBundle;
   };
+  autoTranslate?: boolean;
+  translationJob?: ArticleTranslationJobSummary;
   displayMode?: ArticleDisplayMode;
   readTimeMinutes: number;
   publishedAt: string;
