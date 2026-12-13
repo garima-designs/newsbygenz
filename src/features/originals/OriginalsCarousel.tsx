@@ -1,9 +1,8 @@
 "use client";
 
 import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
-import { ScreenSection } from "@/components/layout/ScreenSection";
+import { SectionShell } from "@/components/layout/SectionShell";
 import { CarouselArrowButton } from "@/components/ui/Carousel";
-import { SectionHeader } from "@/components/ui/SectionHeader";
 import { useCarousel } from "@/components/ui/useCarousel";
 import { useReveal } from "@/hooks/useReveal";
 import { useMessages } from "@/i18n/context";
@@ -48,13 +47,7 @@ function WatchOnYouTubeCta({ href, label }: { href: string; label: string }) {
   );
 }
 
-export function OriginalsCarousel({
-  id,
-  title,
-  subtitle,
-  videos,
-  tone = "elevated",
-}: OriginalsCarouselProps) {
+export function OriginalsCarousel({ id, title, subtitle, videos }: OriginalsCarouselProps) {
   const messages = useMessages();
   const { settings } = useSiteSettings();
   const youtubeChannelUrl = settings.socialLinks.youtube?.trim() || "";
@@ -78,27 +71,27 @@ export function OriginalsCarousel({
   }
 
   return (
-    <ScreenSection id={id} ariaLabelledBy={headingId} tone={tone} inverted>
-      <SectionHeader
-        title={title}
-        subtitle={subtitle}
-        headingId={headingId}
-        rightSlot={
-          validYoutubeChannelUrl ? (
-            <WatchOnYouTubeCta
-              href={validYoutubeChannelUrl}
-              label={messages.actions.watchOnYoutube}
-            />
-          ) : undefined
-        }
-      />
-
+    <SectionShell
+      id={id}
+      variant="inverted"
+      headingId={headingId}
+      title={title}
+      subtitle={subtitle}
+      rightSlot={
+        validYoutubeChannelUrl ? (
+          <WatchOnYouTubeCta
+            href={validYoutubeChannelUrl}
+            label={messages.actions.watchOnYoutube}
+          />
+        ) : undefined
+      }
+    >
       <div
         ref={revealRef}
         role="region"
         aria-roledescription="carousel"
         aria-label={title}
-        className="relative mt-7 w-full min-w-0 md:mt-10"
+        className="relative mt-6 w-full min-w-0 md:mt-8"
       >
         <div
           ref={trackRef}
@@ -173,6 +166,6 @@ export function OriginalsCarousel({
           </div>
         )}
       </div>
-    </ScreenSection>
+    </SectionShell>
   );
 }

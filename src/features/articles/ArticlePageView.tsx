@@ -784,7 +784,7 @@ export function ArticlePageView({
                 : "No related follow-up stories published yet."}
             </div>
           ) : (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6 lg:grid-cols-4">
               {filteredRelated.slice(0, 6).map((rel) => (
                 <ArticleCard
                   key={rel.id}

@@ -19,7 +19,7 @@ export function VideoCard({ video }: VideoCardProps) {
       target="_blank"
       rel="noopener noreferrer"
       aria-label={localizedVideo.title}
-      className="group relative aspect-video w-[82vw] shrink-0 snap-start overflow-hidden rounded-video border border-border bg-surface shadow-card transition-[transform,box-shadow] duration-300 ease-[var(--ease-out)] hover:-translate-y-1.5 hover:shadow-glass active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 sm:w-[460px] lg:w-[560px]"
+      className="group relative aspect-[3/2] w-[88vw] shrink-0 snap-start overflow-hidden rounded-[var(--radius-card)] border border-border bg-surface shadow-card transition-[transform,box-shadow] duration-300 ease-[var(--ease-out)] hover:-translate-y-1 hover:shadow-glass active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 sm:w-[460px] lg:w-[560px]"
     >
       <SafeImage
         src={video.thumbnail}

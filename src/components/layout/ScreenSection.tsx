@@ -1,23 +1,17 @@
 import type { ReactNode } from "react";
-import { Container } from "@/components/ui/Container";
-import { cn } from "@/lib/utils";
+import { SectionShell } from "@/components/layout/SectionShell";
 
 interface ScreenSectionProps {
   id: string;
   ariaLabelledBy?: string;
   tone?: "base" | "elevated";
-  /**
-   * When true, applies `.section-inverted` so this section renders in the
-   * opposite theme polarity of the surrounding page (full-bleed edge-to-edge).
-   */
   inverted?: boolean;
   children: ReactNode;
   className?: string;
 }
 
 /**
- * Full-screen editorial section wrapper for desktop (>=1024px) with
- * alternating background separation and sticky-header-aware scroll margin.
+ * Legacy adapter delegating to canonical `SectionShell`.
  */
 export function ScreenSection({
   id,
@@ -27,18 +21,10 @@ export function ScreenSection({
   children,
   className,
 }: ScreenSectionProps) {
+  const variant = inverted ? "inverted" : tone === "elevated" ? "tinted" : "default";
   return (
-    <section
-      id={id}
-      aria-labelledby={ariaLabelledBy}
-      className={cn(
-        "scroll-mt-[var(--header-height)] overflow-x-clip py-12 md:py-14 lg:py-18",
-        inverted && "section-inverted",
-        tone === "elevated" ? "bg-bg-elevated text-text" : "bg-bg text-text",
-        className
-      )}
-    >
-      <Container>{children}</Container>
-    </section>
+    <SectionShell id={id} variant={variant} ariaLabelledBy={ariaLabelledBy} className={className}>
+      {children}
+    </SectionShell>
   );
 }

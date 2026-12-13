@@ -1,9 +1,8 @@
 "use client";
 
 import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
-import { ScreenSection } from "@/components/layout/ScreenSection";
+import { SectionShell } from "@/components/layout/SectionShell";
 import { CarouselArrows } from "@/components/ui/Carousel";
-import { SectionHeader } from "@/components/ui/SectionHeader";
 import { useCarousel } from "@/components/ui/useCarousel";
 import { useReveal } from "@/hooks/useReveal";
 import { useLocale, useMessages } from "@/i18n/context";
@@ -55,38 +54,38 @@ export function ArticleCarouselSection({
     articles.length === 1
       ? "grid grid-cols-1 gap-4 py-2"
       : articles.length === 2
-        ? "grid grid-cols-1 gap-4 py-2 sm:grid-cols-2 md:gap-5"
+        ? "grid grid-cols-1 gap-4 py-2 md:grid-cols-2 md:gap-6"
         : articles.length === 3
-          ? "grid grid-cols-1 gap-4 py-2 sm:grid-cols-2 md:gap-5 lg:grid-cols-3"
-          : "grid grid-cols-1 gap-4 py-2 sm:grid-cols-2 md:gap-5 lg:grid-cols-4";
+          ? "grid grid-cols-1 gap-4 py-2 md:grid-cols-2 md:gap-6 lg:grid-cols-3"
+          : "grid grid-cols-1 gap-4 py-2 md:grid-cols-2 md:gap-6 lg:grid-cols-4";
 
   return (
-    <ScreenSection id={id} ariaLabelledBy={headingId} tone={tone}>
-      <SectionHeader
-        title={title}
-        subtitle={subtitle}
-        headingId={headingId}
-        actionHref={actionHref}
-        actionLabel={actionLabel}
-        rightSlot={
-          isCarousel ? (
-            <CarouselArrows
-              canScrollPrev={canScrollPrev}
-              canScrollNext={canScrollNext}
-              onPrev={scrollPrev}
-              onNext={scrollNext}
-              sectionLabel={title}
-            />
-          ) : undefined
-        }
-      />
-
+    <SectionShell
+      id={id}
+      variant={tone === "elevated" ? "tinted" : "default"}
+      headingId={headingId}
+      title={title}
+      subtitle={subtitle}
+      actionHref={actionHref}
+      actionLabel={actionLabel}
+      rightSlot={
+        isCarousel ? (
+          <CarouselArrows
+            canScrollPrev={canScrollPrev}
+            canScrollNext={canScrollNext}
+            onPrev={scrollPrev}
+            onNext={scrollNext}
+            sectionLabel={title}
+          />
+        ) : undefined
+      }
+    >
       <div
         ref={revealRef}
         role="region"
         aria-roledescription={isCarousel ? "carousel" : undefined}
         aria-label={title}
-        className="mt-7 w-full min-w-0 md:mt-10"
+        className="mt-6 w-full min-w-0 md:mt-8"
       >
         <div
           ref={trackRef}
@@ -97,7 +96,7 @@ export function ArticleCarouselSection({
           {...(isCarousel ? trackProps : {})}
           className={cn(
             isCarousel
-              ? "no-scrollbar flex snap-x snap-mandatory scroll-px-0 gap-4 overflow-x-auto px-0 py-2 focus:outline-none md:gap-5"
+              ? "no-scrollbar flex snap-x snap-mandatory scroll-px-0 items-stretch gap-4 overflow-x-auto px-0 py-2 focus:outline-none md:gap-5"
               : gridClassName
           )}
         >
@@ -123,6 +122,6 @@ export function ArticleCarouselSection({
           })}
         </div>
       </div>
-    </ScreenSection>
+    </SectionShell>
   );
 }

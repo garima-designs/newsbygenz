@@ -114,7 +114,7 @@ export function HeroSlider({
       aria-label={messages.hero.carouselAria}
       tabIndex={0}
       {...containerProps}
-      className="relative overflow-hidden bg-bg pt-[var(--space-4)] pb-[var(--space-8)] focus:outline-none md:pt-[var(--space-6)] lg:-mt-[148px] lg:flex lg:min-h-[clamp(660px,calc(100svh-40px),820px)] lg:snap-start lg:flex-col lg:justify-center lg:pt-[188px] lg:pb-[var(--space-8)]"
+      className="relative overflow-hidden bg-bg pt-[var(--space-4)] pb-[var(--space-8)] focus:outline-none md:pt-[var(--space-6)] lg:-mt-[148px] lg:flex lg:min-h-[clamp(660px,calc(100svh-40px),820px)] lg:flex-col lg:justify-center lg:pt-[188px] lg:pb-[var(--space-8)]"
     >
       {/* Single Responsive Hero Background behind Hero */}
       <HeroBackground slides={slides} activeIndex={safeIndex} nextIndex={nextIndex} />

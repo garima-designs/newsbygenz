@@ -97,12 +97,6 @@
     }
   }
 
-  @media (min-width: 1024px) {
-    html {
-      scroll-snap-type: y proximity;
-    }
-  }
-
   body {
     background-color: var(--bg);
     color: var(--text);

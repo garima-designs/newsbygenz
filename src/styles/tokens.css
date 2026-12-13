@@ -116,7 +116,21 @@
   --shadow-glass: 0 12px 32px rgba(15, 23, 42, 0.1);
   --filter-logo-dark: none;
   --blur-glass: 16px;
+}
 
+@media (min-width: 768px) {
+  :root,
+  :root[data-theme="light"],
+  [data-theme="light"],
+  .light,
+  [data-theme="dark"],
+  .dark,
+  :root[data-theme="dark"] {
+    --container-px: 24px;
+  }
+}
+
+:root {
   /* Hero Photo Overlays (layered left-to-right + bottom-to-top scrims) */
   --hero-fade-left: linear-gradient(
     90deg,
@@ -133,7 +147,7 @@
     #eef2f8 100%
   );
 
-  /* Spacing Scale & Unified Grid (4 / 8 / 12 / 16 / 24 / 32 / 48 px) */
+  /* Spacing Scale & Unified Grid (4 / 8 / 12 / 16 / 24 / 32 / 48 / 64 px) */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -141,41 +155,17 @@
   --space-6: 24px;
   --space-8: 32px;
   --space-12: 48px;
+  --space-16: 64px;
+  --container-max-w: 1280px;
   --container-px: 16px;
   --header-row-height: 76px;
   --header-mobile-row-height: 68px;
   --header-height: 76px;
-}
 
-@media (min-width: 768px) {
-  :root,
-  :root[data-theme="light"],
-  [data-theme="light"],
-  .light,
-  [data-theme="dark"],
-  .dark,
-  :root[data-theme="dark"] {
-    --container-px: 24px;
-  }
-}
-
-@media (min-width: 1280px) {
-  :root,
-  :root[data-theme="light"],
-  [data-theme="light"],
-  .light,
-  [data-theme="dark"],
-  .dark,
-  :root[data-theme="dark"] {
-    --container-px: 32px;
-  }
-}
-
-:root {
   /* Radii */
-  --radius-pill: 9999px;
+  --radius-pill: 999px;
   --radius-control: 12px;
-  --radius-video: 24px;
+  --radius-video: 20px;
   --radius-card: 20px;
   --radius-card-sm: 16px;
   --radius-thumb: 10px;

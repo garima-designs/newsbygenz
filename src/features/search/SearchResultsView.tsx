@@ -105,7 +105,7 @@ export function SearchResultsView({ initialQuery, articles: rawArticles }: Searc
             <p className="text-meta text-muted" key={locale}>
               {countLabel}
             </p>
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6 lg:grid-cols-4">
               {articles.map((article) => {
                 const badgeLabel = resolveCategoryDisplayName(
                   article.category,
