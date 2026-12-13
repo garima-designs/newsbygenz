@@ -61,7 +61,7 @@ export async function CategoryRouteLoader({
   basePrefix = "",
 }: {
   rawSlug: string;
-  searchParams?: Promise<{ page?: string; tag?: string }>;
+  searchParams?: Promise<{ page?: string; tag?: string; sort?: string }>;
   basePrefix?: "" | "/category";
 }) {
   const slug = rawSlug.trim().toLowerCase();
@@ -71,7 +71,7 @@ export async function CategoryRouteLoader({
   }
 
   const [query, locale, fallbackMeta] = await Promise.all([
-    searchParams ? searchParams : Promise.resolve<{ page?: string; tag?: string }>({}),
+    searchParams ? searchParams : Promise.resolve<{ page?: string; tag?: string; sort?: string }>({}),
     getRequestLocale(),
     getCachedCategoryMeta(slug, getCategoryBySlug(slug)),
   ]);
@@ -85,7 +85,8 @@ export async function CategoryRouteLoader({
     notFound();
   }
 
-  const allInCategory = await getCachedCategoryArticles(category.slug, 200, 0, locale);
+  const sort = query?.sort === "popular" ? "popular" : "latest";
+  const allInCategory = await getCachedCategoryArticles(category.slug, 200, 0, locale, sort);
   const activeTag = query?.tag?.trim() || undefined;
   const filtered = activeTag
     ? allInCategory.filter((item) => {
@@ -110,6 +111,7 @@ export async function CategoryRouteLoader({
       total={total}
       page={safePage}
       totalPages={totalPages}
+      sort={sort}
       activeTag={activeTag}
       basePath={basePrefix ? `${basePrefix}/${category.slug}` : `/${category.slug}`}
     />

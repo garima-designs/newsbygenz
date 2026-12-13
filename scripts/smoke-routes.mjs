@@ -28,6 +28,7 @@ const STATIC_PUBLIC_ROUTES = [
   "/tips",
   "/privacy",
   "/terms",
+  "/saved",
   "/search?q=a",
 ];
 

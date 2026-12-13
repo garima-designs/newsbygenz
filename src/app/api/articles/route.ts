@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import { resolveLocale } from "@/i18n/config";
 import { extractClientIp, rateLimiter } from "@/server/auth/rateLimit";
-import { publishDueScheduledArticles } from "@/server/repositories/mongoArticles.repository";
+import {
+  getPublishedArchiveArticles,
+  getPublishedArticlesByIdsOrSlugs,
+  publishDueScheduledArticles,
+} from "@/server/repositories/mongoArticles.repository";
 import { articlesRepository } from "@/services/articles.repository";
 import type { CategorySlug } from "@/types";
 
@@ -16,8 +20,11 @@ export async function GET(request: Request) {
   }
 
   const { searchParams } = new URL(request.url);
+  const idsParam = searchParams.get("ids");
   const category = searchParams.get("category") as CategorySlug | null;
   const tag = searchParams.get("tag");
+  const authorSlug = searchParams.get("author");
+  const sort = searchParams.get("sort") === "popular" ? "popular" : "latest";
   const q = searchParams.get("q");
   const rawLang = searchParams.get("lang") ?? searchParams.get("locale");
   const locale = rawLang ? resolveLocale(rawLang) : undefined;
@@ -30,18 +37,59 @@ export async function GET(request: Request) {
 
   await publishDueScheduledArticles().catch(() => 0);
 
-  let items;
-  if (q?.trim()) {
-    const all = await articlesRepository.search(q.trim(), { locale });
-    items = all.slice(offset, offset + limit);
-  } else if (tag?.trim()) {
-    items = await articlesRepository.getByTag(tag.trim(), limit, category || undefined, locale);
-  } else if (category) {
-    items = await articlesRepository.getByCategory(category, { limit, offset, locale });
-  } else {
-    const latest = await articlesRepository.getLatest(offset + limit, locale);
-    items = latest.slice(offset, offset + limit);
+  if (idsParam?.trim()) {
+    const ids = idsParam
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const items = await getPublishedArticlesByIdsOrSlugs(ids, locale);
+    return NextResponse.json({
+      items,
+      total: items.length,
+      hasMore: false,
+      page: 1,
+      limit: items.length,
+    });
   }
 
-  return NextResponse.json({ items, page, limit });
+  if (q?.trim()) {
+    const all = await articlesRepository.search(q.trim(), { locale });
+    const items = all.slice(offset, offset + limit);
+    return NextResponse.json({
+      items,
+      total: all.length,
+      hasMore: offset + items.length < all.length,
+      page,
+      limit,
+    });
+  }
+
+  if (category || tag?.trim() || authorSlug?.trim()) {
+    const archive = await getPublishedArchiveArticles({
+      category: category || undefined,
+      tag: tag?.trim() || undefined,
+      authorSlug: authorSlug?.trim() || undefined,
+      sort,
+      locale,
+      page,
+      limit,
+    });
+    return NextResponse.json({
+      items: archive.items,
+      total: archive.total,
+      hasMore: archive.hasMore,
+      page,
+      limit,
+    });
+  }
+
+  const allLatest = await articlesRepository.getLatest(offset + limit + 1, locale);
+  const items = allLatest.slice(offset, offset + limit);
+  return NextResponse.json({
+    items,
+    total: allLatest.length,
+    hasMore: allLatest.length > offset + limit,
+    page,
+    limit,
+  });
 }

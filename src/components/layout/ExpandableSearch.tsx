@@ -12,13 +12,15 @@ import {
   type KeyboardEvent,
 } from "react";
 import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
+import { SafeImage } from "@/components/ui/SafeImage";
+import { renderHighlightedText } from "@/features/search/highlightText";
+import { useLiveSearchSuggestions } from "@/features/search/useLiveSearchSuggestions";
 import { useLocale, useMessages } from "@/i18n/context";
 import { localized } from "@/i18n/localized";
 import { formatMessage } from "@/i18n/messages";
 import { resolveCategoryDisplayName } from "@/lib/categories.config";
 import { formatReadTime } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
-import type { Article } from "@/types";
 
 interface ExpandableSearchProps {
   onExpandedChange?: (expanded: boolean) => void;
@@ -36,8 +38,15 @@ export function ExpandableSearch({ onExpandedChange }: ExpandableSearchProps) {
   const [expanded, setExpandedState] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [suggestions, setSuggestions] = useState<Article[]>([]);
   const [activeIndex, setActiveIndex] = useState(-1);
+
+  const {
+    articles: suggestions,
+    matchingCategories,
+    recentSearches,
+    saveSearch,
+    clearRecent,
+  } = useLiveSearchSuggestions(query, expanded, 250);
 
   const setExpanded = useCallback(
     (next: boolean) => {
@@ -50,38 +59,6 @@ export function ExpandableSearch({ onExpandedChange }: ExpandableSearchProps) {
     },
     [onExpandedChange]
   );
-
-  // Debounced live suggestions fetch (200ms)
-  useEffect(() => {
-    const trimmed = query.trim();
-    if (!expanded || !trimmed) {
-      return;
-    }
-
-    const controller = new AbortController();
-    const timer = window.setTimeout(async () => {
-      try {
-        const res = await fetch(
-          `/api/search?q=${encodeURIComponent(trimmed)}&locale=${locale}&limit=5`,
-          { signal: controller.signal }
-        );
-        if (!res.ok) return;
-        const payload = (await res.json()) as { articles?: Article[] };
-        if (!controller.signal.aborted) {
-          setSuggestions(Array.isArray(payload.articles) ? payload.articles : []);
-          setDropdownOpen(true);
-          setActiveIndex(-1);
-        }
-      } catch {
-        // Ignore abort errors
-      }
-    }, 200);
-
-    return () => {
-      window.clearTimeout(timer);
-      controller.abort();
-    };
-  }, [expanded, locale, query]);
 
   // Collapse on click outside when empty, and close dropdown regardless
   useEffect(() => {
@@ -101,6 +78,7 @@ export function ExpandableSearch({ onExpandedChange }: ExpandableSearchProps) {
 
   function openAndFocus() {
     setExpanded(true);
+    setDropdownOpen(true);
     requestAnimationFrame(() => {
       inputRef.current?.focus();
     });
@@ -108,28 +86,50 @@ export function ExpandableSearch({ onExpandedChange }: ExpandableSearchProps) {
 
   function handleClear() {
     setQuery("");
-    setSuggestions([]);
-    setDropdownOpen(false);
     setActiveIndex(-1);
+    setDropdownOpen(recentSearches.length > 0);
     inputRef.current?.focus();
   }
 
-  function navigateToSearch() {
-    const trimmed = query.trim();
+  function navigateToSearch(targetQuery?: string) {
+    const trimmed = (targetQuery ?? query).trim();
     if (!trimmed) return;
+    saveSearch(trimmed);
     setExpanded(false);
     inputRef.current?.blur();
     router.push(`/search?q=${encodeURIComponent(trimmed)}`);
   }
 
+  const hasQuery = query.trim().length > 0;
+  const totalNavigable = hasQuery
+    ? matchingCategories.length + suggestions.length + (suggestions.length > 0 ? 1 : 0)
+    : recentSearches.length;
+
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    if (activeIndex >= 0 && suggestions[activeIndex]) {
-      const selected = suggestions[activeIndex];
-      setExpanded(false);
-      inputRef.current?.blur();
-      router.push(`/article/${selected.slug}`);
-      return;
+    if (activeIndex >= 0) {
+      if (!hasQuery && recentSearches[activeIndex]) {
+        navigateToSearch(recentSearches[activeIndex]);
+        return;
+      }
+      if (hasQuery) {
+        if (activeIndex < matchingCategories.length) {
+          const cat = matchingCategories[activeIndex];
+          setExpanded(false);
+          inputRef.current?.blur();
+          router.push(`/${cat.slug}`);
+          return;
+        }
+        const articleIdx = activeIndex - matchingCategories.length;
+        if (articleIdx >= 0 && suggestions[articleIdx]) {
+          const selected = suggestions[articleIdx];
+          saveSearch(query.trim());
+          setExpanded(false);
+          inputRef.current?.blur();
+          router.push(`/article/${selected.slug}`);
+          return;
+        }
+      }
     }
     navigateToSearch();
   }
@@ -142,25 +142,23 @@ export function ExpandableSearch({ onExpandedChange }: ExpandableSearchProps) {
       return;
     }
 
-    if (!dropdownOpen || suggestions.length === 0) return;
+    if (!dropdownOpen || totalNavigable === 0) return;
 
-    const totalItems = suggestions.length + 1;
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      setActiveIndex((prev) => (prev + 1) % totalItems);
+      setActiveIndex((prev) => (prev + 1) % totalNavigable);
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
-      setActiveIndex((prev) => (prev - 1 + totalItems) % totalItems);
+      setActiveIndex((prev) => (prev - 1 + totalNavigable) % totalNavigable);
     }
   }
 
-  const hasQuery = query.trim().length > 0;
-  const activeOptionId =
-    activeIndex >= 0
-      ? activeIndex < suggestions.length
-        ? `${listboxId}-option-${activeIndex}`
-        : `${listboxId}-all`
-      : undefined;
+  const showDropdown =
+    expanded &&
+    dropdownOpen &&
+    (hasQuery || recentSearches.length > 0);
+
+  const activeOptionId = activeIndex >= 0 ? `${listboxId}-opt-${activeIndex}` : undefined;
 
   return (
     <div ref={containerRef} className="relative h-11 w-11 shrink-0 xl:w-[210px]">
@@ -170,7 +168,7 @@ export function ExpandableSearch({ onExpandedChange }: ExpandableSearchProps) {
         className={cn(
           "absolute top-0 right-0 z-30 transition-[box-shadow,transform,opacity] duration-200 ease-out motion-reduce:transition-none",
           expanded
-            ? "w-[min(360px,calc(100vw-300px))] xl:w-[min(400px,calc(100vw-360px))]"
+            ? "w-[min(390px,calc(100vw-280px))] xl:w-[min(430px,calc(100vw-340px))]"
             : "w-11 xl:w-[210px]"
         )}
       >
@@ -232,22 +230,25 @@ export function ExpandableSearch({ onExpandedChange }: ExpandableSearchProps) {
             id="header-search"
             type="text"
             role="combobox"
-            aria-expanded={dropdownOpen && hasQuery}
+            aria-expanded={showDropdown}
             aria-controls={listboxId}
             aria-autocomplete="list"
             aria-activedescendant={activeOptionId}
             value={query}
             placeholder={messages.header.searchPlaceholder}
-            onFocus={() => setExpanded(true)}
-            onClick={() => setExpanded(true)}
+            onFocus={() => {
+              setExpanded(true);
+              setDropdownOpen(true);
+            }}
+            onClick={() => {
+              setExpanded(true);
+              setDropdownOpen(true);
+            }}
             onChange={(event) => {
               const nextValue = event.target.value;
               setQuery(nextValue);
-              if (!nextValue.trim()) {
-                setSuggestions([]);
-                setDropdownOpen(false);
-                setActiveIndex(-1);
-              }
+              setDropdownOpen(true);
+              setActiveIndex(-1);
             }}
             onKeyDown={handleKeyDown}
             className={cn(
@@ -280,19 +281,92 @@ export function ExpandableSearch({ onExpandedChange }: ExpandableSearchProps) {
           )}
         </div>
 
-        {/* Debounced Suggestions Dropdown */}
-        {expanded && dropdownOpen && hasQuery && (
+        {/* Live Suggestions & Recent Searches Dropdown */}
+        {showDropdown && (
           <div
             id={listboxId}
             role="listbox"
             aria-label={messages.search.suggestionsAria}
-            className="mt-2 overflow-hidden rounded-card-sm border border-border bg-surface-glass-strong p-1.5 shadow-glass backdrop-blur-glass"
+            className="mt-2 max-h-[70vh] overflow-y-auto rounded-card-sm border border-border bg-surface-glass-strong p-2 shadow-glass backdrop-blur-glass"
           >
-            {suggestions.length === 0 ? (
+            {!hasQuery ? (
+              <div>
+                <div className="flex items-center justify-between px-2 py-1">
+                  <span className="text-[11px] font-bold tracking-wider text-muted uppercase">
+                    {messages.search.recentSearches}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={clearRecent}
+                    className="text-[11px] font-semibold text-muted hover:text-brand-red"
+                  >
+                    {locale === "hi" ? "साफ करें" : "Clear"}
+                  </button>
+                </div>
+                <div className="mt-1 space-y-0.5">
+                  {recentSearches.map((term, index) => {
+                    const isActive = index === activeIndex;
+                    return (
+                      <button
+                        key={term}
+                        id={`${listboxId}-opt-${index}`}
+                        type="button"
+                        role="option"
+                        aria-selected={isActive}
+                        onClick={() => navigateToSearch(term)}
+                        className={cn(
+                          "flex w-full items-center justify-between rounded-thumb px-3 py-2 text-left text-xs font-medium transition-colors",
+                          isActive
+                            ? "bg-brand-blue text-on-brand"
+                            : "text-text hover:bg-surface-glass"
+                        )}
+                      >
+                        <span className="truncate">{term}</span>
+                        <span aria-hidden="true" className="text-[11px] opacity-70">
+                          ↗
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : matchingCategories.length === 0 && suggestions.length === 0 ? (
               <p className="px-3 py-2.5 text-xs text-muted">{messages.search.noResultsTitle}</p>
             ) : (
-              <>
-                {suggestions.map((article, index) => {
+              <div className="space-y-1.5">
+                {matchingCategories.length > 0 && (
+                  <div className="border-b border-border pb-2">
+                    <p className="px-2 pb-1 text-[10px] font-bold tracking-wider text-muted uppercase">
+                      {messages.search.matchingCategories}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5 px-1.5">
+                      {matchingCategories.map((cat, idx) => {
+                        const isActive = activeIndex === idx;
+                        return (
+                          <Link
+                            key={cat.slug}
+                            id={`${listboxId}-opt-${idx}`}
+                            role="option"
+                            aria-selected={isActive}
+                            href={`/${cat.slug}`}
+                            onClick={() => setExpanded(false)}
+                            className={cn(
+                              "rounded-pill border px-2.5 py-1 text-xs font-semibold transition-colors",
+                              isActive
+                                ? "border-brand-blue bg-brand-blue text-on-brand"
+                                : "border-border bg-bg text-text hover:border-brand-blue"
+                            )}
+                          >
+                            {cat.label}
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {suggestions.map((article, idx) => {
+                  const globalIndex = matchingCategories.length + idx;
                   const loc = localized(article, locale);
                   const categoryLabel = resolveCategoryDisplayName(
                     article.category,
@@ -300,56 +374,73 @@ export function ExpandableSearch({ onExpandedChange }: ExpandableSearchProps) {
                     activeCategories,
                     messages.categories
                   );
-                  const isActive = index === activeIndex;
+                  const isActive = globalIndex === activeIndex;
 
                   return (
                     <Link
                       key={article.id}
-                      id={`${listboxId}-option-${index}`}
+                      id={`${listboxId}-opt-${globalIndex}`}
                       role="option"
                       aria-selected={isActive}
                       href={`/article/${article.slug}`}
-                      onClick={() => setExpanded(false)}
+                      onClick={() => {
+                        saveSearch(query.trim());
+                        setExpanded(false);
+                      }}
                       className={cn(
-                        "block rounded-thumb px-3 py-2 transition-colors motion-reduce:transition-none",
+                        "flex items-center gap-3 rounded-thumb px-2.5 py-2 transition-colors motion-reduce:transition-none",
                         isActive
                           ? "bg-brand-blue text-on-brand"
                           : "text-text hover:bg-surface-glass"
                       )}
                     >
-                      <span className="line-clamp-1 block font-heading text-sm font-semibold">
-                        {loc.title}
-                      </span>
-                      <span
-                        className={cn(
-                          "mt-0.5 block text-[11px] font-medium",
-                          isActive ? "text-on-brand/85" : "text-muted"
-                        )}
-                      >
-                        {categoryLabel} · {formatReadTime(article.readTimeMinutes, locale)}
-                      </span>
+                      <div className="relative h-11 w-14 shrink-0 overflow-hidden rounded-[8px] bg-bg-elevated">
+                        <SafeImage
+                          src={article.thumbnail.src}
+                          alt={article.thumbnail.alt}
+                          fill
+                          sizes="56px"
+                          className="object-cover"
+                        />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <span className="line-clamp-1 block font-heading text-sm font-semibold">
+                          {renderHighlightedText(loc.title, query)}
+                        </span>
+                        <span
+                          className={cn(
+                            "mt-0.5 block text-[11px] font-medium",
+                            isActive ? "text-on-brand/85" : "text-muted"
+                          )}
+                        >
+                          {categoryLabel} · {formatReadTime(article.readTimeMinutes, locale)}
+                        </span>
+                      </div>
                     </Link>
                   );
                 })}
-                <button
-                  id={`${listboxId}-all`}
-                  type="button"
-                  role="option"
-                  aria-selected={activeIndex === suggestions.length}
-                  onClick={navigateToSearch}
-                  className={cn(
-                    "mt-1 flex w-full items-center justify-between rounded-thumb border-t border-border px-3 py-2 text-left text-xs font-semibold transition-colors",
-                    activeIndex === suggestions.length
-                      ? "bg-brand-blue text-on-brand"
-                      : "text-brand-red hover:bg-surface-glass"
-                  )}
-                >
-                  <span>
-                    {formatMessage(messages.search.viewAllResults, { query: query.trim() })}
-                  </span>
-                  <span aria-hidden="true">→</span>
-                </button>
-              </>
+
+                {suggestions.length > 0 && (
+                  <button
+                    id={`${listboxId}-opt-${matchingCategories.length + suggestions.length}`}
+                    type="button"
+                    role="option"
+                    aria-selected={activeIndex === matchingCategories.length + suggestions.length}
+                    onClick={() => navigateToSearch()}
+                    className={cn(
+                      "mt-1 flex w-full items-center justify-between rounded-thumb border-t border-border px-3 py-2 text-left text-xs font-semibold transition-colors",
+                      activeIndex === matchingCategories.length + suggestions.length
+                        ? "bg-brand-blue text-on-brand"
+                        : "text-brand-red hover:bg-surface-glass"
+                    )}
+                  >
+                    <span>
+                      {formatMessage(messages.search.viewAllResults, { query: query.trim() })}
+                    </span>
+                    <span aria-hidden="true">→</span>
+                  </button>
+                )}
+              </div>
             )}
           </div>
         )}

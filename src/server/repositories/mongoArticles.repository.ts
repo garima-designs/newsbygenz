@@ -1,3 +1,4 @@
+import { Types } from "mongoose";
 import type { Locale } from "@/i18n/config";
 import { isArticleAvailableInLocale } from "@/i18n/localized";
 import { normalizeBodyToParagraphs } from "@/lib/editorial";
@@ -553,6 +554,8 @@ export class MongoArticleRepository implements ArticleRepository {
     const offset = Math.max(0, options.offset ?? 0);
     const limit = options.limit !== undefined ? Math.max(0, options.limit) : undefined;
     const locale = options.locale;
+    const sortSpec: Record<string, 1 | -1> =
+      options.sort === "popular" ? { views: -1, publishedAt: -1 } : { publishedAt: -1 };
     return this.withDbOrEmpty(
       async () => {
         const docs = await ArticleModel.find({
@@ -561,7 +564,7 @@ export class MongoArticleRepository implements ArticleRepository {
           category: slug,
           ...buildLocaleMongoFilter(locale),
         })
-          .sort({ publishedAt: -1 })
+          .sort(sortSpec)
           .populate("author", AUTHOR_PUBLIC_SELECT)
           .lean();
         const mapped = docs
@@ -760,8 +763,88 @@ export class MongoArticleRepository implements ArticleRepository {
   }
 
   async search(query: string, options: SearchFilterOptions = {}): Promise<Article[]> {
-    const allPublished = await this.getLatest(200, options.locale);
-    return filterArticlesByQuery(allPublished, query, options);
+    const trimmed = query.trim();
+    if (!trimmed) return [];
+
+    return this.withDbOrEmpty(
+      async () => {
+        const nowFilter = { $lte: new Date() };
+        const baseFilter: Record<string, unknown> = {
+          status: "published",
+          publishedAt: nowFilter,
+          ...buildLocaleMongoFilter(options.locale),
+        };
+        if (options.category?.trim()) {
+          baseFilter.category = options.category.trim().toLowerCase();
+        }
+
+        const containsDevanagari = /[\u0900-\u097F]/.test(trimmed);
+        const tokens = trimmed
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 5)
+          .map((tok) => tok.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+
+        let docs: Array<Record<string, unknown>> = [];
+
+        if (!containsDevanagari) {
+          try {
+            const textDocs = await ArticleModel.find(
+              { ...baseFilter, $text: { $search: trimmed } },
+              { score: { $meta: "textScore" } }
+            )
+              .sort({ score: { $meta: "textScore" }, publishedAt: -1 })
+              .limit(120)
+              .populate("author", AUTHOR_PUBLIC_SELECT)
+              .populate("coAuthors", AUTHOR_PUBLIC_SELECT)
+              .lean();
+            docs = textDocs as unknown as Array<Record<string, unknown>>;
+          } catch {
+            // Fall through to regex/in-memory query when text index is unavailable
+          }
+        }
+
+        if (docs.length === 0 && tokens.length > 0) {
+          const rx = new RegExp(tokens.join("|"), "i");
+          const regexDocs = await ArticleModel.find({
+            ...baseFilter,
+            $or: [
+              { title: rx },
+              { excerpt: rx },
+              { tag: rx },
+              { tags: rx },
+              { "translations.hi.title": rx },
+              { "translations.hi.standfirst": rx },
+              { "translations.hi.body": rx },
+              { titleHi: rx },
+              { excerptHi: rx },
+            ],
+          })
+            .sort({ publishedAt: -1 })
+            .limit(150)
+            .populate("author", AUTHOR_PUBLIC_SELECT)
+            .populate("coAuthors", AUTHOR_PUBLIC_SELECT)
+            .lean();
+          docs = regexDocs as unknown as Array<Record<string, unknown>>;
+        }
+
+        if (docs.length === 0) {
+          const fallbackPool = await ArticleModel.find(baseFilter)
+            .sort({ publishedAt: -1 })
+            .limit(200)
+            .populate("author", AUTHOR_PUBLIC_SELECT)
+            .populate("coAuthors", AUTHOR_PUBLIC_SELECT)
+            .lean();
+          docs = fallbackPool as unknown as Array<Record<string, unknown>>;
+        }
+
+        const mapped = docs.map((d) => mapMongoDocToArticle(d));
+        const enriched = await enrichArticlesWithTagHi(mapped);
+        return filterArticlesByQuery(enriched, trimmed, options);
+      },
+      [],
+      "search"
+    );
   }
 }
 
@@ -854,7 +937,8 @@ export async function getAuthorBySlugWithArticles(
   _repo: ArticleRepository,
   page = 1,
   limit = 12,
-  locale?: Locale
+  locale?: Locale,
+  sort: "latest" | "popular" = "latest"
 ) {
   if (!isDatabaseConfigured()) return null;
   try {
@@ -862,13 +946,15 @@ export async function getAuthorBySlugWithArticles(
     const user = await UserModel.findOne({ slug }).lean();
     if (!user) return null;
     const nowFilter = { $lte: new Date() };
+    const sortSpec: Record<string, 1 | -1> =
+      sort === "popular" ? { views: -1, publishedAt: -1 } : { publishedAt: -1 };
     const docs = await ArticleModel.find({
       author: user._id,
       status: "published",
       publishedAt: nowFilter,
       ...buildLocaleMongoFilter(locale),
     })
-      .sort({ publishedAt: -1 })
+      .sort(sortSpec)
       .populate("author", AUTHOR_PUBLIC_SELECT)
       .lean();
 
@@ -948,5 +1034,165 @@ export async function findCanonicalSlugForLegacyCategory(
     return match?.slug ?? null;
   } catch {
     return null;
+  }
+}
+
+export async function getPublishedArticlesByIdsOrSlugs(
+  identifiers: readonly string[],
+  locale?: Locale
+): Promise<Article[]> {
+  const cleanIds = identifiers.map((s) => s.trim()).filter(Boolean).slice(0, 100);
+  if (cleanIds.length === 0 || !isDatabaseConfigured()) return [];
+
+  try {
+    await connectToDatabase();
+    const objectIds = cleanIds.filter((id) => Types.ObjectId.isValid(id));
+    const slugs = cleanIds.filter((id) => !Types.ObjectId.isValid(id));
+    const orClauses: Array<Record<string, unknown>> = [];
+    if (objectIds.length > 0) orClauses.push({ _id: { $in: objectIds } });
+    if (slugs.length > 0) orClauses.push({ slug: { $in: slugs } });
+    if (orClauses.length === 0) return [];
+
+    const docs = await ArticleModel.find({
+      $or: orClauses,
+      status: "published",
+      publishedAt: { $lte: new Date() },
+      ...buildLocaleMongoFilter(locale),
+    })
+      .populate("author", AUTHOR_PUBLIC_SELECT)
+      .populate("coAuthors", AUTHOR_PUBLIC_SELECT)
+      .lean();
+
+    const mapped = docs.map((d) => mapMongoDocToArticle(d as unknown as Record<string, unknown>));
+    const byId = new Map<string, Article>();
+    const bySlug = new Map<string, Article>();
+    for (const a of mapped) {
+      byId.set(a.id, a);
+      bySlug.set(a.slug, a);
+    }
+
+    const ordered: Article[] = [];
+    const seen = new Set<string>();
+    for (const ident of cleanIds) {
+      const found = byId.get(ident) ?? bySlug.get(ident);
+      if (found && !seen.has(found.id)) {
+        seen.add(found.id);
+        ordered.push(found);
+      }
+    }
+    return enrichArticlesWithTagHi(ordered);
+  } catch (error) {
+    console.error("[Khabar By GenZ] Failed loading saved articles by ID:", error);
+    return [];
+  }
+}
+
+export async function doesPublicTagExist(tagSlug: string): Promise<boolean> {
+  const normalized = tagSlug.trim().toLowerCase();
+  if (!normalized || !isDatabaseConfigured()) return false;
+  try {
+    await connectToDatabase();
+    const existing = await TagModel.findOne({ slug: normalized }).select("_id").lean();
+    if (existing) return true;
+
+    const escaped = normalized.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const spaced = normalized.replace(/-/g, " ").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const articleMatch = await ArticleModel.findOne({
+      status: "published",
+      publishedAt: { $lte: new Date() },
+      $or: [
+        { tag: { $regex: new RegExp(`^(${escaped}|${spaced})$`, "i") } },
+        { tags: { $regex: new RegExp(`^(${escaped}|${spaced})$`, "i") } },
+      ],
+    })
+      .select("_id")
+      .lean();
+    return Boolean(articleMatch);
+  } catch {
+    return false;
+  }
+}
+
+export async function getPublishedArchiveArticles(options: {
+  category?: string;
+  tag?: string;
+  authorSlug?: string;
+  sort?: "latest" | "popular";
+  locale?: Locale;
+  page?: number;
+  limit?: number;
+}): Promise<{ items: Article[]; total: number; hasMore: boolean }> {
+  if (!isDatabaseConfigured()) {
+    return { items: [], total: 0, hasMore: false };
+  }
+
+  const page = Math.max(1, options.page ?? 1);
+  const limit = Math.min(50, Math.max(1, options.limit ?? 12));
+  const offset = (page - 1) * limit;
+  const sortMode = options.sort === "popular" ? "popular" : "latest";
+  const sortSpec: Record<string, 1 | -1> =
+    sortMode === "popular" ? { views: -1, publishedAt: -1 } : { publishedAt: -1 };
+
+  try {
+    await connectToDatabase();
+    const andClauses: Array<Record<string, unknown>> = [
+      {
+        status: "published",
+        publishedAt: { $lte: new Date() },
+      },
+    ];
+
+    const localeFilter = buildLocaleMongoFilter(options.locale);
+    if (Object.keys(localeFilter).length > 0) {
+      andClauses.push(localeFilter);
+    }
+
+    if (options.category?.trim()) {
+      andClauses.push({ category: options.category.trim().toLowerCase() });
+    }
+
+    if (options.authorSlug?.trim()) {
+      const user = await UserModel.findOne({ slug: options.authorSlug.trim() })
+        .select("_id")
+        .lean();
+      if (!user) {
+        return { items: [], total: 0, hasMore: false };
+      }
+      andClauses.push({ author: user._id });
+    }
+
+    if (options.tag?.trim()) {
+      const rawTag = options.tag.trim();
+      const escapedRaw = rawTag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const spaced = rawTag.replace(/-/g, " ").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      andClauses.push({
+        $or: [
+          { tag: { $regex: new RegExp(`^(${escapedRaw}|${spaced})$`, "i") } },
+          { tags: { $regex: new RegExp(`^(${escapedRaw}|${spaced})$`, "i") } },
+        ],
+      });
+    }
+
+    const docs = await ArticleModel.find({ $and: andClauses })
+      .sort(sortSpec)
+      .populate("author", AUTHOR_PUBLIC_SELECT)
+      .lean();
+
+    const matched = docs
+      .map((d) => mapMongoDocToArticle(d as unknown as Record<string, unknown>))
+      .filter((a) => !options.locale || isArticleAvailableInLocale(a, options.locale));
+
+    const total = matched.length;
+    const sliced = matched.slice(offset, offset + limit);
+    const items = await enrichArticlesWithTagHi(sliced);
+
+    return {
+      items,
+      total,
+      hasMore: offset + items.length < total,
+    };
+  } catch (error) {
+    console.error("[Khabar By GenZ] Failed loading archive articles:", error);
+    return { items: [], total: 0, hasMore: false };
   }
 }

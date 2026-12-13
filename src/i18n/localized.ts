@@ -24,10 +24,7 @@ export function localizedAuthor(
 }
 
 export function getUniqueAuthors<
-  T extends Pick<
-    Article["author"],
-    "id" | "name" | "nameHi" | "slug" | "avatar" | "bio" | "bioHi" | "title" | "titleHi"
-  >,
+  T extends Pick<Article["author"], "id" | "name" | "nameHi" | "slug" | "avatar" | "bio" | "bioHi" | "title" | "titleHi">,
 >(primaryAuthor: T, coAuthors?: readonly T[]): T[] {
   const result: T[] = [primaryAuthor];
   const seenIds = new Set<string>();

@@ -428,7 +428,9 @@ export function AuthorsManagerClient({
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-text">Name (HI)</label>
+                    <label className="mb-1 block text-xs font-semibold text-text">
+                      Name (HI)
+                    </label>
                     <input
                       lang="hi"
                       value={nameHi}

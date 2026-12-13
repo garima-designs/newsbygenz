@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { SafeImage } from "@/components/ui/SafeImage";
+import { renderHighlightedText } from "@/features/search/highlightText";
 import { useLocale, useMessages } from "@/i18n/context";
 import { hasHindiTranslation, localized } from "@/i18n/localized";
 import { formatReadTime } from "@/lib/formatters";
@@ -15,6 +16,8 @@ interface ArticleCardProps {
   badgeLabel: string;
   pillVariant?: ArticlePillVariant;
   layout?: "card" | "spotlight";
+  highlightQuery?: string;
+  showExcerpt?: boolean;
   className?: string;
 }
 
@@ -23,6 +26,8 @@ export function ArticleCard({
   badgeLabel,
   pillVariant = "white-blue",
   layout = "card",
+  highlightQuery,
+  showExcerpt = false,
   className,
 }: ArticleCardProps) {
   const { locale } = useLocale();
@@ -115,11 +120,22 @@ export function ArticleCard({
               isSpotlight && "text-xl leading-snug md:text-2xl"
             )}
           >
-            {localizedArticle.title}
+            {localizedArticle.title
+              ? highlightQuery
+                ? renderHighlightedText(localizedArticle.title, highlightQuery)
+                : localizedArticle.title
+              : ""}
           </h3>
-          {isSpotlight && localizedArticle.excerpt && (
-            <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-muted md:text-base">
-              {localizedArticle.excerpt}
+          {(isSpotlight || showExcerpt) && localizedArticle.excerpt && (
+            <p
+              className={cn(
+                "mt-2.5 line-clamp-2 text-sm leading-relaxed text-muted",
+                isSpotlight && "mt-3 line-clamp-3 md:text-base"
+              )}
+            >
+              {highlightQuery
+                ? renderHighlightedText(localizedArticle.excerpt, highlightQuery)
+                : localizedArticle.excerpt}
             </p>
           )}
           <span

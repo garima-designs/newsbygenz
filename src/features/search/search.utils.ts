@@ -76,9 +76,15 @@ function scoreArticleMatch(
   return score;
 }
 
+export type SearchDateRange = "any" | "7d" | "30d";
+export type SearchSortOrder = "relevance" | "latest" | "popular";
+
 export interface SearchFilterOptions {
   locale?: Locale;
   limit?: number;
+  category?: string;
+  dateRange?: SearchDateRange;
+  sort?: SearchSortOrder;
 }
 
 /**
@@ -102,13 +108,28 @@ export function filterArticlesByQuery(
   }
 
   const nowMs = Date.now();
+  const minPublishedMs =
+    options.dateRange === "7d"
+      ? nowMs - 7 * 24 * 60 * 60 * 1000
+      : options.dateRange === "30d"
+        ? nowMs - 30 * 24 * 60 * 60 * 1000
+        : null;
+  const normalizedCategory = options.category?.trim().toLowerCase() || "";
+
   const scored = articles
-    .filter(
-      (article) =>
-        article.status === "published" &&
-        new Date(article.publishedAt).getTime() <= nowMs &&
-        (!options.locale || isArticleAvailableInLocale(article, options.locale))
-    )
+    .filter((article) => {
+      if (article.status !== "published") return false;
+      const publishedMs = new Date(article.publishedAt).getTime();
+      if (publishedMs > nowMs) return false;
+      if (minPublishedMs !== null && publishedMs < minPublishedMs) return false;
+      if (normalizedCategory && article.category.toLowerCase() !== normalizedCategory) {
+        return false;
+      }
+      if (options.locale && !isArticleAvailableInLocale(article, options.locale)) {
+        return false;
+      }
+      return true;
+    })
     .map((article, index) => {
       const baseScore = scoreArticleMatch(article, normalizedQuery, tokens, options.locale);
       const localeBoost =
@@ -127,7 +148,21 @@ export function filterArticlesByQuery(
     })
     .filter((entry) => entry.score > 0);
 
+  const sortOrder = options.sort ?? "relevance";
   scored.sort((a, b) => {
+    if (sortOrder === "latest") {
+      return (
+        new Date(b.article.publishedAt).getTime() - new Date(a.article.publishedAt).getTime() ||
+        b.score - a.score
+      );
+    }
+    if (sortOrder === "popular") {
+      return (
+        (b.article.views ?? 0) - (a.article.views ?? 0) ||
+        new Date(b.article.publishedAt).getTime() - new Date(a.article.publishedAt).getTime() ||
+        b.score - a.score
+      );
+    }
     if (b.score !== a.score) return b.score - a.score;
     return a.index - b.index;
   });

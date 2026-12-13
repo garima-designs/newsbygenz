@@ -14,6 +14,7 @@ import {
 } from "@/server/repositories/adminOperations.service";
 import { getHomepageConfig, type HomepageConfig } from "@/server/repositories/homepage.service";
 import {
+  doesPublicTagExist,
   findCanonicalSlugForLegacyCategory,
   getAuthorBySlugWithArticles,
   getCachedPublicCategoryMeta,
@@ -48,22 +49,22 @@ function toArticleCardSummary(article: Article): Article {
     },
     translations: article.translations
       ? {
-          ...article.translations,
-          en: enT
-            ? {
-                ...enT,
-                body: compactBodyMarker(enT.body),
-                keyTakeaways: undefined,
-              }
-            : undefined,
-          hi: hiT
-            ? {
-                ...hiT,
-                body: hasHiBody ? "1" : "",
-                keyTakeaways: undefined,
-              }
-            : undefined,
-        }
+        ...article.translations,
+        en: enT
+          ? {
+            ...enT,
+            body: compactBodyMarker(enT.body),
+            keyTakeaways: undefined,
+          }
+          : undefined,
+        hi: hiT
+          ? {
+            ...hiT,
+            body: hasHiBody ? "1" : "",
+            keyTakeaways: undefined,
+          }
+          : undefined,
+      }
       : undefined,
   };
 }
@@ -170,11 +171,12 @@ export async function getCachedCategoryArticles(
   slug: CategorySlug,
   limit = 12,
   offset = 0,
-  locale?: Locale
+  locale?: Locale,
+  sort: "latest" | "popular" = "latest"
 ): Promise<Article[]> {
   "use cache";
   tagCache("minutes", "articles", `category:${slug}`);
-  const rows = await articlesRepository.getByCategory(slug, { limit, offset, locale });
+  const rows = await articlesRepository.getByCategory(slug, { limit, offset, locale, sort });
   return rows.map(toArticleCardSummary);
 }
 
@@ -327,15 +329,20 @@ export async function getCachedArticlesByTagSlug(
   tagSlug: string,
   page = 1,
   limit = 12,
-  locale?: Locale
-): Promise<{ items: Article[]; total: number; displayLabel: string }> {
+  locale?: Locale,
+  sort: "latest" | "popular" = "latest"
+): Promise<{ items: Article[]; total: number; displayLabel: string; exists: boolean }> {
   "use cache";
   tagCache("minutes", "articles", "tags", `tag:${tagSlug.toLowerCase()}`);
 
   const normalized = tagSlug.trim().toLowerCase();
   const normalizedWords = normalized.replace(/-/g, " ");
 
-  const all = await articlesRepository.getLatest(200, locale);
+  const [all, tagInDb] = await Promise.all([
+    articlesRepository.getLatest(200, locale),
+    doesPublicTagExist(normalized),
+  ]);
+
   const matched = all.filter((article) => {
     const primary = (article.tag || "").trim().toLowerCase();
     const extraTags = (article.tags ?? []).map((t) => t.trim().toLowerCase());
@@ -349,6 +356,23 @@ export async function getCachedArticlesByTagSlug(
     );
   });
 
+  if (sort === "popular") {
+    matched.sort(
+      (a, b) =>
+        (b.views ?? 0) - (a.views ?? 0) ||
+        new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
+    );
+  }
+
+  const knownSubTopic = CATEGORIES.some((c) =>
+    (c.subTopics ?? []).some(
+      (t) =>
+        t.trim().toLowerCase() === normalized ||
+        t.trim().toLowerCase() === normalizedWords ||
+        t.trim().toLowerCase().replace(/\s+/g, "-") === normalized
+    )
+  );
+
   const rawLabel =
     matched[0]?.tags?.find((t) => t.toLowerCase().replace(/\s+/g, "-") === normalized) ||
     matched[0]?.tag ||
@@ -358,20 +382,29 @@ export async function getCachedArticlesByTagSlug(
       .join(" ");
 
   const displayLabel =
-    locale === "hi" ? resolveTagDisplayName(rawLabel, "hi", matched[0]?.tagsHi) : rawLabel;
+    locale === "hi"
+      ? resolveTagDisplayName(rawLabel, "hi", matched[0]?.tagsHi)
+      : rawLabel;
 
   const offset = (Math.max(1, page) - 1) * limit;
   return {
-    items: matched.slice(offset, offset + limit),
+    items: matched.slice(offset, offset + limit).map(toArticleCardSummary),
     total: matched.length,
     displayLabel,
+    exists: matched.length > 0 || tagInDb || knownSubTopic,
   };
 }
 
-export async function getCachedAuthorProfile(slug: string, page = 1, limit = 12, locale?: Locale) {
+export async function getCachedAuthorProfile(
+  slug: string,
+  page = 1,
+  limit = 12,
+  locale?: Locale,
+  sort: "latest" | "popular" = "latest"
+) {
   "use cache";
   tagCache("minutes", "articles", `author:${slug}`);
-  return getAuthorBySlugWithArticles(slug, articlesRepository, page, limit, locale);
+  return getAuthorBySlugWithArticles(slug, articlesRepository, page, limit, locale, sort);
 }
 
 export async function getCachedAdjacentCategoryArticles(

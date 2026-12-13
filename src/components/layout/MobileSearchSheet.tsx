@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
 import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
 import { IconButton } from "@/components/ui/IconButton";
+import { SafeImage } from "@/components/ui/SafeImage";
+import { renderHighlightedText } from "@/features/search/highlightText";
+import { useLiveSearchSuggestions } from "@/features/search/useLiveSearchSuggestions";
 import { useLocale, useMessages } from "@/i18n/context";
 import { localized } from "@/i18n/localized";
 import { formatMessage } from "@/i18n/messages";
 import { resolveCategoryDisplayName } from "@/lib/categories.config";
 import { formatReadTime } from "@/lib/formatters";
-import type { Article } from "@/types";
 
 interface MobileSearchSheetProps {
   open: boolean;
@@ -26,7 +28,14 @@ export function MobileSearchSheet({ open, onClose, returnFocusRef }: MobileSearc
   const inputRef = useRef<HTMLInputElement>(null);
   const wasOpenRef = useRef(false);
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<Article[]>([]);
+
+  const {
+    articles: results,
+    matchingCategories,
+    recentSearches,
+    saveSearch,
+    clearRecent,
+  } = useLiveSearchSuggestions(query, open, 250);
 
   useEffect(() => {
     if (open) {
@@ -60,44 +69,21 @@ export function MobileSearchSheet({ open, onClose, returnFocusRef }: MobileSearc
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [open, onClose]);
 
-  useEffect(() => {
-    const trimmed = query.trim();
-    if (!open || !trimmed) {
-      return;
-    }
-
-    const controller = new AbortController();
-    const timer = window.setTimeout(async () => {
-      try {
-        const res = await fetch(
-          `/api/search?q=${encodeURIComponent(trimmed)}&locale=${locale}&limit=8`,
-          { signal: controller.signal }
-        );
-        if (!res.ok) return;
-        const payload = (await res.json()) as { articles?: Article[] };
-        if (!controller.signal.aborted) {
-          setResults(Array.isArray(payload.articles) ? payload.articles : []);
-        }
-      } catch {
-        // Ignore abort
-      }
-    }, 200);
-
-    return () => {
-      window.clearTimeout(timer);
-      controller.abort();
-    };
-  }, [open, locale, query]);
-
   if (!open) return null;
 
   const trimmed = query.trim();
 
+  function navigateTo(term: string) {
+    const clean = term.trim();
+    if (!clean) return;
+    saveSearch(clean);
+    onClose();
+    router.push(`/search?q=${encodeURIComponent(clean)}`);
+  }
+
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    if (!trimmed) return;
-    onClose();
-    router.push(`/search?q=${encodeURIComponent(trimmed)}`);
+    navigateTo(trimmed);
   }
 
   return (
@@ -130,13 +116,7 @@ export function MobileSearchSheet({ open, onClose, returnFocusRef }: MobileSearc
             id="mobile-search-input"
             type="text"
             value={query}
-            onChange={(event) => {
-              const nextValue = event.target.value;
-              setQuery(nextValue);
-              if (!nextValue.trim()) {
-                setResults([]);
-              }
-            }}
+            onChange={(event) => setQuery(event.target.value)}
             placeholder={messages.header.searchPlaceholder}
             className="h-11 w-full rounded-pill border border-border bg-surface-glass pr-9 pl-10 text-sm text-text placeholder:text-muted focus:border-border-strong focus:bg-surface-glass-strong focus:outline-none"
           />
@@ -145,7 +125,6 @@ export function MobileSearchSheet({ open, onClose, returnFocusRef }: MobileSearc
               type="button"
               onClick={() => {
                 setQuery("");
-                setResults([]);
                 inputRef.current?.focus();
               }}
               aria-label={messages.header.searchClearAria}
@@ -185,8 +164,38 @@ export function MobileSearchSheet({ open, onClose, returnFocusRef }: MobileSearc
 
       <div className="mt-4 flex-1 overflow-y-auto">
         {!trimmed ? (
-          <p className="text-body px-1 text-muted">{messages.search.emptyQueryHint}</p>
-        ) : results.length === 0 ? (
+          <div className="space-y-4">
+            {recentSearches.length > 0 && (
+              <div>
+                <div className="flex items-center justify-between px-1 pb-2">
+                  <span className="text-xs font-bold tracking-wider text-muted uppercase">
+                    {messages.search.recentSearches}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={clearRecent}
+                    className="text-xs font-semibold text-muted hover:text-brand-red"
+                  >
+                    {locale === "hi" ? "साफ करें" : "Clear"}
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {recentSearches.map((term) => (
+                    <button
+                      key={term}
+                      type="button"
+                      onClick={() => navigateTo(term)}
+                      className="rounded-pill border border-border bg-surface-glass px-3.5 py-1.5 text-xs font-semibold text-text hover:border-brand-blue"
+                    >
+                      {term}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            <p className="text-body px-1 text-muted">{messages.search.emptyQueryHint}</p>
+          </div>
+        ) : matchingCategories.length === 0 && results.length === 0 ? (
           <div className="rounded-card-sm border border-border bg-surface p-5">
             <p className="font-heading text-base font-bold text-text">
               {messages.search.noResultsTitle}
@@ -194,39 +203,72 @@ export function MobileSearchSheet({ open, onClose, returnFocusRef }: MobileSearc
             <p className="text-body mt-1 text-muted">{messages.search.noResultsHint}</p>
           </div>
         ) : (
-          <div className="space-y-2">
-            {results.map((article) => {
-              const loc = localized(article, locale);
-              const categoryLabel = resolveCategoryDisplayName(
-                article.category,
-                locale,
-                activeCategories,
-                messages.categories
-              );
+          <div className="space-y-3">
+            {matchingCategories.length > 0 && (
+              <div>
+                <p className="mb-1.5 px-1 text-[11px] font-bold tracking-wider text-muted uppercase">
+                  {messages.search.matchingCategories}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {matchingCategories.map((cat) => (
+                    <Link
+                      key={cat.slug}
+                      href={`/${cat.slug}`}
+                      onClick={onClose}
+                      className="rounded-pill border border-border bg-surface-glass px-3 py-1.5 text-xs font-semibold text-text hover:border-brand-blue"
+                    >
+                      {cat.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
 
-              return (
-                <Link
-                  key={article.id}
-                  href={`/article/${article.slug}`}
-                  onClick={onClose}
-                  className="block rounded-card-sm border border-border bg-surface-glass p-3.5 transition-colors hover:border-border-strong hover:bg-surface-glass-strong"
-                >
-                  <span className="font-heading text-base leading-snug font-bold text-text">
-                    {loc.title}
-                  </span>
-                  <span className="text-meta mt-1.5 block text-muted">
-                    {categoryLabel} · {formatReadTime(article.readTimeMinutes, locale)}
-                  </span>
-                </Link>
-              );
-            })}
+            <div className="space-y-2">
+              {results.map((article) => {
+                const loc = localized(article, locale);
+                const categoryLabel = resolveCategoryDisplayName(
+                  article.category,
+                  locale,
+                  activeCategories,
+                  messages.categories
+                );
+
+                return (
+                  <Link
+                    key={article.id}
+                    href={`/article/${article.slug}`}
+                    onClick={() => {
+                      saveSearch(trimmed);
+                      onClose();
+                    }}
+                    className="flex items-center gap-3 rounded-card-sm border border-border bg-surface-glass p-2.5 transition-colors hover:border-border-strong hover:bg-surface-glass-strong"
+                  >
+                    <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded-[10px] bg-bg-elevated">
+                      <SafeImage
+                        src={article.thumbnail.src}
+                        alt={article.thumbnail.alt}
+                        fill
+                        sizes="80px"
+                        className="object-cover"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <span className="line-clamp-2 block font-heading text-sm leading-snug font-bold text-text">
+                        {renderHighlightedText(loc.title, query)}
+                      </span>
+                      <span className="text-meta mt-1 block text-muted">
+                        {categoryLabel} · {formatReadTime(article.readTimeMinutes, locale)}
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
 
             <button
               type="button"
-              onClick={() => {
-                onClose();
-                router.push(`/search?q=${encodeURIComponent(trimmed)}`);
-              }}
+              onClick={() => navigateTo(trimmed)}
               className="mt-3 flex min-h-11 w-full items-center justify-center rounded-pill bg-brand-blue px-4 text-sm font-bold text-on-brand"
             >
               {formatMessage(messages.search.viewAllResults, { query: trimmed })}

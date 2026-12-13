@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Container } from "@/components/ui/Container";
 import { TagArchiveView } from "@/features/articles/TagArchiveView";
@@ -7,7 +8,7 @@ import { getCachedArticlesByTagSlug } from "@/services/cachedContent";
 
 interface TagPageProps {
   params: Promise<{ slug: string }>;
-  searchParams?: Promise<{ page?: string }>;
+  searchParams?: Promise<{ page?: string; sort?: string }>;
 }
 
 const PAGE_SIZE = 12;
@@ -28,16 +29,23 @@ export async function generateMetadata({ params }: TagPageProps): Promise<Metada
 async function TagLoader({ params, searchParams }: TagPageProps) {
   const [{ slug }, query, locale] = await Promise.all([
     params,
-    searchParams ? searchParams : Promise.resolve<{ page?: string }>({}),
+    searchParams ? searchParams : Promise.resolve<{ page?: string; sort?: string }>({}),
     getRequestLocale(),
   ]);
+  const sort = query?.sort === "popular" ? "popular" : "latest";
   const page = Math.max(1, Number.parseInt(query?.page || "1", 10) || 1);
-  const { items, total, displayLabel } = await getCachedArticlesByTagSlug(
+  const { items, total, displayLabel, exists } = await getCachedArticlesByTagSlug(
     slug,
     page,
     PAGE_SIZE,
-    locale
+    locale,
+    sort
   );
+
+  if (!exists) {
+    notFound();
+  }
+
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
@@ -48,6 +56,7 @@ async function TagLoader({ params, searchParams }: TagPageProps) {
       total={total}
       page={Math.min(page, totalPages)}
       totalPages={totalPages}
+      sort={sort}
     />
   );
 }

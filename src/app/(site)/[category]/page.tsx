@@ -9,7 +9,7 @@ import { CATEGORIES } from "@/lib/categories.config";
 
 interface CategoryPageProps {
   params: Promise<{ category: string }>;
-  searchParams?: Promise<{ page?: string; tag?: string }>;
+  searchParams?: Promise<{ page?: string; tag?: string; sort?: string }>;
 }
 
 export function generateStaticParams() {

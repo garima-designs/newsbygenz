@@ -10,6 +10,7 @@ export interface CategoryQueryOptions {
   limit?: number;
   offset?: number;
   locale?: Locale;
+  sort?: "latest" | "popular";
 }
 
 export interface ArticleRepository {
@@ -101,6 +102,9 @@ export class MockArticleRepository implements ArticleRepository {
     const filtered = this.getPublishedSorted(Date.now(), options.locale).filter(
       (article) => article.category === slug
     );
+    if (options.sort === "popular") {
+      filtered.sort((a, b) => (b.views ?? 0) - (a.views ?? 0) || compareByPublishedDesc(a, b));
+    }
 
     return limit !== undefined ? filtered.slice(offset, offset + limit) : filtered.slice(offset);
   }

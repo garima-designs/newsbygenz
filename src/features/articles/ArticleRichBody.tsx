@@ -45,8 +45,8 @@ export function ArticleRichBody({ html, locale = "en", className }: ArticleRichB
   return (
     <div
       className={cn(
-        "article-prose max-w-[700px] space-y-5 font-sans text-[17.5px] leading-[1.78] text-text sm:text-[18.5px]",
-        locale === "hi" && "leading-[1.88]",
+        "article-prose max-w-[720px] space-y-5 font-sans text-[19px] leading-[1.8] text-text sm:text-[20px]",
+        locale === "hi" && "leading-[1.85]",
         "[&_.article-prose-chunk_a]:font-semibold [&_.article-prose-chunk_a]:text-link [&_.article-prose-chunk_a]:underline",
         "[&_blockquote]:my-6 [&_blockquote]:rounded-r-xl [&_blockquote]:border-l-4 [&_blockquote]:border-brand-red [&_blockquote]:bg-surface [&_blockquote]:px-5 [&_blockquote]:py-4 [&_blockquote]:font-heading [&_blockquote]:text-lg [&_blockquote]:text-text [&_blockquote]:italic",
         "[&_code]:rounded [&_code]:bg-surface-muted [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.88em] [&_code]:text-text",
@@ -66,13 +66,15 @@ export function ArticleRichBody({ html, locale = "en", className }: ArticleRichB
     >
       {segments.map((seg, idx) => {
         if (seg.kind === "html") {
-          const isDropCapChunk = idx === firstHtmlIdx;
+          const firstPlainChar = seg.html.replace(/<[^>]*>/g, " ").trim().charAt(0);
+          const isLatinDropCap =
+            locale === "en" && idx === firstHtmlIdx && /^[A-Za-z]$/.test(firstPlainChar);
           return (
             <div
               key={`html-${idx}`}
               className={cn(
                 "article-prose-chunk space-y-5",
-                isDropCapChunk &&
+                isLatinDropCap &&
                   "md:[&>p:first-of-type::first-letter]:float-left md:[&>p:first-of-type::first-letter]:mt-[0.04em] md:[&>p:first-of-type::first-letter]:mr-[0.08em] md:[&>p:first-of-type::first-letter]:font-heading md:[&>p:first-of-type::first-letter]:text-[3.1rem] md:[&>p:first-of-type::first-letter]:leading-[0.82] md:[&>p:first-of-type::first-letter]:font-extrabold md:[&>p:first-of-type::first-letter]:text-accent"
               )}
               dangerouslySetInnerHTML={{ __html: seg.html }}

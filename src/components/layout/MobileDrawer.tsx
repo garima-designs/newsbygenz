@@ -16,10 +16,17 @@ import { Logo } from "@/components/brand/Logo";
 import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
 import { IconButton } from "@/components/ui/IconButton";
 import { getPillClassName } from "@/components/ui/Pill";
+import { SafeImage } from "@/components/ui/SafeImage";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { renderHighlightedText } from "@/features/search/highlightText";
+import { useLiveSearchSuggestions } from "@/features/search/useLiveSearchSuggestions";
 import { useLocale, useMessages } from "@/i18n/context";
+import { localized } from "@/i18n/localized";
+import { formatMessage } from "@/i18n/messages";
 import { CATEGORIES, resolveCategoryDisplayName } from "@/lib/categories.config";
+import { formatReadTime } from "@/lib/formatters";
 import { getPrimaryNavItems, isNavItemActive, triggerHomeReset } from "@/lib/navigation";
+import { getSavedArticleIdsSnapshot, subscribeSavedArticleIds } from "@/lib/savedArticles";
 import { cn } from "@/lib/utils";
 import type { CategoryConfig, CategorySlug } from "@/types";
 import { LanguageSwitcher } from "./LanguageSwitcher";
@@ -36,43 +43,6 @@ const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 const DRAWER_TRANSITION_MS = 320;
-const SAVED_STORAGE_KEY = "kbg-saved-articles";
-const EMPTY_SAVED_SLUGS: readonly string[] = [];
-let cachedRawSaved: string | null = null;
-let cachedSavedSlugs: readonly string[] = EMPTY_SAVED_SLUGS;
-
-function getSavedSlugsSnapshot(): readonly string[] {
-  if (typeof window === "undefined") return EMPTY_SAVED_SLUGS;
-  try {
-    const raw = window.localStorage.getItem(SAVED_STORAGE_KEY);
-    if (raw === cachedRawSaved) return cachedSavedSlugs;
-    cachedRawSaved = raw;
-    if (!raw) {
-      cachedSavedSlugs = EMPTY_SAVED_SLUGS;
-      return cachedSavedSlugs;
-    }
-    const parsed = JSON.parse(raw);
-    cachedSavedSlugs = Array.isArray(parsed)
-      ? parsed.filter((item): item is string => typeof item === "string" && item.trim().length > 0)
-      : EMPTY_SAVED_SLUGS;
-    return cachedSavedSlugs;
-  } catch {
-    return EMPTY_SAVED_SLUGS;
-  }
-}
-
-function subscribeSavedSlugs(callback: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
-  const handler = () => callback();
-  window.addEventListener("storage", handler);
-  window.addEventListener("kbg-saved-change", handler);
-  window.addEventListener("focus", handler);
-  return () => {
-    window.removeEventListener("storage", handler);
-    window.removeEventListener("kbg-saved-change", handler);
-    window.removeEventListener("focus", handler);
-  };
-}
 
 function resolveCategoryDotProps(category: CategoryConfig | undefined): {
   className: string;
@@ -225,14 +195,23 @@ export function MobileDrawer({
   const categoryBySlug = new Map(orderedCategories.map((c) => [c.slug, c]));
 
   const [searchValue, setSearchValue] = useState("");
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [drawerActiveIdx, setDrawerActiveIdx] = useState(-1);
   const [savedOpen, setSavedOpen] = useState(false);
   const [prevOpen, setPrevOpen] = useState(open);
   const [mounted, setMounted] = useState(open);
   const savedSlugs = useSyncExternalStore(
-    subscribeSavedSlugs,
-    getSavedSlugsSnapshot,
-    () => EMPTY_SAVED_SLUGS
+    subscribeSavedArticleIds,
+    getSavedArticleIdsSnapshot,
+    () => [] as readonly string[]
   );
+  const {
+    articles: searchSuggestions,
+    matchingCategories: drawerCategories,
+    recentSearches: drawerRecentSearches,
+    saveSearch: saveDrawerSearch,
+    clearRecent: clearDrawerRecent,
+  } = useLiveSearchSuggestions(searchValue, open, 250);
 
   if (open !== prevOpen) {
     setPrevOpen(open);
@@ -497,68 +476,252 @@ export function MobileDrawer({
           }
           className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain pt-2 pr-[var(--space-4)] pb-1.5 pl-[max(var(--space-4),env(safe-area-inset-left))]"
         >
-          {/* Search Bar (44px) */}
-          <form
-            role="search"
-            onSubmit={(event: FormEvent) => {
-              event.preventDefault();
-              const trimmed = searchValue.trim();
-              if (!trimmed) return;
-              onClose();
-              router.push(`/search?q=${encodeURIComponent(trimmed)}`);
-            }}
-            className="relative flex items-center"
-          >
-            <label htmlFor="drawer-search" className="sr-only">
-              {messages.header.searchLabel}
-            </label>
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-              className="pointer-events-none absolute left-3.5 h-4 w-4 text-muted"
+          {/* Search Bar (44px) + Live 250ms Suggestions */}
+          <div className="space-y-1.5">
+            <form
+              role="search"
+              onSubmit={(event: FormEvent) => {
+                event.preventDefault();
+                const trimmed = searchValue.trim();
+                const totalItems = trimmed
+                  ? drawerCategories.length + searchSuggestions.length
+                  : drawerRecentSearches.length;
+                if (drawerActiveIdx >= 0 && drawerActiveIdx < totalItems) {
+                  if (!trimmed) {
+                    const term = drawerRecentSearches[drawerActiveIdx];
+                    saveDrawerSearch(term);
+                    onClose();
+                    router.push(`/search?q=${encodeURIComponent(term)}`);
+                    return;
+                  }
+                  if (drawerActiveIdx < drawerCategories.length) {
+                    const cat = drawerCategories[drawerActiveIdx];
+                    onClose();
+                    router.push(`/${cat.slug}`);
+                    return;
+                  }
+                  const art = searchSuggestions[drawerActiveIdx - drawerCategories.length];
+                  if (art) {
+                    saveDrawerSearch(trimmed);
+                    onClose();
+                    router.push(`/article/${art.slug}`);
+                    return;
+                  }
+                }
+                if (!trimmed) return;
+                saveDrawerSearch(trimmed);
+                onClose();
+                router.push(`/search?q=${encodeURIComponent(trimmed)}`);
+              }}
+              className="relative flex items-center"
             >
-              <circle cx="11" cy="11" r="8" />
-              <path d="m21 21-4.3-4.3" />
-            </svg>
-            <input
-              ref={searchInputRef}
-              id="drawer-search"
-              type="text"
-              value={searchValue}
-              onChange={(event) => setSearchValue(event.target.value)}
-              placeholder={messages.header.searchPlaceholder}
-              className="h-11 w-full rounded-[var(--radius-control)] border border-border bg-surface-glass pr-9 pl-10 text-sm text-text placeholder:text-muted focus:border-border-strong focus:outline-none"
-            />
-            {searchValue.length > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchValue("");
-                  searchInputRef.current?.focus();
-                }}
-                aria-label={messages.header.searchClearAria}
-                className="btn-press absolute right-1.5 inline-flex h-7 w-7 items-center justify-center rounded-[8px] text-muted transition-colors hover:bg-surface-muted hover:text-text"
+              <label htmlFor="drawer-search" className="sr-only">
+                {messages.header.searchLabel}
+              </label>
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3.5 h-4 w-4 text-muted"
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                  className="h-4 w-4"
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
+              </svg>
+              <input
+                ref={searchInputRef}
+                id="drawer-search"
+                type="text"
+                value={searchValue}
+                onFocus={() => setSearchFocused(true)}
+                onBlur={() => window.setTimeout(() => setSearchFocused(false), 180)}
+                onChange={(event) => {
+                  setSearchValue(event.target.value);
+                  setDrawerActiveIdx(-1);
+                }}
+                onKeyDown={(event) => {
+                  const trimmed = searchValue.trim();
+                  const total = trimmed
+                    ? drawerCategories.length + searchSuggestions.length
+                    : drawerRecentSearches.length;
+                  if (total === 0) return;
+                  if (event.key === "ArrowDown") {
+                    event.preventDefault();
+                    setDrawerActiveIdx((prev) => (prev + 1) % total);
+                  } else if (event.key === "ArrowUp") {
+                    event.preventDefault();
+                    setDrawerActiveIdx((prev) => (prev - 1 + total) % total);
+                  }
+                }}
+                placeholder={messages.header.searchPlaceholder}
+                className="h-11 w-full rounded-[var(--radius-control)] border border-border bg-surface-glass pr-9 pl-10 text-sm text-text placeholder:text-muted focus:border-border-strong focus:outline-none"
+              />
+              {searchValue.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchValue("");
+                    setDrawerActiveIdx(-1);
+                    searchInputRef.current?.focus();
+                  }}
+                  aria-label={messages.header.searchClearAria}
+                  className="btn-press absolute right-1.5 inline-flex h-7 w-7 items-center justify-center rounded-[8px] text-muted transition-colors hover:bg-surface-muted hover:text-text"
                 >
-                  <path d="M18 6 6 18M6 6l12 12" />
-                </svg>
-              </button>
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                    className="h-4 w-4"
+                  >
+                    <path d="M18 6 6 18M6 6l12 12" />
+                  </svg>
+                </button>
+              )}
+            </form>
+
+            {(searchValue.trim().length > 0 ||
+              (searchFocused && drawerRecentSearches.length > 0)) && (
+              <div className="rounded-[var(--radius-control)] border border-border bg-surface p-2 shadow-card">
+                {searchValue.trim().length === 0 ? (
+                  <div>
+                    <div className="flex items-center justify-between px-1.5 pb-1">
+                      <span className="text-[10px] font-bold tracking-wider text-muted uppercase">
+                        {messages.search.recentSearches}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={clearDrawerRecent}
+                        className="text-[10px] font-semibold text-muted hover:text-brand-red"
+                      >
+                        {locale === "hi" ? "साफ करें" : "Clear"}
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {drawerRecentSearches.map((term, idx) => (
+                        <button
+                          key={term}
+                          type="button"
+                          onClick={() => {
+                            saveDrawerSearch(term);
+                            onClose();
+                            router.push(`/search?q=${encodeURIComponent(term)}`);
+                          }}
+                          className={cn(
+                            "rounded-pill border px-2.5 py-1 text-xs font-medium",
+                            drawerActiveIdx === idx
+                              ? "border-brand-blue bg-brand-blue text-on-brand"
+                              : "border-border bg-bg text-text hover:border-brand-blue"
+                          )}
+                        >
+                          {term}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : drawerCategories.length === 0 && searchSuggestions.length === 0 ? (
+                  <p className="px-2 py-1.5 text-xs text-muted">
+                    {messages.search.noResultsTitle}
+                  </p>
+                ) : (
+                  <div className="space-y-1.5">
+                    {drawerCategories.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 border-b border-border pb-1.5">
+                        {drawerCategories.map((cat, idx) => (
+                          <Link
+                            key={cat.slug}
+                            href={`/${cat.slug}`}
+                            onClick={onClose}
+                            className={cn(
+                              "rounded-pill border px-2.5 py-0.5 text-[11px] font-semibold",
+                              drawerActiveIdx === idx
+                                ? "border-brand-blue bg-brand-blue text-on-brand"
+                                : "border-border bg-bg text-text hover:border-brand-blue"
+                            )}
+                          >
+                            {cat.label}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                    {searchSuggestions.map((art, idx) => {
+                      const active = drawerActiveIdx === drawerCategories.length + idx;
+                      const loc = localized(art, locale);
+                      const catLabel = resolveCategoryDisplayName(
+                        art.category,
+                        locale,
+                        orderedCategories,
+                        messages.categories
+                      );
+                      return (
+                        <Link
+                          key={art.id}
+                          href={`/article/${art.slug}`}
+                          onClick={() => {
+                            saveDrawerSearch(searchValue.trim());
+                            onClose();
+                          }}
+                          className={cn(
+                            "flex items-center gap-2.5 rounded-thumb p-1.5 transition-colors",
+                            active ? "bg-brand-blue text-on-brand" : "hover:bg-surface-muted"
+                          )}
+                        >
+                          <div className="relative h-10 w-12 shrink-0 overflow-hidden rounded-[6px] bg-bg-elevated">
+                            <SafeImage
+                              src={art.thumbnail.src}
+                              alt={art.thumbnail.alt}
+                              fill
+                              sizes="48px"
+                              className="object-cover"
+                            />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <span className="line-clamp-1 block font-heading text-xs font-semibold">
+                              {renderHighlightedText(loc.title, searchValue)}
+                            </span>
+                            <span
+                              className={cn(
+                                "block text-[10px]",
+                                active ? "text-on-brand/80" : "text-muted"
+                              )}
+                            >
+                              {catLabel} · {formatReadTime(art.readTimeMinutes, locale)}
+                            </span>
+                          </div>
+                        </Link>
+                      );
+                    })}
+                    {searchSuggestions.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const trimmed = searchValue.trim();
+                          if (!trimmed) return;
+                          saveDrawerSearch(trimmed);
+                          onClose();
+                          router.push(`/search?q=${encodeURIComponent(trimmed)}`);
+                        }}
+                        className="mt-1 flex w-full items-center justify-between rounded-thumb border-t border-border px-2 py-1.5 text-xs font-bold text-brand-red hover:bg-surface-muted"
+                      >
+                        <span>
+                          {formatMessage(messages.search.viewAllResults, {
+                            query: searchValue.trim(),
+                          })}
+                        </span>
+                        <span aria-hidden="true">→</span>
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
             )}
-          </form>
+          </div>
 
           {/* Sections Group: 01..07 numbered 52px rows */}
           <nav
@@ -673,47 +836,56 @@ export function MobileDrawer({
 
             {/* Saved Articles Row with live count badge */}
             <div style={{ "--drawer-idx": 8 } as CSSProperties}>
-              <button
-                type="button"
-                aria-expanded={savedOpen}
-                onClick={() => setSavedOpen((prev) => !prev)}
-                className="flex h-11 w-full items-center justify-between gap-[var(--space-3)] rounded-[var(--radius-control)] border border-border bg-surface-glass px-[var(--space-3)] text-left text-xs font-semibold text-text transition-[background-color,border-color] duration-150 hover:border-border-strong hover:bg-surface-muted/70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-              >
-                <span className="flex items-center gap-2.5">
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                    className="h-4 w-4 shrink-0 text-brand-blue"
-                  >
-                    <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
-                  </svg>
-                  <span>{messages.header.savedArticles}</span>
-                </span>
-                <span className="inline-flex min-w-6 items-center justify-center rounded-pill bg-brand-blue/15 px-2 py-0.5 text-[11px] font-bold text-brand-blue tabular-nums dark:bg-brand-blue/30 dark:text-on-brand">
-                  {savedSlugs.length}
-                </span>
-              </button>
+              <div className="flex items-center gap-[var(--space-2)]">
+                <Link
+                  href="/saved"
+                  onClick={onClose}
+                  className="flex h-11 flex-1 items-center justify-between gap-[var(--space-3)] rounded-[var(--radius-control)] border border-border bg-surface-glass px-[var(--space-3)] text-left text-xs font-semibold text-text transition-[background-color,border-color] duration-150 hover:border-border-strong hover:bg-surface-muted/70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                      className="h-4 w-4 shrink-0 text-brand-blue"
+                    >
+                      <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
+                    </svg>
+                    <span>{messages.header.savedArticles}</span>
+                  </span>
+                  <span className="inline-flex min-w-6 items-center justify-center rounded-pill bg-brand-blue/15 px-2 py-0.5 text-[11px] font-bold text-brand-blue tabular-nums dark:bg-brand-blue/30 dark:text-on-brand">
+                    {savedSlugs.length}
+                  </span>
+                </Link>
+                <button
+                  type="button"
+                  aria-expanded={savedOpen}
+                  aria-label={messages.header.savedArticles}
+                  onClick={() => setSavedOpen((prev) => !prev)}
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-border bg-surface-glass text-muted hover:border-border-strong hover:text-text"
+                >
+                  <span aria-hidden="true" className="text-xs">
+                    {savedOpen ? "▲" : "▼"}
+                  </span>
+                </button>
+              </div>
 
               {savedOpen && (
-                <div className="mt-1.5 max-h-36 space-y-1 overflow-y-auto rounded-[var(--radius-control)] border border-border bg-surface/80 p-2 text-xs">
+                <div className="mt-1.5 space-y-1.5 rounded-[var(--radius-control)] border border-border bg-surface/80 p-2 text-xs">
                   {savedSlugs.length === 0 ? (
                     <p className="px-1 py-1 text-muted">{messages.header.noSavedArticles}</p>
                   ) : (
-                    savedSlugs.map((slug) => (
-                      <Link
-                        key={slug}
-                        href={`/article/${slug}`}
-                        onClick={onClose}
-                        className="block truncate rounded-[8px] px-2 py-1.5 font-medium text-text transition-colors hover:bg-surface-muted/75 hover:text-brand-blue"
-                      >
-                        {slug.replace(/-/g, " ")}
-                      </Link>
-                    ))
+                    <Link
+                      href="/saved"
+                      onClick={onClose}
+                      className="block rounded-[8px] px-2 py-1.5 font-semibold text-brand-blue transition-colors hover:bg-surface-muted/75"
+                    >
+                      {messages.header.viewAllSaved} ({savedSlugs.length}) →
+                    </Link>
                   )}
                 </div>
               )}

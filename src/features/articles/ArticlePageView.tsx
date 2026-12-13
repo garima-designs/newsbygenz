@@ -202,8 +202,8 @@ export function ArticlePageView({
   );
 
   return (
-    <div className="bg-bg pb-16 text-text">
-      <ArticleReadingProgressBar />
+    <div className="bg-bg pb-28 text-text xl:pb-16">
+      <ArticleReadingProgressBar readTimeMinutes={activeReadTime} />
 
       {isPreview && (
         <div className="border-b border-brand-yellow/50 bg-brand-yellow/15 px-4 py-2.5 text-center text-xs font-bold text-text">
@@ -384,7 +384,7 @@ export function ArticlePageView({
 
         {/* Full-bleed Framed 16:9 Hero Media */}
         <figure className="mt-6">
-          <div className="skeleton-shimmer relative aspect-video w-full overflow-hidden rounded-card border border-border bg-bg-elevated shadow-card">
+          <div className="skeleton-shimmer relative aspect-video w-full overflow-hidden rounded-[var(--radius-showcase)] border border-border bg-bg-elevated shadow-glass">
             <SafeImage
               src={article.heroImage.src}
               alt={activeCoverAlt}
@@ -417,6 +417,7 @@ export function ArticlePageView({
           {/* Col 1: Desktop Sticky Share / Like Rail */}
           <div className="xl:col-span-1">
             <ArticleEngagementControls
+              articleId={article.id}
               slug={article.slug}
               title={localizedArticle.title}
               initialLikes={article.likes ?? 0}
@@ -816,7 +817,14 @@ export function ArticlePageView({
                 : "No related follow-up stories published yet."}
             </div>
           ) : (
-            <div className="grid auto-rows-fr grid-cols-1 items-stretch gap-5 md:grid-cols-2 md:gap-6 lg:grid-cols-4">
+            <Carousel
+              ariaLabel={locale === "hi" ? "संबंधित खबरें" : "Related Stories"}
+              itemCount={filteredRelated.length}
+              variant="articles"
+              controlsPlacement="top-right"
+              showDots
+              dotColor="blue"
+            >
               {filteredRelated.slice(0, 6).map((rel) => (
                 <ArticleCard
                   key={rel.id}
@@ -831,10 +839,10 @@ export function ArticlePageView({
                     )
                   }
                   pillVariant="white-blue"
-                  className="w-full sm:w-full lg:w-full xl:w-full"
+                  className="h-full"
                 />
               ))}
-            </div>
+            </Carousel>
           )}
         </section>
 

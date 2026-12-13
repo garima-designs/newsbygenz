@@ -1,16 +1,12 @@
 "use client";
 
-import Link from "next/link";
-import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
-import { AuthorAvatar } from "@/components/ui/AuthorAvatar";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Container } from "@/components/ui/Container";
-import { useLocale, useMessages } from "@/i18n/context";
-import { filterArticlesForLocale, localized, localizedAuthor } from "@/i18n/localized";
-import { formatMessage } from "@/i18n/messages";
-import { resolveCategoryDisplayName } from "@/lib/categories.config";
+import { AuthorAvatar } from "@/components/ui/AuthorAvatar";
+import { useLocale } from "@/i18n/context";
+import { filterArticlesForLocale, localizedAuthor } from "@/i18n/localized";
 import type { Article } from "@/types";
-import { ArticleCard } from "./ArticleCard";
+import { ArchiveListingBlock, type ArchiveSortOption } from "./ArchiveListingBlock";
 
 interface AuthorArchiveProfile {
   id: string;
@@ -34,27 +30,34 @@ export function AuthorArchiveView({
   articles: rawArticles,
   total,
   page,
-  totalPages,
+  sort = "latest",
 }: {
   author: AuthorArchiveProfile;
   articles: Article[];
   total: number;
   page: number;
-  totalPages: number;
+  totalPages?: number;
+  sort?: ArchiveSortOption;
 }) {
   const { locale } = useLocale();
-  const messages = useMessages();
-  const { activeCategories } = useSiteSettings();
   const articles = filterArticlesForLocale(rawArticles, locale);
   const displayAuthor = localizedAuthor(author, locale);
   const displayedTotal = articles.length === rawArticles.length ? total : articles.length;
+
+  const emptyState = (
+    <div className="rounded-2xl border border-border bg-surface p-10 text-center text-sm text-muted">
+      {locale === "hi"
+        ? "इस लेखक का अभी कोई प्रकाशित लेख नहीं है।"
+        : "No published stories from this author yet."}
+    </div>
+  );
 
   return (
     <div className="bg-bg pb-16 text-text">
       <Container as="section" className="pt-8 md:pt-10">
         <Breadcrumbs items={[{ label: displayAuthor.name }]} />
 
-        <div className="mt-5 flex flex-wrap items-center gap-6 rounded-card border border-border bg-surface p-6 shadow-card md:p-9">
+        <div className="mt-5 flex flex-wrap items-center gap-6 rounded-card border border-border bg-surface p-6 shadow-card md:p-8 dark:bg-surface-glass dark:shadow-glass">
           <AuthorAvatar
             src={author.avatar}
             name={displayAuthor.name}
@@ -112,59 +115,16 @@ export function AuthorArchiveView({
           </div>
         </div>
 
-        {articles.length === 0 ? (
-          <div className="mt-8 rounded-2xl border border-border bg-surface p-10 text-center text-sm text-muted">
-            {locale === "hi"
-              ? "इस लेखक का अभी कोई प्रकाशित लेख नहीं है।"
-              : "No published stories from this author yet."}
-          </div>
-        ) : (
-          <div className="mt-8 grid auto-rows-fr grid-cols-1 items-stretch gap-5 md:grid-cols-2 md:gap-6 lg:grid-cols-4">
-            {articles.map((article) => (
-              <ArticleCard
-                key={article.id}
-                article={article}
-                badgeLabel={
-                  localized(article, locale).tag ||
-                  resolveCategoryDisplayName(
-                    article.category,
-                    locale,
-                    activeCategories,
-                    messages.categories
-                  )
-                }
-                pillVariant="white-blue"
-                className="w-full sm:w-full lg:w-full xl:w-full"
-              />
-            ))}
-          </div>
-        )}
-
-        {totalPages > 1 && (
-          <div className="mt-10 flex items-center justify-between border-t border-border pt-6 text-xs font-semibold">
-            <span className="text-muted">
-              {formatMessage(messages.actions.pageOf, { page, total: totalPages })}
-            </span>
-            <div className="flex items-center gap-2">
-              {page > 1 && (
-                <Link
-                  href={`/author/${author.slug}?page=${page - 1}`}
-                  className="rounded-pill border border-border bg-surface px-4 py-2 text-text"
-                >
-                  {messages.actions.prev}
-                </Link>
-              )}
-              {page < totalPages && (
-                <Link
-                  href={`/author/${author.slug}?page=${page + 1}`}
-                  className="rounded-pill bg-brand-blue px-4 py-2 text-on-brand"
-                >
-                  {messages.actions.next}
-                </Link>
-              )}
-            </div>
-          </div>
-        )}
+        <ArchiveListingBlock
+          initialArticles={articles}
+          total={displayedTotal}
+          initialPage={page}
+          initialSort={sort}
+          showFeaturedFirst={page === 1}
+          fetchQuery={{ author: author.slug }}
+          badgeMode="tag"
+          emptyState={emptyState}
+        />
       </Container>
     </div>
   );

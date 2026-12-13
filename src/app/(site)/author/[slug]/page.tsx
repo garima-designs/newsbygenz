@@ -8,7 +8,7 @@ import { getCachedAuthorProfile } from "@/services/cachedContent";
 
 interface AuthorPageProps {
   params: Promise<{ slug: string }>;
-  searchParams?: Promise<{ page?: string }>;
+  searchParams?: Promise<{ page?: string; sort?: string }>;
 }
 
 const PAGE_SIZE = 12;
@@ -30,11 +30,12 @@ export async function generateMetadata({ params }: AuthorPageProps): Promise<Met
 async function AuthorLoader({ params, searchParams }: AuthorPageProps) {
   const [{ slug }, query, locale] = await Promise.all([
     params,
-    searchParams ? searchParams : Promise.resolve<{ page?: string }>({}),
+    searchParams ? searchParams : Promise.resolve<{ page?: string; sort?: string }>({}),
     getRequestLocale(),
   ]);
+  const sort = query?.sort === "popular" ? "popular" : "latest";
   const page = Math.max(1, Number.parseInt(query?.page || "1", 10) || 1);
-  const data = await getCachedAuthorProfile(slug, page, PAGE_SIZE, locale);
+  const data = await getCachedAuthorProfile(slug, page, PAGE_SIZE, locale, sort);
 
   if (!data) {
     notFound();
@@ -49,6 +50,7 @@ async function AuthorLoader({ params, searchParams }: AuthorPageProps) {
       total={data.total}
       page={Math.min(page, totalPages)}
       totalPages={totalPages}
+      sort={sort}
     />
   );
 }
