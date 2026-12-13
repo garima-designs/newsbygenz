@@ -40,10 +40,10 @@ export function HeroContent({ article }: HeroContentProps) {
     <div
       key={`${article.id}-${locale}`}
       lang={effectiveLang}
-      className="animate-lang-swap animate-hero-slide-up space-y-4 md:space-y-5"
+      className="animate-hero-slide-up space-y-[var(--space-4)]"
     >
       {/* Category Label with 48x3 red underline drawing left-to-right */}
-      <div className="flex flex-wrap items-center gap-2.5">
+      <div className="flex flex-wrap items-center gap-[var(--space-3)]">
         <div className="inline-block">
           <span className="block font-heading text-[13px] font-bold tracking-[0.08em] text-text uppercase">
             {categoryLabel}
@@ -60,12 +60,12 @@ export function HeroContent({ article }: HeroContentProps) {
         className={cn(
           "line-clamp-3 font-display [overflow-wrap:anywhere] break-words text-text uppercase",
           isHindi
-            ? "text-[clamp(1.85rem,7vw,2.35rem)] leading-[1.25] tracking-normal md:text-[clamp(2.2rem,3.9vw,3.4rem)]"
+            ? "text-[clamp(1.75rem,6.6vw,2.35rem)] leading-[1.25] tracking-normal md:text-[clamp(2.2rem,3.8vw,3.35rem)]"
             : cn(
-                "leading-[1.03] tracking-[-0.01em]",
+                "leading-[1.04] tracking-[-0.01em]",
                 isLongTitle
-                  ? "text-[clamp(2.25rem,8.5vw,2.75rem)] md:text-[clamp(2.5rem,4.3vw,4.25rem)]"
-                  : "text-[clamp(2.25rem,9.5vw,2.75rem)] md:text-[clamp(2.75rem,5.2vw,5rem)]"
+                  ? "text-[clamp(2rem,7.2vw,2.65rem)] md:text-[clamp(2.4rem,4.1vw,3.95rem)]"
+                  : "text-[clamp(2.1rem,7.8vw,2.75rem)] md:text-[clamp(2.6rem,4.7vw,4.5rem)]"
               )
         )}
       >

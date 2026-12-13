@@ -117,23 +117,64 @@
   --filter-logo-dark: none;
   --blur-glass: 16px;
 
-  /* Hero Photo Overlays */
+  /* Hero Photo Overlays (layered left-to-right + bottom-to-top scrims) */
   --hero-fade-left: linear-gradient(
     90deg,
-    rgba(238, 242, 248, 0.94) 0%,
-    rgba(238, 242, 248, 0.8) 36%,
-    rgba(238, 242, 248, 0.14) 62%,
-    rgba(238, 242, 248, 0.34) 100%
+    rgba(238, 242, 248, 0.97) 0%,
+    rgba(238, 242, 248, 0.9) 42%,
+    rgba(238, 242, 248, 0.56) 72%,
+    rgba(238, 242, 248, 0.64) 100%
   );
   --hero-fade-bottom: linear-gradient(
     180deg,
-    rgba(238, 242, 248, 0) 70%,
-    rgba(238, 242, 248, 0.72) 93%,
+    rgba(238, 242, 248, 0.28) 0%,
+    rgba(238, 242, 248, 0.4) 55%,
+    rgba(238, 242, 248, 0.88) 86%,
     #eef2f8 100%
   );
 
+  /* Spacing Scale & Unified Grid (4 / 8 / 12 / 16 / 24 / 32 / 48 px) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --container-px: 16px;
+  --header-row-height: 76px;
+  --header-mobile-row-height: 68px;
+  --header-height: 76px;
+}
+
+@media (min-width: 768px) {
+  :root,
+  :root[data-theme="light"],
+  [data-theme="light"],
+  .light,
+  [data-theme="dark"],
+  .dark,
+  :root[data-theme="dark"] {
+    --container-px: 24px;
+  }
+}
+
+@media (min-width: 1280px) {
+  :root,
+  :root[data-theme="light"],
+  [data-theme="light"],
+  .light,
+  [data-theme="dark"],
+  .dark,
+  :root[data-theme="dark"] {
+    --container-px: 32px;
+  }
+}
+
+:root {
   /* Radii */
   --radius-pill: 9999px;
+  --radius-control: 12px;
   --radius-video: 24px;
   --radius-card: 20px;
   --radius-card-sm: 16px;
@@ -277,15 +318,16 @@
   /* Hero Photo Overlays */
   --hero-fade-left: linear-gradient(
     90deg,
-    rgba(6, 11, 23, 0.94) 0%,
-    rgba(6, 11, 23, 0.78) 38%,
-    rgba(6, 11, 23, 0.14) 64%,
-    rgba(6, 11, 23, 0.42) 100%
+    rgba(6, 11, 23, 0.97) 0%,
+    rgba(6, 11, 23, 0.9) 42%,
+    rgba(6, 11, 23, 0.54) 72%,
+    rgba(6, 11, 23, 0.66) 100%
   );
   --hero-fade-bottom: linear-gradient(
     180deg,
-    rgba(6, 11, 23, 0) 70%,
-    rgba(6, 11, 23, 0.78) 93%,
+    rgba(6, 11, 23, 0.24) 0%,
+    rgba(6, 11, 23, 0.42) 55%,
+    rgba(6, 11, 23, 0.88) 86%,
     #060b17 100%
   );
 }
@@ -306,6 +348,20 @@
     --border: rgba(255, 255, 255, 0.14);
     --border-strong: rgba(255, 255, 255, 0.28);
     --ring: #5b82e5;
+    --hero-fade-left: linear-gradient(
+      90deg,
+      rgba(6, 11, 23, 0.97) 0%,
+      rgba(6, 11, 23, 0.9) 42%,
+      rgba(6, 11, 23, 0.54) 72%,
+      rgba(6, 11, 23, 0.66) 100%
+    );
+    --hero-fade-bottom: linear-gradient(
+      180deg,
+      rgba(6, 11, 23, 0.24) 0%,
+      rgba(6, 11, 23, 0.42) 55%,
+      rgba(6, 11, 23, 0.88) 86%,
+      #060b17 100%
+    );
     --admin-canvas: #060b17;
     --admin-card: #0d162b;
     --admin-card-subtle: #131f3a;

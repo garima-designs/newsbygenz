@@ -40,12 +40,12 @@ export function LanguageSwitcher({
             : "header-language-switcher"
       }
       className={cn(
-        "relative grid grid-cols-2 items-center rounded-pill border border-border bg-surface-glass p-0.5 shadow-card backdrop-blur-glass",
+        "relative grid grid-cols-2 items-center rounded-[var(--radius-control)] border border-border bg-surface-glass p-0.5 shadow-card backdrop-blur-glass",
         compact
           ? "h-10 w-full"
           : isMobileHeader
-            ? "h-9 min-w-[86px]"
-            : "h-11 min-w-[116px] md:h-10 xl:min-w-[126px]",
+            ? "h-10 min-w-[88px]"
+            : "h-10 min-w-[116px] xl:min-w-[126px]",
         withDefaultDisplay("inline-grid", className)
       )}
     >
@@ -53,7 +53,7 @@ export function LanguageSwitcher({
       <span
         aria-hidden="true"
         className={cn(
-          "pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-pill bg-brand-blue shadow-sm transition-transform duration-200 ease-[var(--ease-out)] motion-reduce:transition-none",
+          "pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-[calc(var(--radius-control)-2px)] bg-brand-blue shadow-sm transition-transform duration-[250ms] ease-out motion-reduce:transition-none",
           isHindi ? "translate-x-full" : "translate-x-0"
         )}
       />

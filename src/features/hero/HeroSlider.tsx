@@ -114,7 +114,7 @@ export function HeroSlider({
       aria-label={messages.hero.carouselAria}
       tabIndex={0}
       {...containerProps}
-      className="relative overflow-hidden bg-bg pt-4 pb-10 focus:outline-none md:pt-6 lg:-mt-[138px] lg:flex lg:min-h-[clamp(740px,100svh,860px)] lg:snap-start lg:flex-col lg:justify-center lg:pt-[180px] lg:pb-10"
+      className="relative overflow-hidden bg-bg pt-[var(--space-4)] pb-[var(--space-8)] focus:outline-none md:pt-[var(--space-6)] lg:-mt-[148px] lg:flex lg:min-h-[clamp(660px,calc(100svh-40px),820px)] lg:snap-start lg:flex-col lg:justify-center lg:pt-[188px] lg:pb-[var(--space-8)]"
     >
       {/* Single Responsive Hero Background behind Hero */}
       <HeroBackground slides={slides} activeIndex={safeIndex} nextIndex={nextIndex} />
@@ -129,17 +129,23 @@ export function HeroSlider({
       </p>
 
       {/* Main Hero Grid */}
-      <Container className="relative z-30 -mt-8 flex flex-1 flex-col justify-center gap-8 md:-mt-12 lg:mt-0 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
+      <Container className="relative z-30 -mt-8 flex flex-1 flex-col justify-center gap-[var(--space-6)] md:-mt-10 lg:mt-0 lg:flex-row lg:items-center lg:justify-between lg:gap-[var(--space-8)]">
         {/* Left Column: Story Content + Pagination + balanced Next Preview */}
         <div
           className={cn(
-            "flex flex-col justify-center gap-6",
+            "flex flex-col justify-center gap-[var(--space-6)]",
             hasSideRail ? "lg:w-[50%] xl:w-[46%]" : "max-w-3xl lg:w-[70%] xl:w-[62%]"
           )}
         >
-          <div className="space-y-5">
+          <div className="space-y-[var(--space-4)]">
             <HeroContent article={activeSlide} />
-            <HeroPagination slides={slides} activeIndex={safeIndex} onSelect={goTo} />
+            <HeroPagination
+              slides={slides}
+              activeIndex={safeIndex}
+              onSelect={goTo}
+              autoplay={autoplay}
+              intervalMs={intervalMs}
+            />
           </div>
 
           <HeroNextCard nextArticle={nextSlide} onSelectNext={goNext} />

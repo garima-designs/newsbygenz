@@ -46,7 +46,7 @@ const HeaderDesktopActions = memo(function HeaderDesktopActions({
   onExpandedChange: (expanded: boolean) => void;
 }) {
   return (
-    <div className="flex items-center justify-end gap-1.5 xl:gap-2.5">
+    <div className="flex items-center justify-end gap-[var(--space-3)]">
       <ExpandableSearch onExpandedChange={onExpandedChange} />
       <LanguageSwitcher />
       <ThemeToggle />
@@ -55,7 +55,7 @@ const HeaderDesktopActions = memo(function HeaderDesktopActions({
         className={getPillClassName(
           "red",
           "md",
-          "btn-press btn-shine h-10 px-3.5 text-xs font-bold whitespace-nowrap xl:px-5 xl:text-sm"
+          "btn-press btn-shine h-10 rounded-[var(--radius-control)] px-[var(--space-4)] text-xs font-bold whitespace-nowrap xl:px-[var(--space-6)] xl:text-sm"
         )}
       >
         {subscribeLabel}
@@ -100,7 +100,7 @@ export function Header() {
       <header
         data-scrolled={scrolled ? "true" : "false"}
         className={cn(
-          "vt-header intro-header-drop sticky top-0 z-[var(--z-header)] translate-z-0 border-b backdrop-blur-glass transition-[background-color,border-color,box-shadow] duration-300 ease-[var(--ease-out)] will-change-[background-color,box-shadow] motion-reduce:transition-none",
+          "vt-header intro-header-drop sticky top-0 z-[var(--z-header)] translate-z-0 border-b backdrop-blur-glass transition-[background-color,border-color,box-shadow,backdrop-filter] duration-300 ease-[var(--ease-out)] will-change-[background-color,box-shadow] motion-reduce:transition-none",
           scrolled
             ? "border-border bg-surface-glass-strong shadow-glass"
             : "border-border/40 bg-surface-glass shadow-none"
@@ -109,8 +109,8 @@ export function Header() {
         <Container>
           {/* Mobile Header (< 768px): Fixed constant row heights prevent scroll bounce */}
           <div className="md:hidden">
-            <div className="flex h-[60px] items-center justify-between gap-1.5">
-              <div className="flex min-w-0 items-center gap-1.5">
+            <div className="flex h-[var(--header-mobile-row-height)] items-center justify-between gap-[var(--space-2)]">
+              <div className="flex min-w-0 items-center gap-[var(--space-2)]">
                 <IconButton
                   ref={mobileMenuButtonRef}
                   aria-label={messages.header.menuOpenAria}
@@ -137,13 +137,13 @@ export function Header() {
                   onClick={(event) => triggerHomeReset(pathname, event)}
                   aria-label={messages.header.homeAria}
                   className={cn(
-                    "inline-flex min-h-11 max-w-[34vw] items-center justify-center rounded-[12px] transition-transform duration-300 ease-[var(--ease-out)] motion-reduce:transition-none",
-                    scrolled && "scale-[0.94]"
+                    "inline-flex min-h-10 max-w-[38vw] items-center justify-center rounded-[var(--radius-control)] transition-transform duration-300 ease-[var(--ease-out)] motion-reduce:transition-none",
+                    scrolled && "scale-[0.92]"
                   )}
                 >
                   <Logo
                     variant="horizontal"
-                    width={98}
+                    width={116}
                     darkSurface="glow"
                     customSrc={settings.logoLightUrl}
                     customDarkSrc={settings.logoDarkUrl}
@@ -152,12 +152,11 @@ export function Header() {
                 </Link>
               </div>
 
-              <div className="flex shrink-0 items-center gap-1">
+              <div className="flex shrink-0 items-center gap-[var(--space-2)]">
                 <LanguageSwitcher size="mobile" />
                 <IconButton
                   aria-label={messages.header.searchLabel}
                   aria-expanded={mobileSearchOpen}
-                  shape="pill"
                   onClick={(event) => openMobileSearch(event.currentTarget)}
                 >
                   <svg
@@ -178,15 +177,15 @@ export function Header() {
               </div>
             </div>
 
-            <div className="flex h-[36px] items-center justify-between gap-3 border-t border-border text-sm">
+            <div className="flex h-9 items-center justify-between gap-[var(--space-3)] border-t border-border text-sm">
               <LiveDate className="min-w-[5.25rem] text-sm" />
               <WeatherChip className="min-w-[120px] justify-end text-sm" />
             </div>
           </div>
 
-          {/* Tablet & Desktop Header (>= 768px): Strictly constant 68px height (scale transform only on logo) */}
-          <div className="hidden md:grid md:h-[68px] md:grid-cols-[1fr_auto_1fr] md:items-center md:gap-4">
-            <div className="flex min-w-0 items-center gap-3">
+          {/* Tablet & Desktop Header (>= 768px): Strictly constant 76px height (scale transform only on logo) */}
+          <div className="hidden md:grid md:h-[var(--header-row-height)] md:grid-cols-[1fr_auto_1fr] md:items-center md:gap-[var(--space-4)]">
+            <div className="flex min-w-0 items-center gap-[var(--space-3)]">
               <IconButton
                 ref={desktopMenuButtonRef}
                 aria-label={messages.header.menuOpenAria}
@@ -222,14 +221,14 @@ export function Header() {
                 onClick={(event) => triggerHomeReset(pathname, event)}
                 aria-label={messages.header.homeAria}
                 className={cn(
-                  "inline-flex min-h-10 items-center rounded-[12px] transition-transform duration-300 ease-[var(--ease-out)] motion-reduce:transition-none",
+                  "inline-flex min-h-10 items-center rounded-[var(--radius-control)] transition-transform duration-300 ease-[var(--ease-out)] motion-reduce:transition-none",
                   scrolled && "scale-[0.88]"
                 )}
               >
                 <span className="hidden xl:inline-flex">
                   <Logo
                     variant="horizontal"
-                    width={172}
+                    width={204}
                     darkSurface="glow"
                     customSrc={settings.logoLightUrl}
                     customDarkSrc={settings.logoDarkUrl}
@@ -239,7 +238,7 @@ export function Header() {
                 <span className="inline-flex xl:hidden">
                   <Logo
                     variant="horizontal"
-                    width={154}
+                    width={182}
                     darkSurface="glow"
                     customSrc={settings.logoLightUrl}
                     customDarkSrc={settings.logoDarkUrl}

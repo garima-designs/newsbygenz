@@ -149,21 +149,21 @@ export function CategoryNav() {
     <Container
       as="nav"
       aria-label={messages.header.primaryNavAria}
-      className="relative z-[var(--z-nav)] mt-2 mb-4"
+      className="relative z-[var(--z-nav)] mt-[var(--space-2)] mb-[var(--space-4)]"
     >
-      <div className="rounded-pill border border-border bg-surface-glass shadow-glass backdrop-blur-glass md:p-1.5">
+      <div className="rounded-pill border border-border bg-surface-glass shadow-glass backdrop-blur-glass md:p-[var(--space-2)]">
         <div
           ref={scrollContainerRef}
           style={
             maskGradient ? { maskImage: maskGradient, WebkitMaskImage: maskGradient } : undefined
           }
-          className="no-scrollbar relative flex snap-x snap-proximity scroll-px-4 items-center justify-start gap-1.5 overflow-x-auto px-3 py-1.5 md:scroll-px-2 md:gap-2 md:px-2 md:py-0"
+          className="no-scrollbar relative flex snap-x snap-proximity scroll-px-4 items-center justify-start gap-[var(--space-2)] overflow-x-auto px-[var(--space-3)] py-[var(--space-1)] md:scroll-px-2 md:px-[var(--space-2)] md:py-0"
         >
           {/* Sliding active-pill indicator animated exclusively with GPU transform */}
           {indicator.ready && (
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute left-0 rounded-pill bg-brand-blue shadow-card transition-transform duration-300 ease-[var(--ease-spring)] motion-reduce:transition-none"
+              className="pointer-events-none absolute left-0 rounded-pill bg-brand-blue shadow-card transition-transform duration-[250ms] ease-out will-change-transform motion-reduce:transition-none"
               style={{
                 top: `${indicator.top}px`,
                 width: `${BASE_INDICATOR_WIDTH}px`,
@@ -181,7 +181,7 @@ export function CategoryNav() {
             return (
               <Fragment key={item.id}>
                 {index > 0 && (
-                  <span aria-hidden="true" className="h-4 w-px shrink-0 bg-border-strong" />
+                  <span aria-hidden="true" className="h-4 w-px shrink-0 bg-border-strong/75" />
                 )}
                 <Link
                   href={item.href}
@@ -196,10 +196,12 @@ export function CategoryNav() {
                     getPillClassName(
                       isOverlayActive ? "blue" : "glass",
                       "md",
-                      "intro-nav-pill btn-press relative z-10 h-10 shrink-0 snap-start gap-1.5 whitespace-nowrap md:h-9 xl:px-3 2xl:px-4"
+                      "intro-nav-pill btn-press relative z-10 inline-flex h-10 shrink-0 snap-start items-center justify-center gap-1.5 px-[var(--space-3)] py-0 leading-none whitespace-nowrap transition-[background-color,color,transform] duration-200 ease-out focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:outline-none motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                     ),
+                    locale === "hi" && "leading-[1.4] tracking-normal",
                     !isOverlayActive &&
                       "border-transparent bg-transparent shadow-none backdrop-blur-none",
+                    !isActive && "hover:-translate-y-px hover:bg-surface-muted/75",
                     isActive && "!text-on-brand"
                   )}
                 >

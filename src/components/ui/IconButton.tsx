@@ -21,8 +21,8 @@ export function IconButton({
       type={type}
       className={cn(
         withDefaultDisplay("inline-flex", className),
-        "btn-press h-11 w-11 shrink-0 items-center justify-center text-text md:h-10 md:w-10",
-        shape === "pill" ? "rounded-pill" : "rounded-[12px]",
+        "btn-press h-10 w-10 shrink-0 items-center justify-center text-text",
+        shape === "pill" ? "rounded-pill" : "rounded-[var(--radius-control)]",
         variant === "glass" &&
           "border border-border bg-surface-glass shadow-card backdrop-blur-glass hover:border-border-strong hover:bg-surface-glass-strong",
         variant === "ghost" && "hover:bg-surface-glass"

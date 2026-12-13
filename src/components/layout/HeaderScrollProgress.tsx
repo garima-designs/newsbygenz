@@ -41,7 +41,7 @@ export function HeaderScrollProgress() {
     <span
       ref={barRef}
       aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] origin-left bg-brand-red will-change-transform motion-reduce:hidden"
+      className="pointer-events-none absolute inset-x-0 -bottom-[2px] h-[2px] origin-left bg-brand-red will-change-transform motion-reduce:hidden"
       style={{ transform: "scaleX(0)" }}
     />
   );

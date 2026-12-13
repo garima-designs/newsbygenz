@@ -218,6 +218,24 @@
   }
 }
 
+@keyframes kbg-drawer-out {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+
+@keyframes kbg-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
 @keyframes kbg-megaphone-shake {
   0%,
   100% {
@@ -393,41 +411,24 @@
   }
 
   .motion-drawer-backdrop {
-    animation: kbg-fade-in 200ms var(--ease-out) both;
+    animation: kbg-fade-in 240ms var(--ease-out) both;
+  }
+
+  .motion-drawer-backdrop-out {
+    animation: kbg-fade-out 280ms var(--ease-out) both;
   }
 
   .motion-drawer-panel {
-    animation: kbg-drawer-in 280ms var(--ease-out) both;
+    animation: kbg-drawer-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .motion-drawer-panel-out {
+    animation: kbg-drawer-out 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
   .motion-drawer-stagger > * {
     opacity: 0;
-    animation: kbg-fade-up 260ms var(--ease-out) both;
-  }
-
-  .motion-drawer-stagger > *:nth-child(1) {
-    animation-delay: 40ms;
-  }
-  .motion-drawer-stagger > *:nth-child(2) {
-    animation-delay: 75ms;
-  }
-  .motion-drawer-stagger > *:nth-child(3) {
-    animation-delay: 110ms;
-  }
-  .motion-drawer-stagger > *:nth-child(4) {
-    animation-delay: 145ms;
-  }
-  .motion-drawer-stagger > *:nth-child(5) {
-    animation-delay: 180ms;
-  }
-  .motion-drawer-stagger > *:nth-child(6) {
-    animation-delay: 215ms;
-  }
-  .motion-drawer-stagger > *:nth-child(7) {
-    animation-delay: 250ms;
-  }
-  .motion-drawer-stagger > *:nth-child(8) {
-    animation-delay: 285ms;
+    animation: kbg-fade-up 240ms var(--ease-out) calc(min(var(--drawer-idx, 0) * 28ms, 280ms)) both;
   }
 
   /* First-load branded intro hooks (< 700ms, never hides LCP hero image) */
@@ -628,7 +629,9 @@
   .motion-marquee,
   .motion-popover-in,
   .motion-drawer-backdrop,
+  .motion-drawer-backdrop-out,
   .motion-drawer-panel,
+  .motion-drawer-panel-out,
   .motion-drawer-stagger > *,
   .intro-header-drop,
   .intro-nav-pill,

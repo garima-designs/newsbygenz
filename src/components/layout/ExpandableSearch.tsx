@@ -176,7 +176,7 @@ export function ExpandableSearch({ onExpandedChange }: ExpandableSearchProps) {
       >
         <div
           className={cn(
-            "relative flex h-10 w-full items-center overflow-hidden rounded-pill border bg-surface-glass shadow-card backdrop-blur-glass transition-colors motion-reduce:transition-none",
+            "relative flex h-10 w-full items-center overflow-hidden rounded-[var(--radius-control)] border bg-surface-glass shadow-card backdrop-blur-glass transition-colors motion-reduce:transition-none",
             expanded
               ? "border-border-strong bg-surface-glass-strong shadow-glass"
               : "border-border hover:border-border-strong"

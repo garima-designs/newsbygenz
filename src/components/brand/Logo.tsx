@@ -113,6 +113,7 @@ export function Logo({
           alt="Khabar By GenZ"
           width={resolvedWidth}
           height={resolvedHeight}
+          sizes={`${resolvedWidth}px`}
           priority={priority}
           unoptimized={lightSrc.startsWith("http") || lightSrc.startsWith("/uploads/")}
           className={cn(
@@ -127,6 +128,7 @@ export function Logo({
             alt="Khabar By GenZ"
             width={resolvedWidth}
             height={resolvedHeight}
+            sizes={`${resolvedWidth}px`}
             priority={priority}
             unoptimized={darkSrc.startsWith("http") || darkSrc.startsWith("/uploads/")}
             className="hidden h-full w-full object-contain select-none dark:block"

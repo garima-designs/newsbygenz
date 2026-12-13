@@ -2,7 +2,15 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+  type RefObject,
+  type TouchEvent,
+} from "react";
 import { Logo } from "@/components/brand/Logo";
 import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
 import { HomeIcon } from "@/components/ui/HomeIcon";
@@ -12,9 +20,8 @@ import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { useLocale, useMessages } from "@/i18n/context";
 import { CATEGORIES, resolveCategoryDisplayName } from "@/lib/categories.config";
 import { getPrimaryNavItems, isNavItemActive, triggerHomeReset } from "@/lib/navigation";
-import { SITE_CONFIG } from "@/lib/site.config";
 import { cn } from "@/lib/utils";
-import type { CategorySlug } from "@/types";
+import type { CategoryConfig, CategorySlug } from "@/types";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 
 interface MobileDrawerProps {
@@ -26,6 +33,142 @@ interface MobileDrawerProps {
 
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+const DRAWER_TRANSITION_MS = 280;
+
+function resolveCategoryDotProps(category: CategoryConfig | undefined): {
+  className: string;
+  style?: CSSProperties;
+} {
+  const color = category?.color?.trim();
+  if (!color || color === "brand-blue") return { className: "bg-brand-blue" };
+  if (color === "brand-red") return { className: "bg-brand-red" };
+  if (color === "brand-yellow") return { className: "bg-brand-yellow" };
+  if (color === "brand-navy") return { className: "bg-brand-navy" };
+  if (/^#[0-9a-f]{3,6}$/i.test(color)) {
+    return { className: "bg-brand-blue", style: { backgroundColor: color } };
+  }
+  return { className: "bg-brand-blue" };
+}
+
+function MoreTileIcon({ kind }: { kind: "tips" | "careers" | "staff" | "contact" }) {
+  switch (kind) {
+    case "tips":
+      return (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          className="h-4 w-4 shrink-0 text-brand-red"
+        >
+          <path d="M9 18h6M10 22h4M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14" />
+        </svg>
+      );
+    case "careers":
+      return (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          className="h-4 w-4 shrink-0 text-brand-blue"
+        >
+          <rect width="20" height="14" x="2" y="7" rx="2" />
+          <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+        </svg>
+      );
+    case "staff":
+      return (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          className="h-4 w-4 shrink-0 text-brand-blue"
+        >
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+        </svg>
+      );
+    case "contact":
+      return (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          className="h-4 w-4 shrink-0 text-brand-red"
+        >
+          <rect width="20" height="16" x="2" y="4" rx="2" />
+          <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+        </svg>
+      );
+  }
+}
+
+function DrawerSocialIcon({
+  network,
+}: {
+  network: "youtube" | "instagram" | "facebook" | "x" | "linkedin";
+}) {
+  switch (network) {
+    case "youtube":
+      return (
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="h-4 w-4">
+          <path d="M21.58 7.19a2.75 2.75 0 0 0-1.94-1.95C17.93 4.78 12 4.78 12 4.78s-5.93 0-7.64.46A2.75 2.75 0 0 0 2.42 7.2 28.6 28.6 0 0 0 2 12a28.6 28.6 0 0 0 .42 4.81 2.75 2.75 0 0 0 1.94 1.95c1.71.46 7.64.46 7.64.46s5.93 0 7.64-.46a2.75 2.75 0 0 0 1.94-1.95A28.6 28.6 0 0 0 22 12a28.6 28.6 0 0 0-.42-4.81ZM10 15.1V8.9l5.2 3.1L10 15.1Z" />
+        </svg>
+      );
+    case "instagram":
+      return (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          className="h-4 w-4"
+        >
+          <rect width="20" height="20" x="2" y="2" rx="5" />
+          <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+          <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+        </svg>
+      );
+    case "facebook":
+      return (
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="h-4 w-4">
+          <path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5Z" />
+        </svg>
+      );
+    case "x":
+      return (
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="h-3.5 w-3.5">
+          <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+        </svg>
+      );
+    case "linkedin":
+      return (
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="h-4 w-4">
+          <path d="M6.94 5a2 2 0 1 1-4-.002 2 2 0 0 1 4 .002ZM7 8.48H3V21h4V8.48Zm6.32 0H9.34V21h3.94v-6.57c0-3.66 4.77-4 4.77 0V21H22v-7.93c0-6.17-7.06-5.94-8.68-2.91V8.48Z" />
+        </svg>
+      );
+  }
+}
 
 export function MobileDrawer({
   open,
@@ -41,11 +184,42 @@ export function MobileDrawer({
   const orderedCategories = (
     navCategories && navCategories.length > 0 ? navCategories : CATEGORIES
   ).filter((c) => c.showInNav !== false);
+  const categoryBySlug = new Map(orderedCategories.map((c) => [c.slug, c]));
+
   const [searchValue, setSearchValue] = useState("");
+  const [prevOpen, setPrevOpen] = useState(open);
+  const [mounted, setMounted] = useState(open);
+
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) {
+      setMounted(true);
+    }
+  }
+
+  const closing = !open && mounted;
+  const rendered = open || mounted;
+
   const drawerRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const wasOpenRef = useRef(false);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+
+  // Unmount panel cleanly after mirrored exit animation finishes
+  useEffect(() => {
+    if (open || !mounted) return;
+
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const timer = window.setTimeout(
+      () => setMounted(false),
+      prefersReducedMotion ? 0 : DRAWER_TRANSITION_MS
+    );
+    return () => window.clearTimeout(timer);
+  }, [open, mounted]);
 
   // Body scroll lock + focus initialization/restoration
   useEffect(() => {
@@ -72,7 +246,7 @@ export function MobileDrawer({
 
   // ESC to close + Tab focus trap inside drawer
   useEffect(() => {
-    if (!open) return;
+    if (!rendered || closing) return;
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
@@ -103,9 +277,50 @@ export function MobileDrawer({
 
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [open, onClose]);
+  }, [rendered, closing, onClose]);
 
-  if (!open) return null;
+  function handleTouchStart(event: TouchEvent<HTMLDivElement>) {
+    const touch = event.touches[0];
+    if (!touch) return;
+    touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+  }
+
+  function handleTouchEnd(event: TouchEvent<HTMLDivElement>) {
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    if (!start) return;
+    const touch = event.changedTouches[0];
+    if (!touch) return;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (dx < -56 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      onClose();
+    }
+  }
+
+  if (!rendered) return null;
+
+  const isHindi = locale === "hi";
+  const configuredSocials = (
+    [
+      ["youtube", settings.socialLinks?.youtube, "YouTube"],
+      ["instagram", settings.socialLinks?.instagram, "Instagram"],
+      ["facebook", settings.socialLinks?.facebook, "Facebook"],
+      ["x", settings.socialLinks?.x, "X"],
+      ["linkedin", settings.socialLinks?.linkedin, "LinkedIn"],
+    ] as const
+  ).filter(([, href]) => typeof href === "string" && /^https?:\/\//i.test(href.trim()));
+
+  const navItems = getPrimaryNavItems(
+    messages.nav.home,
+    Object.fromEntries(
+      orderedCategories.map((category) => [
+        category.slug,
+        resolveCategoryDisplayName(category.slug, locale, orderedCategories, messages.categories),
+      ])
+    ) as Partial<Record<CategorySlug, string>>,
+    orderedCategories
+  );
 
   return (
     <div
@@ -113,55 +328,74 @@ export function MobileDrawer({
       className="fixed inset-0 z-[var(--z-drawer)] flex h-[100dvh]"
       role="dialog"
       aria-modal="true"
-      aria-label={messages.header.drawerAria}
+      aria-labelledby="drawer-heading"
     >
+      <h2 id="drawer-heading" className="sr-only">
+        {messages.header.drawerAria}
+      </h2>
+
       {/* Backdrop */}
       <div
         aria-hidden="true"
         onClick={onClose}
-        className="motion-drawer-backdrop fixed inset-0 bg-bg/70 backdrop-blur-sm"
+        className={cn(
+          "fixed inset-0 bg-bg/70 backdrop-blur-sm",
+          closing ? "motion-drawer-backdrop-out" : "motion-drawer-backdrop"
+        )}
       />
 
       {/* Slide-in Panel */}
       <div
         ref={drawerRef}
-        className="motion-drawer-panel relative z-10 flex h-full w-full max-w-[340px] flex-col justify-between overflow-y-auto border-r border-border bg-surface-glass-strong pt-[max(1.25rem,env(safe-area-inset-top))] pr-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pl-[max(1.25rem,env(safe-area-inset-left))] shadow-glass backdrop-blur-glass"
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        className={cn(
+          "relative z-10 flex h-full w-[min(88vw,360px)] flex-col border-r border-border bg-surface-glass-strong shadow-glass backdrop-blur-glass",
+          closing ? "motion-drawer-panel-out" : "motion-drawer-panel"
+        )}
       >
-        <div className="space-y-6">
-          {/* Top bar */}
-          <div className="flex items-center justify-between gap-3 border-b border-border pb-4">
-            <Link
-              href="/"
-              onClick={(event) => {
-                triggerHomeReset(pathname, event);
-                onClose();
-              }}
-              aria-label={messages.header.homeAria}
-              className="inline-flex min-h-11 items-center rounded-[12px]"
+        {/* Top Header Row */}
+        <div className="flex shrink-0 items-center justify-between gap-[var(--space-3)] border-b border-border pt-[max(var(--space-4),env(safe-area-inset-top))] pr-[var(--space-4)] pb-[var(--space-4)] pl-[max(var(--space-4),env(safe-area-inset-left))]">
+          <Link
+            href="/"
+            onClick={(event) => {
+              triggerHomeReset(pathname, event);
+              onClose();
+            }}
+            aria-label={messages.header.homeAria}
+            className="inline-flex min-h-10 items-center rounded-[var(--radius-control)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            <Logo
+              variant="horizontal"
+              width={176}
+              darkSurface="glow"
+              customSrc={settings.logoLightUrl}
+              customDarkSrc={settings.logoDarkUrl}
+            />
+          </Link>
+          <IconButton
+            ref={closeButtonRef}
+            aria-label={messages.header.menuCloseAria}
+            onClick={onClose}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              className="h-5 w-5"
             >
-              <Logo variant="horizontal" width={144} darkSurface="glow" />
-            </Link>
-            <IconButton
-              ref={closeButtonRef}
-              aria-label={messages.header.menuCloseAria}
-              onClick={onClose}
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={2}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-                className="h-5 w-5"
-              >
-                <path d="M18 6 6 18M6 6l12 12" />
-              </svg>
-            </IconButton>
-          </div>
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </IconButton>
+        </div>
 
-          {/* Search */}
+        {/* Scrollable Content Groups */}
+        <div className="flex-1 space-y-[var(--space-6)] overflow-y-auto overscroll-contain pt-[var(--space-4)] pr-[var(--space-4)] pb-[var(--space-6)] pl-[max(var(--space-4),env(safe-area-inset-left))]">
+          {/* Search Bar (44px) */}
           <form
             role="search"
             onSubmit={(event: FormEvent) => {
@@ -192,40 +426,58 @@ export function MobileDrawer({
             <input
               ref={searchInputRef}
               id="drawer-search"
-              type="search"
+              type="text"
               value={searchValue}
               onChange={(event) => setSearchValue(event.target.value)}
               placeholder={messages.header.searchPlaceholder}
-              className="min-h-11 w-full rounded-pill border border-border bg-surface-glass pr-4 pl-10 text-sm text-text placeholder:text-muted"
+              className="h-11 w-full rounded-[var(--radius-control)] border border-border bg-surface-glass pr-10 pl-10 text-sm text-text placeholder:text-muted focus:border-border-strong focus:outline-none"
             />
+            {searchValue.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchValue("");
+                  searchInputRef.current?.focus();
+                }}
+                aria-label={messages.header.searchClearAria}
+                className="btn-press absolute right-1.5 inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-muted transition-colors hover:bg-surface-muted hover:text-text"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                  className="h-4 w-4"
+                >
+                  <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
+              </button>
+            )}
           </form>
 
-          {/* Categories */}
+          {/* Sections Group */}
           <nav
             aria-label={messages.header.drawerNavAria}
-            className="motion-drawer-stagger space-y-1.5"
+            className={cn(
+              "space-y-[var(--space-1)] border-t border-border pt-[var(--space-4)]",
+              !closing && "motion-drawer-stagger"
+            )}
           >
-            <p className="text-meta px-2 pb-1 text-muted">{messages.header.sectionsHeading}</p>
-            {getPrimaryNavItems(
-              messages.nav.home,
-              Object.fromEntries(
-                orderedCategories.map((category) => [
-                  category.slug,
-                  resolveCategoryDisplayName(
-                    category.slug,
-                    locale,
-                    orderedCategories,
-                    messages.categories
-                  ),
-                ])
-              ) as Partial<Record<CategorySlug, string>>,
-              orderedCategories
-            ).map((item) => {
+            <p className="text-meta px-[var(--space-2)] pb-[var(--space-2)] text-muted">
+              {messages.header.sectionsHeading}
+            </p>
+            {navItems.map((item, idx) => {
               const isActive = isNavItemActive(pathname, item.href, activeArticleCategory);
+              const cat = item.isHome ? undefined : categoryBySlug.get(item.id);
+              const dot = resolveCategoryDotProps(cat);
               return (
                 <Link
                   key={item.id}
                   href={item.href}
+                  lang={isHindi ? "hi" : "en"}
                   onClick={(event) => {
                     if (item.isHome) {
                       triggerHomeReset(pathname, event);
@@ -233,18 +485,37 @@ export function MobileDrawer({
                     onClose();
                   }}
                   aria-current={isActive ? "page" : undefined}
+                  style={{ "--drawer-idx": idx } as CSSProperties}
                   className={cn(
-                    "flex min-h-11 items-center justify-between rounded-pill px-4 py-2 font-heading text-base font-semibold transition-colors motion-reduce:transition-none",
+                    "group relative flex h-12 items-center justify-between gap-[var(--space-3)] rounded-[var(--radius-control)] px-[var(--space-3)] font-heading text-[15px] font-semibold transition-[background-color,color,transform] duration-200 ease-out focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100",
+                    isHindi && "leading-[1.5] tracking-normal",
                     isActive
-                      ? "bg-brand-blue text-on-brand shadow-card"
-                      : "text-text hover:bg-surface-glass"
+                      ? "bg-brand-blue/12 font-bold text-brand-blue dark:bg-brand-blue/25 dark:text-on-brand"
+                      : "text-text hover:bg-surface-muted/70"
                   )}
                 >
-                  <span className="inline-flex items-center gap-2.5">
-                    {item.isHome && <HomeIcon className="h-4 w-4 shrink-0" />}
-                    <span>{item.label}</span>
+                  <span className="flex min-w-0 items-center gap-[var(--space-3)]">
+                    {isActive && (
+                      <span
+                        aria-hidden="true"
+                        className="h-6 w-[3px] shrink-0 rounded-full bg-brand-red"
+                      />
+                    )}
+                    {item.isHome ? (
+                      <HomeIcon className="h-4 w-4 shrink-0" />
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        className={cn("h-2.5 w-2.5 shrink-0 rounded-full", dot.className)}
+                        style={dot.style}
+                      />
+                    )}
+                    <span className="truncate">{item.label}</span>
                   </span>
-                  <span className="text-xs opacity-70" aria-hidden="true">
+                  <span
+                    aria-hidden="true"
+                    className="text-xs text-muted transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
+                  >
                     →
                   </span>
                 </Link>
@@ -252,24 +523,34 @@ export function MobileDrawer({
             })}
           </nav>
 
-          {/* Secondary Company & Legal Links */}
+          {/* More Group */}
           <nav
             aria-label={messages.header.drawerSecondaryAria}
-            className="space-y-1.5 border-t border-border pt-4"
+            className="space-y-[var(--space-3)] border-t border-border pt-[var(--space-4)]"
           >
-            <p className="text-meta px-2 pb-1 text-muted">{messages.header.moreHeading}</p>
+            <p className="text-meta px-[var(--space-2)] text-muted">
+              {messages.header.moreHeading}
+            </p>
             <Link
               href="/about"
+              lang={isHindi ? "hi" : "en"}
               onClick={onClose}
               aria-current={isNavItemActive(pathname, "/about") ? "page" : undefined}
               className={cn(
-                "flex min-h-11 items-center justify-between rounded-pill px-4 py-2 font-heading text-base font-semibold transition-colors motion-reduce:transition-none",
+                "group relative flex h-12 items-center justify-between gap-[var(--space-3)] rounded-[var(--radius-control)] px-[var(--space-3)] font-heading text-[15px] font-semibold transition-[background-color,color,transform] duration-200 ease-out focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100",
+                isHindi && "leading-[1.5] tracking-normal",
                 isNavItemActive(pathname, "/about")
-                  ? "bg-brand-blue text-on-brand shadow-card"
-                  : "text-text hover:bg-surface-glass"
+                  ? "bg-brand-blue/12 font-bold text-brand-blue dark:bg-brand-blue/25 dark:text-on-brand"
+                  : "text-text hover:bg-surface-muted/70"
               )}
             >
-              <span className="inline-flex items-center gap-2.5">
+              <span className="flex min-w-0 items-center gap-[var(--space-3)]">
+                {isNavItemActive(pathname, "/about") && (
+                  <span
+                    aria-hidden="true"
+                    className="h-6 w-[3px] shrink-0 rounded-full bg-brand-red"
+                  />
+                )}
                 <svg
                   viewBox="0 0 24 24"
                   fill="none"
@@ -284,53 +565,66 @@ export function MobileDrawer({
                   <path d="M12 16v-4" />
                   <path d="M12 8h.01" />
                 </svg>
-                <span>{messages.nav.aboutUs}</span>
+                <span className="truncate">{messages.nav.aboutUs}</span>
               </span>
-              <span className="text-xs opacity-70" aria-hidden="true">
+              <span
+                aria-hidden="true"
+                className="text-xs text-muted transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
+              >
                 →
               </span>
             </Link>
 
-            <div className="flex flex-wrap gap-x-4 gap-y-1 px-4 pt-1 text-xs text-muted">
+            {/* Compact 2-column action grid */}
+            <div className="grid grid-cols-2 gap-[var(--space-2)]">
               <Link
                 href="/tips"
                 onClick={onClose}
-                className="inline-flex min-h-11 items-center hover:text-text"
+                className="flex min-h-11 items-center gap-[var(--space-2)] rounded-[var(--radius-control)] border border-border bg-surface-glass px-[var(--space-3)] py-[var(--space-2)] text-xs font-semibold text-text transition-[background-color,border-color,transform] duration-150 hover:border-border-strong hover:bg-surface-muted/70 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
               >
-                {messages.footer.tipsForUs}
+                <MoreTileIcon kind="tips" />
+                <span className="truncate">{messages.footer.tipsForUs}</span>
               </Link>
               <Link
                 href="/careers"
                 onClick={onClose}
-                className="inline-flex min-h-11 items-center hover:text-text"
+                className="flex min-h-11 items-center gap-[var(--space-2)] rounded-[var(--radius-control)] border border-border bg-surface-glass px-[var(--space-3)] py-[var(--space-2)] text-xs font-semibold text-text transition-[background-color,border-color,transform] duration-150 hover:border-border-strong hover:bg-surface-muted/70 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
               >
-                {messages.footer.career}
+                <MoreTileIcon kind="careers" />
+                <span className="truncate">{messages.footer.career}</span>
               </Link>
               <Link
                 href="/staff"
                 onClick={onClose}
-                className="inline-flex min-h-11 items-center hover:text-text"
+                className="flex min-h-11 items-center gap-[var(--space-2)] rounded-[var(--radius-control)] border border-border bg-surface-glass px-[var(--space-3)] py-[var(--space-2)] text-xs font-semibold text-text transition-[background-color,border-color,transform] duration-150 hover:border-border-strong hover:bg-surface-muted/70 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
               >
-                {messages.footer.staff}
+                <MoreTileIcon kind="staff" />
+                <span className="truncate">{messages.footer.staff}</span>
               </Link>
-              <a
-                href={`mailto:${SITE_CONFIG.contactEmail}`}
+              <Link
+                href="/contact"
                 onClick={onClose}
-                className="inline-flex min-h-11 items-center hover:text-text"
+                className="flex min-h-11 items-center gap-[var(--space-2)] rounded-[var(--radius-control)] border border-border bg-surface-glass px-[var(--space-3)] py-[var(--space-2)] text-xs font-semibold text-text transition-[background-color,border-color,transform] duration-150 hover:border-border-strong hover:bg-surface-muted/70 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
               >
-                {messages.footer.contact}
-              </a>
+                <MoreTileIcon kind="contact" />
+                <span className="truncate">{messages.footer.contact}</span>
+              </Link>
+            </div>
+
+            {/* Muted Legal Links */}
+            <div className="flex items-center gap-[var(--space-3)] border-t border-border pt-[var(--space-3)] text-xs text-muted">
               <Link
                 href="/privacy"
                 onClick={onClose}
-                className="inline-flex min-h-11 items-center hover:text-text"
+                className="inline-flex min-h-9 items-center px-[var(--space-1)] transition-colors hover:text-text"
               >
                 {messages.footer.privacy}
               </Link>
+              <span aria-hidden="true">•</span>
               <Link
                 href="/terms"
                 onClick={onClose}
-                className="inline-flex min-h-11 items-center hover:text-text"
+                className="inline-flex min-h-9 items-center px-[var(--space-1)] transition-colors hover:text-text"
               >
                 {messages.footer.terms}
               </Link>
@@ -338,12 +632,29 @@ export function MobileDrawer({
           </nav>
         </div>
 
-        {/* Bottom utilities */}
-        <div className="mt-6 space-y-4 border-t border-border pt-5">
-          <div className="flex items-center justify-between gap-3">
+        {/* Sticky Bottom Utilities Bar */}
+        <div className="shrink-0 space-y-[var(--space-3)] border-t border-border bg-surface-glass-strong/95 pt-[var(--space-4)] pr-[var(--space-4)] pb-[max(var(--space-4),env(safe-area-inset-bottom))] pl-[max(var(--space-4),env(safe-area-inset-left))] backdrop-blur-glass">
+          <div className="flex items-center justify-between gap-[var(--space-3)]">
             <LanguageSwitcher compact className="flex-1" />
             <ThemeToggle />
           </div>
+
+          {configuredSocials.length > 0 && (
+            <div className="flex items-center justify-center gap-[var(--space-2)]">
+              {configuredSocials.map(([network, href, label]) => (
+                <a
+                  key={network}
+                  href={href!.trim()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={label}
+                  className="btn-press inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-control)] border border-border bg-surface-glass text-muted transition-colors hover:border-border-strong hover:text-text"
+                >
+                  <DrawerSocialIcon network={network} />
+                </a>
+              ))}
+            </div>
+          )}
 
           <Link
             href={settings.subscribeUrl || "/contact"}
@@ -351,7 +662,7 @@ export function MobileDrawer({
             className={getPillClassName(
               "red",
               "md",
-              "btn-press btn-shine min-h-11 w-full font-bold"
+              "btn-press btn-shine h-11 w-full rounded-[var(--radius-control)] font-bold"
             )}
           >
             {settings.subscribeText || messages.header.subscribe}
