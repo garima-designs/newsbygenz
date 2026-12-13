@@ -155,7 +155,10 @@
     "storiesComingSoon": "Stories are coming soon.",
     "otherSectionsHeading": "Explore Other Sections",
     "comingSoonPrefix": "Stories for",
-    "comingSoonSuffix": "will appear in full in the upcoming section build."
+    "comingSoonSuffix": "will appear in full in the upcoming section build.",
+    "autoTranslatedFromEn": "Auto-translated from English",
+    "autoTranslatedFromHi": "Auto-translated from Hindi",
+    "readOriginalEdition": "Switch to original"
   },
   "search": {
     "pageTitle": "Search",

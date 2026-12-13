@@ -133,6 +133,12 @@ export function ArticlePageView({
   }
 
   const localizedArticle = localized(article, effectiveLang);
+  const activeEditionMeta =
+    effectiveLang === "hi" ? article.translations?.hi : article.translations?.en;
+  const isAutoTranslatedEdition = activeEditionMeta?.source === "auto";
+  const originalSourceLang: "en" | "hi" =
+    activeEditionMeta?.sourceLang ?? (effectiveLang === "hi" ? "en" : "hi");
+  const canSwitchToOriginal = originalSourceLang === "en" ? hasEnglish : hasHindi;
   const activeBodyHtml = effectiveLang === "hi" && hasHindi ? hiBody : safeBodyHtml || hiBody;
   const activeToc = effectiveLang === "hi" && hasHindi && tocHi ? tocHi : toc;
   const activeReadTime =
@@ -304,11 +310,37 @@ export function ArticlePageView({
           <h1
             className={cn(
               "font-display text-[34px] leading-[1.06] tracking-tight text-text sm:text-[44px] lg:text-[52px]",
-              effectiveLang === "hi" && "leading-[1.22] tracking-normal [word-break:normal]"
+              effectiveLang === "hi" && "leading-[1.45] tracking-normal [word-break:normal]"
             )}
           >
             {localizedArticle.title}
           </h1>
+
+          {isAutoTranslatedEdition && (
+            <div
+              data-testid="auto-translated-badge"
+              className="inline-flex flex-wrap items-center gap-2 rounded-pill border border-border bg-surface px-3 py-1 text-xs font-medium text-muted"
+            >
+              <Languages className="h-3.5 w-3.5 shrink-0 text-brand-blue" />
+              <span>
+                {originalSourceLang === "en"
+                  ? messages.article.autoTranslatedFromEn
+                  : messages.article.autoTranslatedFromHi}
+              </span>
+              {canSwitchToOriginal && (
+                <Link
+                  href={`/article/${article.slug}?lang=${originalSourceLang}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    handleArticleLangChange(originalSourceLang);
+                  }}
+                  className="font-semibold text-link underline underline-offset-2 hover:opacity-80"
+                >
+                  {messages.article.readOriginalEdition}
+                </Link>
+              )}
+            </div>
+          )}
 
           <p className="font-heading text-lg leading-relaxed font-semibold text-muted sm:text-xl">
             {localizedArticle.excerpt}
@@ -489,9 +521,18 @@ export function ArticlePageView({
                   </span>
                 </div>
 
-                <h2 className="font-display text-2xl leading-[1.25] tracking-normal text-text sm:text-3xl">
+                <h2 className="font-display text-2xl leading-[1.45] tracking-normal text-text sm:text-3xl">
                   {hiTitle}
                 </h2>
+                {hiT?.source === "auto" && (
+                  <p
+                    data-testid="auto-translated-badge-stacked"
+                    className="inline-flex items-center gap-2 rounded-pill border border-border bg-surface px-3 py-1 text-xs font-medium text-muted"
+                  >
+                    <Languages className="h-3.5 w-3.5 text-brand-blue" />
+                    <span>{messages.article.autoTranslatedFromEn}</span>
+                  </p>
+                )}
                 {hiStandfirst && (
                   <p className="font-heading text-base leading-relaxed font-semibold text-muted sm:text-lg">
                     {hiStandfirst}

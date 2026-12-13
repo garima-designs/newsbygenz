@@ -2,16 +2,20 @@ import type { MetadataRoute } from "next";
 import { connection } from "next/server";
 import { hasEnglishTranslation, hasHindiTranslation } from "@/i18n/localized";
 import { SITE_CONFIG } from "@/lib/site.config";
-import { getCachedActiveCategories, getCachedLatestArticles } from "@/services/cachedContent";
+import * as cachedContent from "@/services/cachedContent";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (process.env.NODE_ENV !== "test") {
     await connection();
   }
-  const [articles, categories] = await Promise.all([
-    getCachedLatestArticles(200),
-    getCachedActiveCategories(),
+  const [articles, categories, siteSettings] = await Promise.all([
+    cachedContent.getCachedLatestArticles(200),
+    cachedContent.getCachedActiveCategories(),
+    typeof cachedContent.getCachedSiteSettings === "function"
+      ? cachedContent.getCachedSiteSettings().catch(() => null)
+      : Promise.resolve(null),
   ]);
+  const indexAutoTranslated = Boolean(siteSettings?.translation?.indexAutoTranslated);
   const now = new Date();
 
   const staticRoutes: MetadataRoute.Sitemap = [
@@ -99,20 +103,27 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ]);
 
   const articleRoutes: MetadataRoute.Sitemap = articles.flatMap((article) => {
-    const hasEn = hasEnglishTranslation(article);
-    const hasHi = hasHindiTranslation(article);
+    const enMeta = article.translations?.en;
+    const hiMeta = article.translations?.hi;
+    const enIndexable =
+      hasEnglishTranslation(article) &&
+      (indexAutoTranslated || enMeta?.source !== "auto" || Boolean(enMeta?.reviewed));
+    const hiIndexable =
+      hasHindiTranslation(article) &&
+      (indexAutoTranslated || hiMeta?.source !== "auto" || Boolean(hiMeta?.reviewed));
+
     const baseUrl = `${SITE_CONFIG.url}/article/${article.slug}`;
     const hiUrl = `${baseUrl}?lang=hi`;
     const lastModified = new Date(article.publishedAt);
     const entries: MetadataRoute.Sitemap = [];
 
-    if (hasEn) {
+    if (enIndexable) {
       entries.push({
         url: baseUrl,
         lastModified,
         changeFrequency: "weekly",
         priority: 0.6,
-        ...(hasHi
+        ...(hiIndexable
           ? {
               alternates: {
                 languages: {
@@ -125,13 +136,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       });
     }
 
-    if (hasHi) {
+    if (hiIndexable) {
       entries.push({
         url: hiUrl,
         lastModified,
         changeFrequency: "weekly",
         priority: 0.6,
-        ...(hasEn
+        ...(enIndexable
           ? {
               alternates: {
                 languages: {

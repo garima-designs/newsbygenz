@@ -155,7 +155,10 @@
     "storiesComingSoon": "जल्द ही इस अनुभाग में नई कहानियाँ प्रकाशित होंगी।",
     "otherSectionsHeading": "अन्य अनुभाग देखें",
     "comingSoonPrefix": "की विस्तृत कहानियां",
-    "comingSoonSuffix": "आगामी अपडेट में यहाँ उपलब्ध होंगी।"
+    "comingSoonSuffix": "आगामी अपडेट में यहाँ उपलब्ध होंगी।",
+    "autoTranslatedFromEn": "अंग्रेज़ी से स्वचालित अनुवाद",
+    "autoTranslatedFromHi": "हिन्दी से स्वचालित अनुवाद",
+    "readOriginalEdition": "मूल लेख पढ़ें"
   },
   "search": {
     "pageTitle": "खोजें",

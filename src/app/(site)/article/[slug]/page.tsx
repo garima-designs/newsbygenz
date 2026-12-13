@@ -17,6 +17,7 @@ import {
   getCachedAuthorProfile,
   getCachedCategoryArticles,
   getCachedRelatedArticles,
+  getCachedSiteSettings,
   getCachedTrendingArticles,
   getUncachedArticleForPreview,
 } from "@/services/cachedContent";
@@ -26,8 +27,16 @@ interface ArticlePageProps {
   searchParams?: Promise<{ preview?: string; lang?: string }>;
 }
 
-export async function generateMetadata({ params }: ArticlePageProps): Promise<Metadata> {
-  const { slug } = await params;
+export async function generateMetadata({
+  params,
+  searchParams,
+}: ArticlePageProps): Promise<Metadata> {
+  const [{ slug }, resolvedSearch, siteLocale, siteSettings] = await Promise.all([
+    params,
+    searchParams ? searchParams : Promise.resolve<{ preview?: string; lang?: string }>({}),
+    getRequestLocale().catch(() => "en" as const),
+    getCachedSiteSettings().catch(() => null),
+  ]);
   const article = await getCachedArticleBySlug(slug);
 
   if (!article) {
@@ -35,7 +44,7 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
   }
 
   const baseUrl = `${SITE_CONFIG.url}/article/${article.slug}`;
-  const canonical = article.seo?.canonicalUrl?.trim() || baseUrl;
+  const enT = article.translations?.en;
   const hiT = article.translations?.hi;
   const hasEn = Boolean(
     article.title?.trim() && (article.bodyHtml || article.body.join("")).trim()
@@ -43,23 +52,37 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
   const hasHi = Boolean(
     (hiT?.title || article.titleHi)?.trim() && (hiT?.body || article.bodyHi)?.trim()
   );
-  const isHindiPrimary = !hasEn && hasHi;
 
-  const ogTitle = isHindiPrimary
+  const requestedLang =
+    resolvedSearch?.lang === "hi" ? "hi" : resolvedSearch?.lang === "en" ? "en" : siteLocale;
+  const activeLang: "en" | "hi" =
+    requestedLang === "hi" ? (hasHi ? "hi" : "en") : hasEn ? "en" : "hi";
+  const isHindiView = activeLang === "hi" && hasHi;
+
+  const canonical = isHindiView
+    ? `${baseUrl}?lang=hi`
+    : article.seo?.canonicalUrl?.trim() || baseUrl;
+
+  const ogTitle = isHindiView
     ? hiT?.seoTitle || hiT?.title || article.titleHi || article.title
-    : article.seo?.title || article.title;
-  const ogDescription = isHindiPrimary
+    : enT?.seoTitle || article.seo?.title || article.title;
+  const ogDescription = isHindiView
     ? hiT?.seoDescription || hiT?.standfirst || article.excerptHi || article.excerpt
-    : article.seo?.description || article.excerpt;
+    : enT?.seoDescription || article.seo?.description || article.excerpt;
   const rawOgImage = article.seo?.ogImage || article.heroImage.src;
   const ogImage = rawOgImage ? getCloudinaryOgUrl(rawOgImage) : "";
+
+  const activeMeta = isHindiView ? hiT : enT;
+  const isUnreviewedAuto = activeMeta?.source === "auto" && !activeMeta?.reviewed;
+  const indexAutoTranslated = Boolean(siteSettings?.translation?.indexAutoTranslated);
 
   return {
     title: ogTitle,
     description: ogDescription,
+    ...(isUnreviewedAuto && !indexAutoTranslated ? { robots: { index: false, follow: true } } : {}),
     alternates: {
       canonical,
-      ...(hasHi
+      ...(hasEn && hasHi
         ? {
             languages: {
               "en-IN": baseUrl,
@@ -72,8 +95,8 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
     openGraph: {
       type: "article",
       url: canonical,
-      locale: isHindiPrimary ? "hi_IN" : "en_IN",
-      alternateLocale: hasHi ? [isHindiPrimary ? "en_IN" : "hi_IN"] : undefined,
+      locale: isHindiView ? "hi_IN" : "en_IN",
+      alternateLocale: hasEn && hasHi ? [isHindiView ? "en_IN" : "hi_IN"] : undefined,
       title: ogTitle,
       description: ogDescription,
       publishedTime: article.publishedAt,
@@ -83,7 +106,7 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
         ? [
             {
               url: ogImage,
-              alt: (isHindiPrimary ? hiT?.coverAlt : article.heroImage.alt) || ogTitle,
+              alt: (isHindiView ? hiT?.coverAlt : article.heroImage.alt) || ogTitle,
             },
           ]
         : undefined,
