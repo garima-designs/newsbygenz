@@ -96,6 +96,7 @@ export async function listAdminVideos() {
       order: v.order ?? 0,
       published: v.published !== false,
       showOnHomepage: v.showOnHomepage !== false,
+      isSample: v.isSample === true,
     })),
   };
 }

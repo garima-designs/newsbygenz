@@ -320,6 +320,7 @@ export const videoInputSchema = z
     order: z.number().int().min(0).max(50).default(0),
     published: z.boolean().default(true),
     showOnHomepage: z.boolean().default(true),
+    isSample: z.boolean().optional(),
   })
   .transform((data, ctx) => {
     const yt = normalizeYouTubeVideoInput(data.youtubeUrl);

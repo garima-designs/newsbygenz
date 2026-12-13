@@ -17,7 +17,13 @@ export function invalidateContentTags(params: {
   if (params.previousCategory) tagsToInvalidate.add(`category:${params.previousCategory}`);
   if (params.authorSlug) tagsToInvalidate.add(`author:${params.authorSlug}`);
   for (const tag of params.tags ?? []) {
-    if (tag) tagsToInvalidate.add(`tag:${tag.toLowerCase()}`);
+    if (!tag) continue;
+    const lower = tag.toLowerCase();
+    if (lower === "shows" || lower === "originals" || lower === "settings") {
+      tagsToInvalidate.add(lower);
+    } else {
+      tagsToInvalidate.add(`tag:${lower}`);
+    }
   }
 
   for (const tag of tagsToInvalidate) {

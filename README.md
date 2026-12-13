@@ -87,6 +87,7 @@ Web platform and newsroom CMS for **Khabar By GenZ**, a youth-focused Indian dig
 - `npm run admin:reset` — Dry-run create/reset of the `super_admin` user from `ADMIN_SEED_EMAIL` + `ADMIN_SEED_PASSWORD` (`>= 12` chars, bcrypt cost 12; pass `--confirm` to apply)
 - `npm run db:backup` — Export all MongoDB collections to `backups/` JSON before destructive operations
 - `npm run db:purge-demo` — Dry-run purge of demo data (pass `-- --confirm [--i-know-this-is-production]` to delete)
+- `node scripts/sample-videos.mjs` — Add or remove `[TEST]` YouTube videos in Originals (`--urls "<u1>,<u2>"` or `--remove`, dry-run by default; pass `--confirm [--i-know-this-is-production]` to apply)
 - `node scripts/fix-revisions.mjs` — Backfill null/missing revision versions and repair unique index (`--confirm` to apply)
 - `node scripts/reset-views.mjs` — Reset view counts back to `0` (`--confirm [--slug <slug>]` to apply)
 - `node scripts/migrate-uploads.mjs` — Migrate local `public/uploads/` images to Cloudinary or Vercel Blob and rewrite MongoDB URLs without deleting local files (`--confirm` to run)

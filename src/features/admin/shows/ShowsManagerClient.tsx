@@ -19,6 +19,7 @@ interface ShowRow {
   order: number;
   published: boolean;
   showOnHomepage: boolean;
+  isSample?: boolean;
 }
 
 interface VideoRow {
@@ -34,6 +35,7 @@ interface VideoRow {
   order: number;
   published: boolean;
   showOnHomepage: boolean;
+  isSample?: boolean;
 }
 
 const GRADIENT_OPTIONS: ShowGradientToken[] = [
@@ -397,6 +399,11 @@ export function ShowsManagerClient({
                             ? "Off homepage"
                             : "Live"}
                       </span>
+                      {v.isSample && (
+                        <span className="inline-flex rounded-pill bg-[var(--admin-status-amber-bg)] px-2 py-0.5 text-[10px] font-bold text-[var(--admin-status-amber-text)] uppercase">
+                          Test
+                        </span>
+                      )}
                     </div>
                     <p className="mt-1.5 line-clamp-2 font-heading text-sm font-bold text-text">
                       {v.title}

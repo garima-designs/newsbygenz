@@ -405,4 +405,84 @@ describe("Phase 5: Official Categories, Dynamic Homepage, YouTube Helpers & Purg
       ""
     );
   }, 45000);
+
+  it("sample-videos.mjs adds and removes only isSample test videos without touching real videos or articles", async () => {
+    const passwordHash = await bcrypt.hash("Pass123!@#", 10);
+    const admin = await UserModel.create({
+      name: "Admin",
+      slug: "admin-sample-videos",
+      email: "admin-sample@khabarbygenz.in",
+      passwordHash,
+      role: "super_admin",
+    });
+
+    await ArticleModel.create({
+      title: "Protected Story",
+      slug: "protected-story-sample-test",
+      excerpt: "Keep forever",
+      body: "<p>Real reporting</p>",
+      category: "politiq",
+      tag: "Policy",
+      author: admin._id,
+      heroImage: { src: "/brand/logo-app-icon.png", alt: "Alt" },
+      thumbnail: { src: "/brand/logo-app-icon.png", alt: "Alt" },
+      status: "published",
+      publishedAt: new Date(),
+    });
+
+    await VideoModel.create({
+      slug: "real-video-keep",
+      title: "Real Newsroom Video",
+      tag: "Originals",
+      thumbnail: "https://i.ytimg.com/vi/M7lc1UVf-VE/hqdefault.jpg",
+      youtubeUrl: "https://www.youtube.com/watch?v=M7lc1UVf-VE",
+      order: 1,
+      published: true,
+      showOnHomepage: true,
+      isSample: false,
+      createdBy: admin._id,
+    });
+
+    const env = { ...process.env, MONGODB_URI: testUri, MONGODB_DB: "khabar_genz_test" };
+    const urls = "https://youtu.be/aqz-KE-bpKQ,https://www.youtube.com/watch?v=ysz5S6PUM-U";
+
+    const addDry = await execFileAsync(
+      process.execPath,
+      ["scripts/sample-videos.mjs", "--urls", urls],
+      { env }
+    );
+    expect(addDry.stdout).toContain('"mode": "dry-run"');
+    expect(await VideoModel.countDocuments()).toBe(1);
+
+    const addConfirm = await execFileAsync(
+      process.execPath,
+      ["scripts/sample-videos.mjs", "--urls", urls, "--confirm"],
+      { env }
+    );
+    expect(addConfirm.stdout).toContain('"appliedCount": 2');
+    expect(await VideoModel.countDocuments({ isSample: true })).toBe(2);
+    expect(await VideoModel.countDocuments()).toBe(3);
+
+    const sampleDoc = await VideoModel.findOne({ slug: "sample-video-aqz-ke-bpkq" }).lean();
+    expect(sampleDoc?.title).toMatch(/^\[TEST\]/);
+    expect(sampleDoc?.thumbnail).toBe("https://i.ytimg.com/vi/aqz-KE-bpKQ/hqdefault.jpg");
+
+    const removeDry = await execFileAsync(
+      process.execPath,
+      ["scripts/sample-videos.mjs", "--remove"],
+      { env }
+    );
+    expect(removeDry.stdout).toContain('"matchedCount": 2');
+    expect(await VideoModel.countDocuments({ isSample: true })).toBe(2);
+
+    const removeConfirm = await execFileAsync(
+      process.execPath,
+      ["scripts/sample-videos.mjs", "--remove", "--confirm"],
+      { env }
+    );
+    expect(removeConfirm.stdout).toContain('"deletedCount": 2');
+    expect(await VideoModel.countDocuments({ isSample: true })).toBe(0);
+    expect(await VideoModel.countDocuments({ slug: "real-video-keep" })).toBe(1);
+    expect(await ArticleModel.countDocuments()).toBe(1);
+  }, 45000);
 });

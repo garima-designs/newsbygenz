@@ -14,6 +14,7 @@ const videoSchema = new Schema(
     order: { type: Number, default: 0 },
     published: { type: Boolean, default: true },
     showOnHomepage: { type: Boolean, default: true },
+    isSample: { type: Boolean, default: false },
     createdBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
   },
   { timestamps: true }
