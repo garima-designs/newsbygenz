@@ -129,6 +129,29 @@ export function unwrapProtectedTermsFromHtmlTranslation(translatedHtml: string):
   return decodeHtmlEntities(withoutSpans);
 }
 
+export function protectTermsWithPlaceholders(
+  text: string,
+  glossary: string[]
+): { masked: string; tokens: string[] } {
+  if (!text) return { masked: "", tokens: [] };
+  const rx = buildProtectedRegex(glossary);
+  const tokens: string[] = [];
+  const masked = text.replace(rx, (matched) => {
+    const idx = tokens.length;
+    tokens.push(matched);
+    return `[[KBG${idx}]]`;
+  });
+  return { masked, tokens };
+}
+
+export function restorePlaceholders(translatedText: string, tokens: string[]): string {
+  if (!translatedText || tokens.length === 0) return translatedText;
+  return translatedText.replace(/\[\s*\[\s*KBG\s*_?\s*(\d+)\s*\]\s*\]/gi, (full, idxStr) => {
+    const idx = Number.parseInt(idxStr, 10);
+    return idx >= 0 && idx < tokens.length ? tokens[idx]! : full;
+  });
+}
+
 /** Translates plain-text strings safely while preserving brand names, URLs, handles, and configured glossary entries. */
 export async function translateTextFieldsSafely(
   texts: string[],
@@ -143,14 +166,23 @@ export async function translateTextFieldsSafely(
     return { translations: [...texts], characters: 0 };
   }
 
+  const useHtmlSpans = options.provider.supportsHtmlFormat !== false;
   const activeIndices: number[] = [];
   const wrappedPayload: string[] = [];
+  const tokenLists: string[][] = [];
 
   for (let i = 0; i < texts.length; i += 1) {
     const item = texts[i] ?? "";
     if (!item.trim()) continue;
     activeIndices.push(i);
-    wrappedPayload.push(wrapProtectedTermsForHtmlTranslation(item, options.glossary));
+    if (useHtmlSpans) {
+      wrappedPayload.push(wrapProtectedTermsForHtmlTranslation(item, options.glossary));
+      tokenLists.push([]);
+    } else {
+      const { masked, tokens } = protectTermsWithPlaceholders(item, options.glossary);
+      wrappedPayload.push(masked);
+      tokenLists.push(tokens);
+    }
   }
 
   if (wrappedPayload.length === 0) {
@@ -160,14 +192,16 @@ export async function translateTextFieldsSafely(
   const res = await options.provider.translateBatch(wrappedPayload, {
     source: options.source,
     target: options.target,
-    format: "html",
+    format: useHtmlSpans ? "html" : "text",
   });
 
   const out = [...texts];
   for (let idx = 0; idx < activeIndices.length; idx += 1) {
     const targetIdx = activeIndices[idx]!;
     const rawTranslated = res.translations[idx] ?? wrappedPayload[idx]!;
-    out[targetIdx] = unwrapProtectedTermsFromHtmlTranslation(rawTranslated);
+    out[targetIdx] = useHtmlSpans
+      ? unwrapProtectedTermsFromHtmlTranslation(rawTranslated)
+      : restorePlaceholders(rawTranslated, tokenLists[idx] ?? []);
   }
 
   return { translations: out, characters: res.characters };

@@ -57,7 +57,7 @@ Web platform and newsroom CMS for **Khabar By GenZ**, a youth-focused Indian dig
    - `REVALIDATION_SECRET`, `CRON_SECRET`, `PORT`, `CORS_ORIGIN`
    - `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD` (used only when running `npm run db:seed`)
    - `OPENWEATHER_API_KEY`, `WEATHER_DEFAULT_CITY`, `WEATHER_DEFAULT_LAT`, `WEATHER_DEFAULT_LON`
-   - `TRANSLATE_PROVIDER` (`google` or `none`), `GOOGLE_TRANSLATE_API_KEY` (optional; when unset or `none`, auto-translation is disabled cleanly)
+   - `TRANSLATE_PROVIDER` (`free` | `libretranslate` | `google` | `none`, default `free`), `LIBRETRANSLATE_URL` (default `http://127.0.0.1:5000`), `LIBRETRANSLATE_API_KEY`, `GOOGLE_TRANSLATE_API_KEY` (note: `free` requires no key but uses an unofficial endpoint that may be rate-limited or blocked; falls back to `pending-retry` on repeated 429/403).
 
 3. **Verify database connection & seed initial data:**
 

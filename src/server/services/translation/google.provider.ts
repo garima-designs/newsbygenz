@@ -4,7 +4,14 @@ import {
   prepareChunkedItems,
   reassembleChunkedItems,
 } from "./chunking";
-import type { TranslateBatchOptions, TranslateBatchResult, TranslationProvider } from "./types";
+import { FreeGoogleTranslateProvider } from "./free.provider";
+import { LibreTranslateProvider } from "./libretranslate.provider";
+import type {
+  TranslateBatchOptions,
+  TranslateBatchResult,
+  TranslationProvider,
+  TranslationProviderName,
+} from "./types";
 
 const GOOGLE_TRANSLATE_V2_ENDPOINT = "https://translation.googleapis.com/language/translate/v2";
 const REQUEST_TIMEOUT_MS = 10_000;
@@ -35,6 +42,7 @@ export class NoneTranslationProvider implements TranslationProvider {
 
 export class GoogleCloudTranslationProvider implements TranslationProvider {
   readonly name = "google" as const;
+  readonly supportsHtmlFormat = true;
   private readonly apiKey: string;
   private readonly fetchImpl: typeof fetch;
 
@@ -168,8 +176,16 @@ export function setTranslationProviderForTests(provider: TranslationProvider | n
   testOverrideProvider = provider;
 }
 
+export function getSelectedTranslationDriver(): TranslationProviderName {
+  const raw = (process.env.TRANSLATE_PROVIDER || "free").trim().toLowerCase();
+  if (raw === "none") return "none";
+  if (raw === "google") return "google";
+  if (raw === "libretranslate") return "libretranslate";
+  return "free";
+}
+
 export function getTranslationConfigSummary(): {
-  providerName: "google" | "none";
+  providerName: TranslationProviderName;
   configured: boolean;
   reason?: string;
 } {
@@ -180,24 +196,36 @@ export function getTranslationConfigSummary(): {
       reason: testOverrideProvider.isConfigured() ? undefined : "Mock provider disabled",
     };
   }
-  const driver = (process.env.TRANSLATE_PROVIDER || "none").trim().toLowerCase();
-  if (driver !== "google") {
+  const driver = getSelectedTranslationDriver();
+  if (driver === "none") {
     return {
       providerName: "none",
       configured: false,
-      reason: "TRANSLATE_PROVIDER is not set to google",
+      reason: "TRANSLATE_PROVIDER=none",
     };
   }
-  const apiKey = (process.env.GOOGLE_TRANSLATE_API_KEY || "").trim();
-  if (!apiKey) {
+  if (driver === "google") {
+    const apiKey = (process.env.GOOGLE_TRANSLATE_API_KEY || "").trim();
+    if (!apiKey) {
+      return {
+        providerName: "google",
+        configured: false,
+        reason: "GOOGLE_TRANSLATE_API_KEY is missing",
+      };
+    }
+    return { providerName: "google", configured: true };
+  }
+  if (driver === "libretranslate") {
+    const url = (process.env.LIBRETRANSLATE_URL || "http://127.0.0.1:5000").trim();
+    const valid = /^https?:\/\//i.test(url);
     return {
-      providerName: "google",
-      configured: false,
-      reason: "GOOGLE_TRANSLATE_API_KEY is missing",
+      providerName: "libretranslate",
+      configured: valid,
+      reason: valid ? undefined : "LIBRETRANSLATE_URL must be a valid http(s) URL",
     };
   }
   return {
-    providerName: "google",
+    providerName: "free",
     configured: true,
   };
 }
@@ -206,10 +234,18 @@ export function getTranslationProvider(): TranslationProvider {
   if (testOverrideProvider) {
     return testOverrideProvider;
   }
-  const driver = (process.env.TRANSLATE_PROVIDER || "none").trim().toLowerCase();
-  const apiKey = (process.env.GOOGLE_TRANSLATE_API_KEY || "").trim();
-  if (driver === "google" && apiKey) {
-    return new GoogleCloudTranslationProvider(apiKey);
+  const driver = getSelectedTranslationDriver();
+  if (driver === "none") {
+    return new NoneTranslationProvider();
   }
-  return new NoneTranslationProvider();
+  if (driver === "google") {
+    const apiKey = (process.env.GOOGLE_TRANSLATE_API_KEY || "").trim();
+    return apiKey ? new GoogleCloudTranslationProvider(apiKey) : new NoneTranslationProvider();
+  }
+  if (driver === "libretranslate") {
+    const url = (process.env.LIBRETRANSLATE_URL || "http://127.0.0.1:5000").trim();
+    const apiKey = (process.env.LIBRETRANSLATE_API_KEY || "").trim();
+    return new LibreTranslateProvider(url, apiKey);
+  }
+  return new FreeGoogleTranslateProvider();
 }

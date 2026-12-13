@@ -1,5 +1,6 @@
 export type TranslationLocale = "en" | "hi";
 export type TranslateFormat = "html" | "text";
+export type TranslationProviderName = "free" | "libretranslate" | "google" | "none";
 
 export interface TranslateBatchOptions {
   source: TranslationLocale;
@@ -14,9 +15,26 @@ export interface TranslateBatchResult {
 }
 
 export interface TranslationProvider {
-  readonly name: "google" | "none";
+  readonly name: TranslationProviderName;
+  readonly supportsHtmlFormat?: boolean;
   isConfigured(): boolean;
   translateBatch(texts: string[], options: TranslateBatchOptions): Promise<TranslateBatchResult>;
+}
+
+export class TranslationRetryableError extends Error {
+  readonly code: "CIRCUIT_OPEN" | "RATE_LIMITED";
+  readonly retryAfterMs: number;
+
+  constructor(
+    message: string,
+    code: "CIRCUIT_OPEN" | "RATE_LIMITED" = "RATE_LIMITED",
+    retryAfterMs = 15 * 60 * 1000
+  ) {
+    super(message);
+    this.name = "TranslationRetryableError";
+    this.code = code;
+    this.retryAfterMs = retryAfterMs;
+  }
 }
 
 export interface TranslationBudgetStatus {
@@ -29,8 +47,9 @@ export interface TranslationBudgetStatus {
 }
 
 export interface TranslationProviderStatus {
-  provider: "google" | "none";
+  provider: TranslationProviderName;
   configured: boolean;
   reason?: string;
+  circuitOpenUntil?: string;
   budget: TranslationBudgetStatus;
 }
