@@ -5,6 +5,7 @@ import { AdminPageSkeleton } from "@/features/admin/components/AdminPageSkeleton
 import { SettingsManagerClient } from "@/features/admin/settings/SettingsManagerClient";
 import { requireSession } from "@/server/auth/guards";
 import { getSiteSettings } from "@/server/repositories/adminOperations.service";
+import { getTranslationServiceStatus } from "@/server/services/translation";
 
 export const metadata: Metadata = {
   title: "Settings | Khabar By GenZ CMS",
@@ -14,11 +15,15 @@ export const metadata: Metadata = {
 async function AdminSettingsContent() {
   await connection();
   const user = await requireSession();
-  const settings = await getSiteSettings();
+  const [settings, translationStatus] = await Promise.all([
+    getSiteSettings(),
+    getTranslationServiceStatus(),
+  ]);
 
   return (
     <SettingsManagerClient
       initialSettings={settings}
+      initialTranslationStatus={translationStatus}
       canEditSiteSettings={user.role === "super_admin"}
       userEmail={user.email}
       userProfile={{

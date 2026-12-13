@@ -13,6 +13,7 @@ import {
   listAdminCategories,
   listAdminTags,
 } from "@/server/repositories/adminTaxonomy.service";
+import { getTranslationServiceStatus } from "@/server/services/translation";
 
 async function EditArticleContent({ params }: { params: Promise<{ id: string }> }) {
   await connection();
@@ -26,42 +27,67 @@ async function EditArticleContent({ params }: { params: Promise<{ id: string }> 
     notFound();
   }
 
-  const [catsData, authorsData, tagsData, settings, recentDocs] = await Promise.all([
-    listAdminCategories(),
-    listAdminAuthors(),
-    listAdminTags(),
-    getSiteSettings(),
-    ArticleModel.find({ status: "published" })
-      .sort({ publishedAt: -1 })
-      .limit(30)
-      .select("title slug category")
-      .lean(),
-  ]);
+  const [catsData, authorsData, tagsData, settings, recentDocs, translationStatus] =
+    await Promise.all([
+      listAdminCategories(),
+      listAdminAuthors(),
+      listAdminTags(),
+      getSiteSettings(),
+      ArticleModel.find({ status: "published" })
+        .sort({ publishedAt: -1 })
+        .limit(30)
+        .select("title slug category")
+        .lean(),
+      getTranslationServiceStatus(),
+    ]);
 
   const localScheduled = utcToIstDateAndTime(doc.scheduledAt).combined;
   const localPublished = doc.publishedAt
     ? utcToIstDateAndTime(doc.publishedAt).combined
     : utcToIstDateAndTime(new Date()).combined;
-  const hiDoc = (
-    doc as {
-      translations?: {
-        hi?: {
-          title?: string;
-          standfirst?: string;
-          body?: string;
-          heroHighlight?: string;
-          keyPoints?: string[];
-          pullQuote?: string;
-          coverAlt?: string;
-          coverCaption?: string;
-          seoTitle?: string;
-          seoDescription?: string;
-        };
+  const rawDocAny = doc as unknown as {
+    autoTranslate?: boolean | null;
+    translationJob?: {
+      status?: "idle" | "pending" | "done" | "failed";
+      sourceLang?: "en" | "hi";
+      targetLang?: "en" | "hi";
+      lastError?: string;
+    };
+    translations?: {
+      en?: {
+        source?: "manual" | "auto";
+        sourceLang?: "en" | "hi";
+        translatedAt?: Date | string | null;
+        edited?: boolean;
+        reviewed?: boolean;
+        jobStatus?: "idle" | "pending" | "done" | "failed";
+        jobError?: string;
       };
-      displayMode?: string;
-    }
-  ).translations?.hi;
-  const rawDisplayMode = (doc as { displayMode?: string }).displayMode;
+      hi?: {
+        title?: string;
+        standfirst?: string;
+        body?: string;
+        heroHighlight?: string;
+        keyPoints?: string[];
+        pullQuote?: string;
+        coverAlt?: string;
+        coverCaption?: string;
+        seoTitle?: string;
+        seoDescription?: string;
+        source?: "manual" | "auto";
+        sourceLang?: "en" | "hi";
+        translatedAt?: Date | string | null;
+        edited?: boolean;
+        reviewed?: boolean;
+        jobStatus?: "idle" | "pending" | "done" | "failed";
+        jobError?: string;
+      };
+    };
+    displayMode?: string;
+  };
+  const hiDoc = rawDocAny.translations?.hi;
+  const enDocMeta = rawDocAny.translations?.en;
+  const rawDisplayMode = rawDocAny.displayMode;
 
   return (
     <ArticleEditorClient
@@ -127,6 +153,43 @@ async function EditArticleContent({ params }: { params: Promise<{ id: string }> 
           ogImage: doc.seo?.ogImage ?? "",
           canonicalUrl: doc.seo?.canonicalUrl ?? "",
         },
+        autoTranslate: rawDocAny.autoTranslate ?? null,
+        translationJob: rawDocAny.translationJob
+          ? {
+              status: rawDocAny.translationJob.status ?? "idle",
+              sourceLang: rawDocAny.translationJob.sourceLang,
+              targetLang: rawDocAny.translationJob.targetLang,
+              lastError: rawDocAny.translationJob.lastError,
+            }
+          : undefined,
+        translationMeta: {
+          en: enDocMeta
+            ? {
+                source: enDocMeta.source,
+                sourceLang: enDocMeta.sourceLang,
+                translatedAt: enDocMeta.translatedAt
+                  ? new Date(enDocMeta.translatedAt).toISOString()
+                  : undefined,
+                edited: Boolean(enDocMeta.edited),
+                reviewed: Boolean(enDocMeta.reviewed),
+                jobStatus: enDocMeta.jobStatus ?? "idle",
+                jobError: enDocMeta.jobError,
+              }
+            : undefined,
+          hi: hiDoc
+            ? {
+                source: hiDoc.source,
+                sourceLang: hiDoc.sourceLang,
+                translatedAt: hiDoc.translatedAt
+                  ? new Date(hiDoc.translatedAt).toISOString()
+                  : undefined,
+                edited: Boolean(hiDoc.edited),
+                reviewed: Boolean(hiDoc.reviewed),
+                jobStatus: hiDoc.jobStatus ?? "idle",
+                jobError: hiDoc.jobError,
+              }
+            : undefined,
+        },
       }}
       categories={catsData.items.map((c) => ({
         slug: c.slug,
@@ -143,6 +206,8 @@ async function EditArticleContent({ params }: { params: Promise<{ id: string }> 
       canChooseAuthor={user.role !== "author"}
       maxFeatured={Number(settings.featuredCount ?? 4)}
       currentUserRole={user.role}
+      translationStatus={translationStatus}
+      globalAutoTranslate={settings.translation?.enabled !== false}
       relatedCandidates={recentDocs.map((d) => ({
         id: d._id.toString(),
         title: d.title,

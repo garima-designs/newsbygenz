@@ -24,11 +24,15 @@ import {
   ImageIcon,
   Languages,
   Plus,
+  RefreshCw,
+  RotateCcw,
   Save,
   Send,
+  Sparkles,
   Trash2,
   Upload,
 } from "lucide-react";
+import type { TranslationProviderStatus } from "@/server/services/translation/types";
 import {
   computeReadTimeMinutes,
   deriveImageAltText,
@@ -71,6 +75,16 @@ export interface EditorHindiTranslation {
   coverCaption: string;
   seoTitle: string;
   seoDescription: string;
+}
+
+export interface EditorTranslationLangMeta {
+  source?: "manual" | "auto";
+  sourceLang?: "en" | "hi";
+  translatedAt?: string;
+  edited?: boolean;
+  reviewed?: boolean;
+  jobStatus?: "idle" | "pending" | "done" | "failed";
+  jobError?: string;
 }
 
 export interface EditorInitialArticle {
@@ -120,6 +134,17 @@ export interface EditorInitialArticle {
     ogImage?: string;
     canonicalUrl?: string;
   };
+  autoTranslate?: boolean | null;
+  translationJob?: {
+    status: "idle" | "pending" | "done" | "failed";
+    sourceLang?: "en" | "hi";
+    targetLang?: "en" | "hi";
+    lastError?: string;
+  };
+  translationMeta?: {
+    en?: EditorTranslationLangMeta;
+    hi?: EditorTranslationLangMeta;
+  };
 }
 
 export function ArticleEditorClient({
@@ -132,6 +157,8 @@ export function ArticleEditorClient({
   maxFeatured,
   currentUserRole = "editor",
   relatedCandidates = [],
+  translationStatus: initialTranslationStatus,
+  globalAutoTranslate = true,
 }: {
   mode: "create" | "edit";
   initialArticle: EditorInitialArticle;
@@ -142,6 +169,8 @@ export function ArticleEditorClient({
   maxFeatured: number;
   currentUserRole?: "super_admin" | "editor" | "author";
   relatedCandidates?: EditorRelatedCandidate[];
+  translationStatus?: TranslationProviderStatus;
+  globalAutoTranslate?: boolean;
 }) {
   const router = useRouter();
   const { notify } = useAdminFeedback();
@@ -176,6 +205,17 @@ export function ArticleEditorClient({
   const [revisionsOpen, setRevisionsOpen] = useState(false);
   const [duplicating, setDuplicating] = useState(false);
   const [publishedAtTouched, setPublishedAtTouched] = useState(false);
+  const [translationBusy, setTranslationBusy] = useState(false);
+  const [translationStatus, setTranslationStatus] = useState<TranslationProviderStatus | undefined>(
+    initialTranslationStatus
+  );
+  const [confirmTranslationAction, setConfirmTranslationAction] = useState<{
+    action: "translate" | "retry" | "retranslate" | "revert";
+    sourceLang: "en" | "hi";
+    targetLang: "en" | "hi";
+    targetIsManual: boolean;
+  } | null>(null);
+  const [manualOverwriteChecked, setManualOverwriteChecked] = useState(false);
 
   const savingRef = useRef(false);
   const autosaveInFlightRef = useRef(false);
@@ -197,7 +237,8 @@ export function ArticleEditorClient({
     effectiveStatus: EditorInitialArticle["status"],
     reviewRequestedFlag: boolean,
     scheduledUtcIso: string | null,
-    publishedUtcIso?: string
+    publishedUtcIso?: string,
+    isAutosaveFlag = false
   ) {
     const effectiveSlug =
       form.slug.trim() || slugify(form.title) || `story-${Date.now().toString(36)}`;
@@ -215,6 +256,8 @@ export function ArticleEditorClient({
       ...form,
       slug: effectiveSlug,
       displayMode: form.displayMode ?? "toggle",
+      autoTranslate: form.autoTranslate ?? null,
+      isAutosave: isAutosaveFlag,
       heroImage: {
         ...form.heroImage,
         alt: enDerivedAlt,
@@ -222,6 +265,18 @@ export function ArticleEditorClient({
       },
       heroImageStyle: form.heroImageStyle ?? "photo",
       translations: {
+        en: {
+          title: form.title || "",
+          standfirst: form.excerpt || "",
+          body: form.body || "",
+          heroHighlight: form.titleHighlight || "",
+          keyPoints: form.keyPoints || [],
+          pullQuote: form.pullQuote || "",
+          coverAlt: enDerivedAlt,
+          coverCaption: form.heroImage.caption || "",
+          seoTitle: form.seo.title || "",
+          seoDescription: form.seo.description || "",
+        },
         hi: {
           title: form.titleHi || "",
           standfirst: form.excerptHi || "",
@@ -245,9 +300,9 @@ export function ArticleEditorClient({
           : undefined,
       thumbnail: form.thumbnailSrc?.trim()
         ? {
-            src: form.thumbnailSrc.trim(),
-            alt: enDerivedAlt,
-          }
+          src: form.thumbnailSrc.trim(),
+          alt: enDerivedAlt,
+        }
         : undefined,
       featuredOrder: form.isFeatured ? Math.max(1, form.featuredOrder || 1) : 0,
     };
@@ -295,31 +350,37 @@ export function ArticleEditorClient({
 
     const serverTimer = canServerAutosave
       ? setTimeout(async () => {
-          if (savingRef.current || autosaveInFlightRef.current || !form.id) return;
-          autosaveInFlightRef.current = true;
-          const controller = new AbortController();
-          autosaveAbortRef.current = controller;
-          try {
-            const payload = buildSavePayload("draft", form.reviewRequested ?? false, null);
-            const res = await fetch(`/api/admin/articles/${form.id}`, {
-              method: "PATCH",
-              headers: { "content-type": "application/json" },
-              body: JSON.stringify(payload),
-              signal: controller.signal,
-            });
-            if (res.ok) {
-              setDirty(false);
-              setAutosaveStatus(`Autosaved at ${new Date().toLocaleTimeString()}`);
-            }
-          } catch {
-            // Silent ignore on abort / transient background autosave
-          } finally {
-            autosaveInFlightRef.current = false;
-            if (autosaveAbortRef.current === controller) {
-              autosaveAbortRef.current = null;
-            }
+        if (savingRef.current || autosaveInFlightRef.current || !form.id) return;
+        autosaveInFlightRef.current = true;
+        const controller = new AbortController();
+        autosaveAbortRef.current = controller;
+        try {
+          const payload = buildSavePayload(
+            "draft",
+            form.reviewRequested ?? false,
+            null,
+            undefined,
+            true
+          );
+          const res = await fetch(`/api/admin/articles/${form.id}`, {
+            method: "PATCH",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(payload),
+            signal: controller.signal,
+          });
+          if (res.ok) {
+            setDirty(false);
+            setAutosaveStatus(`Autosaved at ${new Date().toLocaleTimeString()}`);
           }
-        }, 3500)
+        } catch {
+          // Silent ignore on abort / transient background autosave
+        } finally {
+          autosaveInFlightRef.current = false;
+          if (autosaveAbortRef.current === controller) {
+            autosaveAbortRef.current = null;
+          }
+        }
+      }, 3500)
       : undefined;
 
     return () => {
@@ -578,6 +639,181 @@ export function ArticleEditorClient({
     setNewKeyPointHi("");
   }
 
+  async function executeTranslationAction(params: {
+    action: "translate" | "retry" | "retranslate" | "revert" | "review";
+    sourceLang?: "en" | "hi";
+    targetLang: "en" | "hi";
+    confirmOverwriteManual?: boolean;
+  }) {
+    if (!form.id) {
+      notify("Save or publish the article first to run translation.", "error");
+      return;
+    }
+    setTranslationBusy(true);
+    try {
+      const res = await fetch(`/api/admin/articles/${form.id}/translate`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(params),
+      });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        requiresManualConfirm?: boolean;
+        translationStatus?: TranslationProviderStatus;
+        translations?: {
+          en?: EditorTranslationLangMeta & Record<string, unknown>;
+          hi?: EditorTranslationLangMeta & Record<string, unknown>;
+        };
+        translationJob?: EditorInitialArticle["translationJob"];
+        article?: {
+          title?: string;
+          titleHighlight?: string;
+          excerpt?: string;
+          body?: string;
+          keyPoints?: string[];
+          pullQuote?: string;
+          titleHi?: string;
+          titleHighlightHi?: string;
+          excerptHi?: string;
+          bodyHi?: string;
+          pullQuoteHi?: string;
+          heroImage?: { caption?: string; alt?: string };
+          seo?: { title?: string; description?: string };
+          translations?: {
+            en?: EditorTranslationLangMeta & Record<string, unknown>;
+            hi?: EditorTranslationLangMeta & Record<string, unknown>;
+          };
+          translationJob?: EditorInitialArticle["translationJob"];
+        };
+      };
+
+      if (json.translationStatus) {
+        setTranslationStatus(json.translationStatus);
+      }
+      if (res.status === 409 && json.requiresManualConfirm && params.action !== "review") {
+        setConfirmTranslationAction({
+          action: params.action,
+          sourceLang: params.sourceLang ?? (params.targetLang === "en" ? "hi" : "en"),
+          targetLang: params.targetLang,
+          targetIsManual: true,
+        });
+        setManualOverwriteChecked(false);
+        return;
+      }
+      if (!res.ok) {
+        if (json.translationJob || json.translations) {
+          setForm((prev) => ({
+            ...prev,
+            translationJob: json.translationJob ?? prev.translationJob,
+            translationMeta: {
+              en: json.translations?.en ?? prev.translationMeta?.en,
+              hi: json.translations?.hi ?? prev.translationMeta?.hi,
+            },
+          }));
+        }
+        notify(json.error || "Translation failed.", "error");
+        return;
+      }
+
+      if (params.action === "review") {
+        setForm((prev) => ({
+          ...prev,
+          translationMeta: {
+            ...prev.translationMeta,
+            [params.targetLang]: {
+              ...(prev.translationMeta?.[params.targetLang] ?? {}),
+              reviewed: true,
+            },
+          },
+        }));
+        notify(
+          `${params.targetLang === "hi" ? "Hindi" : "English"} translation marked as reviewed.`,
+          "success"
+        );
+        router.refresh();
+        return;
+      }
+
+      if (json.article) {
+        const a = json.article;
+        const hiMeta = a.translations?.hi as
+          | (EditorTranslationLangMeta & {
+            heroHighlight?: string;
+            keyPoints?: string[];
+            coverAlt?: string;
+            coverCaption?: string;
+            seoTitle?: string;
+            seoDescription?: string;
+          })
+          | undefined;
+        setForm((prev) => ({
+          ...prev,
+          title: params.targetLang === "en" && a.title ? a.title : prev.title,
+          titleHighlight:
+            params.targetLang === "en" && a.titleHighlight !== undefined
+              ? a.titleHighlight
+              : prev.titleHighlight,
+          excerpt: params.targetLang === "en" && a.excerpt !== undefined ? a.excerpt : prev.excerpt,
+          body: params.targetLang === "en" && a.body !== undefined ? a.body : prev.body,
+          keyPoints: params.targetLang === "en" && a.keyPoints ? a.keyPoints : prev.keyPoints,
+          pullQuote:
+            params.targetLang === "en" && a.pullQuote !== undefined ? a.pullQuote : prev.pullQuote,
+          heroImage:
+            params.targetLang === "en" && a.heroImage
+              ? {
+                ...prev.heroImage,
+                caption: a.heroImage.caption ?? prev.heroImage.caption,
+                alt: a.heroImage.alt ?? prev.heroImage.alt,
+              }
+              : prev.heroImage,
+          seo:
+            params.targetLang === "en" && a.seo
+              ? {
+                ...prev.seo,
+                title: a.seo.title ?? prev.seo.title,
+                description: a.seo.description ?? prev.seo.description,
+              }
+              : prev.seo,
+          titleHi: params.targetLang === "hi" && a.titleHi !== undefined ? a.titleHi : prev.titleHi,
+          excerptHi:
+            params.targetLang === "hi" && a.excerptHi !== undefined ? a.excerptHi : prev.excerptHi,
+          bodyHi: params.targetLang === "hi" && a.bodyHi !== undefined ? a.bodyHi : prev.bodyHi,
+          pullQuoteHi:
+            params.targetLang === "hi" && a.pullQuoteHi !== undefined
+              ? a.pullQuoteHi
+              : prev.pullQuoteHi,
+          translationsHi:
+            params.targetLang === "hi" && hiMeta
+              ? {
+                heroHighlight: hiMeta.heroHighlight ?? prev.translationsHi?.heroHighlight ?? "",
+                keyPoints: hiMeta.keyPoints ?? prev.translationsHi?.keyPoints ?? [],
+                coverAlt: hiMeta.coverAlt ?? prev.translationsHi?.coverAlt ?? "",
+                coverCaption: hiMeta.coverCaption ?? prev.translationsHi?.coverCaption ?? "",
+                seoTitle: hiMeta.seoTitle ?? prev.translationsHi?.seoTitle ?? "",
+                seoDescription:
+                  hiMeta.seoDescription ?? prev.translationsHi?.seoDescription ?? "",
+              }
+              : prev.translationsHi,
+          translationJob: a.translationJob ?? prev.translationJob,
+          translationMeta: {
+            en: a.translations?.en ?? prev.translationMeta?.en,
+            hi: a.translations?.hi ?? prev.translationMeta?.hi,
+          },
+        }));
+      }
+      setConfirmTranslationAction(null);
+      setManualOverwriteChecked(false);
+      notify(
+        `${params.targetLang === "hi" ? "Hindi" : "English"} translation updated cleanly.`,
+        "success"
+      );
+      router.refresh();
+    } finally {
+      setTranslationBusy(false);
+    }
+  }
+
   async function handleDuplicateArticle() {
     if (!form.id) return;
     setDuplicating(true);
@@ -818,8 +1054,13 @@ export function ArticleEditorClient({
       </div>
 
       <div className="grid gap-6 lg:grid-cols-12">
-        {/* Main Editorial Column */}
-        <div className="space-y-5 lg:col-span-8">
+        {/* Main Editorial Column (expands full width in side-by-side Stacked EN+HI view) */}
+        <div
+          className={cn(
+            "space-y-5",
+            editorLangTab === "stacked" ? "lg:col-span-12" : "lg:col-span-8"
+          )}
+        >
           <div className="space-y-4 rounded-2xl border border-border bg-[var(--admin-card)] p-5 shadow-card">
             {/* Bilingual Language Switcher: English | Hindi | Stacked */}
             <div className="space-y-3 border-b border-border pb-4">
@@ -827,7 +1068,7 @@ export function ArticleEditorClient({
                 <div className="relative flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center gap-1.5 text-xs font-bold text-text">
                     <Languages className="h-4 w-4 text-brand-blue" />
-                    Writing Edition (Manual Only)
+                    Bilingual Editions
                   </span>
                   <button
                     type="button"
@@ -838,30 +1079,52 @@ export function ArticleEditorClient({
                     <HelpCircle className="h-3 w-3 text-brand-blue" />
                     <span>How does this work?</span>
                   </button>
-                  <span
-                    className={cn(
-                      "rounded-pill px-2 py-0.5 text-[10px] font-bold uppercase",
-                      enStatus === "Ready"
-                        ? "bg-[var(--admin-status-green-bg)] text-[var(--admin-status-green-text)]"
-                        : enStatus === "Draft"
-                          ? "bg-[var(--admin-status-amber-bg)] text-[var(--admin-status-amber-text)]"
-                          : "bg-[var(--admin-card-subtle)] text-muted"
-                    )}
-                  >
-                    EN: {enStatus}
-                  </span>
-                  <span
-                    className={cn(
-                      "rounded-pill px-2 py-0.5 text-[10px] font-bold uppercase",
-                      hiStatus === "Ready"
-                        ? "bg-[var(--admin-status-green-bg)] text-[var(--admin-status-green-text)]"
-                        : hiStatus === "Draft"
-                          ? "bg-[var(--admin-status-amber-bg)] text-[var(--admin-status-amber-text)]"
-                          : "bg-[var(--admin-card-subtle)] text-muted"
-                    )}
-                  >
-                    HI: {hiStatus}
-                  </span>
+                  {(["en", "hi"] as const).map((langKey) => {
+                    const meta = form.translationMeta?.[langKey];
+                    const readyState = langKey === "en" ? enStatus : hiStatus;
+                    const isPending =
+                      meta?.jobStatus === "pending" ||
+                      (form.translationJob?.status === "pending" &&
+                        form.translationJob?.targetLang === langKey);
+                    const isFailed =
+                      meta?.jobStatus === "failed" ||
+                      (form.translationJob?.status === "failed" &&
+                        form.translationJob?.targetLang === langKey);
+                    const label = isPending
+                      ? "Pending"
+                      : isFailed
+                        ? "Failed"
+                        : readyState === "Empty"
+                          ? "Empty"
+                          : meta?.source === "auto"
+                            ? meta.reviewed
+                              ? "Auto · Reviewed"
+                              : `Auto${meta.translatedAt ? ` · ${new Date(meta.translatedAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })}` : ""}`
+                            : meta?.edited
+                              ? "Manual · Edited"
+                              : "Manual";
+                    const toneClass = isPending
+                      ? "bg-[var(--admin-status-amber-bg)] text-[var(--admin-status-amber-text)] animate-pulse"
+                      : isFailed
+                        ? "bg-brand-red/15 text-brand-red"
+                        : readyState === "Empty"
+                          ? "bg-[var(--admin-card-subtle)] text-muted"
+                          : meta?.source === "auto"
+                            ? "bg-brand-blue/15 text-brand-blue"
+                            : "bg-[var(--admin-status-green-bg)] text-[var(--admin-status-green-text)]";
+                    return (
+                      <span
+                        key={langKey}
+                        data-testid={`lang-badge-${langKey}`}
+                        className={cn(
+                          "rounded-pill px-2 py-0.5 text-[10px] font-bold uppercase",
+                          toneClass
+                        )}
+                      >
+                        {langKey.toUpperCase()}: {label}
+                      </span>
+                    );
+                  })}
 
                   {showBilingualHelp && (
                     <div
@@ -870,23 +1133,22 @@ export function ArticleEditorClient({
                       className="absolute top-7 left-0 z-30 w-80 max-w-[90vw] rounded-2xl border border-border bg-[var(--admin-card)] p-4 text-xs shadow-xl"
                     >
                       <p className="font-heading font-bold text-text">
-                        Manual Bilingual Writing Guide
+                        Bilingual &amp; Auto-Translation Workflow
                       </p>
                       <ul className="mt-2 space-y-1.5 text-[11px] leading-relaxed text-muted">
                         <li>
-                          <strong className="text-text">English:</strong> Write the English
-                          headline, standfirst, body, and SEO fields.
+                          <strong className="text-text">Write in one language:</strong> Complete
+                          either English or Hindi. Publishing automatically translates the missing
+                          or <code className="font-mono">auto</code> edition in the background.
                         </li>
                         <li>
-                          <strong className="text-text">हिन्दी (Hindi):</strong> Write the Hindi
-                          version manually (Devanagari font with{" "}
-                          <code className="font-mono">spellcheck=&quot;hi&quot;</code>). Never
-                          auto-translated.
+                          <strong className="text-text">Manual always wins:</strong> Editing an
+                          auto-translated version marks it <code className="font-mono">Manual</code>{" "}
+                          and protects it from overwrites.
                         </li>
                         <li>
-                          <strong className="text-text">Stacked (EN + HI):</strong> A{" "}
-                          <em>writing view</em> showing the English editor with the Hindi editor
-                          directly below it on one screen, editing the exact same fields.
+                          <strong className="text-text">Stacked (EN + HI):</strong> Side-by-side
+                          comparison of source and translation on desktop screens.
                         </li>
                       </ul>
                     </div>
@@ -914,7 +1176,7 @@ export function ArticleEditorClient({
                   <button
                     type="button"
                     role="tab"
-                    title="Write the Hindi version by hand (Devanagari font, spellcheck hi)"
+                    title="Write or inspect the Hindi version (Devanagari font, spellcheck hi)"
                     aria-selected={editorLangTab === "hi"}
                     onClick={() => setEditorLangTab("hi")}
                     className={cn(
@@ -927,7 +1189,7 @@ export function ArticleEditorClient({
                   <button
                     type="button"
                     role="tab"
-                    title="Writing view showing the English editor with the Hindi editor directly below it on one screen"
+                    title="Side-by-side comparison showing English and Hindi editors together"
                     aria-selected={editorLangTab === "stacked"}
                     onClick={() => setEditorLangTab("stacked")}
                     className={cn(
@@ -953,6 +1215,228 @@ export function ArticleEditorClient({
                   </span>
                 </div>
               </div>
+
+              {/* Translation Provider Status + Action Toolbar */}
+              {!translationStatus?.configured ? (
+                <div
+                  data-testid="translation-not-configured-notice"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-yellow/40 bg-brand-yellow/10 px-3 py-2 text-xs text-text"
+                >
+                  <span>
+                    <strong>Translation not configured:</strong> Set{" "}
+                    <code className="font-mono">TRANSLATE_PROVIDER=google</code> and{" "}
+                    <code className="font-mono">GOOGLE_TRANSLATE_API_KEY</code> on the server to
+                    enable automatic EN ↔ HI translation.
+                  </span>
+                  <Link href="/admin/settings" className="font-semibold text-brand-blue underline">
+                    View Settings
+                  </Link>
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs">
+                  {(() => {
+                    const targetLang: "en" | "hi" =
+                      editorLangTab === "en" && hiStatus === "Ready" && enStatus !== "Ready"
+                        ? "en"
+                        : editorLangTab === "hi"
+                          ? "hi"
+                          : enStatus === "Ready" && hiStatus !== "Ready"
+                            ? "hi"
+                            : editorLangTab === "en"
+                              ? "en"
+                              : "hi";
+                    const sourceLang: "en" | "hi" = targetLang === "hi" ? "en" : "hi";
+                    const sourceReady =
+                      sourceLang === "en" ? enStatus === "Ready" : hiStatus === "Ready";
+                    const targetMeta = form.translationMeta?.[targetLang];
+                    const targetReady =
+                      targetLang === "en" ? enStatus === "Ready" : hiStatus === "Ready";
+                    const targetIsManual =
+                      targetReady && (targetMeta?.source === "manual" || !targetMeta?.source);
+                    const targetIsAuto = targetReady && targetMeta?.source === "auto";
+                    const isFailed =
+                      targetMeta?.jobStatus === "failed" ||
+                      form.translationJob?.status === "failed";
+
+                    return (
+                      <>
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted">
+                          {isFailed ? (
+                            <span className="font-semibold text-brand-red">
+                              Last translation failed:{" "}
+                              {form.translationJob?.lastError ||
+                                targetMeta?.jobError ||
+                                "Unknown error"}
+                            </span>
+                          ) : translationStatus.budget.isPaused100 ? (
+                            <span className="font-semibold text-brand-red">
+                              Translation paused (100% monthly budget used)
+                            </span>
+                          ) : (
+                            <span>
+                              Active target:{" "}
+                              <strong className="text-text">
+                                {targetLang === "hi" ? "Hindi" : "English"}
+                              </strong>
+                              {targetIsAuto && targetMeta?.translatedAt
+                                ? ` · Auto-translated ${new Date(targetMeta.translatedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST`
+                                : ""}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={translationBusy || !form.id || !sourceReady}
+                            onClick={() => {
+                              if (targetIsManual) {
+                                setConfirmTranslationAction({
+                                  action: "translate",
+                                  sourceLang,
+                                  targetLang,
+                                  targetIsManual: true,
+                                });
+                                setManualOverwriteChecked(false);
+                              } else {
+                                void executeTranslationAction({
+                                  action: isFailed ? "retry" : "translate",
+                                  sourceLang,
+                                  targetLang,
+                                });
+                              }
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg bg-brand-blue px-2.5 py-1 text-[11px] font-semibold text-on-brand hover:opacity-95 disabled:opacity-50"
+                          >
+                            <Sparkles className="h-3 w-3" />
+                            <span>
+                              {translationBusy
+                                ? "Translating..."
+                                : isFailed
+                                  ? "Retry"
+                                  : "Translate now"}
+                            </span>
+                          </button>
+
+                          {targetReady && (
+                            <button
+                              type="button"
+                              disabled={translationBusy || !form.id || !sourceReady}
+                              onClick={() => {
+                                setConfirmTranslationAction({
+                                  action: "retranslate",
+                                  sourceLang,
+                                  targetLang,
+                                  targetIsManual,
+                                });
+                                setManualOverwriteChecked(false);
+                              }}
+                              className="inline-flex items-center gap-1 rounded-lg border border-border bg-[var(--admin-card)] px-2.5 py-1 text-[11px] font-semibold text-text hover:bg-[var(--admin-card-subtle)] disabled:opacity-50"
+                            >
+                              <RefreshCw className="h-3 w-3" />
+                              <span>Re-translate from {sourceLang.toUpperCase()}</span>
+                            </button>
+                          )}
+
+                          {targetMeta?.edited && (
+                            <button
+                              type="button"
+                              disabled={translationBusy || !form.id || !sourceReady}
+                              onClick={() => {
+                                setConfirmTranslationAction({
+                                  action: "revert",
+                                  sourceLang,
+                                  targetLang,
+                                  targetIsManual: true,
+                                });
+                                setManualOverwriteChecked(false);
+                              }}
+                              className="inline-flex items-center gap-1 rounded-lg border border-border bg-[var(--admin-card)] px-2.5 py-1 text-[11px] font-semibold text-text hover:bg-[var(--admin-card-subtle)] disabled:opacity-50"
+                            >
+                              <RotateCcw className="h-3 w-3" />
+                              <span>Revert to auto</span>
+                            </button>
+                          )}
+
+                          {targetIsAuto && !targetMeta?.reviewed && (
+                            <button
+                              type="button"
+                              disabled={translationBusy || !form.id}
+                              onClick={() =>
+                                void executeTranslationAction({
+                                  action: "review",
+                                  targetLang,
+                                })
+                              }
+                              className="inline-flex items-center gap-1 rounded-lg border border-[var(--admin-status-green-text)]/40 bg-[var(--admin-status-green-bg)] px-2.5 py-1 text-[11px] font-semibold text-[var(--admin-status-green-text)] hover:opacity-90 disabled:opacity-50"
+                            >
+                              <CheckCircle2 className="h-3 w-3" />
+                              <span>Mark as reviewed</span>
+                            </button>
+                          )}
+                        </div>
+                      </>
+                    );
+                  })()}
+                </div>
+              )}
+
+              {confirmTranslationAction && (
+                <div
+                  role="alertdialog"
+                  aria-label="Confirm translation overwrite"
+                  className="space-y-2 rounded-xl border border-brand-red/40 bg-brand-red/5 p-3 text-xs"
+                >
+                  <p className="font-semibold text-text">
+                    {confirmTranslationAction.targetIsManual
+                      ? `Warning: The ${confirmTranslationAction.targetLang === "hi" ? "Hindi" : "English"} version has manual text. Overwrite it from ${confirmTranslationAction.sourceLang.toUpperCase()}?`
+                      : `Confirm re-translating the auto-generated ${confirmTranslationAction.targetLang === "hi" ? "Hindi" : "English"} edition from ${confirmTranslationAction.sourceLang.toUpperCase()}?`}
+                  </p>
+                  {confirmTranslationAction.targetIsManual && (
+                    <label className="flex items-center gap-2 text-[11px] text-text">
+                      <input
+                        type="checkbox"
+                        checked={manualOverwriteChecked}
+                        onChange={(e) => setManualOverwriteChecked(e.target.checked)}
+                        className="h-3.5 w-3.5 rounded accent-brand-red"
+                      />
+                      <span>
+                        Yes, replace the manually edited{" "}
+                        {confirmTranslationAction.targetLang.toUpperCase()} content.
+                      </span>
+                    </label>
+                  )}
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={
+                        translationBusy ||
+                        (confirmTranslationAction.targetIsManual && !manualOverwriteChecked)
+                      }
+                      onClick={() =>
+                        void executeTranslationAction({
+                          action: confirmTranslationAction.action,
+                          sourceLang: confirmTranslationAction.sourceLang,
+                          targetLang: confirmTranslationAction.targetLang,
+                          confirmOverwriteManual: manualOverwriteChecked,
+                        })
+                      }
+                      className="rounded-lg bg-brand-red px-3 py-1 text-[11px] font-semibold text-on-brand disabled:opacity-50"
+                    >
+                      {translationBusy ? "Working..." : "Confirm Overwrite"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setConfirmTranslationAction(null);
+                        setManualOverwriteChecked(false);
+                      }}
+                      className="rounded-lg border border-border bg-[var(--admin-card)] px-3 py-1 text-[11px] font-semibold text-muted hover:text-text"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {/* Per-Language Publishing Readiness Checklist */}
               <div
@@ -1038,433 +1522,445 @@ export function ArticleEditorClient({
               />
             </div>
 
-            {/* ENGLISH EDITION BLOCK (kept mounted across tab switches so undo/cursor never resets) */}
+            {/* ENGLISH + HINDI EDITION CONTAINER (side-by-side grid in Stacked mode, mounted always so state never resets) */}
             <div
               className={cn(
-                "space-y-4",
-                !(editorLangTab === "en" || editorLangTab === "stacked") && "hidden"
+                editorLangTab === "stacked"
+                  ? "grid gap-6 lg:grid-cols-2 lg:items-start"
+                  : "space-y-4"
               )}
             >
-              {editorLangTab === "stacked" && (
-                <div className="flex items-center justify-between rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2">
-                  <span className="font-heading text-xs font-bold tracking-wide text-text uppercase">
-                    English Edition
-                  </span>
+              {/* ENGLISH EDITION BLOCK */}
+              <div
+                className={cn(
+                  "space-y-4",
+                  !(editorLangTab === "en" || editorLangTab === "stacked") && "hidden"
+                )}
+              >
+                {editorLangTab === "stacked" && (
+                  <div className="flex items-center justify-between rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2">
+                    <span className="font-heading text-xs font-bold tracking-wide text-text uppercase">
+                      English Edition
+                    </span>
+                    <span className="text-[11px] text-muted">
+                      {enWordCount} words · {enReadTime} min read ({enStatus})
+                    </span>
+                  </div>
+                )}
+
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <div className="sm:col-span-2">
+                    <label
+                      htmlFor="art-title"
+                      className="mb-1.5 block text-xs font-semibold text-text"
+                    >
+                      Headline (English)
+                    </label>
+                    <input
+                      id="art-title"
+                      value={form.title}
+                      onChange={(e) => handleTitleChange(e.target.value)}
+                      placeholder="Enter a sharp, youth-first editorial headline..."
+                      className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2.5 font-heading text-base font-bold text-text focus:border-brand-blue focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="art-highlight"
+                      className="mb-1.5 block text-xs font-semibold text-text"
+                    >
+                      Hero Highlight Word (English)
+                    </label>
+                    <input
+                      id="art-highlight"
+                      value={form.titleHighlight}
+                      onChange={(e) => updateField("titleHighlight", e.target.value)}
+                      placeholder="e.g. Privacy"
+                      className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2.5 text-sm text-text focus:border-brand-blue focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="art-excerpt"
+                    className="mb-1.5 block text-xs font-semibold text-text"
+                  >
+                    Dek / Excerpt (English)
+                  </label>
+                  <textarea
+                    id="art-excerpt"
+                    rows={2}
+                    value={form.excerpt}
+                    onChange={(e) => updateField("excerpt", e.target.value)}
+                    placeholder="Two crisp sentences summarizing why this story matters..."
+                    className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2 text-sm text-text focus:border-brand-blue focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-text">
+                    Story Body (English)
+                  </label>
+                  <TiptapEditor
+                    lang="en"
+                    headline={form.title}
+                    value={form.body}
+                    onChange={(html) => updateField("body", html)}
+                    onPickMediaImage={(cb) => setMediaModalCallback(() => cb)}
+                  />
+                </div>
+
+                {/* English Key Takeaways */}
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-text">
+                    Key Takeaways (English — auto-renders summary box when filled)
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      value={newKeyPoint}
+                      onChange={(e) => setNewKeyPoint(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleAddKeyPoint();
+                        }
+                      }}
+                      placeholder="Add concise bullet point..."
+                      className="flex-1 rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddKeyPoint}
+                      className="inline-flex items-center gap-1 rounded-xl border border-border px-3 py-2 text-xs font-semibold text-text hover:bg-[var(--admin-card-subtle)]"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>Add</span>
+                    </button>
+                  </div>
+                  {form.keyPoints.length > 0 && (
+                    <ul className="mt-2 space-y-1.5">
+                      {form.keyPoints.map((pt, idx) => (
+                        <li
+                          key={`${pt}-${idx}`}
+                          className="flex items-center justify-between gap-2 rounded-lg bg-[var(--admin-card-subtle)] px-3 py-1.5 text-xs text-text"
+                        >
+                          <span>• {pt}</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateField(
+                                "keyPoints",
+                                form.keyPoints.filter((_, i) => i !== idx)
+                              )
+                            }
+                            className="text-muted hover:text-brand-red"
+                          >
+                            Remove
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                {/* English Pull-Quote + Cover Alt/Caption + English SEO */}
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="art-pullquote"
+                      className="mb-1.5 block text-xs font-semibold text-text"
+                    >
+                      Pull-Quote (English — optional editorial highlight)
+                    </label>
+                    <textarea
+                      id="art-pullquote"
+                      rows={2}
+                      value={form.pullQuote || ""}
+                      onChange={(e) => updateField("pullQuote", e.target.value)}
+                      placeholder="One memorable quote or takeaway line to spotlight in a callout..."
+                      className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label
+                      htmlFor="art-cover-caption-en"
+                      className="block text-xs font-semibold text-text"
+                    >
+                      Caption (English)
+                    </label>
+                    <input
+                      id="art-cover-caption-en"
+                      value={form.heroImage.caption}
+                      onChange={(e) =>
+                        updateField("heroImage", { ...form.heroImage, caption: e.target.value })
+                      }
+                      placeholder="Photo caption & credit (optional)"
+                      className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid gap-4 rounded-xl border border-border bg-[var(--admin-card-subtle)] p-3.5 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="art-seo-title-en"
+                      className="mb-1 block text-xs font-semibold text-text"
+                    >
+                      English SEO Title
+                    </label>
+                    <input
+                      id="art-seo-title-en"
+                      value={form.seo.title}
+                      onChange={(e) => updateField("seo", { ...form.seo, title: e.target.value })}
+                      placeholder="Optional English SEO title"
+                      className="w-full rounded-xl border border-border bg-[var(--admin-card)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="art-seo-desc-en"
+                      className="mb-1 block text-xs font-semibold text-text"
+                    >
+                      English SEO Description
+                    </label>
+                    <input
+                      id="art-seo-desc-en"
+                      value={form.seo.description}
+                      onChange={(e) =>
+                        updateField("seo", { ...form.seo, description: e.target.value })
+                      }
+                      placeholder="Optional English meta description"
+                      className="w-full rounded-xl border border-border bg-[var(--admin-card)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* HINDI EDITION BLOCK (kept mounted so switching tabs never loses text) */}
+              <div
+                lang="hi"
+                dir="ltr"
+                className={cn(
+                  "space-y-4",
+                  editorLangTab === "stacked" &&
+                  "border-t-2 border-dashed border-border pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6",
+                  !(editorLangTab === "hi" || editorLangTab === "stacked") && "hidden"
+                )}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2">
+                  <div>
+                    <span className="font-heading text-xs font-bold text-text">
+                      हिन्दी संस्करण · Hindi Edition
+                    </span>
+                    <p className="text-[11px] text-muted">
+                      {form.translationMeta?.hi?.source === "auto"
+                        ? "स्वचालित अनुवाद (संपादन करने पर यह मैनुअल हो जाएगा)।"
+                        : "देवनागरी संपादक — मैनुअल लेखन या स्वचालित अनुवाद।"}
+                    </p>
+                  </div>
                   <span className="text-[11px] text-muted">
-                    {enWordCount} words · {enReadTime} min read ({enStatus})
+                    {hiWordCount} शब्द · {hiReadTime} min read (160 WPM · {hiStatus})
                   </span>
                 </div>
-              )}
 
-              <div className="grid gap-4 sm:grid-cols-3">
-                <div className="sm:col-span-2">
-                  <label
-                    htmlFor="art-title"
-                    className="mb-1.5 block text-xs font-semibold text-text"
-                  >
-                    Headline (English)
-                  </label>
-                  <input
-                    id="art-title"
-                    value={form.title}
-                    onChange={(e) => handleTitleChange(e.target.value)}
-                    placeholder="Enter a sharp, youth-first editorial headline..."
-                    className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2.5 font-heading text-base font-bold text-text focus:border-brand-blue focus:outline-none"
-                  />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="art-title-hi"
+                      className="mb-1.5 block text-xs font-semibold text-text"
+                    >
+                      शीर्षक (Hindi Headline)
+                    </label>
+                    <input
+                      id="art-title-hi"
+                      lang="hi"
+                      dir="ltr"
+                      spellCheck
+                      value={form.titleHi}
+                      onChange={(e) => updateField("titleHi", e.target.value)}
+                      placeholder="हिंदी शीर्षक लिखें..."
+                      className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2.5 [font-family:var(--font-devanagari),sans-serif] text-base leading-[1.6] font-bold tracking-normal text-text focus:border-brand-blue focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="art-highlight-hi"
+                      className="mb-1.5 block text-xs font-semibold text-text"
+                    >
+                      हाइलाइट शब्द (Hindi Hero Highlight Word)
+                    </label>
+                    <input
+                      id="art-highlight-hi"
+                      lang="hi"
+                      dir="ltr"
+                      spellCheck
+                      value={defaultHiMeta.heroHighlight}
+                      onChange={(e) => updateHiMeta("heroHighlight", e.target.value)}
+                      placeholder="जैसे: बांग्लादेश"
+                      className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2.5 [font-family:var(--font-devanagari),sans-serif] text-sm leading-[1.6] tracking-normal text-text focus:border-brand-blue focus:outline-none"
+                    />
+                  </div>
                 </div>
+
                 <div>
                   <label
-                    htmlFor="art-highlight"
+                    htmlFor="art-excerpt-hi"
                     className="mb-1.5 block text-xs font-semibold text-text"
                   >
-                    Hero Highlight Word (English)
-                  </label>
-                  <input
-                    id="art-highlight"
-                    value={form.titleHighlight}
-                    onChange={(e) => updateField("titleHighlight", e.target.value)}
-                    placeholder="e.g. Privacy"
-                    className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2.5 text-sm text-text focus:border-brand-blue focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="art-excerpt"
-                  className="mb-1.5 block text-xs font-semibold text-text"
-                >
-                  Dek / Excerpt (English)
-                </label>
-                <textarea
-                  id="art-excerpt"
-                  rows={2}
-                  value={form.excerpt}
-                  onChange={(e) => updateField("excerpt", e.target.value)}
-                  placeholder="Two crisp sentences summarizing why this story matters..."
-                  className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2 text-sm text-text focus:border-brand-blue focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-text">
-                  Story Body (English)
-                </label>
-                <TiptapEditor
-                  lang="en"
-                  headline={form.title}
-                  value={form.body}
-                  onChange={(html) => updateField("body", html)}
-                  onPickMediaImage={(cb) => setMediaModalCallback(() => cb)}
-                />
-              </div>
-
-              {/* English Key Takeaways */}
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-text">
-                  Key Takeaways (English — auto-renders summary box when filled)
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    value={newKeyPoint}
-                    onChange={(e) => setNewKeyPoint(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        handleAddKeyPoint();
-                      }
-                    }}
-                    placeholder="Add concise bullet point..."
-                    className="flex-1 rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleAddKeyPoint}
-                    className="inline-flex items-center gap-1 rounded-xl border border-border px-3 py-2 text-xs font-semibold text-text hover:bg-[var(--admin-card-subtle)]"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>Add</span>
-                  </button>
-                </div>
-                {form.keyPoints.length > 0 && (
-                  <ul className="mt-2 space-y-1.5">
-                    {form.keyPoints.map((pt, idx) => (
-                      <li
-                        key={`${pt}-${idx}`}
-                        className="flex items-center justify-between gap-2 rounded-lg bg-[var(--admin-card-subtle)] px-3 py-1.5 text-xs text-text"
-                      >
-                        <span>• {pt}</span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            updateField(
-                              "keyPoints",
-                              form.keyPoints.filter((_, i) => i !== idx)
-                            )
-                          }
-                          className="text-muted hover:text-brand-red"
-                        >
-                          Remove
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-
-              {/* English Pull-Quote + Cover Alt/Caption + English SEO */}
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="art-pullquote"
-                    className="mb-1.5 block text-xs font-semibold text-text"
-                  >
-                    Pull-Quote (English — optional editorial highlight)
+                    संक्षिप्त विवरण / Standfirst (Hindi Excerpt)
                   </label>
                   <textarea
-                    id="art-pullquote"
-                    rows={2}
-                    value={form.pullQuote || ""}
-                    onChange={(e) => updateField("pullQuote", e.target.value)}
-                    placeholder="One memorable quote or takeaway line to spotlight in a callout..."
-                    className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label
-                    htmlFor="art-cover-caption-en"
-                    className="block text-xs font-semibold text-text"
-                  >
-                    Caption (English)
-                  </label>
-                  <input
-                    id="art-cover-caption-en"
-                    value={form.heroImage.caption}
-                    onChange={(e) =>
-                      updateField("heroImage", { ...form.heroImage, caption: e.target.value })
-                    }
-                    placeholder="Photo caption & credit (optional)"
-                    className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="grid gap-4 rounded-xl border border-border bg-[var(--admin-card-subtle)] p-3.5 sm:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="art-seo-title-en"
-                    className="mb-1 block text-xs font-semibold text-text"
-                  >
-                    English SEO Title
-                  </label>
-                  <input
-                    id="art-seo-title-en"
-                    value={form.seo.title}
-                    onChange={(e) => updateField("seo", { ...form.seo, title: e.target.value })}
-                    placeholder="Optional English SEO title"
-                    className="w-full rounded-xl border border-border bg-[var(--admin-card)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="art-seo-desc-en"
-                    className="mb-1 block text-xs font-semibold text-text"
-                  >
-                    English SEO Description
-                  </label>
-                  <input
-                    id="art-seo-desc-en"
-                    value={form.seo.description}
-                    onChange={(e) =>
-                      updateField("seo", { ...form.seo, description: e.target.value })
-                    }
-                    placeholder="Optional English meta description"
-                    className="w-full rounded-xl border border-border bg-[var(--admin-card)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* HINDI EDITION BLOCK (Manual Only, kept mounted so switching tabs never loses text) */}
-            <div
-              lang="hi"
-              dir="ltr"
-              className={cn(
-                "space-y-4",
-                editorLangTab === "stacked" && "border-t-2 border-dashed border-border pt-6",
-                !(editorLangTab === "hi" || editorLangTab === "stacked") && "hidden"
-              )}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2">
-                <div>
-                  <span className="font-heading text-xs font-bold text-text">
-                    हिन्दी संस्करण · Hindi Edition (Manual Entry Only)
-                  </span>
-                  <p className="text-[11px] text-muted">
-                    कृपया हिंदी सामग्री स्वयं लिखें — कोई ऑटो-अनुवाद नहीं किया जाता।
-                  </p>
-                </div>
-                <span className="text-[11px] text-muted">
-                  {hiWordCount} शब्द · {hiReadTime} min read (160 WPM · {hiStatus})
-                </span>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="art-title-hi"
-                    className="mb-1.5 block text-xs font-semibold text-text"
-                  >
-                    शीर्षक (Hindi Headline)
-                  </label>
-                  <input
-                    id="art-title-hi"
+                    id="art-excerpt-hi"
                     lang="hi"
                     dir="ltr"
                     spellCheck
-                    value={form.titleHi}
-                    onChange={(e) => updateField("titleHi", e.target.value)}
-                    placeholder="हिंदी शीर्षक लिखें..."
-                    className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2.5 [font-family:var(--font-devanagari),sans-serif] text-base leading-[1.6] font-bold tracking-normal text-text focus:border-brand-blue focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="art-highlight-hi"
-                    className="mb-1.5 block text-xs font-semibold text-text"
-                  >
-                    हाइलाइट शब्द (Hindi Hero Highlight Word)
-                  </label>
-                  <input
-                    id="art-highlight-hi"
-                    lang="hi"
-                    dir="ltr"
-                    spellCheck
-                    value={defaultHiMeta.heroHighlight}
-                    onChange={(e) => updateHiMeta("heroHighlight", e.target.value)}
-                    placeholder="जैसे: बांग्लादेश"
-                    className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2.5 [font-family:var(--font-devanagari),sans-serif] text-sm leading-[1.6] tracking-normal text-text focus:border-brand-blue focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="art-excerpt-hi"
-                  className="mb-1.5 block text-xs font-semibold text-text"
-                >
-                  संक्षिप्त विवरण / Standfirst (Hindi Excerpt)
-                </label>
-                <textarea
-                  id="art-excerpt-hi"
-                  lang="hi"
-                  dir="ltr"
-                  spellCheck
-                  rows={2}
-                  value={form.excerptHi}
-                  onChange={(e) => updateField("excerptHi", e.target.value)}
-                  placeholder="दो वाक्यों में मुख्य सारांश लिखें..."
-                  className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2 [font-family:var(--font-devanagari),sans-serif] text-sm leading-[1.65] tracking-normal text-text focus:border-brand-blue focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-text">
-                  पूरी रिपोर्ट (Hindi Story Body)
-                </label>
-                <TiptapEditor
-                  lang="hi"
-                  headline={form.titleHi || form.title}
-                  value={form.bodyHi || ""}
-                  onChange={(html) => updateField("bodyHi", html)}
-                  onPickMediaImage={(cb) => setMediaModalCallback(() => cb)}
-                />
-              </div>
-
-              {/* Hindi Key Takeaways */}
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-text">
-                  मुख्य बिंदु (Hindi Key Takeaways — Optional)
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    lang="hi"
-                    value={newKeyPointHi}
-                    onChange={(e) => setNewKeyPointHi(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        handleAddKeyPointHi();
-                      }
-                    }}
-                    placeholder="मुख्य बिंदु जोड़ें..."
-                    className="flex-1 rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 [font-family:var(--font-devanagari),sans-serif] text-xs text-text focus:border-brand-blue focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleAddKeyPointHi}
-                    className="inline-flex items-center gap-1 rounded-xl border border-border px-3 py-2 text-xs font-semibold text-text hover:bg-[var(--admin-card-subtle)]"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>Add</span>
-                  </button>
-                </div>
-                {defaultHiMeta.keyPoints.length > 0 && (
-                  <ul className="mt-2 space-y-1.5">
-                    {defaultHiMeta.keyPoints.map((pt, idx) => (
-                      <li
-                        key={`${pt}-${idx}`}
-                        lang="hi"
-                        className="flex items-center justify-between gap-2 rounded-lg bg-[var(--admin-card-subtle)] px-3 py-1.5 [font-family:var(--font-devanagari),sans-serif] text-xs leading-relaxed text-text"
-                      >
-                        <span>• {pt}</span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            updateHiMeta(
-                              "keyPoints",
-                              defaultHiMeta.keyPoints.filter((_, i) => i !== idx)
-                            )
-                          }
-                          className="font-sans text-muted hover:text-brand-red"
-                        >
-                          Remove
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-
-              {/* Hindi Pull-Quote + Cover Alt/Caption + Hindi SEO */}
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="art-pullquote-hi"
-                    className="mb-1.5 block text-xs font-semibold text-text"
-                  >
-                    प्रमुख उद्धरण (Hindi Pull-Quote)
-                  </label>
-                  <textarea
-                    id="art-pullquote-hi"
-                    lang="hi"
                     rows={2}
-                    value={form.pullQuoteHi || ""}
-                    onChange={(e) => updateField("pullQuoteHi", e.target.value)}
-                    placeholder="मुख्य उद्धरण..."
-                    className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2 [font-family:var(--font-devanagari),sans-serif] text-xs leading-relaxed text-text focus:border-brand-blue focus:outline-none"
+                    value={form.excerptHi}
+                    onChange={(e) => updateField("excerptHi", e.target.value)}
+                    placeholder="दो वाक्यों में मुख्य सारांश लिखें..."
+                    className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2 [font-family:var(--font-devanagari),sans-serif] text-sm leading-[1.65] tracking-normal text-text focus:border-brand-blue focus:outline-none"
                   />
                 </div>
-                <div className="space-y-2">
-                  <label
-                    htmlFor="art-cover-caption-hi"
-                    className="block text-xs font-semibold text-text"
-                  >
-                    कैप्शन (Hindi Caption)
-                  </label>
-                  <input
-                    id="art-cover-caption-hi"
-                    lang="hi"
-                    value={defaultHiMeta.coverCaption}
-                    onChange={(e) => updateHiMeta("coverCaption", e.target.value)}
-                    placeholder="फ़ोटो कैप्शन और क्रेडिट (वैकल्पिक)"
-                    className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 [font-family:var(--font-devanagari),sans-serif] text-xs text-text focus:border-brand-blue focus:outline-none"
-                  />
-                </div>
-              </div>
 
-              <div className="grid gap-4 rounded-xl border border-border bg-[var(--admin-card-subtle)] p-3.5 sm:grid-cols-2">
                 <div>
-                  <label
-                    htmlFor="art-seo-title-hi"
-                    className="mb-1 block text-xs font-semibold text-text"
-                  >
-                    Hindi SEO Title
+                  <label className="mb-1.5 block text-xs font-semibold text-text">
+                    पूरी रिपोर्ट (Hindi Story Body)
                   </label>
-                  <input
-                    id="art-seo-title-hi"
+                  <TiptapEditor
                     lang="hi"
-                    value={defaultHiMeta.seoTitle}
-                    onChange={(e) => updateHiMeta("seoTitle", e.target.value)}
-                    placeholder="वैकल्पिक हिंदी SEO शीर्षक"
-                    className="w-full rounded-xl border border-border bg-[var(--admin-card)] px-3 py-2 [font-family:var(--font-devanagari),sans-serif] text-xs text-text focus:border-brand-blue focus:outline-none"
+                    headline={form.titleHi || form.title}
+                    value={form.bodyHi || ""}
+                    onChange={(html) => updateField("bodyHi", html)}
+                    onPickMediaImage={(cb) => setMediaModalCallback(() => cb)}
                   />
                 </div>
+
+                {/* Hindi Key Takeaways */}
                 <div>
-                  <label
-                    htmlFor="art-seo-desc-hi"
-                    className="mb-1 block text-xs font-semibold text-text"
-                  >
-                    Hindi SEO Description
+                  <label className="mb-1.5 block text-xs font-semibold text-text">
+                    मुख्य बिंदु (Hindi Key Takeaways — Optional)
                   </label>
-                  <input
-                    id="art-seo-desc-hi"
-                    lang="hi"
-                    value={defaultHiMeta.seoDescription}
-                    onChange={(e) => updateHiMeta("seoDescription", e.target.value)}
-                    placeholder="वैकल्पिक हिंदी मेटा विवरण"
-                    className="w-full rounded-xl border border-border bg-[var(--admin-card)] px-3 py-2 [font-family:var(--font-devanagari),sans-serif] text-xs text-text focus:border-brand-blue focus:outline-none"
-                  />
+                  <div className="flex gap-2">
+                    <input
+                      lang="hi"
+                      value={newKeyPointHi}
+                      onChange={(e) => setNewKeyPointHi(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleAddKeyPointHi();
+                        }
+                      }}
+                      placeholder="मुख्य बिंदु जोड़ें..."
+                      className="flex-1 rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 [font-family:var(--font-devanagari),sans-serif] text-xs text-text focus:border-brand-blue focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddKeyPointHi}
+                      className="inline-flex items-center gap-1 rounded-xl border border-border px-3 py-2 text-xs font-semibold text-text hover:bg-[var(--admin-card-subtle)]"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>Add</span>
+                    </button>
+                  </div>
+                  {defaultHiMeta.keyPoints.length > 0 && (
+                    <ul className="mt-2 space-y-1.5">
+                      {defaultHiMeta.keyPoints.map((pt, idx) => (
+                        <li
+                          key={`${pt}-${idx}`}
+                          lang="hi"
+                          className="flex items-center justify-between gap-2 rounded-lg bg-[var(--admin-card-subtle)] px-3 py-1.5 [font-family:var(--font-devanagari),sans-serif] text-xs leading-relaxed text-text"
+                        >
+                          <span>• {pt}</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateHiMeta(
+                                "keyPoints",
+                                defaultHiMeta.keyPoints.filter((_, i) => i !== idx)
+                              )
+                            }
+                            className="font-sans text-muted hover:text-brand-red"
+                          >
+                            Remove
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                {/* Hindi Pull-Quote + Cover Alt/Caption + Hindi SEO */}
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="art-pullquote-hi"
+                      className="mb-1.5 block text-xs font-semibold text-text"
+                    >
+                      प्रमुख उद्धरण (Hindi Pull-Quote)
+                    </label>
+                    <textarea
+                      id="art-pullquote-hi"
+                      lang="hi"
+                      rows={2}
+                      value={form.pullQuoteHi || ""}
+                      onChange={(e) => updateField("pullQuoteHi", e.target.value)}
+                      placeholder="मुख्य उद्धरण..."
+                      className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3.5 py-2 [font-family:var(--font-devanagari),sans-serif] text-xs leading-relaxed text-text focus:border-brand-blue focus:outline-none"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label
+                      htmlFor="art-cover-caption-hi"
+                      className="block text-xs font-semibold text-text"
+                    >
+                      कैप्शन (Hindi Caption)
+                    </label>
+                    <input
+                      id="art-cover-caption-hi"
+                      lang="hi"
+                      value={defaultHiMeta.coverCaption}
+                      onChange={(e) => updateHiMeta("coverCaption", e.target.value)}
+                      placeholder="फ़ोटो कैप्शन और क्रेडिट (वैकल्पिक)"
+                      className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 [font-family:var(--font-devanagari),sans-serif] text-xs text-text focus:border-brand-blue focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid gap-4 rounded-xl border border-border bg-[var(--admin-card-subtle)] p-3.5 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="art-seo-title-hi"
+                      className="mb-1 block text-xs font-semibold text-text"
+                    >
+                      Hindi SEO Title
+                    </label>
+                    <input
+                      id="art-seo-title-hi"
+                      lang="hi"
+                      value={defaultHiMeta.seoTitle}
+                      onChange={(e) => updateHiMeta("seoTitle", e.target.value)}
+                      placeholder="वैकल्पिक हिंदी SEO शीर्षक"
+                      className="w-full rounded-xl border border-border bg-[var(--admin-card)] px-3 py-2 [font-family:var(--font-devanagari),sans-serif] text-xs text-text focus:border-brand-blue focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="art-seo-desc-hi"
+                      className="mb-1 block text-xs font-semibold text-text"
+                    >
+                      Hindi SEO Description
+                    </label>
+                    <input
+                      id="art-seo-desc-hi"
+                      lang="hi"
+                      value={defaultHiMeta.seoDescription}
+                      onChange={(e) => updateHiMeta("seoDescription", e.target.value)}
+                      placeholder="वैकल्पिक हिंदी मेटा विवरण"
+                      className="w-full rounded-xl border border-border bg-[var(--admin-card)] px-3 py-2 [font-family:var(--font-devanagari),sans-serif] text-xs text-text focus:border-brand-blue focus:outline-none"
+                    />
+                  </div>
                 </div>
               </div>
             </div>
@@ -1690,6 +2186,38 @@ export function ArticleEditorClient({
                 article appears in each language&apos;s listings; &ldquo;Stacked on one page&rdquo;
                 = English section then Hindi section on the same article page.
               </p>
+            </div>
+
+            <div>
+              <label
+                htmlFor="art-auto-translate"
+                className="mb-1 block text-xs font-semibold text-text"
+              >
+                Auto-Translate
+              </label>
+              <select
+                id="art-auto-translate"
+                value={
+                  form.autoTranslate === true
+                    ? "on"
+                    : form.autoTranslate === false
+                      ? "off"
+                      : "default"
+                }
+                onChange={(e) =>
+                  updateField(
+                    "autoTranslate",
+                    e.target.value === "on" ? true : e.target.value === "off" ? false : null
+                  )
+                }
+                className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs font-medium text-text focus:border-brand-blue focus:outline-none"
+              >
+                <option value="default">
+                  Site Default ({globalAutoTranslate ? "Enabled" : "Disabled"})
+                </option>
+                <option value="on">Enabled for this article</option>
+                <option value="off">Disabled (Manual only)</option>
+              </select>
             </div>
 
             {form.status !== "scheduled" && (
@@ -2461,13 +2989,13 @@ export function ArticleEditorClient({
             pullQuoteHi: restored.translationsHi?.pullQuote ?? prev.pullQuoteHi,
             translationsHi: restored.translationsHi
               ? {
-                  heroHighlight: restored.translationsHi.heroHighlight ?? "",
-                  keyPoints: restored.translationsHi.keyPoints ?? [],
-                  coverAlt: restored.translationsHi.coverAlt ?? "",
-                  coverCaption: restored.translationsHi.coverCaption ?? "",
-                  seoTitle: restored.translationsHi.seoTitle ?? "",
-                  seoDescription: restored.translationsHi.seoDescription ?? "",
-                }
+                heroHighlight: restored.translationsHi.heroHighlight ?? "",
+                keyPoints: restored.translationsHi.keyPoints ?? [],
+                coverAlt: restored.translationsHi.coverAlt ?? "",
+                coverCaption: restored.translationsHi.coverCaption ?? "",
+                seoTitle: restored.translationsHi.seoTitle ?? "",
+                seoDescription: restored.translationsHi.seoDescription ?? "",
+              }
               : prev.translationsHi,
           }));
           setDirty(false);

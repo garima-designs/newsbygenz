@@ -12,22 +12,25 @@ import {
   listAdminCategories,
   listAdminTags,
 } from "@/server/repositories/adminTaxonomy.service";
+import { getTranslationServiceStatus } from "@/server/services/translation";
 
 async function NewArticleContent() {
   await connection();
   const user = await requireSession();
   await connectToDatabase();
-  const [catsData, authorsData, tagsData, settings, recentDocs] = await Promise.all([
-    listAdminCategories({ status: "active" }),
-    listAdminAuthors({ status: "active" }),
-    listAdminTags(),
-    getSiteSettings(),
-    ArticleModel.find({ status: "published" })
-      .sort({ publishedAt: -1 })
-      .limit(30)
-      .select("title slug category")
-      .lean(),
-  ]);
+  const [catsData, authorsData, tagsData, settings, recentDocs, translationStatus] =
+    await Promise.all([
+      listAdminCategories({ status: "active" }),
+      listAdminAuthors({ status: "active" }),
+      listAdminTags(),
+      getSiteSettings(),
+      ArticleModel.find({ status: "published" })
+        .sort({ publishedAt: -1 })
+        .limit(30)
+        .select("title slug category")
+        .lean(),
+      getTranslationServiceStatus(),
+    ]);
 
   const firstCat = catsData.items[0];
   const preferredAuthor =
@@ -95,6 +98,8 @@ async function NewArticleContent() {
       canChooseAuthor={user.role !== "author"}
       maxFeatured={Number(settings.featuredCount ?? 4)}
       currentUserRole={user.role}
+      translationStatus={translationStatus}
+      globalAutoTranslate={settings.translation?.enabled !== false}
       relatedCandidates={recentDocs.map((d) => ({
         id: d._id.toString(),
         title: d.title,

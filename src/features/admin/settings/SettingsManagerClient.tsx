@@ -5,13 +5,16 @@ import {
   Globe,
   ImagePlus,
   KeyRound,
+  Languages,
   Plus,
   Save,
   Share2,
   Trash2,
   Upload,
   UserCircle2,
+  X,
 } from "lucide-react";
+import type { TranslationProviderStatus } from "@/server/services/translation/types";
 import type { SiteSettingsDto } from "@/types/settings";
 import { useAdminFeedback } from "../components/AdminToast";
 import { ProfilePhotoUploader } from "../components/ProfilePhotoUploader";
@@ -20,11 +23,13 @@ import { uploadImageFileWithProgress } from "../editor/uploadMedia";
 
 export function SettingsManagerClient({
   initialSettings,
+  initialTranslationStatus,
   canEditSiteSettings,
   userEmail,
   userProfile,
 }: {
   initialSettings: SiteSettingsDto;
+  initialTranslationStatus?: TranslationProviderStatus;
   canEditSiteSettings: boolean;
   userEmail: string;
   userProfile?: {
@@ -35,7 +40,16 @@ export function SettingsManagerClient({
   };
 }) {
   const { notify } = useAdminFeedback();
-  const [settings, setSettings] = useState<SiteSettingsDto>(initialSettings);
+  const [settings, setSettings] = useState<SiteSettingsDto>({
+    ...initialSettings,
+    translation: initialSettings.translation ?? {
+      enabled: true,
+      monthlyCharBudget: 2_000_000,
+      indexAutoTranslated: false,
+      glossary: [],
+    },
+  });
+  const [glossaryInput, setGlossaryInput] = useState("");
   const [savingSettings, setSavingSettings] = useState(false);
 
   const [profileAvatar, setProfileAvatar] = useState(userProfile?.avatar ?? "");
@@ -731,6 +745,266 @@ export function SettingsManagerClient({
                 </button>
               </div>
             ))}
+          </div>
+
+          <div className="space-y-3 border-t border-border pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Languages className="h-4 w-4 text-brand-blue" />
+                <h3 className="text-xs font-semibold tracking-wide text-muted uppercase">
+                  Auto-Translation &amp; Glossary
+                </h3>
+              </div>
+              {initialTranslationStatus && (
+                <span
+                  data-testid="settings-translation-status"
+                  className={
+                    initialTranslationStatus.configured
+                      ? "rounded-pill bg-[var(--admin-status-green-bg)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--admin-status-green-text)]"
+                      : "rounded-pill bg-[var(--admin-status-amber-bg)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--admin-status-amber-text)]"
+                  }
+                >
+                  {initialTranslationStatus.configured
+                    ? `Active: Google Cloud Translation v2`
+                    : "Translation not configured"}
+                </span>
+              )}
+            </div>
+
+            {initialTranslationStatus && !initialTranslationStatus.configured && (
+              <p className="rounded-xl border border-brand-yellow/40 bg-brand-yellow/10 px-3 py-2 text-xs text-text">
+                Auto-translation is currently disabled (
+                {initialTranslationStatus.reason || "missing key"}). Set{" "}
+                <code className="font-mono">TRANSLATE_PROVIDER=google</code> and{" "}
+                <code className="font-mono">GOOGLE_TRANSLATE_API_KEY</code> in your server
+                environment.
+              </p>
+            )}
+
+            {initialTranslationStatus && (
+              <div className="space-y-1.5 rounded-xl border border-border bg-[var(--admin-card-subtle)] p-3 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-text">
+                    Monthly Character Usage ({initialTranslationStatus.budget.month})
+                  </span>
+                  <span className="font-mono text-[11px] text-muted">
+                    {initialTranslationStatus.budget.charactersUsed.toLocaleString()} /{" "}
+                    {initialTranslationStatus.budget.budget.toLocaleString()} chars (
+                    {initialTranslationStatus.budget.percentUsed}%)
+                  </span>
+                </div>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-surface">
+                  <div
+                    className={
+                      initialTranslationStatus.budget.isPaused100
+                        ? "h-full bg-brand-red transition-all"
+                        : initialTranslationStatus.budget.isWarning80
+                          ? "h-full bg-brand-yellow transition-all"
+                          : "h-full bg-brand-blue transition-all"
+                    }
+                    style={{
+                      width: `${Math.min(100, initialTranslationStatus.budget.percentUsed)}%`,
+                    }}
+                  />
+                </div>
+                {initialTranslationStatus.budget.isPaused100 ? (
+                  <p className="text-[11px] font-semibold text-brand-red">
+                    Monthly character budget reached 100%. Automatic background translation is
+                    paused until next month or until budget is raised.
+                  </p>
+                ) : initialTranslationStatus.budget.isWarning80 ? (
+                  <p className="text-[11px] font-semibold text-[var(--admin-status-amber-text)]">
+                    Approaching monthly character limit (
+                    {initialTranslationStatus.budget.percentUsed}% used).
+                  </p>
+                ) : null}
+              </div>
+            )}
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="flex items-start gap-2 rounded-xl border border-border bg-surface p-3 text-xs">
+                <input
+                  type="checkbox"
+                  disabled={!canEditSiteSettings}
+                  checked={settings.translation?.enabled !== false}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      translation: {
+                        enabled: e.target.checked,
+                        monthlyCharBudget: settings.translation?.monthlyCharBudget ?? 2_000_000,
+                        indexAutoTranslated: Boolean(settings.translation?.indexAutoTranslated),
+                        glossary: settings.translation?.glossary ?? [],
+                      },
+                    })
+                  }
+                  className="mt-0.5 h-4 w-4 rounded accent-brand-blue"
+                />
+                <span>
+                  <strong className="block text-text">Auto-translate on publish</strong>
+                  <span className="text-[11px] text-muted">
+                    Default setting for new and published stories. Manual text is never overwritten.
+                  </span>
+                </span>
+              </label>
+
+              <label className="flex items-start gap-2 rounded-xl border border-border bg-surface p-3 text-xs">
+                <input
+                  type="checkbox"
+                  disabled={!canEditSiteSettings}
+                  checked={Boolean(settings.translation?.indexAutoTranslated)}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      translation: {
+                        enabled: settings.translation?.enabled !== false,
+                        monthlyCharBudget: settings.translation?.monthlyCharBudget ?? 2_000_000,
+                        indexAutoTranslated: e.target.checked,
+                        glossary: settings.translation?.glossary ?? [],
+                      },
+                    })
+                  }
+                  className="mt-0.5 h-4 w-4 rounded accent-brand-blue"
+                />
+                <span>
+                  <strong className="block text-text">Index auto-translated pages</strong>
+                  <span className="text-[11px] text-muted">
+                    Default OFF (<code className="font-mono">noindex,follow</code> until an editor
+                    marks the translation reviewed).
+                  </span>
+                </span>
+              </label>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-muted">
+                Monthly Character Budget (default 2,000,000)
+              </label>
+              <input
+                type="number"
+                min={10000}
+                max={50000000}
+                step={10000}
+                disabled={!canEditSiteSettings}
+                value={settings.translation?.monthlyCharBudget ?? 2_000_000}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    translation: {
+                      enabled: settings.translation?.enabled !== false,
+                      monthlyCharBudget:
+                        Number.parseInt(e.target.value || "2000000", 10) || 2_000_000,
+                      indexAutoTranslated: Boolean(settings.translation?.indexAutoTranslated),
+                      glossary: settings.translation?.glossary ?? [],
+                    },
+                  })
+                }
+                className="w-full max-w-xs rounded-xl border border-border bg-surface px-3 py-2 text-sm text-text disabled:opacity-60"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label className="block text-xs font-semibold text-muted">
+                Glossary (&ldquo;Do not translate&rdquo; proper nouns &amp; terms)
+              </label>
+              <p className="text-[11px] text-muted">
+                Built-in protected brands:{" "}
+                <span className="font-semibold text-text">Khabar By GenZ</span>,{" "}
+                <span className="font-semibold text-text">GenZ</span>.
+              </p>
+              {canEditSiteSettings && (
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={glossaryInput}
+                    onChange={(e) => setGlossaryInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        const term = glossaryInput.trim();
+                        if (!term) return;
+                        const prevList = settings.translation?.glossary ?? [];
+                        if (!prevList.includes(term)) {
+                          setSettings({
+                            ...settings,
+                            translation: {
+                              enabled: settings.translation?.enabled !== false,
+                              monthlyCharBudget:
+                                settings.translation?.monthlyCharBudget ?? 2_000_000,
+                              indexAutoTranslated: Boolean(
+                                settings.translation?.indexAutoTranslated
+                              ),
+                              glossary: [...prevList, term],
+                            },
+                          });
+                        }
+                        setGlossaryInput("");
+                      }
+                    }}
+                    placeholder="Add term (e.g. Digital India Act, UPI, ISRO)..."
+                    className="flex-1 rounded-xl border border-border bg-surface px-3 py-1.5 text-xs text-text"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const term = glossaryInput.trim();
+                      if (!term) return;
+                      const prevList = settings.translation?.glossary ?? [];
+                      if (!prevList.includes(term)) {
+                        setSettings({
+                          ...settings,
+                          translation: {
+                            enabled: settings.translation?.enabled !== false,
+                            monthlyCharBudget: settings.translation?.monthlyCharBudget ?? 2_000_000,
+                            indexAutoTranslated: Boolean(settings.translation?.indexAutoTranslated),
+                            glossary: [...prevList, term],
+                          },
+                        });
+                      }
+                      setGlossaryInput("");
+                    }}
+                    className="inline-flex items-center gap-1 rounded-xl border border-border px-3 py-1.5 text-xs font-semibold text-brand-blue hover:bg-[var(--admin-card-subtle)]"
+                  >
+                    <Plus className="h-3.5 w-3.5" /> Add
+                  </button>
+                </div>
+              )}
+              <div className="flex flex-wrap gap-1.5">
+                {(settings.translation?.glossary ?? []).map((term) => (
+                  <span
+                    key={term}
+                    className="inline-flex items-center gap-1 rounded-pill border border-border bg-[var(--admin-card-subtle)] px-2.5 py-1 text-[11px] font-medium text-text"
+                  >
+                    <span>{term}</span>
+                    {canEditSiteSettings && (
+                      <button
+                        type="button"
+                        aria-label={`Remove ${term} from glossary`}
+                        onClick={() =>
+                          setSettings({
+                            ...settings,
+                            translation: {
+                              enabled: settings.translation?.enabled !== false,
+                              monthlyCharBudget:
+                                settings.translation?.monthlyCharBudget ?? 2_000_000,
+                              indexAutoTranslated: Boolean(
+                                settings.translation?.indexAutoTranslated
+                              ),
+                              glossary: (settings.translation?.glossary ?? []).filter(
+                                (item) => item !== term
+                              ),
+                            },
+                          })
+                        }
+                        className="text-muted hover:text-brand-red"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    )}
+                  </span>
+                ))}
+              </div>
+            </div>
           </div>
 
           <div className="space-y-3 border-t border-border pt-4">
