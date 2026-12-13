@@ -55,12 +55,64 @@ const HeaderDesktopActions = memo(function HeaderDesktopActions({
         className={getPillClassName(
           "red",
           "md",
-          "btn-press btn-shine h-10 rounded-[var(--radius-control)] px-[var(--space-4)] text-xs font-bold whitespace-nowrap xl:px-[var(--space-6)] xl:text-sm"
+          "btn-press btn-shine h-11 rounded-[var(--radius-control)] px-[var(--space-4)] text-xs font-bold whitespace-nowrap xl:px-[var(--space-6)] xl:text-sm"
         )}
       >
         {subscribeLabel}
       </Link>
     </div>
+  );
+});
+
+const HamburgerButton = memo(function HamburgerButton({
+  refObj,
+  open,
+  labelOpen,
+  labelClose,
+  onClick,
+}: {
+  refObj: React.RefObject<HTMLButtonElement | null>;
+  open: boolean;
+  labelOpen: string;
+  labelClose: string;
+  onClick: (event: React.MouseEvent<HTMLButtonElement>) => void;
+}) {
+  return (
+    <button
+      ref={refObj}
+      type="button"
+      aria-label={open ? labelClose : labelOpen}
+      aria-expanded={open}
+      aria-controls="mobile-nav-drawer"
+      onClick={onClick}
+      className="group relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-gradient-to-b from-border-strong/65 via-border/35 to-border-strong/55 p-px shadow-card transition-[transform,box-shadow] duration-200 ease-out hover:shadow-[0_0_18px_rgba(41,75,159,0.28)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.96] motion-reduce:transition-none motion-reduce:active:scale-100 dark:hover:shadow-[0_0_20px_rgba(91,130,229,0.36)]"
+    >
+      <span className="inline-flex h-full w-full items-center justify-center rounded-[calc(var(--radius-control)-1px)] bg-surface-glass-strong text-text backdrop-blur-glass transition-colors duration-200 group-hover:bg-surface">
+        <span
+          aria-hidden="true"
+          className="relative flex h-5 w-5 flex-col items-center justify-center"
+        >
+          <span
+            className={cn(
+              "absolute h-[2px] w-[18px] rounded-full bg-current transition-transform duration-[250ms] ease-out motion-reduce:transition-none",
+              open ? "translate-y-0 rotate-45" : "-translate-y-[5.5px]"
+            )}
+          />
+          <span
+            className={cn(
+              "absolute h-[2px] w-[18px] rounded-full bg-current transition-[opacity,transform] duration-[250ms] ease-out motion-reduce:transition-none",
+              open ? "scale-x-0 opacity-0" : "scale-x-100 opacity-100"
+            )}
+          />
+          <span
+            className={cn(
+              "absolute h-[2px] w-[18px] rounded-full bg-current transition-transform duration-[250ms] ease-out motion-reduce:transition-none",
+              open ? "translate-y-0 -rotate-45" : "translate-y-[5.5px]"
+            )}
+          />
+        </span>
+      </span>
+    </button>
   );
 });
 
@@ -111,39 +163,26 @@ export function Header() {
           <div className="md:hidden">
             <div className="flex h-[var(--header-mobile-row-height)] items-center justify-between gap-[var(--space-2)]">
               <div className="flex min-w-0 items-center gap-[var(--space-2)]">
-                <IconButton
-                  ref={mobileMenuButtonRef}
-                  aria-label={messages.header.menuOpenAria}
-                  aria-expanded={drawerOpen}
-                  aria-controls="mobile-nav-drawer"
+                <HamburgerButton
+                  refObj={mobileMenuButtonRef}
+                  open={drawerOpen}
+                  labelOpen={messages.header.menuOpenAria}
+                  labelClose={messages.header.menuCloseAria}
                   onClick={(event) => openDrawer(false, event.currentTarget)}
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                    className="h-5 w-5"
-                  >
-                    <path d="M4 6h16M4 12h16M4 18h16" />
-                  </svg>
-                </IconButton>
+                />
 
                 <Link
                   href="/"
                   onClick={(event) => triggerHomeReset(pathname, event)}
                   aria-label={messages.header.homeAria}
                   className={cn(
-                    "inline-flex min-h-10 max-w-[38vw] items-center justify-center rounded-[var(--radius-control)] transition-transform duration-300 ease-[var(--ease-out)] motion-reduce:transition-none",
+                    "inline-flex min-h-11 max-w-[36vw] items-center justify-center rounded-[var(--radius-control)] transition-transform duration-300 ease-[var(--ease-out)] motion-reduce:transition-none",
                     scrolled && "scale-[0.92]"
                   )}
                 >
                   <Logo
                     variant="horizontal"
-                    width={116}
+                    width={120}
                     darkSurface="glow"
                     customSrc={settings.logoLightUrl}
                     customDarkSrc={settings.logoDarkUrl}
@@ -152,7 +191,7 @@ export function Header() {
                 </Link>
               </div>
 
-              <div className="flex shrink-0 items-center gap-[var(--space-2)]">
+              <div className="flex shrink-0 items-center gap-[var(--space-1)] sm:gap-[var(--space-3)]">
                 <LanguageSwitcher size="mobile" />
                 <IconButton
                   aria-label={messages.header.searchLabel}
@@ -183,29 +222,16 @@ export function Header() {
             </div>
           </div>
 
-          {/* Tablet & Desktop Header (>= 768px): Strictly constant 76px height (scale transform only on logo) */}
+          {/* Tablet & Desktop Header (>= 768px): Strictly constant 78px height (scale transform only on logo) */}
           <div className="hidden md:grid md:h-[var(--header-row-height)] md:grid-cols-[1fr_auto_1fr] md:items-center md:gap-[var(--space-4)]">
             <div className="flex min-w-0 items-center gap-[var(--space-3)]">
-              <IconButton
-                ref={desktopMenuButtonRef}
-                aria-label={messages.header.menuOpenAria}
-                aria-expanded={drawerOpen}
-                aria-controls="mobile-nav-drawer"
+              <HamburgerButton
+                refObj={desktopMenuButtonRef}
+                open={drawerOpen}
+                labelOpen={messages.header.menuOpenAria}
+                labelClose={messages.header.menuCloseAria}
                 onClick={(event) => openDrawer(false, event.currentTarget)}
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                  className="h-5 w-5"
-                >
-                  <path d="M4 6h16M4 12h16M4 18h16" />
-                </svg>
-              </IconButton>
+              />
 
               <HeaderDesktopMeta hidden={searchExpanded} />
             </div>
@@ -221,14 +247,14 @@ export function Header() {
                 onClick={(event) => triggerHomeReset(pathname, event)}
                 aria-label={messages.header.homeAria}
                 className={cn(
-                  "inline-flex min-h-10 items-center rounded-[var(--radius-control)] transition-transform duration-300 ease-[var(--ease-out)] motion-reduce:transition-none",
+                  "inline-flex min-h-11 items-center rounded-[var(--radius-control)] transition-transform duration-300 ease-[var(--ease-out)] motion-reduce:transition-none",
                   scrolled && "scale-[0.88]"
                 )}
               >
                 <span className="hidden xl:inline-flex">
                   <Logo
                     variant="horizontal"
-                    width={204}
+                    width={216}
                     darkSurface="glow"
                     customSrc={settings.logoLightUrl}
                     customDarkSrc={settings.logoDarkUrl}
@@ -238,7 +264,7 @@ export function Header() {
                 <span className="inline-flex xl:hidden">
                   <Logo
                     variant="horizontal"
-                    width={182}
+                    width={194}
                     darkSurface="glow"
                     customSrc={settings.logoLightUrl}
                     customDarkSrc={settings.logoDarkUrl}

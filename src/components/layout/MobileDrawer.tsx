@@ -34,7 +34,7 @@ interface MobileDrawerProps {
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-const DRAWER_TRANSITION_MS = 280;
+const DRAWER_TRANSITION_MS = 300;
 
 function resolveCategoryDotProps(category: CategoryConfig | undefined): {
   className: string;
@@ -367,7 +367,7 @@ export function MobileDrawer({
           >
             <Logo
               variant="horizontal"
-              width={176}
+              width={186}
               darkSurface="glow"
               customSrc={settings.logoLightUrl}
               customDarkSrc={settings.logoDarkUrl}

@@ -64,6 +64,7 @@ export function CategoryNav() {
     }));
 
   const navItems = [...baseNavItems, ...extraCustomItems];
+  const distributeEvenly = navItems.length <= 8;
   const [fadeEdges, setFadeEdges] = useState<{ left: boolean; right: boolean }>({
     left: false,
     right: false,
@@ -151,13 +152,16 @@ export function CategoryNav() {
       aria-label={messages.header.primaryNavAria}
       className="relative z-[var(--z-nav)] mt-[var(--space-2)] mb-[var(--space-4)]"
     >
-      <div className="rounded-pill border border-border bg-surface-glass shadow-glass backdrop-blur-glass md:p-[var(--space-2)]">
+      <div className="w-full rounded-pill border border-border bg-surface-glass shadow-glass backdrop-blur-glass md:p-[var(--space-2)]">
         <div
           ref={scrollContainerRef}
           style={
             maskGradient ? { maskImage: maskGradient, WebkitMaskImage: maskGradient } : undefined
           }
-          className="no-scrollbar relative flex snap-x snap-proximity scroll-px-4 items-center justify-start gap-[var(--space-2)] overflow-x-auto px-[var(--space-3)] py-[var(--space-1)] md:scroll-px-2 md:px-[var(--space-2)] md:py-0"
+          className={cn(
+            "no-scrollbar relative flex w-full snap-x snap-proximity scroll-px-4 items-center gap-[var(--space-2)] overflow-x-auto px-[var(--space-3)] py-[var(--space-1)] md:scroll-px-2 md:px-[var(--space-2)] md:py-0",
+            distributeEvenly ? "justify-start lg:justify-between lg:gap-0 lg:px-1" : "justify-start"
+          )}
         >
           {/* Sliding active-pill indicator animated exclusively with GPU transform */}
           {indicator.ready && (
@@ -198,7 +202,8 @@ export function CategoryNav() {
                       "md",
                       "intro-nav-pill btn-press relative z-10 inline-flex h-10 shrink-0 snap-start items-center justify-center gap-1.5 px-[var(--space-3)] py-0 leading-none whitespace-nowrap transition-[background-color,color,transform] duration-200 ease-out focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:outline-none motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                     ),
-                    locale === "hi" && "leading-[1.4] tracking-normal",
+                    distributeEvenly && "lg:flex-1 lg:basis-0 lg:justify-center lg:text-center",
+                    locale === "hi" && "leading-[1.45] tracking-normal",
                     !isOverlayActive &&
                       "border-transparent bg-transparent shadow-none backdrop-blur-none",
                     !isActive && "hover:-translate-y-px hover:bg-surface-muted/75",

@@ -163,7 +163,7 @@ export function ExpandableSearch({ onExpandedChange }: ExpandableSearchProps) {
       : undefined;
 
   return (
-    <div ref={containerRef} className="relative h-10 w-10 shrink-0 xl:w-[200px]">
+    <div ref={containerRef} className="relative h-11 w-11 shrink-0 xl:w-[210px]">
       <form
         role="search"
         onSubmit={handleSubmit}
@@ -171,12 +171,12 @@ export function ExpandableSearch({ onExpandedChange }: ExpandableSearchProps) {
           "absolute top-0 right-0 z-30 transition-[width] duration-[250ms] ease-out motion-reduce:transition-none",
           expanded
             ? "w-[min(360px,calc(100vw-300px))] xl:w-[min(400px,calc(100vw-360px))]"
-            : "w-10 xl:w-[200px]"
+            : "w-11 xl:w-[210px]"
         )}
       >
         <div
           className={cn(
-            "relative flex h-10 w-full items-center overflow-hidden rounded-[var(--radius-control)] border bg-surface-glass shadow-card backdrop-blur-glass transition-colors motion-reduce:transition-none",
+            "relative flex h-11 w-full items-center overflow-hidden rounded-[var(--radius-control)] border bg-surface-glass shadow-card backdrop-blur-glass transition-colors motion-reduce:transition-none",
             expanded
               ? "border-border-strong bg-surface-glass-strong shadow-glass"
               : "border-border hover:border-border-strong"

@@ -411,19 +411,19 @@
   }
 
   .motion-drawer-backdrop {
-    animation: kbg-fade-in 240ms var(--ease-out) both;
+    animation: kbg-fade-in 260ms var(--ease-out) both;
   }
 
   .motion-drawer-backdrop-out {
-    animation: kbg-fade-out 280ms var(--ease-out) both;
+    animation: kbg-fade-out 300ms var(--ease-out) both;
   }
 
   .motion-drawer-panel {
-    animation: kbg-drawer-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: kbg-drawer-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
   .motion-drawer-panel-out {
-    animation: kbg-drawer-out 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: kbg-drawer-out 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
   .motion-drawer-stagger > * {

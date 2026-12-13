@@ -42,10 +42,10 @@ export function LanguageSwitcher({
       className={cn(
         "relative grid grid-cols-2 items-center rounded-[var(--radius-control)] border border-border bg-surface-glass p-0.5 shadow-card backdrop-blur-glass",
         compact
-          ? "h-10 w-full"
+          ? "h-11 w-full"
           : isMobileHeader
-            ? "h-10 min-w-[88px]"
-            : "h-10 min-w-[116px] xl:min-w-[126px]",
+            ? "h-11 min-w-[84px]"
+            : "h-11 min-w-[116px] xl:min-w-[126px]",
         withDefaultDisplay("inline-grid", className)
       )}
     >

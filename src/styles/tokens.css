@@ -158,9 +158,9 @@
   --space-16: 64px;
   --container-max-w: 1280px;
   --container-px: 16px;
-  --header-row-height: 76px;
+  --header-row-height: 78px;
   --header-mobile-row-height: 68px;
-  --header-height: 76px;
+  --header-height: 78px;
 
   /* Radii */
   --radius-pill: 999px;
