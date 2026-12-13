@@ -93,17 +93,22 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       getTranslationServiceStatus(),
     ]);
 
-    if (runResult.status === "failed") {
+    if (runResult.status === "failed" || runResult.status === "pending-retry") {
       return NextResponse.json(
         {
           ok: false,
-          error: runResult.reason || "Translation failed.",
+          pendingRetry: runResult.status === "pending-retry",
+          error:
+            runResult.reason ||
+            (runResult.status === "pending-retry"
+              ? "Translation rate-limited; queued for retry."
+              : "Translation failed."),
           result: runResult,
           translations: (freshDoc as { translations?: unknown } | null)?.translations,
           translationJob: (freshDoc as { translationJob?: unknown } | null)?.translationJob,
           translationStatus: serviceStatus,
         },
-        { status: 502 }
+        { status: runResult.status === "pending-retry" ? 503 : 502 }
       );
     }
 

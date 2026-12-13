@@ -48,7 +48,7 @@ async function EditArticleContent({ params }: { params: Promise<{ id: string }> 
   const rawDocAny = doc as unknown as {
     autoTranslate?: boolean | null;
     translationJob?: {
-      status?: "idle" | "pending" | "done" | "failed";
+      status?: "idle" | "pending" | "pending-retry" | "done" | "failed";
       sourceLang?: "en" | "hi";
       targetLang?: "en" | "hi";
       lastError?: string;
@@ -60,7 +60,7 @@ async function EditArticleContent({ params }: { params: Promise<{ id: string }> 
         translatedAt?: Date | string | null;
         edited?: boolean;
         reviewed?: boolean;
-        jobStatus?: "idle" | "pending" | "done" | "failed";
+        jobStatus?: "idle" | "pending" | "pending-retry" | "done" | "failed";
         jobError?: string;
       };
       hi?: {
@@ -79,7 +79,7 @@ async function EditArticleContent({ params }: { params: Promise<{ id: string }> 
         translatedAt?: Date | string | null;
         edited?: boolean;
         reviewed?: boolean;
-        jobStatus?: "idle" | "pending" | "done" | "failed";
+        jobStatus?: "idle" | "pending" | "pending-retry" | "done" | "failed";
         jobError?: string;
       };
     };

@@ -83,7 +83,7 @@ export interface EditorTranslationLangMeta {
   translatedAt?: string;
   edited?: boolean;
   reviewed?: boolean;
-  jobStatus?: "idle" | "pending" | "done" | "failed";
+  jobStatus?: "idle" | "pending" | "pending-retry" | "done" | "failed";
   jobError?: string;
 }
 
@@ -136,7 +136,7 @@ export interface EditorInitialArticle {
   };
   autoTranslate?: boolean | null;
   translationJob?: {
-    status: "idle" | "pending" | "done" | "failed";
+    status: "idle" | "pending" | "pending-retry" | "done" | "failed";
     sourceLang?: "en" | "hi";
     targetLang?: "en" | "hi";
     lastError?: string;

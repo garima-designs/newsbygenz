@@ -13,9 +13,10 @@ import {
   consumeTranslationBudget,
   recordTranslationAuditEntry,
 } from "./budget";
+import { getFreeProviderCircuitState } from "./free.provider";
 import { getTranslationProvider } from "./google.provider";
 import { translateHtmlDocumentSafely, translateTextFieldsSafely } from "./html";
-import type { TranslationLocale } from "./types";
+import { TranslationRetryableError, type TranslationLocale } from "./types";
 
 export interface LanguageBundleSnapshot {
   title: string;
@@ -34,7 +35,7 @@ export interface LanguageBundleSnapshot {
   translatedAt?: string;
   edited?: boolean;
   reviewed?: boolean;
-  jobStatus?: "idle" | "pending" | "done" | "failed";
+  jobStatus?: "idle" | "pending" | "pending-retry" | "done" | "failed";
 }
 
 export interface TranslationPlan {
@@ -113,7 +114,10 @@ export function readLanguageBundleFromDoc(
       edited: Boolean(rawHi.edited),
       reviewed: Boolean(rawHi.reviewed),
       jobStatus:
-        rawHi.jobStatus === "pending" || rawHi.jobStatus === "done" || rawHi.jobStatus === "failed"
+        rawHi.jobStatus === "pending" ||
+        rawHi.jobStatus === "pending-retry" ||
+        rawHi.jobStatus === "done" ||
+        rawHi.jobStatus === "failed"
           ? rawHi.jobStatus
           : "idle",
     };
@@ -158,7 +162,10 @@ export function readLanguageBundleFromDoc(
     edited: Boolean(rawEn.edited),
     reviewed: Boolean(rawEn.reviewed),
     jobStatus:
-      rawEn.jobStatus === "pending" || rawEn.jobStatus === "done" || rawEn.jobStatus === "failed"
+      rawEn.jobStatus === "pending" ||
+      rawEn.jobStatus === "pending-retry" ||
+      rawEn.jobStatus === "done" ||
+      rawEn.jobStatus === "failed"
         ? rawEn.jobStatus
         : "idle",
   };
@@ -395,7 +402,7 @@ export async function runArticleTranslationById(
     ) => Promise<{ html: string; characters: number }>;
   }
 ): Promise<{
-  status: "done" | "skipped" | "failed";
+  status: "done" | "skipped" | "failed" | "pending-retry";
   sourceLang?: TranslationLocale;
   targetLang?: TranslationLocale;
   characters?: number;
@@ -450,10 +457,13 @@ export async function runArticleTranslationById(
       ...sourceBundle.keyPoints,
     ];
 
-    const [plainRes, bodyRes] = await Promise.all([
-      translatePlainTexts(plainInputs, sourceLang, targetLang, glossary),
-      htmlFn(sourceBundle.body, { source: sourceLang, target: targetLang, glossary }),
-    ]);
+    // Run text metadata then body HTML sequentially so keyless unofficial endpoints never see burst concurrency
+    const plainRes = await translatePlainTexts(plainInputs, sourceLang, targetLang, glossary);
+    const bodyRes = await htmlFn(sourceBundle.body, {
+      source: sourceLang,
+      target: targetLang,
+      glossary,
+    });
 
     const [
       tTitle,
@@ -611,21 +621,25 @@ export async function runArticleTranslationById(
     const now = new Date();
     const prevAttempts =
       Number((docObj.translationJob as { attempts?: number } | undefined)?.attempts ?? 0) || 0;
+    const isRetryable = err instanceof TranslationRetryableError;
+    const nextJobStatus = isRetryable ? "pending-retry" : "failed";
+    const nextAttempts =
+      isRetryable && err.code === "CIRCUIT_OPEN" ? prevAttempts : prevAttempts + 1;
 
     await ArticleModel.updateOne(
       { _id: doc._id },
       {
         $set: {
-          [`translations.${targetLang}.jobStatus`]: "failed",
+          [`translations.${targetLang}.jobStatus`]: nextJobStatus,
           [`translations.${targetLang}.jobError`]: safeMsg,
           [`translations.${targetLang}.lastAttemptAt`]: now,
-          [`translations.${targetLang}.jobAttempts`]: prevAttempts + 1,
-          "translationJob.status": "failed",
+          [`translations.${targetLang}.jobAttempts`]: nextAttempts,
+          "translationJob.status": nextJobStatus,
           "translationJob.sourceLang": sourceLang,
           "translationJob.targetLang": targetLang,
           "translationJob.sourceHash": sourceHash,
           "translationJob.lastError": safeMsg,
-          "translationJob.attempts": prevAttempts + 1,
+          "translationJob.attempts": nextAttempts,
         },
       }
     );
@@ -635,11 +649,17 @@ export async function runArticleTranslationById(
       action: "update",
       targetType: "article",
       targetId: doc._id.toString(),
-      summary: `Auto-translation failed (${sourceLang} -> ${targetLang}): ${safeMsg}`,
-      meta: { trigger: options?.trigger ?? "publish", sourceLang, targetLang, error: safeMsg },
+      summary: `Auto-translation ${nextJobStatus === "pending-retry" ? "deferred (pending-retry)" : "failed"} (${sourceLang} -> ${targetLang}): ${safeMsg}`,
+      meta: {
+        trigger: options?.trigger ?? "publish",
+        sourceLang,
+        targetLang,
+        status: nextJobStatus,
+        error: safeMsg,
+      },
     });
 
-    return { status: "failed", sourceLang, targetLang, reason: safeMsg };
+    return { status: nextJobStatus, sourceLang, targetLang, reason: safeMsg };
   }
 }
 
@@ -664,13 +684,22 @@ export function scheduleBackgroundTranslation(task: () => Promise<unknown>): voi
 export async function retryPendingOrFailedTranslations(limit = 10): Promise<{
   checked: number;
   succeeded: number;
+  pendingRetry: number;
   failed: number;
   skipped: number;
 }> {
   await connectToDatabase();
+  const provider = getTranslationProvider();
+  if (!provider.isConfigured()) {
+    return { checked: 0, succeeded: 0, pendingRetry: 0, failed: 0, skipped: 0 };
+  }
+  if (provider.name === "free" && getFreeProviderCircuitState().isOpen) {
+    return { checked: 0, succeeded: 0, pendingRetry: 0, failed: 0, skipped: 0 };
+  }
+
   const candidates = await ArticleModel.find({
     status: "published",
-    "translationJob.status": { $in: ["pending", "failed"] },
+    "translationJob.status": { $in: ["pending", "pending-retry", "failed"] },
     "translationJob.attempts": { $lt: 5 },
   })
     .sort({ updatedAt: -1 })
@@ -679,19 +708,26 @@ export async function retryPendingOrFailedTranslations(limit = 10): Promise<{
     .lean();
 
   let succeeded = 0;
+  let pendingRetry = 0;
   let failed = 0;
   let skipped = 0;
 
   for (const row of candidates) {
     const res = await runArticleTranslationById(row._id.toString(), { trigger: "cron" });
     if (res.status === "done") succeeded += 1;
-    else if (res.status === "failed") failed += 1;
+    else if (res.status === "pending-retry") {
+      pendingRetry += 1;
+      if (provider.name === "free" && getFreeProviderCircuitState().isOpen) {
+        break;
+      }
+    } else if (res.status === "failed") failed += 1;
     else skipped += 1;
   }
 
   return {
     checked: candidates.length,
     succeeded,
+    pendingRetry,
     failed,
     skipped,
   };

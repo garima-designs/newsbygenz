@@ -45,7 +45,7 @@ export interface ArticleSeo {
 export type ArticleTranslationStatus = "empty" | "draft" | "ready";
 export type ArticleDisplayMode = "toggle" | "stacked";
 export type TranslationSource = "manual" | "auto";
-export type TranslationJobStatus = "idle" | "pending" | "done" | "failed";
+export type TranslationJobStatus = "idle" | "pending" | "pending-retry" | "done" | "failed";
 
 export interface ArticleLanguageMeta {
   source?: TranslationSource;

@@ -22,7 +22,7 @@ const translationBundleFields = {
   reviewedAt: { type: Date, default: null },
   jobStatus: {
     type: String,
-    enum: ["idle", "pending", "done", "failed"],
+    enum: ["idle", "pending", "pending-retry", "done", "failed"],
     default: "idle",
   },
   jobError: { type: String, trim: true, default: "" },
@@ -53,7 +53,7 @@ const articleSchema = new Schema(
     translationJob: {
       status: {
         type: String,
-        enum: ["idle", "pending", "done", "failed"],
+        enum: ["idle", "pending", "pending-retry", "done", "failed"],
         default: "idle",
       },
       sourceLang: { type: String, enum: ["en", "hi"], default: undefined },

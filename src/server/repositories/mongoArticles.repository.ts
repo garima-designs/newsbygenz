@@ -170,8 +170,11 @@ function mapLangBundle(
       ? new Date(raw.reviewedAt as string | Date).toISOString()
       : undefined,
     jobStatus:
-      raw.jobStatus === "pending" || raw.jobStatus === "done" || raw.jobStatus === "failed"
-        ? (raw.jobStatus as "pending" | "done" | "failed")
+      raw.jobStatus === "pending" ||
+      raw.jobStatus === "pending-retry" ||
+      raw.jobStatus === "done" ||
+      raw.jobStatus === "failed"
+        ? (raw.jobStatus as "pending" | "pending-retry" | "done" | "failed")
         : ("idle" as const),
     jobError: raw.jobError ? String(raw.jobError) : undefined,
     jobAttempts: typeof raw.jobAttempts === "number" ? raw.jobAttempts : undefined,
@@ -242,9 +245,9 @@ export function mapMongoDocToArticle(doc: Record<string, unknown>): Article {
     autoTranslate: typeof doc.autoTranslate === "boolean" ? doc.autoTranslate : undefined,
     translationJob: rawJob.status
       ? {
-          status: (["pending", "done", "failed"].includes(String(rawJob.status))
+          status: (["pending", "pending-retry", "done", "failed"].includes(String(rawJob.status))
             ? String(rawJob.status)
-            : "idle") as "idle" | "pending" | "done" | "failed",
+            : "idle") as "idle" | "pending" | "pending-retry" | "done" | "failed",
           sourceLang:
             rawJob.sourceLang === "en" || rawJob.sourceLang === "hi"
               ? rawJob.sourceLang

@@ -237,7 +237,7 @@ interface TranslationBundleMetaFields {
   edited?: boolean;
   reviewed?: boolean;
   reviewedAt?: Date | string | null;
-  jobStatus?: "idle" | "pending" | "done" | "failed";
+  jobStatus?: "idle" | "pending" | "pending-retry" | "done" | "failed";
   jobError?: string;
   jobAttempts?: number;
   lastAttemptAt?: Date | string | null;

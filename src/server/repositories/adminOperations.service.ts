@@ -579,7 +579,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsDto = {
     enabled: true,
     monthlyCharBudget: 2_000_000,
     indexAutoTranslated: false,
-    glossary: [],
+    glossary: ["Khabar By GenZ", "GenZ"],
   },
 };
 
