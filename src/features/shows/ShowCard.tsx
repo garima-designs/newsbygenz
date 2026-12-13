@@ -70,7 +70,7 @@ export function ShowCard({ show }: ShowCardProps) {
       ref={cardRef}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
-      className="group relative aspect-[224/396] w-[68vw] shrink-0 snap-start overflow-hidden rounded-[var(--radius-card)] border border-border shadow-card transition-[transform,box-shadow] duration-300 ease-[var(--ease-out)] hover:-translate-y-1 hover:shadow-glass active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 sm:w-[216px] lg:w-[224px]"
+      className="group relative aspect-[224/396] w-full min-w-0 overflow-hidden rounded-[var(--radius-card)] border border-border shadow-card transition-[transform,box-shadow] duration-300 ease-[var(--ease-out)] hover:-translate-y-1 hover:shadow-glass active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100"
       style={{
         backgroundImage: `var(--${show.gradient})`,
         transform: tilt.active

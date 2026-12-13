@@ -40,8 +40,8 @@ export function ArticleCard({
       href={`/article/${article.slug}`}
       lang={effectiveLang}
       className={cn(
-        "group relative flex h-full w-[78vw] shrink-0 snap-start flex-col self-stretch overflow-hidden rounded-[var(--radius-card)] border border-border bg-surface shadow-card transition-[transform,box-shadow,border-color] duration-300 ease-[var(--ease-out)] hover:-translate-y-1 hover:border-border-strong hover:shadow-glass active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 sm:w-[300px] dark:bg-surface-glass dark:shadow-glass dark:backdrop-blur-glass",
-        isSpotlight && "w-full sm:w-full md:flex-row lg:w-full xl:w-full",
+        "group relative flex h-full w-full min-w-0 flex-col self-stretch overflow-hidden rounded-[var(--radius-card)] border border-border bg-surface shadow-card transition-[transform,box-shadow,border-color] duration-300 ease-[var(--ease-out)] hover:-translate-y-1 hover:border-border-strong hover:shadow-glass active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 dark:bg-surface-glass dark:shadow-glass dark:backdrop-blur-glass",
+        isSpotlight && "md:flex-row",
         className
       )}
     >

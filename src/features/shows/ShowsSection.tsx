@@ -33,9 +33,9 @@ export async function ShowsSection({ tone = "elevated", prefetchedShows }: Shows
       <Carousel
         ariaLabel={messages.sections.shows.title}
         itemCount={shows.length}
+        variant="shows"
         controlsPlacement="bottom-center"
         showDots
-        trackClassName="md:gap-4"
       >
         {shows.map((show) => (
           <ShowCard key={show.id} show={show} />

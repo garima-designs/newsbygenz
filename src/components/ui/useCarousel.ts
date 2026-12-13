@@ -14,8 +14,14 @@ interface UseCarouselOptions {
 
 export function useCarousel({ itemCount }: UseCarouselOptions) {
   const trackRef = useRef<HTMLDivElement>(null);
-  const dragStateRef = useRef<{ active: boolean; startX: number; startScrollLeft: number }>({
+  const dragStateRef = useRef<{
+    active: boolean;
+    moved: boolean;
+    startX: number;
+    startScrollLeft: number;
+  }>({
     active: false,
+    moved: false,
     startX: 0,
     startScrollLeft: 0,
   });
@@ -30,9 +36,10 @@ export function useCarousel({ itemCount }: UseCarouselOptions) {
     const track = trackRef.current;
     if (!track) return [];
     const trackLeft = track.offsetLeft;
+    const padLeft = parseFloat(window.getComputedStyle(track).paddingLeft || "0") || 0;
     return Array.from(track.children).map((child) => {
       const el = child as HTMLElement;
-      return Math.max(0, el.offsetLeft - trackLeft);
+      return Math.max(0, el.offsetLeft - trackLeft - padLeft);
     });
   }, []);
 
@@ -132,6 +139,7 @@ export function useCarousel({ itemCount }: UseCarouselOptions) {
     if (!track || event.button !== 0) return;
     dragStateRef.current = {
       active: true,
+      moved: false,
       startX: event.pageX,
       startScrollLeft: track.scrollLeft,
     };
@@ -141,7 +149,8 @@ export function useCarousel({ itemCount }: UseCarouselOptions) {
     const track = trackRef.current;
     if (!track || !dragStateRef.current.active) return;
     const delta = event.pageX - dragStateRef.current.startX;
-    if (Math.abs(delta) > 4) {
+    if (Math.abs(delta) > 6) {
+      dragStateRef.current.moved = true;
       track.scrollLeft = dragStateRef.current.startScrollLeft - delta;
     }
   }, []);
@@ -150,11 +159,22 @@ export function useCarousel({ itemCount }: UseCarouselOptions) {
     dragStateRef.current.active = false;
   }, []);
 
+  const handleClickCapture = useCallback((event: React.MouseEvent<HTMLDivElement>) => {
+    if (dragStateRef.current.moved) {
+      event.preventDefault();
+      event.stopPropagation();
+      dragStateRef.current.moved = false;
+    }
+  }, []);
+
+  const hasOverflow = state.canScrollPrev || state.canScrollNext;
+
   return {
     trackRef,
     activeIndex: state.activeIndex,
     canScrollPrev: state.canScrollPrev,
     canScrollNext: state.canScrollNext,
+    hasOverflow,
     scrollToIndex,
     scrollPrev,
     scrollNext,
@@ -164,6 +184,7 @@ export function useCarousel({ itemCount }: UseCarouselOptions) {
       onMouseMove: handleMouseMove,
       onMouseUp: stopDragging,
       onMouseLeave: stopDragging,
+      onClickCapture: handleClickCapture,
     },
   };
 }

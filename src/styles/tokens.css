@@ -118,18 +118,6 @@
   --blur-glass: 8px;
 }
 
-@media (min-width: 768px) {
-  :root,
-  :root[data-theme="light"],
-  [data-theme="light"],
-  .light,
-  [data-theme="dark"],
-  .dark,
-  :root[data-theme="dark"] {
-    --container-px: 24px;
-  }
-}
-
 :root {
   /* Hero Photo Overlays (layered left-to-right + bottom-to-top scrims) */
   --hero-fade-left: linear-gradient(
@@ -156,8 +144,9 @@
   --space-8: 32px;
   --space-12: 48px;
   --space-16: 64px;
-  --container-max-w: 1280px;
-  --container-px: 16px;
+  --container-gutter: clamp(16px, 2vw, 32px);
+  --container-max-w: min(calc(100% - 2 * var(--container-gutter)), 1760px);
+  --container-px: var(--container-gutter);
   --header-row-height: 78px;
   --header-mobile-row-height: 68px;
   --header-height: 78px;

@@ -2,12 +2,8 @@
 
 import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
 import { SectionShell } from "@/components/layout/SectionShell";
-import { CarouselArrowButton } from "@/components/ui/Carousel";
-import { useCarousel } from "@/components/ui/useCarousel";
-import { useReveal } from "@/hooks/useReveal";
+import { Carousel } from "@/components/ui/Carousel";
 import { useMessages } from "@/i18n/context";
-import { formatMessage } from "@/i18n/messages";
-import { cn } from "@/lib/utils";
 import type { Video } from "@/types";
 import { VideoCard } from "./VideoCard";
 
@@ -52,120 +48,38 @@ export function OriginalsCarousel({ id, title, subtitle, videos }: OriginalsCaro
   const { settings } = useSiteSettings();
   const youtubeChannelUrl = settings.socialLinks.youtube?.trim() || "";
   const validYoutubeChannelUrl = /^https?:\/\//i.test(youtubeChannelUrl) ? youtubeChannelUrl : "";
-  const {
-    trackRef,
-    activeIndex,
-    canScrollPrev,
-    canScrollNext,
-    scrollToIndex,
-    scrollPrev,
-    scrollNext,
-    trackProps,
-  } = useCarousel({ itemCount: videos.length });
-  const { ref: revealRef, isVisible } = useReveal<HTMLDivElement>();
-
-  const headingId = `${id}-heading`;
 
   if (videos.length === 0) {
     return null;
   }
 
+  const headingId = `${id}-heading`;
+
   return (
-    <SectionShell
-      id={id}
-      variant="inverted"
-      headingId={headingId}
-      title={title}
-      subtitle={subtitle}
-      rightSlot={
-        validYoutubeChannelUrl ? (
-          <WatchOnYouTubeCta
-            href={validYoutubeChannelUrl}
-            label={messages.actions.watchOnYoutube}
-          />
-        ) : undefined
-      }
-    >
-      <div
-        ref={revealRef}
-        role="region"
-        aria-roledescription="carousel"
-        aria-label={title}
-        className="relative mt-6 w-full min-w-0 md:mt-8"
+    <SectionShell id={id} variant="inverted">
+      <Carousel
+        ariaLabel={title}
+        itemCount={videos.length}
+        variant="originals"
+        controlsPlacement="overlay"
+        showDots
+        dotColor="red"
+        header={{
+          title,
+          subtitle,
+          headingId,
+          rightSlot: validYoutubeChannelUrl ? (
+            <WatchOnYouTubeCta
+              href={validYoutubeChannelUrl}
+              label={messages.actions.watchOnYoutube}
+            />
+          ) : undefined,
+        }}
       >
-        <div
-          ref={trackRef}
-          tabIndex={0}
-          aria-label={`${title} videos`}
-          data-reveal-group="true"
-          data-revealed={isVisible ? "true" : "false"}
-          {...trackProps}
-          className="no-scrollbar flex snap-x snap-mandatory scroll-px-0 gap-4 overflow-x-auto px-0 py-2 focus:outline-none md:gap-6"
-        >
-          {videos.map((video) => (
-            <VideoCard key={video.id} video={video} />
-          ))}
-        </div>
-
-        {/* Left/Right Overlay Arrows on Desktop Mouse Devices */}
-        {canScrollPrev && (
-          <div className="absolute top-1/2 left-2 z-20 hidden -translate-y-1/2 md:[@media(hover:hover)_and_(pointer:fine)]:block">
-            <CarouselArrowButton
-              direction="prev"
-              disabled={!canScrollPrev}
-              onClick={scrollPrev}
-              sectionLabel={title}
-              className="bg-surface-glass-strong text-text shadow-glass"
-            />
-          </div>
-        )}
-        {canScrollNext && (
-          <div className="absolute top-1/2 right-2 z-20 hidden -translate-y-1/2 md:[@media(hover:hover)_and_(pointer:fine)]:block">
-            <CarouselArrowButton
-              direction="next"
-              disabled={!canScrollNext}
-              onClick={scrollNext}
-              sectionLabel={title}
-              className="bg-surface-glass-strong text-text shadow-glass"
-            />
-          </div>
-        )}
-
-        {/* Red Pill-Style Dots */}
-        {videos.length > 1 && (
-          <div
-            role="tablist"
-            aria-label={`${title} slides`}
-            className="mt-6 flex items-center justify-center gap-1 md:mt-8"
-          >
-            {videos.map((video, index) => {
-              const isActive = index === activeIndex;
-              return (
-                <button
-                  key={video.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  aria-label={formatMessage(messages.actions.goToVideo, {
-                    index: index + 1,
-                    total: videos.length,
-                  })}
-                  onClick={() => scrollToIndex(index)}
-                  className="inline-flex h-11 min-w-6 items-center justify-center rounded-pill px-1 md:h-8 md:min-w-4"
-                >
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      "block h-2.5 w-7 origin-center rounded-pill transition-[transform,background-color] duration-200 motion-reduce:transition-none",
-                      isActive ? "scale-x-100 bg-brand-red" : "scale-x-[0.36] bg-dot-inactive"
-                    )}
-                  />
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </div>
+        {videos.map((video) => (
+          <VideoCard key={video.id} video={video} />
+        ))}
+      </Carousel>
     </SectionShell>
   );
 }

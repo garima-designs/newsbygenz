@@ -15,8 +15,7 @@ export function VideoCard({ video }: VideoCardProps) {
   const { locale } = useLocale();
   const localizedVideo = localized(video, locale);
   const yt = normalizeYouTubeVideoInput(video.youtubeUrl);
-  const resolvedThumbnail =
-    video.thumbnail?.trim() || yt.thumbnailUrl || "/brand/logo-app-icon.png";
+  const resolvedThumbnail = video.thumbnail?.trim() || yt.thumbnailUrl || "/brand/logo-app-icon.png";
   const [playerOpen, setPlayerOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -57,7 +56,7 @@ export function VideoCard({ video }: VideoCardProps) {
             ? `${localizedVideo.title} वीडियो चलाएं`
             : `Play video: ${localizedVideo.title}`
         }
-        className="group relative aspect-[3/2] w-[88vw] shrink-0 snap-start overflow-hidden rounded-[var(--radius-card)] border border-border bg-surface text-left shadow-card transition-[transform,box-shadow] duration-300 ease-[var(--ease-out)] hover:-translate-y-1 hover:shadow-glass active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 sm:w-[460px] lg:w-[540px]"
+        className="group relative aspect-[3/2] w-full min-w-0 overflow-hidden rounded-[var(--radius-card)] border border-border bg-surface text-left shadow-card transition-[transform,box-shadow] duration-300 ease-[var(--ease-out)] hover:-translate-y-1 hover:shadow-glass active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100"
       >
         <SafeImage
           src={resolvedThumbnail}

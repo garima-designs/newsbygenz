@@ -16,7 +16,7 @@ export function Container({
   return (
     <Component
       className={cn(
-        "mx-auto w-full max-w-[var(--container-max-w)] px-[var(--container-px)]",
+        "mx-auto w-[var(--container-max-w)]",
         className
       )}
       {...props}
