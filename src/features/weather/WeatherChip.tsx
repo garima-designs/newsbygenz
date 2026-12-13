@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useMessages } from "@/i18n/context";
 import { formatMessage } from "@/i18n/messages";
@@ -19,9 +19,24 @@ interface WeatherChipProps {
 
 const HOVER_OPEN_DELAY_MS = 150;
 const HOVER_CLOSE_DELAY_MS = 160;
+const emptySubscribe = () => () => {};
+
+function useIsHydrated(): boolean {
+  return useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+}
 
 export function WeatherChip({ className }: WeatherChipProps) {
-  const { status, data, fallbackCity, errorCode } = useWeather();
+  const weather = useWeather();
+  const hasHydrated = useIsHydrated();
+
+  const status = hasHydrated ? weather.status : "loading";
+  const data = hasHydrated ? weather.data : null;
+  const fallbackCity = hasHydrated ? weather.fallbackCity : null;
+  const errorCode = hasHydrated ? weather.errorCode : null;
   const messages = useMessages();
   const popoverId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
