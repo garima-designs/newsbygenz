@@ -21,11 +21,11 @@ function CompactSideCard({ article, className }: { article: Article; className?:
     <Link
       href={`/article/${article.slug}`}
       className={cn(
-        "group flex min-h-11 items-center gap-[var(--space-3)] rounded-[var(--radius-card)] border border-border bg-surface-glass p-[var(--space-3)] shadow-glass backdrop-blur-glass transition-[transform,box-shadow,background-color,border-color] duration-200 ease-[var(--ease-out)] hover:-translate-y-1 hover:border-border-strong hover:bg-surface-glass-strong active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0",
+        "group flex min-h-11 items-center gap-[var(--space-3)] rounded-[var(--radius-card)] border border-border bg-surface-glass px-[var(--space-3)] py-2.5 shadow-glass backdrop-blur-glass transition-[transform,box-shadow,background-color,border-color] duration-200 ease-[var(--ease-out)] hover:-translate-y-[3px] hover:border-border-strong hover:bg-surface-glass-strong active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0 2xl:p-[var(--space-3)]",
         className
       )}
     >
-      <span className="relative aspect-[16/10] w-[112px] shrink-0 overflow-hidden rounded-[var(--radius-thumb)] bg-surface">
+      <span className="relative aspect-video w-[104px] shrink-0 overflow-hidden rounded-[var(--radius-thumb)] bg-surface 2xl:w-[112px]">
         <SafeImage
           src={article.thumbnail.src}
           alt={article.thumbnail.alt}
@@ -39,7 +39,7 @@ function CompactSideCard({ article, className }: { article: Article; className?:
       </span>
       <span aria-hidden="true" className="hidden h-12 w-px shrink-0 bg-border sm:block" />
       <span className="min-w-0 flex-1">
-        <span className="text-card-title block py-[0.08em] leading-[1.35] text-text">
+        <span className="text-card-title block py-[0.04em] leading-[1.24] text-text">
           {localizedArticle.title}
         </span>
         <span className="mt-1.5 flex items-center justify-between gap-[var(--space-2)]">
@@ -71,7 +71,7 @@ export function HeroSideCards({ articles }: HeroSideCardsProps) {
   return (
     <aside
       aria-label={messages.hero.sideAria}
-      className="w-full shrink-0 lg:w-[336px] xl:w-[396px]"
+      className="w-full shrink-0 lg:w-[clamp(360px,30%,480px)]"
     >
       {/* Mobile <768px: vertical list of compact horizontal cards */}
       <div className="flex flex-col gap-[var(--space-4)] md:hidden">
@@ -81,31 +81,31 @@ export function HeroSideCards({ articles }: HeroSideCardsProps) {
       </div>
 
       {/* Tablet 768-1023px (2-col grid) & Desktop >=1024px (vertical stack: 1 large + 2 compact) */}
-      <div className="hidden gap-[var(--space-3)] md:grid md:grid-cols-2 lg:flex lg:flex-col">
+      <div className="hidden gap-[var(--space-4)] md:grid md:grid-cols-2 lg:flex lg:flex-col">
         {leadArticle && localizedLead && (
           <Link
             href={`/article/${leadArticle.slug}`}
-            className="group block rounded-[var(--radius-card)] border border-border bg-surface-glass p-[var(--space-3)] shadow-glass backdrop-blur-glass transition-[transform,box-shadow,background-color,border-color] duration-200 ease-[var(--ease-out)] hover:-translate-y-1 hover:border-border-strong hover:bg-surface-glass-strong active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0 md:col-span-2 lg:col-span-1 xl:p-[var(--space-4)]"
+            className="group block rounded-[var(--radius-card)] border border-border bg-surface-glass p-[var(--space-3)] shadow-glass backdrop-blur-glass transition-[transform,box-shadow,background-color,border-color] duration-200 ease-[var(--ease-out)] hover:-translate-y-[3px] hover:border-border-strong hover:bg-surface-glass-strong active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0 md:col-span-2 lg:col-span-1 2xl:p-[var(--space-4)]"
           >
-            <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[var(--radius-thumb)] bg-surface">
+            <div className="relative aspect-video w-full overflow-hidden rounded-[var(--radius-thumb)] bg-surface">
               <SafeImage
                 src={leadArticle.thumbnail.src}
                 alt={leadArticle.thumbnail.alt}
                 fill
                 placeholder={leadArticle.thumbnail.blurDataURL ? "blur" : undefined}
                 blurDataURL={leadArticle.thumbnail.blurDataURL}
-                sizes="(max-width: 1024px) 92vw, 396px"
+                sizes="(max-width: 1024px) 92vw, 480px"
                 className="object-cover transition-transform duration-300 ease-[var(--ease-out)] group-hover:scale-[1.06] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                 style={{ objectPosition: `${leadFocal.x}% ${leadFocal.y}%` }}
               />
             </div>
-            <h2 className="text-card-title-lg mt-[var(--space-3)] py-[0.08em] leading-[1.35] text-text">
+            <h2 className="text-card-title-lg mt-2.5 py-[0.04em] leading-[1.28] text-text 2xl:mt-[var(--space-3)]">
               {localizedLead.title}
             </h2>
-            <p className="text-body mt-[var(--space-1)] line-clamp-2 text-[13px] leading-snug text-muted">
+            <p className="text-body mt-1 line-clamp-3 text-[13px] leading-[1.36] text-muted">
               {localizedLead.excerpt}
             </p>
-            <div className="mt-[var(--space-2)] flex items-center justify-between gap-[var(--space-2)]">
+            <div className="mt-1.5 flex items-center justify-between gap-[var(--space-2)] 2xl:mt-[var(--space-2)]">
               <p className="text-meta text-muted">
                 {formatReadTime(leadArticle.readTimeMinutes, locale)}
               </p>

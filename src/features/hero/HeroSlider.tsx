@@ -114,7 +114,7 @@ export function HeroSlider({
       aria-label={messages.hero.carouselAria}
       tabIndex={0}
       {...containerProps}
-      className="relative overflow-hidden bg-bg pt-[var(--space-4)] pb-[var(--space-6)] focus:outline-none md:pt-[var(--space-6)] lg:-mt-[148px] lg:flex lg:min-h-[clamp(620px,100svh,860px)] lg:flex-col lg:justify-center lg:pt-[156px] lg:pb-[var(--space-6)]"
+      className="relative overflow-hidden bg-[var(--hero-bg)] pt-[var(--space-4)] pb-[var(--space-6)] focus:outline-none md:pt-[var(--space-4)] lg:flex lg:h-[clamp(560px,calc(100svh-var(--header-nav-height)),820px)] lg:min-h-[560px] lg:flex-col lg:justify-center lg:py-[var(--space-2)] 2xl:py-[var(--space-4)]"
     >
       {/* Single Responsive Hero Background behind Hero */}
       <HeroBackground slides={slides} activeIndex={safeIndex} nextIndex={nextIndex} />
@@ -133,11 +133,11 @@ export function HeroSlider({
         {/* Left Column: Story Content + Pagination + balanced Next Preview */}
         <div
           className={cn(
-            "flex min-w-0 flex-1 flex-col justify-between gap-[var(--space-4)] lg:min-h-[372px]",
-            hasSideRail ? "lg:max-w-[52%] xl:max-w-[680px]" : "max-w-3xl lg:w-[68%] xl:w-[60%]"
+            "flex min-w-0 flex-col justify-center gap-[var(--space-6)] lg:shrink-0",
+            hasSideRail ? "lg:w-[42%] lg:max-w-[42%]" : "max-w-3xl lg:w-[54%]"
           )}
         >
-          <div className="flex min-h-[200px] flex-col justify-between gap-[var(--space-3)] sm:min-h-[224px] lg:min-h-[248px]">
+          <div className="flex flex-col gap-[var(--space-4)]">
             <HeroContent article={activeSlide} />
             <HeroPagination
               slides={slides}

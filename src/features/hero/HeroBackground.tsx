@@ -21,7 +21,7 @@ export function HeroBackground({ slides, activeIndex, nextIndex }: HeroBackgroun
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none relative z-0 aspect-[4/5] max-h-[58svh] w-full overflow-hidden bg-bg md:aspect-[16/9] md:max-h-none lg:absolute lg:inset-0 lg:aspect-auto lg:h-full lg:max-h-none"
+      className="pointer-events-none relative z-0 aspect-[4/5] max-h-[58svh] w-full overflow-hidden bg-[var(--hero-bg)] md:aspect-[16/9] md:max-h-none lg:absolute lg:inset-0 lg:aspect-auto lg:h-full lg:max-h-none"
     >
       {slides.map((slide, index) => {
         const isActive = index === activeIndex;
@@ -31,26 +31,20 @@ export function HeroBackground({ slides, activeIndex, nextIndex }: HeroBackgroun
           return null;
         }
 
-        const x = slide.heroImage.focalPoint?.x ?? 64;
-        const y = slide.heroImage.focalPoint?.y ?? 42;
+        const x = slide.heroImage.focalPoint?.x ?? 60;
+        const y = slide.heroImage.focalPoint?.y ?? 30;
         const isGraphic = slide.heroImageStyle === "graphic";
 
         return (
           <div
             key={slide.id}
             className={cn(
-              "absolute inset-0 overflow-hidden transition-opacity duration-300 ease-out motion-reduce:transition-none",
+              "absolute inset-0 overflow-hidden transition-opacity duration-500 ease-[var(--ease-out)] motion-reduce:transition-none",
               isActive ? "z-10 opacity-100" : "z-0 opacity-0"
             )}
           >
             {isGraphic ? (
-              <div
-                className="absolute inset-x-[var(--container-gutter)] top-3 bottom-3 overflow-hidden rounded-[var(--radius-card)] border border-border/50 bg-bg-elevated shadow-glass lg:inset-y-[156px] lg:right-[var(--container-gutter)] lg:bottom-6 lg:left-[42%]"
-                style={{
-                  maskImage: "linear-gradient(90deg, transparent 0%, #000 12%, #000 100%)",
-                  WebkitMaskImage: "linear-gradient(90deg, transparent 0%, #000 12%, #000 100%)",
-                }}
-              >
+              <div className="hero-graphic-mask absolute inset-x-[var(--container-gutter)] top-3 bottom-3 overflow-hidden rounded-[var(--radius-card)] border border-border/40 bg-bg-elevated shadow-glass lg:inset-y-6 lg:right-[var(--container-gutter)] lg:left-auto lg:w-[55%]">
                 <SafeImage
                   src={slide.heroImage.src}
                   alt={slide.heroImage.alt}
@@ -59,13 +53,13 @@ export function HeroBackground({ slides, activeIndex, nextIndex }: HeroBackgroun
                   loading={index === 0 ? undefined : "lazy"}
                   placeholder={slide.heroImage.blurDataURL ? "blur" : undefined}
                   blurDataURL={slide.heroImage.blurDataURL}
-                  sizes="(max-width: 1024px) 94vw, 60vw"
+                  sizes="(max-width: 1023px) 94vw, 55vw"
                   className="object-cover"
                   style={{ objectPosition: `${x}% ${y}%` }}
                 />
               </div>
             ) : (
-              <>
+              <div className="hero-photo-mask relative h-full w-full overflow-hidden lg:absolute lg:inset-y-0 lg:right-0 lg:left-auto lg:w-[62%]">
                 <SafeImage
                   src={slide.heroImage.src}
                   alt={slide.heroImage.alt}
@@ -74,20 +68,16 @@ export function HeroBackground({ slides, activeIndex, nextIndex }: HeroBackgroun
                   loading={index === 0 ? undefined : "lazy"}
                   placeholder={slide.heroImage.blurDataURL ? "blur" : undefined}
                   blurDataURL={slide.heroImage.blurDataURL}
-                  sizes="100vw"
+                  sizes="(max-width: 1023px) 100vw, 62vw"
                   className="object-cover"
                   style={{ objectPosition: `${x}% ${y}%` }}
                 />
-                {/* Left scrim ONLY on desktop (right 40% completely untouched); bottom fade for NEXT strip */}
+                {/* Mobile bottom fade into page when stacked; desktop stays 100% sharp with edge mask only */}
                 <div
-                  className="absolute inset-0 z-20 hidden lg:block"
-                  style={{ backgroundImage: "var(--hero-fade-left)" }}
-                />
-                <div
-                  className="absolute inset-0 z-20"
+                  className="pointer-events-none absolute inset-0 z-20 lg:hidden"
                   style={{ backgroundImage: "var(--hero-fade-bottom)" }}
                 />
-              </>
+              </div>
             )}
           </div>
         );

@@ -18,6 +18,7 @@
 
   /* Surfaces (clear step hierarchy: gray page -> elevated -> crisp card -> translucent glass) */
   --bg: #eef2f8;
+  --hero-bg: #ffffff;
   --bg-elevated: #f8fafd;
   --surface: #ffffff;
   --surface-muted: #e5ebf5;
@@ -142,12 +143,13 @@
   --space-8: 32px;
   --space-12: 48px;
   --space-16: 64px;
-  --container-gutter: clamp(16px, 2vw, 32px);
-  --container-max-w: min(calc(100% - 2 * var(--container-gutter)), 1760px);
+  --container-gutter: clamp(16px, 4vw, 72px);
+  --container-max-w: 1920px;
   --container-px: var(--container-gutter);
   --header-row-height: 78px;
   --header-mobile-row-height: 68px;
   --header-height: 78px;
+  --header-nav-height: 154px;
 
   /* Radii */
   --radius-pill: 999px;
@@ -197,6 +199,7 @@
   color-scheme: dark;
   /* Surfaces (clear step hierarchy: darkest navy -> elevated -> surface -> translucent glass) */
   --bg: #060b17;
+  --hero-bg: var(--bg);
   --bg-elevated: #0d162b;
   --surface: #15223d;
   --surface-muted: #1b2c4e;
@@ -318,6 +321,7 @@
   :root:not([data-theme="light"]):not(.light) {
     color-scheme: dark;
     --bg: #060b17;
+    --hero-bg: var(--bg);
     --bg-elevated: #0d162b;
     --surface: #15223d;
     --surface-muted: #1b2c4e;

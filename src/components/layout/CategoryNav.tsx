@@ -150,7 +150,7 @@ export function CategoryNav() {
     <Container
       as="nav"
       aria-label={messages.header.primaryNavAria}
-      className="relative z-[var(--z-nav)] mt-[var(--space-2)] mb-[var(--space-4)]"
+      className="relative z-[var(--z-nav)] mt-[var(--space-2)] mb-[var(--space-2)]"
     >
       <div className="w-full rounded-pill border border-border bg-surface-glass shadow-glass backdrop-blur-glass md:p-[var(--space-2)]">
         <div
