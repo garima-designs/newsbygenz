@@ -1,5 +1,3 @@
-import Link from "next/link";
-import { SectionTitle } from "@/components/ui/SectionTitle";
 import { FOOTER_SOCIAL_ITEMS, type FooterSocialId } from "@/components/layout/footer/footer.config";
 import { SITE_CONFIG } from "@/lib/site.config";
 
@@ -52,6 +50,12 @@ function SocialIcon({ id }: { id: FooterSocialId }) {
           <path d="M5.4 3.5a2.1 2.1 0 1 0 0 4.2 2.1 2.1 0 0 0 0-4.2ZM3.6 9.3h3.6V20H3.6V9.3Zm5.9 0H13v1.5h.1c.5-.9 1.7-1.8 3.5-1.8 3.7 0 4.4 2.4 4.4 5.6V20h-3.6v-4.8c0-1.2 0-2.7-1.6-2.7s-1.9 1.3-1.9 2.6V20h-3.6V9.3Z" />
         </svg>
       );
+    case "youtube":
+      return (
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={shared}>
+          <path d="M21.58 7.19a2.75 2.75 0 0 0-1.94-1.95C17.93 4.78 12 4.78 12 4.78s-5.93 0-7.64.46A2.75 2.75 0 0 0 2.42 7.2 28.8 28.8 0 0 0 2 12c0 1.63.14 3.25.42 4.81a2.75 2.75 0 0 0 1.94 1.95c1.71.46 7.64.46 7.64.46s5.93 0 7.64-.46a2.75 2.75 0 0 0 1.94-1.95c.28-1.56.42-3.18.42-4.81s-.14-3.25-.42-4.81ZM10 15.2V8.8l5.5 3.2-5.5 3.2Z" />
+        </svg>
+      );
     case "gmail":
       return (
         <svg
@@ -72,76 +76,61 @@ function SocialIcon({ id }: { id: FooterSocialId }) {
 }
 
 interface SocialLinksProps {
-  heading: string;
   socialAria: string;
   labels: Record<FooterSocialId, string>;
-  careerLabel: string;
   socialOverrides?: Partial<Record<FooterSocialId, string>>;
   contactEmail?: string;
   siteName?: string;
 }
 
 export function SocialLinks({
-  heading,
   socialAria,
   labels,
-  careerLabel,
   socialOverrides,
   contactEmail,
   siteName = SITE_CONFIG.name,
 }: SocialLinksProps) {
   const email = contactEmail?.trim() || SITE_CONFIG.contactEmail;
-  return (
-    <div className="space-y-6">
-      <div className="space-y-4">
-        <SectionTitle
-          as="h2"
-          variant="heading"
-          title={heading}
-          headingClassName="text-[24px] lg:text-[28px] !text-footer-text"
-          underlineClassName="h-[3.5px] w-14 mt-1.5 bg-footer-underline"
-        />
-        <ul
-          aria-label={socialAria}
-          className="flex flex-wrap gap-x-5 gap-y-1 sm:flex-col sm:gap-0.5"
-        >
-          {FOOTER_SOCIAL_ITEMS.map((item) => {
-            const label = labels[item.id];
-            const href =
-              item.id === "gmail"
-                ? `mailto:${email}`
-                : socialOverrides?.[item.id]?.trim() || item.href;
-            const ariaLabel = item.isExternal ? `${siteName} — ${label}` : `${label} (${email})`;
+  const visibleItems = FOOTER_SOCIAL_ITEMS.filter((item) => {
+    if (item.id === "gmail") return Boolean(email);
+    const url = (socialOverrides?.[item.id]?.trim() || item.href).trim();
+    return Boolean(url && /^https?:\/\//i.test(url));
+  });
 
+  return (
+    <div className="space-y-3">
+      <ul aria-label={socialAria} className="flex flex-wrap items-center gap-2.5">
+        {visibleItems
+          .filter((i) => i.id !== "gmail")
+          .map((item) => {
+            const label = labels[item.id];
+            const href = socialOverrides?.[item.id]?.trim() || item.href;
             return (
               <li key={item.id}>
                 <a
                   href={href}
-                  aria-label={ariaLabel}
-                  target={item.isExternal ? "_blank" : undefined}
-                  rel={item.isExternal ? "noopener noreferrer" : undefined}
-                  className="inline-flex min-h-11 items-center gap-3 font-sans text-[15px] font-medium text-footer-muted transition-colors hover:text-footer-hover motion-reduce:transition-none sm:min-h-8"
+                  aria-label={`${siteName} — ${label}`}
+                  title={label}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-press inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius-control)] border border-footer-border bg-bg/10 text-footer-text transition-colors hover:border-footer-hover hover:text-footer-hover motion-reduce:transition-none"
                 >
                   <SocialIcon id={item.id} />
-                  <span>{label}</span>
                 </a>
               </li>
             );
           })}
-        </ul>
-      </div>
+      </ul>
 
-      <div>
-        <Link href="/careers" className="group inline-flex min-h-11 flex-col justify-center">
-          <span className="font-heading text-[22px] leading-tight font-bold tracking-tight text-footer-text transition-colors group-hover:text-footer-hover motion-reduce:transition-none lg:text-[24px]">
-            {careerLabel}
-          </span>
-          <span
-            aria-hidden="true"
-            className="mt-1.5 block h-[3.5px] w-12 rounded-full bg-footer-underline"
-          />
-        </Link>
-      </div>
+      {email && (
+        <a
+          href={`mailto:${email}`}
+          className="link-underline inline-flex min-h-10 items-center gap-2 font-sans text-sm font-medium text-footer-muted transition-colors hover:text-footer-hover motion-reduce:transition-none md:min-h-8"
+        >
+          <SocialIcon id="gmail" />
+          <span>{email}</span>
+        </a>
+      )}
     </div>
   );
 }

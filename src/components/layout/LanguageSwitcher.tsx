@@ -16,12 +16,14 @@ interface LanguageSwitcherProps {
   className?: string;
   compact?: boolean;
   size?: "default" | "mobile";
+  testId?: string;
 }
 
 export function LanguageSwitcher({
   className,
   compact = false,
   size = "default",
+  testId,
 }: LanguageSwitcherProps) {
   const { locale, setLocale } = useLocale();
   const messages = useMessages();
@@ -33,11 +35,12 @@ export function LanguageSwitcher({
       role="group"
       aria-label={messages.language.selectAria}
       data-testid={
-        compact
+        testId ??
+        (compact
           ? "drawer-language-switcher"
           : isMobileHeader
             ? "mobile-header-language-switcher"
-            : "header-language-switcher"
+            : "header-language-switcher")
       }
       className={cn(
         "relative grid grid-cols-2 items-center rounded-[var(--radius-control)] border border-border bg-surface-glass p-0.5 shadow-card",

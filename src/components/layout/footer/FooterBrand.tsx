@@ -1,24 +1,50 @@
 import Link from "next/link";
 import { Logo } from "@/components/brand/Logo";
+import { SocialLinks } from "@/components/layout/footer/SocialLinks";
+import type { FooterSocialId } from "@/components/layout/footer/footer.config";
 
 interface FooterBrandProps {
   homeAria: string;
-  description: string;
+  tagline: string;
+  logoLightUrl?: string;
+  logoDarkUrl?: string;
+  socialAria: string;
+  socialLabels: Record<FooterSocialId, string>;
+  socialOverrides?: Partial<Record<FooterSocialId, string>>;
+  contactEmail?: string;
+  siteName?: string;
 }
 
-export function FooterBrand({ homeAria, description }: FooterBrandProps) {
+export function FooterBrand({
+  homeAria,
+  tagline,
+  logoLightUrl,
+  logoDarkUrl,
+  socialAria,
+  socialLabels,
+  socialOverrides,
+  contactEmail,
+  siteName,
+}: FooterBrandProps) {
   return (
     <div className="space-y-4">
-      <Link
-        href="/"
-        aria-label={homeAria}
-        className="inline-flex min-h-11 items-center rounded-[16px] bg-brand-white px-4 py-3 shadow-card"
-      >
-        <Logo variant="primary" width={204} />
+      <Link href="/" aria-label={homeAria} className="inline-flex min-h-11 items-center">
+        <Logo
+          variant="horizontal"
+          width={196}
+          darkSurface="glow"
+          customSrc={logoLightUrl}
+          customDarkSrc={logoDarkUrl}
+        />
       </Link>
-      <p className="max-w-xs font-sans text-sm leading-relaxed text-footer-muted sm:text-[15px]">
-        {description}
-      </p>
+      <p className="max-w-sm font-sans text-sm leading-relaxed text-footer-muted">{tagline}</p>
+      <SocialLinks
+        socialAria={socialAria}
+        labels={socialLabels}
+        socialOverrides={socialOverrides}
+        contactEmail={contactEmail}
+        siteName={siteName}
+      />
     </div>
   );
 }

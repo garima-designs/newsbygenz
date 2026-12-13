@@ -10,7 +10,7 @@ export interface FooterCoverageItem {
 }
 
 /**
- * Config-driven list of the 7 official editorial coverage beats linked in Footer Col 2.
+ * Config-driven list of the 7 official editorial coverage beats linked in Footer Sections.
  * Maps 1:1 to `CATEGORIES` in `src/lib/categories.config.ts`.
  */
 export const FOOTER_COVERAGE_LINKS: readonly FooterCoverageItem[] = CATEGORIES.map((c) => ({
@@ -18,7 +18,7 @@ export const FOOTER_COVERAGE_LINKS: readonly FooterCoverageItem[] = CATEGORIES.m
   href: `/${c.slug}`,
 }));
 
-export type FooterSocialId = "instagram" | "facebook" | "x" | "linkedin" | "gmail";
+export type FooterSocialId = "instagram" | "facebook" | "x" | "linkedin" | "youtube" | "gmail";
 
 export interface FooterSocialItem {
   id: FooterSocialId;
@@ -31,6 +31,7 @@ export const FOOTER_SOCIAL_ITEMS: readonly FooterSocialItem[] = [
   { id: "facebook", href: SITE_CONFIG.facebookUrl, isExternal: true },
   { id: "x", href: SITE_CONFIG.xUrl, isExternal: true },
   { id: "linkedin", href: SITE_CONFIG.linkedinUrl, isExternal: true },
+  { id: "youtube", href: SITE_CONFIG.youtubeChannelUrl, isExternal: true },
   { id: "gmail", href: `mailto:${SITE_CONFIG.contactEmail}`, isExternal: false },
 ] as const;
 

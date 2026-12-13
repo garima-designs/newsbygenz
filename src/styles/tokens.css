@@ -56,13 +56,13 @@
   --pill-red-bg: #c8141c;
   --pill-red-text: #ffffff;
 
-  /* Footer Surface (invariant deep brand blue in both Light & Dark themes) */
-  --footer-bg: #1c3a85;
-  --footer-text: #ffffff;
-  --footer-muted: rgba(255, 255, 255, 0.82);
-  --footer-border: rgba(255, 255, 255, 0.22);
-  --footer-link-hover: #ffd21f;
-  --footer-underline: #ffd21f;
+  /* Footer Surface (theme-aware: soft light surface in Light mode, deep navy in Dark mode) */
+  --footer-bg: #f4f7fc;
+  --footer-text: #0b1220;
+  --footer-muted: #475569;
+  --footer-border: rgba(15, 23, 42, 0.12);
+  --footer-link-hover: #294b9f;
+  --footer-underline: #e6242d;
 
   /* About Us: single design across Light & Dark themes; colors controlled strictly via tokens */
   --about-page-bg: #ffffff;
@@ -234,6 +234,14 @@
   --pill-red-bg: #c8141c;
   --pill-red-text: #ffffff;
 
+  /* Footer Surface (Dark theme deep navy) */
+  --footer-bg: #081229;
+  --footer-text: #f8fafc;
+  --footer-muted: rgba(248, 250, 252, 0.78);
+  --footer-border: rgba(255, 255, 255, 0.14);
+  --footer-link-hover: #ffd21f;
+  --footer-underline: #e6242d;
+
   /* About Page Dark Theme Tokens (recolors the single unified About design via tokens) */
   --about-page-bg: #050b18;
   --about-banner-bg: linear-gradient(180deg, #050b18 0%, #091633 100%);
@@ -322,6 +330,12 @@
     --border: rgba(255, 255, 255, 0.14);
     --border-strong: rgba(255, 255, 255, 0.28);
     --ring: #5b82e5;
+    --footer-bg: #081229;
+    --footer-text: #f8fafc;
+    --footer-muted: rgba(248, 250, 252, 0.78);
+    --footer-border: rgba(255, 255, 255, 0.14);
+    --footer-link-hover: #ffd21f;
+    --footer-underline: #e6242d;
     --hero-fade-left: linear-gradient(
       90deg,
       rgba(6, 11, 23, 0.96) 0%,
