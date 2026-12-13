@@ -56,7 +56,7 @@ export function VideoCard({ video }: VideoCardProps) {
             ? `${localizedVideo.title} वीडियो चलाएं`
             : `Play video: ${localizedVideo.title}`
         }
-        className="group relative aspect-[3/2] w-full min-w-0 overflow-hidden rounded-[var(--radius-card)] border border-border bg-surface text-left shadow-card transition-[transform,box-shadow] duration-300 ease-[var(--ease-out)] hover:-translate-y-1 hover:shadow-glass active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100"
+        className="group relative aspect-[3/2] max-h-[430px] w-full min-w-0 overflow-hidden rounded-[var(--radius-card)] border border-border bg-surface text-left shadow-card transition-[transform,box-shadow] duration-300 ease-[var(--ease-out)] hover:-translate-y-1 hover:shadow-glass active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100"
       >
         <SafeImage
           src={resolvedThumbnail}

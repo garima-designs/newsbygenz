@@ -27,7 +27,7 @@ export async function CategoryArticlesSection({
   title,
   subtitle,
   pillVariant = "white-blue",
-  limit = 6,
+  limit = 8,
   viewAllHref,
   tone = "base",
 }: CategoryArticlesSectionProps) {

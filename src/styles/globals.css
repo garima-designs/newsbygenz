@@ -402,7 +402,7 @@
   /* Defer off-screen layout/paint for homepage below-the-fold bands */
   .below-fold-section {
     content-visibility: auto;
-    contain-intrinsic-size: 1px 500px;
+    contain-intrinsic-size: 1px 480px;
   }
 
   /* Reusable responsive carousel track: exact cards-per-view from container width + phone edge-bleed peek */

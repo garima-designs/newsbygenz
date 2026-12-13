@@ -305,8 +305,7 @@
     transform: translate3d(0, 0, 0) scale(1);
     transition:
       opacity var(--dur-slow) var(--ease-out) var(--reveal-delay, 0ms),
-      transform var(--dur-slow) var(--ease-out) var(--reveal-delay, 0ms),
-      clip-path var(--dur-slow) var(--ease-out) var(--reveal-delay, 0ms);
+      transform var(--dur-slow) var(--ease-out) var(--reveal-delay, 0ms);
   }
 
   [data-reveal-child],
