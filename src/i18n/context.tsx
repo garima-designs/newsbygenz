@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   createContext,
   useCallback,
@@ -8,6 +8,7 @@ import {
   useEffect,
   useRef,
   useState,
+  useTransition,
   type ReactNode,
 } from "react";
 import { DEFAULT_LOCALE, LOCALE_COOKIE_NAME, resolveLocale, type Locale } from "@/i18n/config";
@@ -19,18 +20,24 @@ export interface ArticleLanguageAvailability {
 }
 
 interface LocaleContextValue {
+  inProvider: boolean;
   locale: Locale;
   messages: Messages;
+  isSwitching: boolean;
   setLocale: (next: Locale) => void;
+  prefetchLocale: (target: Locale) => void;
   languageNotice: string | null;
   dismissLanguageNotice: () => void;
   registerArticleAvailability: (availability: ArticleLanguageAvailability | null) => void;
 }
 
 const LocaleContext = createContext<LocaleContextValue>({
+  inProvider: false,
   locale: DEFAULT_LOCALE,
   messages: getMessages(DEFAULT_LOCALE),
+  isSwitching: false,
   setLocale: () => {},
+  prefetchLocale: () => {},
   languageNotice: null,
   dismissLanguageNotice: () => {},
   registerArticleAvailability: () => {},
@@ -44,17 +51,30 @@ interface LocaleProviderProps {
   children: ReactNode;
 }
 
+function buildLocaleRouteHref(pathname: string, targetLocale: Locale): string {
+  if (typeof window === "undefined") {
+    return `${pathname}?lang=${targetLocale}`;
+  }
+  const url = new URL(window.location.href);
+  url.pathname = pathname || url.pathname;
+  url.searchParams.set("lang", targetLocale);
+  return `${url.pathname}${url.search}${url.hash}`;
+}
+
 export function LocaleProvider({
   initialLocale = DEFAULT_LOCALE,
   syncUrlQuery = true,
   children,
 }: LocaleProviderProps) {
   const router = useRouter();
+  const pathname = usePathname() || "/";
+  const [isPending, startTransition] = useTransition();
   const [prevInitial, setPrevInitial] = useState<Locale>(initialLocale);
   const [locale, setLocaleState] = useState<Locale>(initialLocale);
   const [languageNotice, setLanguageNotice] = useState<string | null>(null);
   const availabilityRef = useRef<ArticleLanguageAvailability | null>(null);
   const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const prefetchedRef = useRef<Set<string>>(new Set());
 
   if (initialLocale !== prevInitial) {
     setPrevInitial(initialLocale);
@@ -70,6 +90,34 @@ export function LocaleProvider({
       if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
     };
   }, []);
+
+  const prefetchLocale = useCallback(
+    (target: Locale) => {
+      const resolved = resolveLocale(target);
+      const href = buildLocaleRouteHref(pathname, resolved);
+      if (prefetchedRef.current.has(href)) return;
+      prefetchedRef.current.add(href);
+      router.prefetch?.(href);
+    },
+    [pathname, router]
+  );
+
+  // Prefetch the alternate language version of the current route once browser is idle
+  useEffect(() => {
+    const other: Locale = locale === "en" ? "hi" : "en";
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+
+    if (typeof win.requestIdleCallback === "function") {
+      const idleId = win.requestIdleCallback(() => prefetchLocale(other), { timeout: 1200 });
+      return () => win.cancelIdleCallback?.(idleId);
+    }
+
+    const timer = window.setTimeout(() => prefetchLocale(other), 500);
+    return () => window.clearTimeout(timer);
+  }, [locale, pathname, prefetchLocale]);
 
   const dismissLanguageNotice = useCallback(() => {
     if (noticeTimerRef.current) {
@@ -113,23 +161,20 @@ export function LocaleProvider({
         }, 6500);
 
         availabilityRef.current = null;
-        router.push(resolved === "hi" ? "/?lang=hi" : "/");
+        startTransition(() => {
+          router.replace(resolved === "hi" ? "/?lang=hi" : "/?lang=en", { scroll: false });
+        });
         return;
       }
 
       if (syncUrlQuery && typeof window !== "undefined") {
-        const url = new URL(window.location.href);
-        if (resolved === "hi") {
-          url.searchParams.set("lang", "hi");
-        } else {
-          url.searchParams.delete("lang");
-        }
-        window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+        const nextHref = buildLocaleRouteHref(pathname, resolved);
+        startTransition(() => {
+          router.replace(nextHref, { scroll: false });
+        });
       }
-
-      router.refresh();
     },
-    [locale, router, syncUrlQuery]
+    [locale, pathname, router, syncUrlQuery]
   );
 
   const messages = getMessages(locale);
@@ -137,9 +182,12 @@ export function LocaleProvider({
   return (
     <LocaleContext.Provider
       value={{
+        inProvider: true,
         locale,
         messages,
+        isSwitching: isPending,
         setLocale,
+        prefetchLocale,
         languageNotice,
         dismissLanguageNotice,
         registerArticleAvailability,

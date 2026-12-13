@@ -25,7 +25,7 @@ export function LanguageSwitcher({
   size = "default",
   testId,
 }: LanguageSwitcherProps) {
-  const { locale, setLocale } = useLocale();
+  const { locale, setLocale, prefetchLocale } = useLocale();
   const messages = useMessages();
   const isHindi = locale === "hi";
   const isMobileHeader = size === "mobile";
@@ -71,6 +71,8 @@ export function LanguageSwitcher({
             aria-pressed={active}
             aria-label={item.locale === "hi" ? messages.language.hindi : messages.language.english}
             onClick={() => setLocale(item.locale)}
+            onMouseEnter={() => prefetchLocale(item.locale)}
+            onFocus={() => prefetchLocale(item.locale)}
             className={cn(
               "relative z-10 inline-flex h-full items-center justify-center rounded-pill font-bold whitespace-nowrap transition-colors duration-150 motion-reduce:transition-none",
               isMobileHeader ? "px-1.5 text-[10px]" : "px-2.5 text-xs",

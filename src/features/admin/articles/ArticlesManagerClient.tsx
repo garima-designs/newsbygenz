@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpDown, Copy, Edit3, Eye, Plus, RotateCcw, Search, Trash2 } from "lucide-react";
 import { SafeImage } from "@/components/ui/SafeImage";
+import { AuthorAvatar } from "@/components/ui/AuthorAvatar";
 import { formatIstDisplay } from "@/lib/editorial";
 import { cn } from "@/lib/utils";
 import { AdminCategoryPill, AdminStatusBadge } from "../components/AdminBadges";
@@ -19,6 +20,7 @@ export interface AdminArticleRow {
   tag: string;
   authorId: string;
   authorName: string;
+  authorAvatar?: string;
   views: number;
   status: string;
   isFeatured: boolean;
@@ -521,7 +523,12 @@ export function ArticlesManagerClient({
                       <td className="px-4 py-3">
                         <AdminCategoryPill label={item.categoryLabel} slug={item.category} />
                       </td>
-                      <td className="px-4 py-3 text-xs font-medium text-text">{item.authorName}</td>
+                      <td className="px-4 py-3 text-xs font-medium text-text">
+                        <div className="flex items-center gap-2">
+                          <AuthorAvatar src={item.authorAvatar} name={item.authorName} size="xs" />
+                          <span>{item.authorName}</span>
+                        </div>
+                      </td>
                       <td className="px-4 py-3 text-xs font-semibold text-text">
                         {item.views.toLocaleString()}
                       </td>

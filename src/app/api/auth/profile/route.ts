@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import { authErrorResponse, requireSession } from "@/server/auth/guards";
 import { assertSameOrigin } from "@/server/auth/security";
@@ -7,6 +6,7 @@ import { toUserDto } from "@/server/auth/session";
 import { connectToDatabase } from "@/server/db/connect";
 import { UserModel } from "@/server/models";
 import { recordAuditLog } from "@/server/services/audit.service";
+import { invalidateContentTags } from "@/server/services/revalidate";
 
 const updateSelfProfileSchema = z.object({
   avatar: z.string().trim().max(500).optional(),
@@ -55,7 +55,7 @@ export async function PATCH(request: Request) {
       summary: `Updated self profile for "${doc.name}"`,
     });
 
-    revalidateTag("articles", "max");
+    invalidateContentTags({ authorSlug: doc.slug });
     return NextResponse.json({ user: toUserDto(doc) });
   } catch (error) {
     return authErrorResponse(error);

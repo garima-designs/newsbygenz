@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   AlertTriangle,
   Bell,
+  Camera,
   ChevronDown,
   ChevronRight,
   ClipboardList,
@@ -31,6 +32,7 @@ import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { cn } from "@/lib/utils";
 import type { UserDto } from "@/server/auth/session";
 import { AdminFeedbackProvider } from "./AdminToast";
+import { ProfilePhotoUploader } from "./ProfilePhotoUploader";
 
 interface AdminShellProps {
   user: UserDto;
@@ -92,6 +94,34 @@ export function AdminShell({ user, newEnquiriesCount, children }: AdminShellProp
   const router = useRouter();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [avatarOverride, setAvatarOverride] = useState<string | null>(null);
+  const currentAvatar = avatarOverride ?? user.avatar;
+  const [photoModalOpen, setPhotoModalOpen] = useState(false);
+  const [draftAvatar, setDraftAvatar] = useState(user.avatar);
+  const [savingPhoto, setSavingPhoto] = useState(false);
+  const [photoError, setPhotoError] = useState("");
+
+  async function saveSelfPhoto() {
+    setSavingPhoto(true);
+    setPhotoError("");
+    try {
+      const res = await fetch("/api/auth/profile", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ avatar: draftAvatar }),
+      });
+      if (!res.ok) {
+        const j = (await res.json().catch(() => ({}))) as { error?: string };
+        setPhotoError(j.error || "Could not save profile photo.");
+        return;
+      }
+      setAvatarOverride(draftAvatar);
+      setPhotoModalOpen(false);
+      router.refresh();
+    } finally {
+      setSavingPhoto(false);
+    }
+  }
 
   const visibleNav = NAV_ITEMS.filter((item) => {
     if (user.role === "author") {
@@ -172,7 +202,7 @@ export function AdminShell({ user, newEnquiriesCount, children }: AdminShellProp
         >
           <div className="flex min-w-0 items-center gap-2.5">
             <AuthorAvatar
-              src={user.avatar}
+              src={currentAvatar}
               name={user.name}
               size="sm"
               className="border-white/25"
@@ -280,20 +310,33 @@ export function AdminShell({ user, newEnquiriesCount, children }: AdminShellProp
                   aria-label="User menu"
                   className="flex items-center gap-1.5 rounded-pill border border-border bg-[var(--admin-card-subtle)] p-1 pr-2 text-xs font-semibold text-text"
                 >
-                  <AuthorAvatar src={user.avatar} name={user.name} size="xs" />
+                  <AuthorAvatar src={currentAvatar} name={user.name} size="xs" />
                   <ChevronDown className="h-3.5 w-3.5 text-muted" />
                 </button>
 
                 {menuOpen && (
-                  <div className="absolute right-0 mt-2 w-48 rounded-xl border border-border bg-[var(--admin-card)] p-1.5 shadow-glass">
+                  <div className="absolute right-0 mt-2 w-52 rounded-xl border border-border bg-[var(--admin-card)] p-1.5 shadow-glass">
                     <div className="border-b border-border px-3 py-2">
                       <p className="truncate text-xs font-semibold text-text">{user.name}</p>
                       <p className="truncate text-[11px] text-muted">{user.email}</p>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        setDraftAvatar(currentAvatar);
+                        setPhotoError("");
+                        setPhotoModalOpen(true);
+                      }}
+                      className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-text hover:bg-[var(--admin-card-subtle)]"
+                    >
+                      <Camera className="h-3.5 w-3.5" />
+                      <span>Change Profile Photo</span>
+                    </button>
                     <Link
                       href="/admin/settings"
                       onClick={() => setMenuOpen(false)}
-                      className="mt-1 flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-text hover:bg-[var(--admin-card-subtle)]"
+                      className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-text hover:bg-[var(--admin-card-subtle)]"
                     >
                       <Settings className="h-3.5 w-3.5" />
                       <span>Profile & Settings</span>
@@ -334,6 +377,60 @@ export function AdminShell({ user, newEnquiriesCount, children }: AdminShellProp
           </main>
         </div>
       </div>
+
+      {photoModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Update your profile photo"
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-bg/70 p-4 backdrop-blur-sm"
+        >
+          <div className="w-full max-w-md space-y-4 rounded-2xl border border-border bg-[var(--admin-card)] p-6 shadow-glass">
+            <div className="flex items-center justify-between border-b border-border pb-3">
+              <h2 className="font-heading text-lg font-bold text-text">Your Profile Photo</h2>
+              <button
+                type="button"
+                aria-label="Close"
+                onClick={() => setPhotoModalOpen(false)}
+                className="rounded-lg p-1 text-muted hover:text-text"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <ProfilePhotoUploader
+              value={draftAvatar}
+              name={user.name}
+              onChange={setDraftAvatar}
+              onError={setPhotoError}
+            />
+
+            {photoError && (
+              <p role="alert" className="text-xs font-semibold text-[var(--admin-status-red-text)]">
+                {photoError}
+              </p>
+            )}
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setPhotoModalOpen(false)}
+                className="rounded-xl border border-border px-4 py-2 text-xs font-semibold text-text"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={savingPhoto}
+                onClick={() => void saveSelfPhoto()}
+                className="rounded-xl bg-brand-blue px-4 py-2 text-xs font-semibold text-on-brand disabled:opacity-60"
+              >
+                {savingPhoto ? "Saving..." : "Save Photo"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </AdminFeedbackProvider>
   );
 }

@@ -7,7 +7,6 @@ import { cn } from "@/lib/utils";
 
 export function FooterStayUpdated({
   subscribeText,
-  subscribeUrl,
 }: {
   subscribeText?: string;
   subscribeUrl?: string;
@@ -58,8 +57,6 @@ export function FooterStayUpdated({
 
   const resolvedSubscribeLabel =
     subscribeText?.trim() && locale === "en" ? subscribeText.trim() : footer.subscribeCta;
-  const isExternalSubscribe =
-    Boolean(subscribeUrl?.trim()) && /^https?:\/\//i.test(subscribeUrl!.trim());
 
   return (
     <div className="space-y-4">
@@ -70,58 +67,47 @@ export function FooterStayUpdated({
         {footer.stayUpdatedBody}
       </p>
 
-      {isExternalSubscribe ? (
-        <a
-          href={subscribeUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="btn-press inline-flex min-h-11 items-center justify-center rounded-pill bg-brand-red px-5 py-2 font-heading text-sm font-bold text-brand-white shadow-card transition-opacity hover:opacity-95"
-        >
-          {resolvedSubscribeLabel}
-        </a>
-      ) : (
-        <form onSubmit={handleSubmit} className="space-y-2.5" noValidate>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <label htmlFor="footer-newsletter-email" className="sr-only">
-              {footer.emailAria}
-            </label>
-            <input
-              id="footer-newsletter-email"
-              type="email"
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                if (status !== "idle") setStatus("idle");
-              }}
-              placeholder={footer.emailPlaceholder}
-              className="focus:border-footer-link-hover min-h-11 flex-1 rounded-pill border border-footer-border bg-bg/10 px-4 text-sm text-footer-text placeholder:text-footer-muted/75 focus:outline-none"
-            />
-            <button
-              type="submit"
-              disabled={status === "submitting"}
-              className="btn-press inline-flex min-h-11 shrink-0 items-center justify-center rounded-pill bg-brand-red px-5 py-2 font-heading text-sm font-bold text-brand-white shadow-card transition-opacity hover:opacity-95 disabled:opacity-60"
-            >
-              {status === "submitting" ? footer.subscribing : resolvedSubscribeLabel}
-            </button>
-          </div>
-          {feedback && (
-            <p
-              role="status"
-              className={cn(
-                "text-xs font-medium",
-                status === "error" ? "text-brand-red" : "text-footer-hover"
-              )}
-            >
-              {feedback}
-            </p>
-          )}
-        </form>
-      )}
+      <form onSubmit={handleSubmit} className="space-y-2.5" noValidate>
+        <div className="flex flex-col gap-2 sm:flex-row lg:flex-col xl:flex-row">
+          <label htmlFor="footer-newsletter-email" className="sr-only">
+            {footer.emailAria}
+          </label>
+          <input
+            id="footer-newsletter-email"
+            type="email"
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (status !== "idle") setStatus("idle");
+            }}
+            placeholder={footer.emailPlaceholder}
+            className="min-h-11 min-w-0 flex-1 rounded-pill border border-footer-border bg-surface px-4 text-sm text-text placeholder:text-muted focus:border-footer-hover focus:outline-none dark:bg-surface-glass dark:text-footer-text dark:placeholder:text-footer-muted/75"
+          />
+          <button
+            type="submit"
+            disabled={status === "submitting"}
+            className="btn-press inline-flex min-h-11 shrink-0 items-center justify-center rounded-pill bg-brand-red px-5 py-2 font-heading text-sm font-bold text-brand-white shadow-card transition-opacity hover:opacity-95 disabled:opacity-60"
+          >
+            {status === "submitting" ? footer.subscribing : resolvedSubscribeLabel}
+          </button>
+        </div>
+        {feedback && (
+          <p
+            role="status"
+            className={cn(
+              "text-xs font-medium",
+              status === "error" ? "text-brand-red" : "text-footer-hover"
+            )}
+          >
+            {feedback}
+          </p>
+        )}
+      </form>
 
       <div>
         <Link
           href="/tips"
-          className="btn-press inline-flex min-h-10 items-center justify-center rounded-pill border border-footer-border px-4 py-1.5 font-heading text-xs font-bold tracking-wide text-footer-text transition-colors hover:border-footer-hover hover:text-footer-hover motion-reduce:transition-none"
+          className="btn-press inline-flex min-h-10 items-center justify-center rounded-pill border border-footer-border bg-surface/60 px-4 py-1.5 font-heading text-xs font-bold tracking-wide text-footer-text transition-colors hover:border-footer-hover hover:text-footer-hover motion-reduce:transition-none dark:bg-transparent"
         >
           {footer.sendTipCta}
         </Link>

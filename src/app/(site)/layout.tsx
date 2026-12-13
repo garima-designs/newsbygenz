@@ -6,6 +6,7 @@ import { CategoryNav } from "@/components/layout/CategoryNav";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { LanguageNoticeBanner } from "@/components/layout/LanguageNoticeBanner";
+import { LocaleMain } from "@/components/layout/LocaleMain";
 import { RouteTransitionController } from "@/components/providers/RouteTransitionController";
 import { SiteSettingsProvider } from "@/components/providers/SiteSettingsContext";
 import { LocaleProvider } from "@/i18n/context";
@@ -19,7 +20,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
     getCachedActiveCategories(),
   ]);
   const navCategories = activeCategories.filter((c) => c.showInNav !== false);
-  const locale = await getRequestLocale(siteSettings.defaultLanguage);
+  const locale = await getRequestLocale("en");
   const messages = getMessages(locale);
 
   const safeGaId = /^G-[A-Z0-9]{6,20}$/i.test(siteSettings.analyticsId?.trim() || "")
@@ -99,9 +100,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
             <CategoryNav />
             <LanguageNoticeBanner />
             <RouteTransitionController />
-            <main id="main" className="flex-1 overflow-x-clip">
-              {children}
-            </main>
+            <LocaleMain>{children}</LocaleMain>
             <Footer locale={locale} siteSettings={siteSettings} navCategories={navCategories} />
             <BackToTopButton />
           </>

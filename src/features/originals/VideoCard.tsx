@@ -99,9 +99,8 @@ export function VideoCard({ video }: VideoCardProps) {
         <span className="relative z-20 flex h-full flex-col justify-end p-4 sm:p-5 md:p-6">
           <span className="mb-2 flex items-center gap-2 transition-transform duration-300 ease-[var(--ease-out)] group-hover:-translate-y-1 sm:mb-3 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0">
             <span
-              className={`rounded-md bg-pill-red-bg px-2.5 py-1 font-heading text-[11px] font-bold tracking-[0.06em] text-pill-red-text sm:px-3 ${
-                /[\u0900-\u097F]/.test(localizedVideo.tag) ? "normal-case" : "uppercase"
-              }`}
+              className={`rounded-md bg-pill-red-bg px-2.5 py-1 font-heading text-[11px] font-bold tracking-[0.06em] text-pill-red-text sm:px-3 ${/[\u0900-\u097F]/.test(localizedVideo.tag) ? "normal-case" : "uppercase"
+                }`}
             >
               {localizedVideo.tag}
             </span>
@@ -113,11 +112,10 @@ export function VideoCard({ video }: VideoCardProps) {
           </span>
 
           <span
-            className={`border-l-4 border-brand-red py-[0.06em] pl-3 font-heading text-[19px] font-bold text-brand-white sm:pl-3.5 sm:text-[24px] lg:text-[26px] ${
-              locale === "hi" || /[\u0900-\u097F]/.test(localizedVideo.title)
-                ? "leading-[1.45]"
-                : "leading-[1.2]"
-            }`}
+            className={`border-l-4 border-brand-red py-[0.06em] pl-3 font-heading text-[19px] font-bold text-brand-white sm:pl-3.5 sm:text-[24px] lg:text-[26px] ${locale === "hi" || /[\u0900-\u097F]/.test(localizedVideo.title)
+              ? "leading-[1.45]"
+              : "leading-[1.2]"
+              }`}
           >
             {localizedVideo.title}
           </span>
