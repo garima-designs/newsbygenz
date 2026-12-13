@@ -6,6 +6,7 @@ export * from "./types";
 export * from "./chunking";
 export * from "./google.provider";
 export * from "./budget";
+export * from "./html";
 export * from "./pipeline";
 
 export async function getTranslationServiceStatus(): Promise<TranslationProviderStatus> {

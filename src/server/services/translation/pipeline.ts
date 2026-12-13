@@ -14,6 +14,7 @@ import {
   recordTranslationAuditEntry,
 } from "./budget";
 import { getTranslationProvider } from "./google.provider";
+import { translateHtmlDocumentSafely, translateTextFieldsSafely } from "./html";
 import type { TranslationLocale } from "./types";
 
 export interface LanguageBundleSnapshot {
@@ -297,33 +298,11 @@ export function markTranslationPendingOnDoc(
 async function translatePlainTexts(
   texts: string[],
   source: TranslationLocale,
-  target: TranslationLocale
+  target: TranslationLocale,
+  glossary: string[] = []
 ): Promise<{ translations: string[]; characters: number }> {
   const provider = getTranslationProvider();
-  if (!provider.isConfigured()) {
-    return { translations: texts, characters: 0 };
-  }
-  const nonEmptyIndices: number[] = [];
-  const nonEmptyTexts: string[] = [];
-  for (let i = 0; i < texts.length; i += 1) {
-    if (texts[i]?.trim()) {
-      nonEmptyIndices.push(i);
-      nonEmptyTexts.push(texts[i]!);
-    }
-  }
-  if (nonEmptyTexts.length === 0) {
-    return { translations: [...texts], characters: 0 };
-  }
-  const result = await provider.translateBatch(nonEmptyTexts, {
-    source,
-    target,
-    format: "text",
-  });
-  const out = [...texts];
-  for (let idx = 0; idx < nonEmptyIndices.length; idx += 1) {
-    out[nonEmptyIndices[idx]!] = result.translations[idx] ?? nonEmptyTexts[idx]!;
-  }
-  return { translations: out, characters: result.characters };
+  return translateTextFieldsSafely(texts, { provider, source, target, glossary });
 }
 
 export async function translateTaxonomyAndAuthorIfEmpty(params: {
@@ -452,15 +431,13 @@ export async function runArticleTranslationById(
       (async (
         rawHtml: string,
         cfg: { source: TranslationLocale; target: TranslationLocale; glossary: string[] }
-      ) => {
-        if (!rawHtml.trim()) return { html: "", characters: 0 };
-        const res = await provider.translateBatch([rawHtml], {
+      ) =>
+        translateHtmlDocumentSafely(rawHtml, {
+          provider,
           source: cfg.source,
           target: cfg.target,
-          format: "html",
-        });
-        return { html: res.translations[0] ?? rawHtml, characters: res.characters };
-      });
+          glossary: cfg.glossary,
+        }));
 
     const plainInputs = [
       sourceBundle.title,
@@ -474,7 +451,7 @@ export async function runArticleTranslationById(
     ];
 
     const [plainRes, bodyRes] = await Promise.all([
-      translatePlainTexts(plainInputs, sourceLang, targetLang),
+      translatePlainTexts(plainInputs, sourceLang, targetLang, glossary),
       htmlFn(sourceBundle.body, { source: sourceLang, target: targetLang, glossary }),
     ]);
 
