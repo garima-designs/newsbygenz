@@ -300,9 +300,9 @@ export function ArticleEditorClient({
           : undefined,
       thumbnail: form.thumbnailSrc?.trim()
         ? {
-            src: form.thumbnailSrc.trim(),
-            alt: enDerivedAlt,
-          }
+          src: form.thumbnailSrc.trim(),
+          alt: enDerivedAlt,
+        }
         : undefined,
       featuredOrder: form.isFeatured ? Math.max(1, form.featuredOrder || 1) : 0,
     };
@@ -350,37 +350,37 @@ export function ArticleEditorClient({
 
     const serverTimer = canServerAutosave
       ? setTimeout(async () => {
-          if (savingRef.current || autosaveInFlightRef.current || !form.id) return;
-          autosaveInFlightRef.current = true;
-          const controller = new AbortController();
-          autosaveAbortRef.current = controller;
-          try {
-            const payload = buildSavePayload(
-              "draft",
-              form.reviewRequested ?? false,
-              null,
-              undefined,
-              true
-            );
-            const res = await fetch(`/api/admin/articles/${form.id}`, {
-              method: "PATCH",
-              headers: { "content-type": "application/json" },
-              body: JSON.stringify(payload),
-              signal: controller.signal,
-            });
-            if (res.ok) {
-              setDirty(false);
-              setAutosaveStatus(`Autosaved at ${new Date().toLocaleTimeString()}`);
-            }
-          } catch {
-            // Silent ignore on abort / transient background autosave
-          } finally {
-            autosaveInFlightRef.current = false;
-            if (autosaveAbortRef.current === controller) {
-              autosaveAbortRef.current = null;
-            }
+        if (savingRef.current || autosaveInFlightRef.current || !form.id) return;
+        autosaveInFlightRef.current = true;
+        const controller = new AbortController();
+        autosaveAbortRef.current = controller;
+        try {
+          const payload = buildSavePayload(
+            "draft",
+            form.reviewRequested ?? false,
+            null,
+            undefined,
+            true
+          );
+          const res = await fetch(`/api/admin/articles/${form.id}`, {
+            method: "PATCH",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(payload),
+            signal: controller.signal,
+          });
+          if (res.ok) {
+            setDirty(false);
+            setAutosaveStatus(`Autosaved at ${new Date().toLocaleTimeString()}`);
           }
-        }, 3500)
+        } catch {
+          // Silent ignore on abort / transient background autosave
+        } finally {
+          autosaveInFlightRef.current = false;
+          if (autosaveAbortRef.current === controller) {
+            autosaveAbortRef.current = null;
+          }
+        }
+      }, 3500)
       : undefined;
 
     return () => {
@@ -739,13 +739,13 @@ export function ArticleEditorClient({
         const a = json.article;
         const hiMeta = a.translations?.hi as
           | (EditorTranslationLangMeta & {
-              heroHighlight?: string;
-              keyPoints?: string[];
-              coverAlt?: string;
-              coverCaption?: string;
-              seoTitle?: string;
-              seoDescription?: string;
-            })
+            heroHighlight?: string;
+            keyPoints?: string[];
+            coverAlt?: string;
+            coverCaption?: string;
+            seoTitle?: string;
+            seoDescription?: string;
+          })
           | undefined;
         setForm((prev) => ({
           ...prev,
@@ -762,18 +762,18 @@ export function ArticleEditorClient({
           heroImage:
             params.targetLang === "en" && a.heroImage
               ? {
-                  ...prev.heroImage,
-                  caption: a.heroImage.caption ?? prev.heroImage.caption,
-                  alt: a.heroImage.alt ?? prev.heroImage.alt,
-                }
+                ...prev.heroImage,
+                caption: a.heroImage.caption ?? prev.heroImage.caption,
+                alt: a.heroImage.alt ?? prev.heroImage.alt,
+              }
               : prev.heroImage,
           seo:
             params.targetLang === "en" && a.seo
               ? {
-                  ...prev.seo,
-                  title: a.seo.title ?? prev.seo.title,
-                  description: a.seo.description ?? prev.seo.description,
-                }
+                ...prev.seo,
+                title: a.seo.title ?? prev.seo.title,
+                description: a.seo.description ?? prev.seo.description,
+              }
               : prev.seo,
           titleHi: params.targetLang === "hi" && a.titleHi !== undefined ? a.titleHi : prev.titleHi,
           excerptHi:
@@ -786,14 +786,14 @@ export function ArticleEditorClient({
           translationsHi:
             params.targetLang === "hi" && hiMeta
               ? {
-                  heroHighlight: hiMeta.heroHighlight ?? prev.translationsHi?.heroHighlight ?? "",
-                  keyPoints: hiMeta.keyPoints ?? prev.translationsHi?.keyPoints ?? [],
-                  coverAlt: hiMeta.coverAlt ?? prev.translationsHi?.coverAlt ?? "",
-                  coverCaption: hiMeta.coverCaption ?? prev.translationsHi?.coverCaption ?? "",
-                  seoTitle: hiMeta.seoTitle ?? prev.translationsHi?.seoTitle ?? "",
-                  seoDescription:
-                    hiMeta.seoDescription ?? prev.translationsHi?.seoDescription ?? "",
-                }
+                heroHighlight: hiMeta.heroHighlight ?? prev.translationsHi?.heroHighlight ?? "",
+                keyPoints: hiMeta.keyPoints ?? prev.translationsHi?.keyPoints ?? [],
+                coverAlt: hiMeta.coverAlt ?? prev.translationsHi?.coverAlt ?? "",
+                coverCaption: hiMeta.coverCaption ?? prev.translationsHi?.coverCaption ?? "",
+                seoTitle: hiMeta.seoTitle ?? prev.translationsHi?.seoTitle ?? "",
+                seoDescription:
+                  hiMeta.seoDescription ?? prev.translationsHi?.seoDescription ?? "",
+              }
               : prev.translationsHi,
           translationJob: a.translationJob ?? prev.translationJob,
           translationMeta: {
@@ -1775,7 +1775,7 @@ export function ArticleEditorClient({
                 className={cn(
                   "space-y-4",
                   editorLangTab === "stacked" &&
-                    "border-t-2 border-dashed border-border pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6",
+                  "border-t-2 border-dashed border-border pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6",
                   !(editorLangTab === "hi" || editorLangTab === "stacked") && "hidden"
                 )}
               >
@@ -3020,13 +3020,13 @@ export function ArticleEditorClient({
             pullQuoteHi: restored.translationsHi?.pullQuote ?? prev.pullQuoteHi,
             translationsHi: restored.translationsHi
               ? {
-                  heroHighlight: restored.translationsHi.heroHighlight ?? "",
-                  keyPoints: restored.translationsHi.keyPoints ?? [],
-                  coverAlt: restored.translationsHi.coverAlt ?? "",
-                  coverCaption: restored.translationsHi.coverCaption ?? "",
-                  seoTitle: restored.translationsHi.seoTitle ?? "",
-                  seoDescription: restored.translationsHi.seoDescription ?? "",
-                }
+                heroHighlight: restored.translationsHi.heroHighlight ?? "",
+                keyPoints: restored.translationsHi.keyPoints ?? [],
+                coverAlt: restored.translationsHi.coverAlt ?? "",
+                coverCaption: restored.translationsHi.coverCaption ?? "",
+                seoTitle: restored.translationsHi.seoTitle ?? "",
+                seoDescription: restored.translationsHi.seoDescription ?? "",
+              }
               : prev.translationsHi,
           }));
           setDirty(false);
