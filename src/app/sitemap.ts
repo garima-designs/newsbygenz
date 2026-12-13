@@ -2,18 +2,20 @@ import type { MetadataRoute } from "next";
 import { connection } from "next/server";
 import { hasEnglishTranslation, hasHindiTranslation } from "@/i18n/localized";
 import { SITE_CONFIG } from "@/lib/site.config";
-import * as cachedContent from "@/services/cachedContent";
+import {
+  getCachedActiveCategories,
+  getCachedLatestArticles,
+  getCachedSiteSettings,
+} from "@/services/cachedContent";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (process.env.NODE_ENV !== "test") {
     await connection();
   }
   const [articles, categories, siteSettings] = await Promise.all([
-    cachedContent.getCachedLatestArticles(200),
-    cachedContent.getCachedActiveCategories(),
-    typeof cachedContent.getCachedSiteSettings === "function"
-      ? cachedContent.getCachedSiteSettings().catch(() => null)
-      : Promise.resolve(null),
+    getCachedLatestArticles(200),
+    getCachedActiveCategories(),
+    getCachedSiteSettings().catch(() => null),
   ]);
   const indexAutoTranslated = Boolean(siteSettings?.translation?.indexAutoTranslated);
   const now = new Date();

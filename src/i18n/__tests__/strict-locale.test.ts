@@ -197,6 +197,9 @@ describe("Phase 1: Strict EN / HI public filtering across all listings", () => {
       getCachedActiveCategories: async () => [
         { id: "politiq", slug: "politiq", label: "PolitiQ", description: "desc" },
       ],
+      getCachedSiteSettings: async () => ({
+        translation: { indexAutoTranslated: false },
+      }),
     }));
 
     const { default: sitemap } = await import("@/app/sitemap");
