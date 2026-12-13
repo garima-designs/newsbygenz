@@ -71,7 +71,7 @@ export function HeroSideCards({ articles }: HeroSideCardsProps) {
   return (
     <aside
       aria-label={messages.hero.sideAria}
-      className="w-full shrink-0 lg:w-[clamp(360px,30%,480px)]"
+      className="w-full shrink-0 lg:flex lg:min-h-0 lg:w-[clamp(360px,30%,480px)] lg:flex-col lg:justify-start"
     >
       {/* Mobile <768px: vertical list of compact horizontal cards */}
       <div className="flex flex-col gap-[var(--space-4)] md:hidden">
@@ -80,14 +80,14 @@ export function HeroSideCards({ articles }: HeroSideCardsProps) {
         ))}
       </div>
 
-      {/* Tablet 768-1023px (2-col grid) & Desktop >=1024px (vertical stack: 1 large + 2 compact) */}
-      <div className="hidden gap-[var(--space-4)] md:grid md:grid-cols-2 lg:flex lg:flex-col">
+      {/* Tablet 768-1023px (2-col grid) & Desktop >=1024px (vertical stack: 1 large + 1-2 compact based on height) */}
+      <div className="hidden gap-[var(--space-3)] md:grid md:grid-cols-2 lg:flex lg:min-h-0 lg:flex-col lg:gap-[var(--space-3)] 2xl:gap-[var(--space-4)]">
         {leadArticle && localizedLead && (
           <Link
             href={`/article/${leadArticle.slug}`}
             className="group block rounded-[var(--radius-card)] border border-border bg-surface-glass p-[var(--space-3)] shadow-glass backdrop-blur-glass transition-[transform,box-shadow,background-color,border-color] duration-200 ease-[var(--ease-out)] hover:-translate-y-[3px] hover:border-border-strong hover:bg-surface-glass-strong active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0 md:col-span-2 lg:col-span-1 2xl:p-[var(--space-4)]"
           >
-            <div className="relative aspect-video w-full overflow-hidden rounded-[var(--radius-thumb)] bg-surface">
+            <div className="relative aspect-video w-full overflow-hidden rounded-[var(--radius-thumb)] bg-surface lg:aspect-auto lg:h-[clamp(140px,22svh,220px)]">
               <SafeImage
                 src={leadArticle.thumbnail.src}
                 alt={leadArticle.thumbnail.alt}
@@ -119,8 +119,12 @@ export function HeroSideCards({ articles }: HeroSideCardsProps) {
           </Link>
         )}
 
-        {restArticles.map((article) => (
-          <CompactSideCard key={article.id} article={article} />
+        {restArticles.map((article, idx) => (
+          <CompactSideCard
+            key={article.id}
+            article={article}
+            className={idx >= 1 ? "lg:[@media(max-height:799px)]:hidden" : undefined}
+          />
         ))}
       </div>
     </aside>

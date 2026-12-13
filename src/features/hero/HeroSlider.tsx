@@ -103,8 +103,8 @@ export function HeroSlider({
     derived.sideArticles.length > 0
       ? derived.sideArticles
       : filterArticlesForLocale(legacySideArticles ?? [], locale)
-        .filter((item) => item.id !== activeSlide.id)
-        .slice(0, 3);
+          .filter((item) => item.id !== activeSlide.id)
+          .slice(0, 3);
   const activeLocalized = localized(activeSlide, locale);
   const hasSideRail = resolvedSideArticles.length > 0;
 
@@ -114,7 +114,7 @@ export function HeroSlider({
       aria-label={messages.hero.carouselAria}
       tabIndex={0}
       {...containerProps}
-      className="relative overflow-hidden bg-[var(--hero-bg)] pt-[var(--space-4)] pb-[var(--space-6)] focus:outline-none md:pt-[var(--space-4)] lg:flex lg:h-[clamp(560px,calc(100svh-var(--header-nav-height)),820px)] lg:min-h-[560px] lg:flex-col lg:justify-center lg:py-[var(--space-2)] 2xl:py-[var(--space-4)]"
+      className="relative overflow-hidden bg-[var(--hero-bg)] pt-[var(--space-4)] pb-[var(--space-6)] focus:outline-none md:pt-[var(--space-4)] lg:flex lg:h-[clamp(560px,calc(100svh-var(--header-nav-height)),820px)] lg:min-h-[560px] lg:flex-col lg:py-[var(--space-4)]"
     >
       {/* Single Responsive Hero Background behind Hero */}
       <HeroBackground slides={slides} activeIndex={safeIndex} nextIndex={nextIndex} />
@@ -129,11 +129,11 @@ export function HeroSlider({
       </p>
 
       {/* Main Hero Grid */}
-      <Container className="relative z-30 -mt-8 flex flex-1 flex-col justify-center gap-[var(--space-5)] md:-mt-10 lg:mt-0 lg:flex-row lg:items-center lg:justify-between lg:gap-[var(--space-8)]">
+      <Container className="relative z-30 flex min-h-0 flex-1 flex-col justify-center gap-[var(--space-5)] lg:flex-row lg:items-stretch lg:justify-between lg:gap-[var(--space-8)]">
         {/* Left Column: Story Content + Pagination + balanced Next Preview */}
         <div
           className={cn(
-            "flex min-w-0 flex-col justify-center gap-[var(--space-6)] lg:shrink-0",
+            "flex min-h-0 min-w-0 flex-col justify-center gap-[var(--space-5)] lg:shrink-0 lg:gap-[var(--space-6)]",
             hasSideRail ? "lg:w-[42%] lg:max-w-[42%]" : "max-w-3xl lg:w-[54%]"
           )}
         >
