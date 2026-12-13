@@ -2,25 +2,20 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
 import { Container } from "@/components/ui/Container";
 import { HomeIcon } from "@/components/ui/HomeIcon";
-import { getPillClassName } from "@/components/ui/Pill";
 import { useLocale, useMessages } from "@/i18n/context";
 import { CATEGORIES, resolveCategoryDisplayName } from "@/lib/categories.config";
 import { getPrimaryNavItems, isNavItemActive, triggerHomeReset } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import type { CategorySlug } from "@/types";
 
-const BASE_INDICATOR_WIDTH = 100;
-
-interface PillIndicatorState {
+interface NavIndicatorState {
   ready: boolean;
   x: number;
-  scaleX: number;
-  height: number;
-  top: number;
+  width: number;
 }
 
 export function CategoryNav() {
@@ -29,12 +24,11 @@ export function CategoryNav() {
   const messages = useMessages();
   const { settings, navCategories, activeArticleCategory } = useSiteSettings();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const [indicator, setIndicator] = useState<PillIndicatorState>({
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [indicator, setIndicator] = useState<NavIndicatorState>({
     ready: false,
     x: 0,
-    scaleX: 1,
-    height: 36,
-    top: 0,
+    width: 0,
   });
 
   const orderedCategories = (
@@ -65,6 +59,10 @@ export function CategoryNav() {
 
   const navItems = [...baseNavItems, ...extraCustomItems];
   const distributeEvenly = navItems.length <= 8;
+  const navKey = navItems.map((n) => `${n.id}:${n.label}`).join("|");
+  const activeIndex = navItems.findIndex((item) =>
+    isNavItemActive(pathname, item.href, activeArticleCategory)
+  );
   const [fadeEdges, setFadeEdges] = useState<{ left: boolean; right: boolean }>({
     left: false,
     right: false,
@@ -90,17 +88,16 @@ export function CategoryNav() {
       updateOverflowMask();
       const activeChip = target.querySelector<HTMLElement>('[aria-current="page"]');
       if (!activeChip) {
-        setIndicator((prev) => ({ ...prev, ready: false }));
+        setIndicator((prev) => (prev.ready ? { ...prev, ready: false } : prev));
         return;
       }
 
-      setIndicator({
-        ready: true,
-        x: activeChip.offsetLeft,
-        scaleX: activeChip.offsetWidth / BASE_INDICATOR_WIDTH,
-        height: activeChip.offsetHeight,
-        top: activeChip.offsetTop,
-      });
+      const cell = activeChip.parentElement;
+      const x = cell ? cell.offsetLeft + activeChip.offsetLeft : activeChip.offsetLeft;
+      const width = activeChip.offsetWidth;
+      setIndicator((prev) =>
+        prev.ready && prev.x === x && prev.width === width ? prev : { ready: true, x, width }
+      );
     }
 
     measureActive();
@@ -135,7 +132,7 @@ export function CategoryNav() {
       container.removeEventListener("scroll", updateOverflowMask);
       window.removeEventListener("resize", measureActive);
     };
-  }, [pathname, locale, navItems.length, activeArticleCategory]);
+  }, [pathname, locale, navKey, activeArticleCategory]);
 
   const maskGradient =
     fadeEdges.left && fadeEdges.right
@@ -150,45 +147,64 @@ export function CategoryNav() {
     <Container
       as="nav"
       aria-label={messages.header.primaryNavAria}
-      className="relative z-[var(--z-nav)] mt-[var(--space-2)] mb-[var(--space-2)]"
+      className="relative z-[var(--z-nav)] mt-[var(--space-2)] mb-[var(--space-4)]"
     >
-      <div className="w-full rounded-pill border border-border bg-surface-glass shadow-glass backdrop-blur-glass md:p-[var(--space-2)]">
+      <div className="h-16 w-full rounded-[18px] border border-border bg-surface-glass p-[6px] shadow-glass backdrop-blur-glass">
         <div
           ref={scrollContainerRef}
+          onMouseLeave={() => setHoveredIndex(null)}
           style={
             maskGradient ? { maskImage: maskGradient, WebkitMaskImage: maskGradient } : undefined
           }
           className={cn(
-            "no-scrollbar relative flex w-full snap-x snap-proximity scroll-px-4 items-center gap-[var(--space-2)] overflow-x-auto px-[var(--space-3)] py-[var(--space-1)] md:scroll-px-2 md:px-[var(--space-2)] md:py-0",
-            distributeEvenly ? "justify-start lg:justify-between lg:gap-0 lg:px-1" : "justify-start"
+            "no-scrollbar relative flex h-full w-full snap-x snap-proximity scroll-px-4 items-center gap-0 overflow-x-auto",
+            distributeEvenly &&
+              "lg:grid lg:auto-cols-fr lg:grid-flow-col lg:items-center lg:overflow-visible"
           )}
         >
-          {/* Sliding active-pill indicator animated exclusively with GPU transform */}
+          {/* Animated active box (12px radius, inset 6px vertically via bar padding & 8px horizontally per cell) */}
           {indicator.ready && (
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute left-0 rounded-pill bg-brand-blue shadow-card transition-transform duration-[250ms] ease-out will-change-transform motion-reduce:transition-none"
+              className="pointer-events-none absolute top-0 left-0 z-0 h-full rounded-[12px] border border-[var(--nav-active-border)] bg-[var(--nav-active-bg)] transition-[transform,width] duration-[260ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[transform,width] motion-reduce:transition-none"
               style={{
-                top: `${indicator.top}px`,
-                width: `${BASE_INDICATOR_WIDTH}px`,
-                height: `${indicator.height}px`,
-                transformOrigin: "left center",
-                transform: `translate3d(${indicator.x}px, 0, 0) scaleX(${indicator.scaleX})`,
+                width: `${indicator.width}px`,
+                transform: `translate3d(${indicator.x}px, 0, 0)`,
               }}
-            />
+            >
+              <span className="absolute bottom-0 left-1/2 h-[3px] w-6 -translate-x-1/2 rounded-full bg-brand-red" />
+            </span>
           )}
 
           {navItems.map((item, index) => {
-            const isActive = isNavItemActive(pathname, item.href, activeArticleCategory);
+            const isActive = index === activeIndex;
             const isOverlayActive = isActive && !indicator.ready;
+            const hideSeparator =
+              (activeIndex !== -1 && (activeIndex === index || activeIndex === index - 1)) ||
+              (hoveredIndex !== null && (hoveredIndex === index || hoveredIndex === index - 1));
 
             return (
-              <Fragment key={item.id}>
+              <div
+                key={item.id}
+                className={cn(
+                  "relative flex h-full min-w-0 shrink-0 snap-start items-center px-2",
+                  distributeEvenly && "lg:shrink"
+                )}
+              >
                 {index > 0 && (
-                  <span aria-hidden="true" className="h-4 w-px shrink-0 bg-border-strong/75" />
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "pointer-events-none absolute top-1/2 left-0 h-[18px] w-px -translate-x-1/2 -translate-y-1/2 bg-muted/40 transition-opacity duration-150 motion-reduce:transition-none",
+                      hideSeparator && "opacity-0"
+                    )}
+                  />
                 )}
                 <Link
                   href={item.href}
+                  onMouseEnter={() => setHoveredIndex(index)}
+                  onFocus={() => setHoveredIndex(index)}
+                  onBlur={() => setHoveredIndex((prev) => (prev === index ? null : prev))}
                   onClick={(event) => {
                     if (item.isHome) {
                       triggerHomeReset(pathname, event);
@@ -197,23 +213,26 @@ export function CategoryNav() {
                   aria-current={isActive ? "page" : undefined}
                   style={{ "--nav-index": index } as CSSProperties}
                   className={cn(
-                    getPillClassName(
-                      isOverlayActive ? "blue" : "glass",
-                      "md",
-                      "intro-nav-pill btn-press relative z-10 inline-flex h-10 shrink-0 snap-start items-center justify-center gap-1.5 px-[var(--space-3)] py-0 leading-none whitespace-nowrap transition-[background-color,color,transform] duration-200 ease-out focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:outline-none motion-reduce:transition-none motion-reduce:hover:translate-y-0"
-                    ),
-                    distributeEvenly && "lg:flex-1 lg:basis-0 lg:justify-center lg:text-center",
-                    locale === "hi" && "leading-[1.45] tracking-normal",
-                    !isOverlayActive &&
-                      "border-transparent bg-transparent shadow-none backdrop-blur-none",
-                    !isActive && "hover:-translate-y-px hover:bg-surface-muted/75",
-                    isActive && "!text-on-brand"
+                    "intro-nav-pill btn-press relative z-10 inline-flex h-full w-full items-center justify-center rounded-[12px] px-3 text-center font-heading text-[13px] font-bold tracking-[0.01em] whitespace-nowrap transition-[background-color,color,transform] duration-200 ease-out focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:outline-none motion-reduce:transition-none motion-reduce:hover:translate-y-0 lg:px-2 xl:text-[14px]",
+                    item.isHome && "gap-2",
+                    locale === "hi" && "leading-[1.45] font-semibold tracking-normal",
+                    isActive
+                      ? "text-[var(--nav-active-text)]"
+                      : "text-text hover:-translate-y-px hover:bg-[var(--nav-hover-bg)]",
+                    isOverlayActive &&
+                      "border border-[var(--nav-active-border)] bg-[var(--nav-active-bg)]"
                   )}
                 >
-                  {item.isHome && <HomeIcon className="h-4 w-4 shrink-0" />}
+                  {item.isHome && <HomeIcon className="h-[18px] w-[18px] shrink-0" />}
                   <span>{item.label}</span>
+                  {isOverlayActive && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute bottom-0 left-1/2 h-[3px] w-6 -translate-x-1/2 rounded-full bg-brand-red"
+                    />
+                  )}
                 </Link>
-              </Fragment>
+              </div>
             );
           })}
         </div>

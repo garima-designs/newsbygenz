@@ -548,8 +548,8 @@ export function MobileDrawer({
                     "group relative flex min-h-11 items-center justify-between gap-[var(--space-3)] rounded-[var(--radius-control)] px-[var(--space-3)] py-1 font-heading text-[14.5px] font-semibold transition-[background-color,color,transform] duration-200 ease-out focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100",
                     isHindi && "leading-[1.45] tracking-normal",
                     isActive
-                      ? "bg-brand-blue/12 font-bold text-brand-blue dark:bg-brand-blue/25 dark:text-on-brand"
-                      : "text-text hover:bg-surface-muted/70"
+                      ? "border border-[var(--nav-active-border)] bg-[var(--nav-active-bg)] font-bold text-[var(--nav-active-text)]"
+                      : "text-text hover:bg-[var(--nav-hover-bg)]"
                   )}
                 >
                   <span className="flex min-w-0 items-center gap-[var(--space-3)]">
@@ -598,8 +598,8 @@ export function MobileDrawer({
                 "group relative flex min-h-11 items-center justify-between gap-[var(--space-3)] rounded-[var(--radius-control)] px-[var(--space-3)] py-1 font-heading text-[14.5px] font-semibold transition-[background-color,color,transform] duration-200 ease-out focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100",
                 isHindi && "leading-[1.45] tracking-normal",
                 isNavItemActive(pathname, "/about")
-                  ? "bg-brand-blue/12 font-bold text-brand-blue dark:bg-brand-blue/25 dark:text-on-brand"
-                  : "text-text hover:bg-surface-muted/70"
+                  ? "border border-[var(--nav-active-border)] bg-[var(--nav-active-bg)] font-bold text-[var(--nav-active-text)]"
+                  : "text-text hover:bg-[var(--nav-hover-bg)]"
               )}
             >
               <span className="flex min-w-0 items-center gap-[var(--space-3)]">

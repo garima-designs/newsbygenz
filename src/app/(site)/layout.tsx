@@ -57,7 +57,7 @@ function HeaderSkeleton() {
         aria-hidden="true"
         className="relative z-[var(--z-nav)] mt-[var(--space-2)] mb-[var(--space-4)]"
       >
-        <div className="skeleton-shimmer h-16 w-full rounded-pill border border-border bg-surface-glass" />
+        <div className="skeleton-shimmer h-16 w-full rounded-[18px] border border-border bg-surface-glass" />
       </Container>
     </>
   );

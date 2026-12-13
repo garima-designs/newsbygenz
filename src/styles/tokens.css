@@ -57,6 +57,12 @@
   --pill-red-bg: #c8141c;
   --pill-red-text: #ffffff;
 
+  /* Section Navigation Bar */
+  --nav-active-bg: rgba(30, 58, 138, 0.1);
+  --nav-active-border: rgba(30, 58, 138, 0.35);
+  --nav-active-text: #1e3a8a;
+  --nav-hover-bg: rgba(30, 58, 138, 0.06);
+
   /* Footer Surface (theme-aware: soft light surface in Light mode, deep navy in Dark mode) */
   --footer-bg: #f4f7fc;
   --footer-text: #0b1220;
@@ -238,6 +244,12 @@
   --pill-red-bg: #c8141c;
   --pill-red-text: #ffffff;
 
+  /* Section Navigation Bar */
+  --nav-active-bg: rgba(59, 91, 219, 0.25);
+  --nav-active-border: rgba(59, 91, 219, 0.35);
+  --nav-active-text: #ffffff;
+  --nav-hover-bg: rgba(255, 255, 255, 0.06);
+
   /* Footer Surface (Dark theme deep navy) */
   --footer-bg: #081229;
   --footer-text: #f8fafc;
@@ -335,6 +347,10 @@
     --border: rgba(255, 255, 255, 0.14);
     --border-strong: rgba(255, 255, 255, 0.28);
     --ring: #5b82e5;
+    --nav-active-bg: rgba(59, 91, 219, 0.25);
+    --nav-active-border: rgba(59, 91, 219, 0.35);
+    --nav-active-text: #ffffff;
+    --nav-hover-bg: rgba(255, 255, 255, 0.06);
     --footer-bg: #081229;
     --footer-text: #f8fafc;
     --footer-muted: rgba(248, 250, 252, 0.78);
