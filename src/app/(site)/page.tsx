@@ -62,7 +62,7 @@ function renderSection(section: DynamicHomeSection) {
           categoryDoc={section.category}
           prefetchedArticles={section.articles}
           pillVariant={section.pillVariant}
-          limit={6}
+          limit={4}
           viewAllHref={`/${section.category.slug}`}
           tone={section.tone}
         />
@@ -94,7 +94,7 @@ async function OrderedHomeContent() {
     activeCategories
       .filter((cat) => cat.showOnHomepage !== false)
       .map(
-        async (cat) => [cat.slug, await getCachedCategoryArticles(cat.slug, 6, 0, locale)] as const
+        async (cat) => [cat.slug, await getCachedCategoryArticles(cat.slug, 4, 0, locale)] as const
       )
   );
   const categoryArticlesBySlug = Object.fromEntries(categoryEntries);

@@ -20,6 +20,7 @@ interface ArticleCarouselSectionProps {
   pillMode: "category" | "tag";
   pillVariant?: ArticlePillVariant;
   tone?: "base" | "elevated";
+  mode?: "carousel" | "grid";
   actionHref?: string;
   actionLabel?: string;
 }
@@ -32,6 +33,7 @@ export function ArticleCarouselSection({
   pillMode,
   pillVariant = "white-blue",
   tone = "base",
+  mode = "carousel",
   actionHref,
   actionLabel,
 }: ArticleCarouselSectionProps) {
@@ -39,8 +41,16 @@ export function ArticleCarouselSection({
   const messages = useMessages();
   const { activeCategories } = useSiteSettings();
   const articles = filterArticlesForLocale(rawArticles, locale);
-  const { trackRef, canScrollPrev, canScrollNext, scrollPrev, scrollNext, trackProps } =
-    useCarousel({ itemCount: articles.length });
+  const {
+    trackRef,
+    activeIndex,
+    canScrollPrev,
+    canScrollNext,
+    scrollToIndex,
+    scrollPrev,
+    scrollNext,
+    trackProps,
+  } = useCarousel({ itemCount: articles.length });
   const { ref: revealRef, isVisible } = useReveal<HTMLDivElement>();
 
   const headingId = `${id}-heading`;
@@ -49,7 +59,7 @@ export function ArticleCarouselSection({
     return null;
   }
 
-  const isCarousel = articles.length >= 5;
+  const isCarousel = mode === "carousel" ? articles.length > 1 : articles.length >= 5;
   const gridClassName =
     articles.length === 1
       ? "grid grid-cols-1 gap-4 py-2"
@@ -121,6 +131,37 @@ export function ArticleCarouselSection({
             );
           })}
         </div>
+
+        {isCarousel && articles.length > 1 && (
+          <div
+            role="tablist"
+            aria-label={`${title} slides`}
+            className="mt-4 flex items-center justify-center gap-1 md:mt-5"
+          >
+            {articles.map((article, index) => {
+              const isActive = index === activeIndex;
+              return (
+                <button
+                  key={article.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  aria-label={`${title} ${index + 1} / ${articles.length}`}
+                  onClick={() => scrollToIndex(index)}
+                  className="inline-flex h-10 min-w-6 items-center justify-center rounded-pill px-1 md:h-8 md:min-w-4"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "block h-2 rounded-pill transition-all duration-200 motion-reduce:transition-none",
+                      isActive ? "w-6 bg-brand-blue" : "w-2 bg-dot-inactive"
+                    )}
+                  />
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
     </SectionShell>
   );

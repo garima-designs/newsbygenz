@@ -67,6 +67,7 @@ export async function CategoryArticlesSection({
       pillMode="tag"
       pillVariant={pillVariant}
       tone={tone}
+      mode="grid"
       actionHref={viewAllHref ?? `/${category}`}
       actionLabel={messages.actions.viewAll}
     />

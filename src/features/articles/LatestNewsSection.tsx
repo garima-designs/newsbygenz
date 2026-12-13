@@ -37,6 +37,7 @@ export async function LatestNewsSection({
       pillMode="category"
       pillVariant="white-blue"
       tone={tone}
+      mode="carousel"
     />
   );
 }

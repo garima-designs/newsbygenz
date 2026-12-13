@@ -15,7 +15,7 @@
 @keyframes kbg-fade-up {
   from {
     opacity: 0;
-    transform: translate3d(0, 18px, 0);
+    transform: translate3d(0, 16px, 0);
   }
   to {
     opacity: 1;
@@ -258,7 +258,7 @@
   html[data-motion="js"] [data-reveal-child="fade-up"][data-revealed="false"],
   html[data-motion="js"] [data-reveal-group="true"][data-revealed="false"] > * {
     opacity: 0;
-    transform: translate3d(0, 18px, 0);
+    transform: translate3d(0, 16px, 0);
   }
 
   html[data-motion="js"] [data-reveal="fade-in"][data-revealed="false"],
