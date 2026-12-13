@@ -11,6 +11,41 @@ import { formatReadTime, splitTitleForHighlight } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import type { Article } from "@/types";
 
+const DEVANAGARI_RE = /[\u0900-\u097F]/;
+const LATIN_RE = /[A-Za-z]/;
+
+function getHeroHeadlineTierClasses(charCount: number, isDevanagari: boolean): string {
+  if (isDevanagari) {
+    if (charCount <= 28) {
+      return "text-[clamp(1.9rem,6.6vw,2.45rem)] leading-[1.4] tracking-normal md:text-[clamp(2.3rem,4vw,3.35rem)]";
+    }
+    if (charCount <= 45) {
+      return "text-[clamp(1.75rem,6vw,2.25rem)] leading-[1.4] tracking-normal md:text-[clamp(2.1rem,3.5vw,3rem)]";
+    }
+    if (charCount <= 68) {
+      return "text-[clamp(1.62rem,5.4vw,2.05rem)] leading-[1.42] tracking-normal md:text-[clamp(1.9rem,3.1vw,2.6rem)]";
+    }
+    if (charCount <= 95) {
+      return "text-[clamp(1.5rem,4.9vw,1.88rem)] leading-[1.44] tracking-normal md:text-[clamp(1.72rem,2.7vw,2.25rem)]";
+    }
+    return "text-[clamp(1.38rem,4.4vw,1.7rem)] leading-[1.45] tracking-normal md:text-[clamp(1.55rem,2.35vw,1.95rem)]";
+  }
+
+  if (charCount <= 28) {
+    return "text-[clamp(2.35rem,8vw,2.95rem)] leading-[1.04] tracking-[-0.01em] md:text-[clamp(2.9rem,4.7vw,4.5rem)]";
+  }
+  if (charCount <= 45) {
+    return "text-[clamp(2.15rem,7.2vw,2.65rem)] leading-[1.04] tracking-[-0.01em] md:text-[clamp(2.6rem,4.1vw,3.95rem)]";
+  }
+  if (charCount <= 68) {
+    return "text-[clamp(1.95rem,6.4vw,2.4rem)] leading-[1.06] tracking-[-0.01em] md:text-[clamp(2.25rem,3.5vw,3.3rem)]";
+  }
+  if (charCount <= 95) {
+    return "text-[clamp(1.75rem,5.6vw,2.15rem)] leading-[1.08] tracking-[-0.01em] md:text-[clamp(1.95rem,3vw,2.75rem)]";
+  }
+  return "text-[clamp(1.55rem,5vw,1.9rem)] leading-[1.1] tracking-[-0.01em] md:text-[clamp(1.72rem,2.6vw,2.35rem)]";
+}
+
 interface HeroContentProps {
   article: Article;
 }
@@ -30,10 +65,14 @@ export function HeroContent({ article }: HeroContentProps) {
     localizedArticle.title,
     localizedArticle.titleHighlight
   );
-  const isLongTitle = localizedArticle.title.length > 42;
   const isHindi = locale === "hi";
   const hasHindi = hasHindiTranslation(article);
   const effectiveLang = isHindi && hasHindi ? "hi" : "en";
+  const usesDevanagari = isHindi || DEVANAGARI_RE.test(localizedArticle.title);
+  const headlineTierClass = getHeroHeadlineTierClasses(
+    localizedArticle.title.trim().length,
+    usesDevanagari
+  );
   let wordCounter = 0;
 
   return (
@@ -55,18 +94,12 @@ export function HeroContent({ article }: HeroContentProps) {
         </div>
       </div>
 
-      {/* Condensed Hero Headline (word-by-word mask slide-up + Devanagari support) */}
+      {/* Condensed Hero Headline (5 dynamic length tiers, no ellipsis, Devinagari-safe leading/padding) */}
       <h1
         className={cn(
-          "line-clamp-3 font-display [overflow-wrap:anywhere] break-words text-text uppercase",
-          isHindi
-            ? "text-[clamp(1.75rem,6.6vw,2.35rem)] leading-[1.25] tracking-normal md:text-[clamp(2.2rem,3.8vw,3.35rem)]"
-            : cn(
-                "leading-[1.04] tracking-[-0.01em]",
-                isLongTitle
-                  ? "text-[clamp(2rem,7.2vw,2.65rem)] md:text-[clamp(2.4rem,4.1vw,3.95rem)]"
-                  : "text-[clamp(2.1rem,7.8vw,2.75rem)] md:text-[clamp(2.6rem,4.7vw,4.5rem)]"
-              )
+          "overflow-visible py-[0.08em] font-display [overflow-wrap:anywhere] break-words text-text",
+          !usesDevanagari && "uppercase",
+          headlineTierClass
         )}
       >
         <Link
@@ -78,10 +111,15 @@ export function HeroContent({ article }: HeroContentProps) {
 
             if (segment.isHighlight) {
               const highlightIndex = wordCounter++;
+              const isLatinHighlight =
+                LATIN_RE.test(segment.text) && !DEVANAGARI_RE.test(segment.text);
               return (
                 <span
                   key={segIdx}
-                  className="hero-word-mask relative inline-block overflow-visible pr-[0.14em] text-brand-red italic"
+                  className={cn(
+                    "hero-word-mask relative inline-block overflow-visible pr-[0.14em] text-brand-red",
+                    isLatinHighlight ? "italic" : "not-italic"
+                  )}
                 >
                   <span
                     className="hero-word-inner relative inline-block pr-[0.06em] pb-1"

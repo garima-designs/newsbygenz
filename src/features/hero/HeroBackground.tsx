@@ -39,7 +39,7 @@ export function HeroBackground({ slides, activeIndex, nextIndex }: HeroBackgroun
               isActive ? "z-10 opacity-100" : "z-0 opacity-0"
             )}
           >
-            <div className="h-full w-full scale-[1.08] blur-[10px] brightness-[0.82] contrast-[1.06] dark:brightness-[0.68]">
+            <div className="h-full w-full scale-[1.08] blur-[12px] brightness-[0.8] contrast-[1.06] dark:brightness-[0.65]">
               <SafeImage
                 src={slide.heroImage.src}
                 alt={slide.heroImage.alt}

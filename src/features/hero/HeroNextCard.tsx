@@ -28,7 +28,7 @@ export function HeroNextCard({ nextArticle, onSelectNext }: HeroNextCardProps) {
         type="button"
         onClick={onSelectNext}
         aria-label={formatMessage(messages.hero.nextStoryAria, { title: localizedArticle.title })}
-        className="btn-press group flex min-h-11 w-full max-w-[380px] items-center gap-[var(--space-3)] rounded-card-sm border border-border bg-surface-glass p-[var(--space-3)] text-left shadow-glass backdrop-blur-glass transition-[transform,box-shadow,background-color,border-color] duration-200 ease-[var(--ease-out)] hover:-translate-y-[3px] hover:border-border-strong hover:bg-surface-glass-strong motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+        className="btn-press group flex min-h-11 w-full max-w-[400px] items-center gap-[var(--space-3)] rounded-[var(--radius-card)] border border-border bg-surface-glass p-[var(--space-3)] text-left shadow-glass backdrop-blur-glass transition-[transform,box-shadow,background-color,border-color] duration-200 ease-[var(--ease-out)] hover:-translate-y-1 hover:border-border-strong hover:bg-surface-glass-strong motion-reduce:transition-none motion-reduce:hover:translate-y-0"
       >
         <span className="relative aspect-[16/10] w-[104px] shrink-0 overflow-hidden rounded-[var(--radius-thumb)] bg-surface">
           <SafeImage
