@@ -310,7 +310,7 @@
 
   [data-reveal-child],
   [data-reveal-group="true"] > * {
-    --reveal-delay: calc(var(--stagger-index, 0) * var(--stagger-step, 70ms));
+    --reveal-delay: calc(var(--stagger-index, 0) * var(--stagger-step, 60ms));
   }
 
   [data-reveal-group="true"] > *:nth-child(1) {
@@ -596,7 +596,96 @@
   animation-timing-function: var(--ease-out);
 }
 
+/* Interactive cards: pointer-only 6px lift, 500ms image zoom, gradient border fade-in, arrow slide */
+.card-interactive {
+  position: relative;
+  transition:
+    transform var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out);
+}
+
+.card-interactive::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--gradient-accent);
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 2;
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+
+.card-interactive:active {
+  transform: scale(0.98);
+}
+
+.card-interactive-img {
+  transition: transform 500ms var(--ease-out);
+}
+
+.card-interactive-pill {
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+.card-interactive-arrow {
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.card-interactive-underline {
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card-interactive:hover {
+    transform: translate3d(0, -6px, 0);
+    box-shadow: var(--shadow-glass);
+    border-color: transparent;
+  }
+
+  .card-interactive:hover::before {
+    opacity: 1;
+  }
+
+  .card-interactive:hover .card-interactive-img {
+    transform: scale(1.05);
+  }
+
+  .card-interactive:hover .card-interactive-pill {
+    transform: translate3d(0, -4px, 0);
+  }
+
+  .card-interactive:hover .card-interactive-arrow {
+    transform: translate3d(4px, 0, 0);
+  }
+
+  .card-interactive:hover .card-interactive-underline {
+    transform: scaleX(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .card-interactive,
+  .card-interactive::before,
+  .card-interactive-img,
+  .card-interactive-pill,
+  .card-interactive-arrow,
+  .card-interactive-underline {
+    transition: none !important;
+    transform: none !important;
+  }
+
+  .card-interactive:active,
+  .card-interactive:hover {
+    transform: none !important;
+  }
   .animate-lang-swap {
     animation: none !important;
   }

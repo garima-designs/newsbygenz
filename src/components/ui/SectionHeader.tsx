@@ -81,7 +81,7 @@ export function SectionHeader({
           {actionHref && (
             <Link
               href={actionHref}
-              className="link-underline inline-flex min-h-11 items-center gap-1.5 font-heading text-sm font-bold text-brand-red transition-opacity hover:opacity-85 md:min-h-8"
+              className="link-underline inline-flex min-h-11 shrink-0 items-center gap-1.5 font-heading text-sm font-bold whitespace-nowrap text-brand-red transition-opacity hover:opacity-85 md:min-h-8"
             >
               <span>{actionLabel}</span>
               <span aria-hidden="true">→</span>

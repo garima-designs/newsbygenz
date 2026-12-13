@@ -18,6 +18,8 @@
     "db:sync-categories": "node scripts/sync-categories.mjs",
     "db:purge-placeholders": "node scripts/purge-placeholder-content.mjs",
     "db:purge-demo": "node scripts/purge-demo-data.mjs",
+    "db:sample-shows": "node scripts/sample-shows.mjs",
+    "db:sample-videos": "node scripts/sample-videos.mjs",
     "db:translate-taxonomy": "node scripts/translate-taxonomy.mjs",
     "test:api": "vitest run src/server",
     "test:e2e": "playwright test",

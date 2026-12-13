@@ -114,7 +114,7 @@ export function HeroSlider({
       aria-label={messages.hero.carouselAria}
       tabIndex={0}
       {...containerProps}
-      className="relative overflow-hidden bg-[var(--hero-bg)] pt-[var(--space-4)] pb-[var(--space-6)] focus:outline-none md:pt-[var(--space-4)] lg:flex lg:h-[clamp(560px,calc(100svh-var(--header-nav-height)),820px)] lg:min-h-[560px] lg:flex-col lg:py-[var(--space-4)]"
+      className="relative overflow-hidden bg-[var(--hero-bg)] pt-[var(--space-4)] pb-[var(--space-4)] focus:outline-none md:pt-[var(--space-4)] xl:flex xl:h-[clamp(560px,calc(100svh-var(--header-nav-height)),820px)] xl:min-h-[560px] xl:flex-col xl:py-[var(--space-4)]"
     >
       {/* Single Responsive Hero Background behind Hero */}
       <HeroBackground slides={slides} activeIndex={safeIndex} nextIndex={nextIndex} />
@@ -129,12 +129,12 @@ export function HeroSlider({
       </p>
 
       {/* Main Hero Grid */}
-      <Container className="relative z-30 flex min-h-0 flex-1 flex-col justify-center gap-[var(--space-5)] lg:flex-row lg:items-stretch lg:justify-between lg:gap-[var(--space-8)]">
+      <Container className="relative z-30 flex min-h-0 flex-1 flex-col justify-center gap-[var(--space-5)] xl:flex-row xl:items-stretch xl:justify-between xl:gap-[var(--space-8)]">
         {/* Left Column: Story Content + Pagination + balanced Next Preview */}
         <div
           className={cn(
-            "flex min-h-0 min-w-0 flex-col justify-center gap-[var(--space-5)] lg:shrink-0 lg:gap-[var(--space-6)]",
-            hasSideRail ? "lg:w-[42%] lg:max-w-[42%]" : "max-w-3xl lg:w-[54%]"
+            "flex min-h-0 min-w-0 flex-col justify-center gap-[var(--space-5)] xl:shrink-0 xl:gap-[var(--space-6)]",
+            hasSideRail ? "xl:w-[42%] xl:max-w-[42%]" : "max-w-3xl xl:w-[54%]"
           )}
         >
           <div className="flex flex-col gap-[var(--space-4)]">

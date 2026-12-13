@@ -47,22 +47,22 @@ function toArticleCardSummary(article: Article): Article {
     },
     translations: article.translations
       ? {
-          ...article.translations,
-          en: enT
-            ? {
-                ...enT,
-                body: compactBodyMarker(enT.body),
-                keyTakeaways: undefined,
-              }
-            : undefined,
-          hi: hiT
-            ? {
-                ...hiT,
-                body: hasHiBody ? "1" : "",
-                keyTakeaways: undefined,
-              }
-            : undefined,
-        }
+        ...article.translations,
+        en: enT
+          ? {
+            ...enT,
+            body: compactBodyMarker(enT.body),
+            keyTakeaways: undefined,
+          }
+          : undefined,
+        hi: hiT
+          ? {
+            ...hiT,
+            body: hasHiBody ? "1" : "",
+            keyTakeaways: undefined,
+          }
+          : undefined,
+      }
       : undefined,
   };
 }

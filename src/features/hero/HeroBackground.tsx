@@ -21,7 +21,7 @@ export function HeroBackground({ slides, activeIndex, nextIndex }: HeroBackgroun
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none relative z-0 aspect-[4/5] max-h-[58svh] w-full overflow-hidden bg-[var(--hero-bg)] md:aspect-[16/9] md:max-h-none lg:absolute lg:inset-0 lg:aspect-auto lg:h-full lg:max-h-none"
+      className="pointer-events-none relative z-0 aspect-[4/3] max-h-[52svh] w-full overflow-hidden bg-[var(--hero-bg)] md:aspect-[16/9] md:max-h-none xl:absolute xl:inset-0 xl:aspect-auto xl:h-full xl:max-h-none"
     >
       {slides.map((slide, index) => {
         const isActive = index === activeIndex;
@@ -44,7 +44,7 @@ export function HeroBackground({ slides, activeIndex, nextIndex }: HeroBackgroun
             )}
           >
             {isGraphic ? (
-              <div className="hero-graphic-mask absolute inset-x-[var(--container-gutter)] top-3 bottom-3 overflow-hidden rounded-[var(--radius-card)] border border-border/40 bg-bg-elevated shadow-glass lg:inset-y-6 lg:right-[var(--container-gutter)] lg:left-auto lg:w-[55%]">
+              <div className="hero-graphic-mask absolute inset-x-[var(--container-gutter)] top-3 bottom-3 overflow-hidden rounded-[var(--radius-card)] border border-border/40 bg-bg-elevated shadow-glass xl:inset-y-6 xl:right-[var(--container-gutter)] xl:left-auto xl:w-[55%]">
                 <SafeImage
                   src={slide.heroImage.src}
                   alt={slide.heroImage.alt}
@@ -60,7 +60,7 @@ export function HeroBackground({ slides, activeIndex, nextIndex }: HeroBackgroun
                 />
               </div>
             ) : (
-              <div className="hero-photo-mask relative h-full w-full overflow-hidden lg:absolute lg:inset-y-0 lg:right-0 lg:left-auto lg:w-[62%]">
+              <div className="hero-photo-mask relative h-full w-full overflow-hidden xl:absolute xl:inset-y-0 xl:right-0 xl:left-auto xl:w-[62%]">
                 <SafeImage
                   src={slide.heroImage.src}
                   alt={slide.heroImage.alt}
@@ -76,7 +76,7 @@ export function HeroBackground({ slides, activeIndex, nextIndex }: HeroBackgroun
                 />
                 {/* Mobile bottom fade into page when stacked; desktop stays 100% sharp with edge mask only */}
                 <div
-                  className="pointer-events-none absolute inset-0 z-20 lg:hidden"
+                  className="pointer-events-none absolute inset-0 z-20 xl:hidden"
                   style={{ backgroundImage: "var(--hero-fade-bottom)" }}
                 />
               </div>

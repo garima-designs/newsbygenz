@@ -2,7 +2,7 @@ import { getMessages } from "@/i18n/messages";
 import { getRequestLocale } from "@/i18n/server";
 import { getCachedLatestArticles } from "@/services/cachedContent";
 import type { Article } from "@/types";
-import { ArticleCarouselSection } from "./ArticleCarouselSection";
+import { ArticleSection } from "./ArticleSection";
 
 interface LatestNewsSectionProps {
   id?: string;
@@ -29,7 +29,7 @@ export async function LatestNewsSection({
   const messages = getMessages(locale);
 
   return (
-    <ArticleCarouselSection
+    <ArticleSection
       id={id}
       title={messages.sections.latest.title || title || "Latest News"}
       subtitle={messages.sections.latest.subtitle || subtitle || ""}
@@ -37,7 +37,6 @@ export async function LatestNewsSection({
       pillMode="category"
       pillVariant="white-blue"
       tone={tone}
-      mode="carousel"
     />
   );
 }

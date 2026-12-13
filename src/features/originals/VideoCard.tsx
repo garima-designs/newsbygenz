@@ -15,8 +15,19 @@ export function VideoCard({ video }: VideoCardProps) {
   const { locale } = useLocale();
   const localizedVideo = localized(video, locale);
   const yt = normalizeYouTubeVideoInput(video.youtubeUrl);
+  const [useHqFallback, setUseHqFallback] = useState(false);
+  const explicitThumb = video.thumbnail?.trim() ?? "";
+  const isDefaultYtThumb = Boolean(
+    yt.videoId &&
+    (!explicitThumb ||
+      /^https:\/\/i\.ytimg\.com\/vi\/[^/]+\/(hqdefault|mqdefault|default|sddefault)\.jpg$/i.test(
+        explicitThumb
+      ))
+  );
   const resolvedThumbnail =
-    video.thumbnail?.trim() || yt.thumbnailUrl || "/brand/logo-app-icon.png";
+    isDefaultYtThumb && !useHqFallback && yt.videoId
+      ? `https://i.ytimg.com/vi/${yt.videoId}/maxresdefault.jpg`
+      : explicitThumb || yt.thumbnailUrl || "/brand/logo-app-icon.png";
   const [playerOpen, setPlayerOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -57,7 +68,7 @@ export function VideoCard({ video }: VideoCardProps) {
             ? `${localizedVideo.title} वीडियो चलाएं`
             : `Play video: ${localizedVideo.title}`
         }
-        className="group relative aspect-[3/2] w-full min-w-0 overflow-hidden rounded-[var(--radius-showcase)] border border-border bg-surface text-left shadow-card transition-[transform,box-shadow] duration-300 ease-[var(--ease-out)] hover:-translate-y-1 hover:shadow-glass active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100"
+        className="card-interactive group relative aspect-[3/2] w-full min-w-0 overflow-hidden rounded-[var(--radius-showcase)] border border-border bg-surface text-left shadow-card"
       >
         <SafeImage
           src={resolvedThumbnail}
@@ -67,7 +78,12 @@ export function VideoCard({ video }: VideoCardProps) {
           placeholder={video.blurDataURL ? "blur" : undefined}
           blurDataURL={video.blurDataURL}
           sizes="(max-width: 640px) 88vw, (max-width: 1024px) 460px, 540px"
-          className="object-cover transition-transform duration-300 ease-[var(--ease-out)] group-hover:scale-[1.06] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+          onError={() => {
+            if (!useHqFallback && yt.videoId) {
+              setUseHqFallback(true);
+            }
+          }}
+          className="card-interactive-img object-cover"
         />
 
         {/* Bottom dark vignette + subtle hover darkening scrim */}
@@ -84,7 +100,7 @@ export function VideoCard({ video }: VideoCardProps) {
         {/* Top-right circular play icon with hover pulse & scale */}
         <span
           aria-hidden="true"
-          className="absolute top-3.5 right-3.5 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full border-2 border-brand-white/90 bg-brand-navy/45 text-brand-white backdrop-blur-sm transition-transform duration-300 ease-[var(--ease-spring)] group-hover:scale-110 group-hover:bg-brand-red sm:top-4 sm:right-4 sm:h-12 sm:w-12 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+          className="absolute top-3.5 right-3.5 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full border-2 border-brand-white/90 bg-brand-navy/45 text-brand-white backdrop-blur-sm transition-transform duration-300 ease-[var(--ease-spring)] group-hover:scale-110 group-hover:bg-brand-red motion-reduce:transition-none motion-reduce:group-hover:scale-100 sm:top-4 sm:right-4 sm:h-12 sm:w-12"
         >
           <span
             aria-hidden="true"
@@ -97,10 +113,11 @@ export function VideoCard({ video }: VideoCardProps) {
 
         {/* Bottom-left tag pill + title with red vertical bar */}
         <span className="relative z-20 flex h-full flex-col justify-end p-4 sm:p-5 md:p-6">
-          <span className="mb-2 flex items-center gap-2 transition-transform duration-300 ease-[var(--ease-out)] group-hover:-translate-y-1 sm:mb-3 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0">
+          <span className="mb-2 flex items-center gap-2 transition-transform duration-300 ease-[var(--ease-out)] group-hover:-translate-y-1 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0 sm:mb-3">
             <span
-              className={`rounded-md bg-pill-red-bg px-2.5 py-1 font-heading text-[11px] font-bold tracking-[0.06em] text-pill-red-text sm:px-3 ${/[\u0900-\u097F]/.test(localizedVideo.tag) ? "normal-case" : "uppercase"
-                }`}
+              className={`rounded-md bg-pill-red-bg px-2.5 py-1 font-heading text-[11px] font-bold tracking-[0.06em] text-pill-red-text sm:px-3 ${
+                /[\u0900-\u097F]/.test(localizedVideo.tag) ? "normal-case" : "uppercase"
+              }`}
             >
               {localizedVideo.tag}
             </span>
@@ -112,10 +129,11 @@ export function VideoCard({ video }: VideoCardProps) {
           </span>
 
           <span
-            className={`border-l-4 border-brand-red py-[0.06em] pl-3 font-heading text-[19px] font-bold text-brand-white sm:pl-3.5 sm:text-[24px] lg:text-[26px] ${locale === "hi" || /[\u0900-\u097F]/.test(localizedVideo.title)
-              ? "leading-[1.45]"
-              : "leading-[1.2]"
-              }`}
+            className={`border-l-4 border-brand-red py-[0.06em] pl-3 font-heading text-[19px] font-bold text-brand-white sm:pl-3.5 sm:text-[24px] lg:text-[26px] ${
+              locale === "hi" || /[\u0900-\u097F]/.test(localizedVideo.title)
+                ? "leading-[1.45]"
+                : "leading-[1.2]"
+            }`}
           >
             {localizedVideo.title}
           </span>

@@ -683,12 +683,14 @@ export class MongoArticleRepository implements ArticleRepository {
           slug: d.slug,
           title: d.title,
           titleHi: d.titleHi ?? undefined,
-          coverImage: d.coverImage,
+          coverImage: d.coverImage || "",
           blurDataURL: d.blurDataURL ?? undefined,
           gradient: d.gradient as Show["gradient"],
           order: d.order,
+          link: d.link || undefined,
           published: d.published !== false,
           showOnHomepage: d.showOnHomepage !== false,
+          isSample: d.isSample === true,
         }));
       },
       [],
@@ -718,6 +720,7 @@ export class MongoArticleRepository implements ArticleRepository {
           durationLabel: d.durationLabel ?? undefined,
           published: d.published !== false,
           showOnHomepage: d.showOnHomepage !== false,
+          isSample: d.isSample === true,
         }));
       },
       [],

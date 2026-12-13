@@ -68,7 +68,50 @@ export function parseYouTubeId(rawInput) {
   return null;
 }
 
-export function buildSampleVideoRecords(urls) {
+const DEFAULT_NASA_RSS_URL =
+  "https://www.youtube.com/feeds/videos.xml?channel_id=UCLA_DiR1FfKNvjuUpBHmylQ";
+
+function decodeXmlEntities(text) {
+  return String(text)
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'");
+}
+
+async function fetchDefaultNasaFeedVideos(limit = 3) {
+  const res = await fetch(DEFAULT_NASA_RSS_URL, {
+    headers: { "user-agent": "KhabarByGenZ/1.0 (+https://khabarbygenz.in)" },
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to fetch NASA YouTube RSS feed (HTTP ${res.status}).`);
+  }
+  const xml = await res.text();
+  const entries = [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/gi)];
+  const parsed = [];
+  for (const match of entries) {
+    const block = match[1] ?? "";
+    const idMatch = block.match(/<yt:videoId>([A-Za-z0-9_-]{11})<\/yt:videoId>/i);
+    const titleMatch = block.match(/<title>([\s\S]*?)<\/title>/i);
+    if (!idMatch) continue;
+    const videoId = idMatch[1];
+    const rawTitle = decodeXmlEntities((titleMatch?.[1] ?? "").trim());
+    parsed.push({
+      videoId,
+      url: `https://www.youtube.com/watch?v=${videoId}`,
+      title: rawTitle ? `[TEST] ${rawTitle.slice(0, 120)}` : `[TEST] NASA Video ${videoId}`,
+    });
+    if (parsed.length >= limit) break;
+  }
+  if (parsed.length === 0) {
+    throw new Error("NASA YouTube RSS feed returned zero entries.");
+  }
+  return parsed;
+}
+
+export function buildSampleVideoRecords(urls, titleOverrides = {}) {
   const uniqueIds = [];
   const invalid = [];
 
@@ -89,7 +132,7 @@ export function buildSampleVideoRecords(urls) {
 
   return uniqueIds.map((videoId, index) => ({
     slug: `sample-video-${videoId.toLowerCase()}`,
-    title: `[TEST] Khabar Originals Sample #${index + 1}`,
+    title: titleOverrides[videoId] || `[TEST] Khabar Originals Sample #${index + 1}`,
     titleHi: `[TEST] खबर ओरिजिनल्स सैंपल #${index + 1}`,
     tag: "Originals",
     tagHi: "ओरिजिनल्स",
@@ -122,12 +165,6 @@ export async function runSampleVideos({
   if (!safeDevOrTest && !allowProduction) {
     throw new Error(
       `Refusing to run on database "${dbName || "unknown"}". Database name must end with _dev or _test unless --i-know-this-is-production is passed.`
-    );
-  }
-
-  if (!remove && urls.length === 0) {
-    throw new Error(
-      'Provide --urls "<yt-url-1>,<yt-url-2>" or --remove. Dry-run by default; add --confirm to apply.'
     );
   }
 
@@ -174,7 +211,17 @@ export async function runSampleVideos({
       };
     }
 
-    const planned = buildSampleVideoRecords(urls);
+    let resolvedUrls = Array.isArray(urls) ? urls.filter(Boolean) : [];
+    const titleOverrides = {};
+    if (resolvedUrls.length === 0) {
+      const feedVideos = await fetchDefaultNasaFeedVideos(3);
+      resolvedUrls = feedVideos.map((v) => v.url);
+      for (const v of feedVideos) {
+        titleOverrides[v.videoId] = v.title;
+      }
+    }
+
+    const planned = buildSampleVideoRecords(resolvedUrls, titleOverrides);
     const existingSamples = await videosCollection
       .find({ slug: { $in: planned.map((p) => p.slug) } }, { projection: { slug: 1, isSample: 1 } })
       .toArray();

@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { prefersReducedMotion } from "@/hooks/useReveal";
 import { useLocale } from "@/i18n/context";
 import { localized } from "@/i18n/localized";
+import { isAllowedImageSrc } from "@/lib/imageAllowlist";
 import type { Show } from "@/types";
 
 interface ShowCardProps {
@@ -16,6 +18,10 @@ const MAX_TILT_DEG = 6;
 export function ShowCard({ show }: ShowCardProps) {
   const { locale } = useLocale();
   const localizedShow = localized(show, locale);
+  const rawLink = show.link?.trim() ?? "";
+  const isInternalLink = rawLink.startsWith("/") && !rawLink.startsWith("//");
+  const isExternalLink = /^https?:\/\//i.test(rawLink);
+  const hasCoverImage = isAllowedImageSrc(show.coverImage);
   const cardRef = useRef<HTMLElement>(null);
   const rafRef = useRef<number | null>(null);
   const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 0, gy: 0, active: false });
@@ -70,7 +76,7 @@ export function ShowCard({ show }: ShowCardProps) {
       ref={cardRef}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
-      className="group relative aspect-[9/16] w-full min-w-0 overflow-hidden rounded-[var(--radius-showcase)] border border-border shadow-card transition-[transform,box-shadow] duration-300 ease-[var(--ease-out)] hover:-translate-y-1 hover:shadow-glass active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100"
+      className="card-interactive group relative aspect-[9/14] w-full min-w-0 overflow-hidden rounded-[var(--radius-showcase)] border border-border shadow-card"
       style={{
         backgroundImage: `var(--${show.gradient})`,
         transform: tilt.active
@@ -78,16 +84,18 @@ export function ShowCard({ show }: ShowCardProps) {
           : undefined,
       }}
     >
-      <SafeImage
-        src={show.coverImage}
-        alt={localizedShow.title}
-        fill
-        loading="lazy"
-        placeholder={show.blurDataURL ? "blur" : undefined}
-        blurDataURL={show.blurDataURL}
-        sizes="(max-width: 640px) 68vw, (max-width: 1024px) 216px, 224px"
-        className="object-cover opacity-100 transition-transform duration-300 ease-[var(--ease-out)] group-hover:scale-[1.06] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
-      />
+      {hasCoverImage && (
+        <SafeImage
+          src={show.coverImage}
+          alt={localizedShow.title}
+          fill
+          loading="lazy"
+          placeholder={show.blurDataURL ? "blur" : undefined}
+          blurDataURL={show.blurDataURL}
+          sizes="(max-width: 640px) 68vw, (max-width: 1024px) 216px, 224px"
+          className="card-interactive-img object-cover opacity-100"
+        />
+      )}
 
       {/* Interactive pointer-tracking gloss sheen via GPU translate3d */}
       <div
@@ -109,13 +117,31 @@ export function ShowCard({ show }: ShowCardProps) {
         <h3 className="py-[0.08em] font-heading text-xl leading-[1.15] font-bold text-brand-white">
           {localizedShow.title}
         </h3>
-        <span
-          aria-hidden="true"
-          className="shrink-0 -translate-x-1 text-base font-bold text-brand-yellow opacity-0 transition-[opacity,transform] duration-200 group-hover:translate-x-0 group-hover:opacity-100 motion-reduce:hidden"
-        >
-          →
-        </span>
+        {(isInternalLink || isExternalLink) && (
+          <span
+            aria-hidden="true"
+            className="card-interactive-arrow shrink-0 text-base font-bold text-brand-yellow"
+          >
+            →
+          </span>
+        )}
       </div>
+      {isInternalLink && (
+        <Link
+          href={rawLink}
+          aria-label={localizedShow.title}
+          className="absolute inset-0 z-20 rounded-[var(--radius-showcase)]"
+        />
+      )}
+      {isExternalLink && (
+        <a
+          href={rawLink}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={localizedShow.title}
+          className="absolute inset-0 z-20 rounded-[var(--radius-showcase)]"
+        />
+      )}
     </article>
   );
 }

@@ -158,6 +158,18 @@
     letter-spacing: 0 !important;
   }
 
+  :lang(hi) .text-section-title,
+  :lang(hi) h2 {
+    font-family: var(--font-devanagari), system-ui, sans-serif;
+    font-weight: 800;
+    line-height: 1.5;
+    padding-block: 0.12em;
+    letter-spacing: 0 !important;
+    background-clip: border-box !important;
+    -webkit-background-clip: border-box !important;
+    overflow: visible;
+  }
+
   :lang(hi) .line-clamp-2,
   :lang(hi) .line-clamp-3 {
     overflow: hidden;
@@ -203,8 +215,10 @@
   .text-section-title {
     font-family: var(--font-display);
     font-size: clamp(2rem, 3vw, 2.75rem);
-    line-height: 1.05;
-    letter-spacing: 0.01em;
+    line-height: 1.3;
+    padding-block: 0.12em;
+    letter-spacing: 0;
+    overflow: visible;
   }
 
   .text-card-title-lg {
@@ -494,7 +508,7 @@
 
   @media (min-width: 1536px) {
     .kbg-carousel-track {
-      --carousel-cols: 5;
+      --carousel-cols: 4;
       --carousel-gap: 20px;
     }
 
@@ -504,8 +518,8 @@
     }
   }
 
-  /* Hero right-side image edge masks (desktop blended cleanly into plain --hero-bg) */
-  @media (min-width: 1024px) {
+  /* Hero right-side image edge masks (desktop >=1280 blended cleanly into plain --hero-bg) */
+  @media (min-width: 1280px) {
     .hero-photo-mask {
       -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 28%);
       mask-image: linear-gradient(90deg, transparent 0, #000 28%);

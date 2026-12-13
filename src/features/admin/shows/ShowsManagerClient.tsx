@@ -18,6 +18,7 @@ interface ShowRow {
   coverImage: string;
   gradient: ShowGradientToken;
   order: number;
+  link?: string;
   published: boolean;
   showOnHomepage: boolean;
   isSample?: boolean;
@@ -65,7 +66,8 @@ export function ShowsManagerClient({
   const [sTitle, setSTitle] = useState("");
   const [sTitleHi, setSTitleHi] = useState("");
   const [sSlug, setSSlug] = useState("");
-  const [sCover, setSCover] = useState("/brand/logo-app-icon.png");
+  const [sCover, setSCover] = useState("");
+  const [sLink, setSLink] = useState("");
   const [sGradient, setSGradient] = useState<ShowGradientToken>("show-gradient-purple");
   const [sOrder, setSOrder] = useState(0);
   const [sPublished, setSPublished] = useState(true);
@@ -108,7 +110,8 @@ export function ShowsManagerClient({
     setSTitle("");
     setSTitleHi("");
     setSSlug("");
-    setSCover("/brand/logo-app-icon.png");
+    setSCover("");
+    setSLink("");
     setSGradient("show-gradient-purple");
     setSOrder(shows.length + 1);
     setSPublished(true);
@@ -122,6 +125,7 @@ export function ShowsManagerClient({
     setSTitleHi(row.titleHi);
     setSSlug(row.slug);
     setSCover(row.coverImage);
+    setSLink(row.link || "");
     setSGradient(row.gradient);
     setSOrder(row.order);
     setSPublished(row.published !== false);
@@ -143,6 +147,7 @@ export function ShowsManagerClient({
           titleHi: sTitleHi,
           slug: sSlug || slugify(sTitle),
           coverImage: sCover,
+          link: sLink,
           gradient: sGradient,
           order: sOrder,
           published: sPublished,
@@ -178,6 +183,31 @@ export function ShowsManagerClient({
       router.refresh();
     } else {
       notify("Failed to delete show.", "error");
+    }
+  }
+
+  async function handleDeleteAllTestContent() {
+    if (
+      !window.confirm(
+        "Delete all test Shows and Originals Videos? Real editorial content and articles will not be affected."
+      )
+    ) {
+      return;
+    }
+    const res = await fetch("/api/admin/sample-content", { method: "DELETE" });
+    if (res.ok) {
+      const data = (await res.json().catch(() => ({}))) as {
+        deletedShows?: number;
+        deletedVideos?: number;
+      };
+      notify(
+        `Deleted ${data.deletedShows ?? 0} test show(s) and ${data.deletedVideos ?? 0} test video(s).`,
+        "success"
+      );
+      await Promise.all([reloadShows(), reloadVideos()]);
+      router.refresh();
+    } else {
+      notify("Failed to delete test content.", "error");
     }
   }
 
@@ -284,14 +314,26 @@ export function ShowsManagerClient({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={tab === "shows" ? openNewShow : openNewVideo}
-          className="inline-flex items-center gap-2 rounded-xl bg-brand-blue px-4 py-2.5 text-sm font-semibold text-on-brand shadow-card hover:opacity-95"
-        >
-          <Plus className="h-4 w-4" />
-          <span>{tab === "shows" ? "Add Show" : "Add Video"}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {(shows.some((s) => s.isSample) || videos.some((v) => v.isSample)) && (
+            <button
+              type="button"
+              onClick={() => void handleDeleteAllTestContent()}
+              className="inline-flex items-center gap-2 rounded-xl border border-brand-red/30 bg-[var(--admin-status-amber-bg)] px-3.5 py-2.5 text-sm font-semibold text-brand-red hover:opacity-90"
+            >
+              <Trash2 className="h-4 w-4" />
+              <span>Delete all test content</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={tab === "shows" ? openNewShow : openNewVideo}
+            className="inline-flex items-center gap-2 rounded-xl bg-brand-blue px-4 py-2.5 text-sm font-semibold text-on-brand shadow-card hover:opacity-95"
+          >
+            <Plus className="h-4 w-4" />
+            <span>{tab === "shows" ? "Add Show" : "Add Video"}</span>
+          </button>
+        </div>
       </div>
 
       <div className="rounded-2xl border border-border bg-[var(--admin-card)] shadow-card">
@@ -342,7 +384,14 @@ export function ShowsManagerClient({
                 </div>
                 <div className="flex flex-1 flex-col justify-between gap-3 p-4">
                   <div>
-                    <p className="font-heading text-sm font-bold text-text">{s.title}</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-heading text-sm font-bold text-text">{s.title}</p>
+                      {s.isSample && (
+                        <span className="inline-flex rounded-pill bg-[var(--admin-status-amber-bg)] px-2 py-0.5 text-[10px] font-bold text-[var(--admin-status-amber-text)] uppercase">
+                          Test
+                        </span>
+                      )}
+                    </div>
                     <p className="font-mono text-[11px] text-muted">
                       /{s.slug} • Order #{s.order} •{" "}
                       {s.published === false
@@ -507,12 +556,15 @@ export function ShowsManagerClient({
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="sm:col-span-2">
                 <label className="mb-1 block text-xs font-semibold text-text">
-                  Cover Image URL *
+                  Cover Image URL{" "}
+                  <span className="font-normal text-muted">
+                    (optional; gradient used when blank)
+                  </span>
                 </label>
                 <input
-                  required
                   value={sCover}
                   onChange={(e) => setSCover(e.target.value)}
+                  placeholder="https://... or /uploads/..."
                   className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text"
                 />
               </div>
@@ -525,6 +577,20 @@ export function ShowsManagerClient({
                   className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text"
                 />
               </div>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-text">
+                Link URL{" "}
+                <span className="font-normal text-muted">
+                  (optional; e.g. /politiq or https://...)
+                </span>
+              </label>
+              <input
+                value={sLink}
+                onChange={(e) => setSLink(e.target.value)}
+                placeholder="https://youtube.com/... or /shows/..."
+                className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text"
+              />
             </div>
             <div className="flex flex-wrap gap-4 pt-1 text-xs font-semibold text-text">
               <label className="inline-flex items-center gap-2">

@@ -141,6 +141,7 @@
   "actions": {
     "viewAll": "View all",
     "watchOnYoutube": "Watch on YouTube",
+    "read": "Read",
     "prev": "Previous",
     "next": "Next",
     "goToItem": "Go to item {index} of {total}",

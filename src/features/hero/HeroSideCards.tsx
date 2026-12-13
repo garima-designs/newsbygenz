@@ -71,23 +71,48 @@ export function HeroSideCards({ articles }: HeroSideCardsProps) {
   return (
     <aside
       aria-label={messages.hero.sideAria}
-      className="w-full shrink-0 lg:flex lg:min-h-0 lg:w-[clamp(360px,30%,480px)] lg:flex-col lg:justify-start"
+      className="w-full shrink-0 xl:flex xl:min-h-0 xl:w-[clamp(360px,30%,480px)] xl:flex-col xl:justify-start"
     >
-      {/* Mobile <768px: vertical list of compact horizontal cards */}
-      <div className="flex flex-col gap-[var(--space-4)] md:hidden">
-        {articles.map((article) => (
-          <CompactSideCard key={article.id} article={article} />
-        ))}
+      {/* Phone (<768px) & Tablet (768-1279px): horizontal scroll-snap row of swipeable side cards */}
+      <div className="no-scrollbar flex snap-x snap-mandatory gap-[var(--space-4)] overflow-x-auto pb-2 xl:hidden">
+        {articles.map((article) => {
+          const localizedArticle = localized(article, locale);
+          const { x, y } = article.heroImage.focalPoint;
+          return (
+            <Link
+              key={article.id}
+              href={`/article/${article.slug}`}
+              className="group flex w-[80%] shrink-0 snap-start flex-col overflow-hidden rounded-[var(--radius-card)] border border-border bg-surface-glass p-[var(--space-3)] shadow-glass backdrop-blur-glass active:scale-[0.98] sm:w-[46%] md:w-[310px]"
+            >
+              <div className="relative aspect-[3/2] w-full overflow-hidden rounded-[var(--radius-thumb)] bg-surface">
+                <SafeImage
+                  src={article.thumbnail.src}
+                  alt={article.thumbnail.alt}
+                  fill
+                  sizes="(max-width: 767px) 80vw, 310px"
+                  className="card-interactive-img object-cover"
+                  style={{ objectPosition: `${x}% ${y}%` }}
+                />
+              </div>
+              <h3 className="text-card-title mt-3 line-clamp-3 py-[0.04em] text-text">
+                {localizedArticle.title}
+              </h3>
+              <p className="text-meta mt-auto pt-2.5 text-muted">
+                {formatReadTime(article.readTimeMinutes, locale)}
+              </p>
+            </Link>
+          );
+        })}
       </div>
 
-      {/* Tablet 768-1023px (2-col grid) & Desktop >=1024px (vertical stack: 1 large + 1-2 compact based on height) */}
-      <div className="hidden gap-[var(--space-3)] md:grid md:grid-cols-2 lg:flex lg:min-h-0 lg:flex-col lg:gap-[var(--space-3)] 2xl:gap-[var(--space-4)]">
+      {/* Desktop >=1280px (vertical stack: 1 large + 1-2 compact based on available viewport height) */}
+      <div className="hidden xl:flex xl:min-h-0 xl:flex-col xl:gap-[var(--space-3)] 2xl:gap-[var(--space-4)]">
         {leadArticle && localizedLead && (
           <Link
             href={`/article/${leadArticle.slug}`}
-            className="group block rounded-[var(--radius-card)] border border-border bg-surface-glass p-[var(--space-3)] shadow-glass backdrop-blur-glass transition-[transform,box-shadow,background-color,border-color] duration-200 ease-[var(--ease-out)] hover:-translate-y-[3px] hover:border-border-strong hover:bg-surface-glass-strong active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0 md:col-span-2 lg:col-span-1 2xl:p-[var(--space-4)]"
+            className="group block rounded-[var(--radius-card)] border border-border bg-surface-glass p-[var(--space-3)] shadow-glass backdrop-blur-glass transition-[transform,box-shadow,background-color,border-color] duration-200 ease-[var(--ease-out)] hover:-translate-y-[3px] hover:border-border-strong hover:bg-surface-glass-strong active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0 2xl:p-[var(--space-4)]"
           >
-            <div className="relative aspect-video w-full overflow-hidden rounded-[var(--radius-thumb)] bg-surface lg:aspect-auto lg:h-[clamp(140px,22svh,220px)]">
+            <div className="relative aspect-video w-full overflow-hidden rounded-[var(--radius-thumb)] bg-surface xl:aspect-auto xl:h-[clamp(140px,22svh,220px)]">
               <SafeImage
                 src={leadArticle.thumbnail.src}
                 alt={leadArticle.thumbnail.alt}
@@ -123,7 +148,7 @@ export function HeroSideCards({ articles }: HeroSideCardsProps) {
           <CompactSideCard
             key={article.id}
             article={article}
-            className={idx >= 1 ? "lg:[@media(max-height:799px)]:hidden" : undefined}
+            className={idx >= 1 ? "xl:[@media(max-height:799px)]:hidden" : undefined}
           />
         ))}
       </div>

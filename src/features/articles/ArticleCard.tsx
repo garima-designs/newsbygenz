@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { SafeImage } from "@/components/ui/SafeImage";
-import { useLocale } from "@/i18n/context";
+import { useLocale, useMessages } from "@/i18n/context";
 import { hasHindiTranslation, localized } from "@/i18n/localized";
 import { formatReadTime } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
@@ -26,6 +26,7 @@ export function ArticleCard({
   className,
 }: ArticleCardProps) {
   const { locale } = useLocale();
+  const messages = useMessages();
   const localizedArticle = localized(article, locale);
   const hasHindi = hasHindiTranslation(article);
   const effectiveLang = locale === "hi" && hasHindi ? "hi" : "en";
@@ -42,7 +43,7 @@ export function ArticleCard({
       href={`/article/${article.slug}`}
       lang={effectiveLang}
       className={cn(
-        "group relative flex h-full w-full min-w-0 flex-col self-stretch overflow-hidden rounded-[var(--radius-card)] border border-border bg-surface shadow-card transition-[transform,box-shadow,border-color] duration-300 ease-[var(--ease-out)] hover:-translate-y-1 hover:border-border-strong hover:shadow-glass active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 dark:bg-surface-glass dark:shadow-glass dark:backdrop-blur-glass",
+        "card-interactive group relative flex h-full w-full min-w-0 flex-col self-stretch overflow-hidden rounded-[var(--radius-card)] border border-border bg-surface shadow-card dark:bg-surface-glass dark:shadow-glass dark:backdrop-blur-glass",
         isSpotlight && "md:flex-row",
         className
       )}
@@ -51,7 +52,7 @@ export function ArticleCard({
         className={cn(
           "relative aspect-[3/2] w-full overflow-hidden rounded-t-[calc(var(--radius-card)-1px)] bg-bg-elevated",
           isSpotlight &&
-            "md:w-[48%] md:shrink-0 md:rounded-t-none md:rounded-l-[calc(var(--radius-card)-1px)] lg:w-[46%]"
+            "md:w-[55%] md:shrink-0 md:rounded-t-none md:rounded-l-[calc(var(--radius-card)-1px)]"
         )}
       >
         <SafeImage
@@ -70,7 +71,7 @@ export function ArticleCard({
               ? "(max-width: 768px) 100vw, 48vw"
               : "(max-width: 639px) 88vw, (max-width: 1023px) 46vw, (max-width: 1535px) 320px, 360px"
           }
-          className="object-cover transition-transform duration-300 ease-[var(--ease-out)] group-hover:scale-[1.05] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+          className="card-interactive-img object-cover"
         />
         <span
           aria-hidden="true"
@@ -81,7 +82,7 @@ export function ArticleCard({
       {!isSpotlight && (
         <span
           className={cn(
-            "relative z-10 -mt-3.5 ml-4 self-start rounded-pill px-3.5 py-1 font-heading text-[11px] font-bold tracking-[0.06em] shadow-card transition-transform duration-300 ease-[var(--ease-out)] group-hover:-translate-y-1 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0",
+            "card-interactive-pill relative z-10 -mt-3.5 ml-4 self-start rounded-pill px-3.5 py-1 font-heading text-[11px] font-bold tracking-[0.06em] shadow-card",
             pillTextClass,
             pillVariant === "red-white"
               ? "bg-pill-red-bg text-pill-red-text"
@@ -123,17 +124,17 @@ export function ArticleCard({
           )}
           <span
             aria-hidden="true"
-            className="mt-1.5 block h-[2px] w-10 origin-left scale-x-0 rounded-full bg-brand-red transition-transform duration-300 ease-[var(--ease-out)] group-hover:scale-x-100 motion-reduce:hidden"
+            className="card-interactive-underline mt-1.5 block h-[2px] w-10 origin-left scale-x-0 rounded-full bg-brand-red motion-reduce:hidden"
           />
         </div>
 
         <div className="mt-auto flex items-center justify-between gap-2 pt-4">
           <p className="text-meta text-muted">{formatReadTime(readTime, effectiveLang)}</p>
-          <span
-            aria-hidden="true"
-            className="-translate-x-1 text-sm font-bold text-brand-red opacity-0 transition-[opacity,transform] duration-200 ease-[var(--ease-out)] group-hover:translate-x-0 group-hover:opacity-100 motion-reduce:hidden"
-          >
-            →
+          <span className="inline-flex items-center gap-1 font-heading text-xs font-bold text-brand-red">
+            <span>{messages.actions.read}</span>
+            <span aria-hidden="true" className="card-interactive-arrow">
+              →
+            </span>
           </span>
         </div>
       </div>

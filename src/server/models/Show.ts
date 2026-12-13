@@ -5,7 +5,7 @@ const showSchema = new Schema(
     slug: { type: String, required: true, unique: true, trim: true, lowercase: true },
     title: { type: String, required: true, trim: true },
     titleHi: { type: String, trim: true },
-    coverImage: { type: String, required: true },
+    coverImage: { type: String, default: "" },
     blurDataURL: { type: String },
     gradient: {
       type: String,
@@ -19,8 +19,10 @@ const showSchema = new Schema(
       default: "show-gradient-purple",
     },
     order: { type: Number, required: true, min: 1 },
+    link: { type: String, trim: true, default: "" },
     published: { type: Boolean, default: true },
     showOnHomepage: { type: Boolean, default: true },
+    isSample: { type: Boolean, default: false },
     createdBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
   },
   { timestamps: true }

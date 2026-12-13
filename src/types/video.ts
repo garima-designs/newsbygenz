@@ -11,4 +11,5 @@ export interface Video {
   durationLabel?: string;
   published?: boolean;
   showOnHomepage?: boolean;
+  isSample?: boolean;
 }

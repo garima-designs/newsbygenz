@@ -82,7 +82,8 @@ function renderSection(section: DynamicHomeSection) {
 
 async function HeroBandWithTicker() {
   const config = await getCachedHomepageConfig();
-  const isHeroVisible = config.sections.find((s) => s.id === "hero")?.visible !== false;
+  const isHeroVisible =
+    config.sections.find((s) => s.id === "hero")?.visible !== false;
 
   return (
     <>

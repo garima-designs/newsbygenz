@@ -141,6 +141,7 @@
   "actions": {
     "viewAll": "सभी देखें",
     "watchOnYoutube": "YouTube पर देखें",
+    "read": "पढ़ें",
     "prev": "पिछला",
     "next": "अगला",
     "goToItem": "आइटम {index} / {total} पर जाएं",

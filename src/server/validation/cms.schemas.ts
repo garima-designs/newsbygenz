@@ -302,7 +302,7 @@ export const showInputSchema = z.object({
   slug: z.string().trim().regex(slugPattern, "Valid lowercase slug required.").max(80),
   title: z.string().trim().min(2).max(120),
   titleHi: z.string().trim().max(140).optional().or(z.literal("")),
-  coverImage: z.string().trim().min(1).max(500),
+  coverImage: z.string().trim().max(500).optional().default(""),
   gradient: z
     .enum([
       "show-gradient-purple",
@@ -313,8 +313,10 @@ export const showInputSchema = z.object({
     ])
     .default("show-gradient-purple"),
   order: z.number().int().min(1).max(50).default(1),
+  link: z.string().trim().max(500).optional().default(""),
   published: z.boolean().default(true),
   showOnHomepage: z.boolean().default(true),
+  isSample: z.boolean().optional(),
 });
 
 export const videoInputSchema = z

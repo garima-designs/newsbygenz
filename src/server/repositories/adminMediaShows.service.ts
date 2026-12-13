@@ -14,11 +14,13 @@ export async function listAdminShows() {
       slug: s.slug,
       title: s.title,
       titleHi: s.titleHi || "",
-      coverImage: s.coverImage,
+      coverImage: s.coverImage || "",
       gradient: s.gradient,
       order: s.order,
+      link: s.link || "",
       published: s.published !== false,
       showOnHomepage: s.showOnHomepage !== false,
+      isSample: s.isSample === true,
     })),
   };
 }
@@ -155,6 +157,29 @@ export async function deleteAdminVideo(actor: UserDto, videoId: string) {
   });
   invalidateContentTags({ tags: ["originals"] });
   return { ok: true };
+}
+
+export async function deleteAllSampleContent(actor: UserDto) {
+  await connectToDatabase();
+  const [showsRes, videosRes] = await Promise.all([
+    ShowModel.deleteMany({ isSample: true }),
+    VideoModel.deleteMany({ isSample: true }),
+  ]);
+  const deletedShows = showsRes.deletedCount ?? 0;
+  const deletedVideos = videosRes.deletedCount ?? 0;
+
+  if (deletedShows > 0 || deletedVideos > 0) {
+    await recordAuditLog({
+      actor,
+      action: "delete",
+      targetType: "show",
+      targetId: "sample-content",
+      summary: `Deleted ${deletedShows} test show(s) and ${deletedVideos} test video(s)`,
+    });
+    invalidateContentTags({ tags: ["shows", "originals"] });
+  }
+
+  return { ok: true, deletedShows, deletedVideos };
 }
 
 export async function listAdminAuditLogs(params?: {

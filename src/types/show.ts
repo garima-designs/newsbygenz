@@ -14,6 +14,8 @@ export interface Show {
   blurDataURL?: string;
   gradient: ShowGradientToken;
   order: number;
+  link?: string;
   published?: boolean;
   showOnHomepage?: boolean;
+  isSample?: boolean;
 }

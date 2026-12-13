@@ -102,7 +102,7 @@ export function HeroContent({ article }: HeroContentProps) {
       {/* Condensed Hero Headline (5 dynamic length tiers, no ellipsis, Devinagari-safe leading/padding) */}
       <h1
         className={cn(
-          "overflow-visible py-[0.08em] font-display [overflow-wrap:anywhere] break-words text-text",
+          "line-clamp-4 overflow-visible py-[0.08em] font-display [overflow-wrap:anywhere] break-words text-text md:line-clamp-none",
           !usesDevanagari && "uppercase",
           headlineTierClass
         )}

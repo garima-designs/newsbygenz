@@ -5,35 +5,35 @@ import type { SectionTone } from "./sections.config";
 
 export type DynamicHomeSection =
   | {
-    id: "hero";
-    type: "hero";
-  }
+      id: "hero";
+      type: "hero";
+    }
   | {
-    id: "shows";
-    type: "shows";
-    tone: SectionTone;
-    shows: readonly Show[];
-  }
+      id: "shows";
+      type: "shows";
+      tone: SectionTone;
+      shows: readonly Show[];
+    }
   | {
-    id: "latest";
-    type: "latest";
-    tone: SectionTone;
-    articles: readonly Article[];
-  }
+      id: "latest";
+      type: "latest";
+      tone: SectionTone;
+      articles: readonly Article[];
+    }
   | {
-    id: string;
-    type: "category";
-    category: CategoryConfig;
-    pillVariant: ArticlePillVariant;
-    tone: SectionTone;
-    articles: readonly Article[];
-  }
+      id: string;
+      type: "category";
+      category: CategoryConfig;
+      pillVariant: ArticlePillVariant;
+      tone: SectionTone;
+      articles: readonly Article[];
+    }
   | {
-    id: "originals";
-    type: "originals";
-    tone: SectionTone;
-    videos: readonly Video[];
-  };
+      id: "originals";
+      type: "originals";
+      tone: SectionTone;
+      videos: readonly Video[];
+    };
 
 export interface BuildHomeSectionsInput {
   activeCategories: readonly CategoryConfig[];
@@ -55,29 +55,19 @@ export function buildHomeSectionsSequence({
   const overrideMap = new Map(sectionOverrides.map((item) => [item.id, item]));
   const isVisible = (id: string) => overrideMap.get(id)?.visible !== false;
 
-  const belowHeroDraft: Array<
+  type DraftBelowHero =
     | { id: "shows"; type: "shows"; shows: readonly Show[] }
     | { id: "latest"; type: "latest"; articles: readonly Article[] }
     | {
-      id: string;
-      type: "category";
-      category: CategoryConfig;
-      pillVariant: ArticlePillVariant;
-      articles: readonly Article[];
-    }
-    | { id: "originals"; type: "originals"; videos: readonly Video[] }
-  > = [];
+        id: string;
+        type: "category";
+        category: CategoryConfig;
+        pillVariant: ArticlePillVariant;
+        articles: readonly Article[];
+      }
+    | { id: "originals"; type: "originals"; videos: readonly Video[] };
 
-  if (shows.length > 0 && isVisible("shows")) {
-    belowHeroDraft.push({ id: "shows", type: "shows", shows });
-  }
-
-  if (latestArticles.length > 0 && isVisible("latest")) {
-    belowHeroDraft.push({ id: "latest", type: "latest", articles: latestArticles });
-  }
-
-  // Categories ALWAYS follow admin category order and respect showOnHomepage & non-empty count.
-  const orderedCategoryBlocks = activeCategories
+  const orderedCategoryBlocks: DraftBelowHero[] = activeCategories
     .filter((cat) => {
       if (cat.showOnHomepage === false) return false;
       if (!isVisible(cat.slug)) return false;
@@ -92,23 +82,72 @@ export function buildHomeSectionsSequence({
       articles: categoryArticlesBySlug[category.slug] ?? [],
     }));
 
-  const originalsVisible = videos.length > 0 && isVisible("originals");
+  // Latest News always follows Hero, then category blocks strictly in Admin > Categories order.
+  const mainFeed: DraftBelowHero[] = [];
+  const hasLatest = latestArticles.length > 0 && isVisible("latest");
+  if (hasLatest) {
+    mainFeed.push({ id: "latest", type: "latest", articles: latestArticles });
+  }
+  mainFeed.push(...orderedCategoryBlocks);
 
-  if (originalsVisible && orderedCategoryBlocks.length >= 2) {
-    belowHeroDraft.push(orderedCategoryBlocks[0], orderedCategoryBlocks[1], {
-      id: "originals",
-      type: "originals",
-      videos,
-    });
-    belowHeroDraft.push(...orderedCategoryBlocks.slice(2));
-  } else {
-    belowHeroDraft.push(...orderedCategoryBlocks);
-    if (originalsVisible) {
-      belowHeroDraft.push({
-        id: "originals",
-        type: "originals",
-        videos,
-      });
+  const defaultInsertIdx = (hasLatest ? 1 : 0) + Math.min(2, orderedCategoryBlocks.length);
+  const specialBlocks: Array<{ id: "shows" | "originals"; block: DraftBelowHero }> = [];
+  if (shows.length > 0 && isVisible("shows")) {
+    specialBlocks.push({ id: "shows", block: { id: "shows", type: "shows", shows } });
+  }
+  if (videos.length > 0 && isVisible("originals")) {
+    specialBlocks.push({ id: "originals", block: { id: "originals", type: "originals", videos } });
+  }
+
+  const belowHeroDraft: DraftBelowHero[] = [...mainFeed];
+  if (specialBlocks.length > 0) {
+    if (sectionOverrides.length === 0) {
+      belowHeroDraft.splice(defaultInsertIdx, 0, ...specialBlocks.map((entry) => entry.block));
+    } else {
+      // Allow Admin Homepage Manager overrides to move Shows / Originals while preserving category order.
+      const entriesWithIndex = specialBlocks
+        .map((entry) => {
+          const secOrder = overrideMap.get(entry.id)?.order;
+          if (typeof secOrder !== "number") {
+            return {
+              ...entry,
+              insertAfterId: null as string | null,
+              explicitOrder: null as number | null,
+            };
+          }
+          let beforeCount = 0;
+          for (const item of mainFeed) {
+            const itemOrder = overrideMap.get(item.id)?.order;
+            if (typeof itemOrder === "number" && itemOrder < secOrder) {
+              beforeCount += 1;
+            }
+          }
+          return {
+            ...entry,
+            insertAfterId:
+              beforeCount === 0 ? "__START__" : (mainFeed[beforeCount - 1]?.id ?? null),
+            explicitOrder: secOrder,
+          };
+        })
+        .sort((a, b) => (a.explicitOrder ?? 999) - (b.explicitOrder ?? 999));
+
+      for (const entry of entriesWithIndex) {
+        if (entry.explicitOrder === null) {
+          const anchor = defaultInsertIdx > 0 ? mainFeed[defaultInsertIdx - 1]?.id : "__START__";
+          const anchorPos =
+            anchor === "__START__" ? 0 : belowHeroDraft.findIndex((item) => item.id === anchor) + 1;
+          belowHeroDraft.splice(anchorPos > 0 ? anchorPos : belowHeroDraft.length, 0, entry.block);
+        } else if (entry.insertAfterId === "__START__") {
+          belowHeroDraft.unshift(entry.block);
+        } else {
+          const anchorPos = belowHeroDraft.findIndex((item) => item.id === entry.insertAfterId);
+          belowHeroDraft.splice(
+            anchorPos >= 0 ? anchorPos + 1 : belowHeroDraft.length,
+            0,
+            entry.block
+          );
+        }
+      }
     }
   }
 

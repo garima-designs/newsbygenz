@@ -4,7 +4,7 @@ import { resolveCategoryDisplayName } from "@/lib/categories.config";
 import { getCachedActiveCategories, getCachedCategoryArticles } from "@/services/cachedContent";
 import type { Article, CategoryConfig, CategorySlug } from "@/types";
 import type { ArticlePillVariant } from "./ArticleCard";
-import { ArticleCarouselSection } from "./ArticleCarouselSection";
+import { ArticleSection } from "./ArticleSection";
 
 interface CategoryArticlesSectionProps {
   id: string;
@@ -59,7 +59,7 @@ export async function CategoryArticlesSection({
       : resolvedDoc?.description?.trim() || localizedSection?.subtitle || "");
 
   return (
-    <ArticleCarouselSection
+    <ArticleSection
       id={id}
       title={resolvedTitle}
       subtitle={resolvedSubtitle}
@@ -67,7 +67,6 @@ export async function CategoryArticlesSection({
       pillMode="tag"
       pillVariant={pillVariant}
       tone={tone}
-      mode="grid"
       actionHref={viewAllHref ?? `/${category}`}
       actionLabel={messages.actions.viewAll}
     />

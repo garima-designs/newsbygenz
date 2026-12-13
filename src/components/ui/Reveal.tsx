@@ -77,12 +77,12 @@ interface RevealGroupProps {
 }
 
 /**
- * Container observing a single intersection boundary and staggering direct children by `--stagger-step` (default 70ms).
+ * Container observing a single intersection boundary and staggering direct children by `--stagger-step` (default 60ms).
  * Wrap or style children cleanly via `RevealItem` or `[data-reveal-child]`.
  */
 export function RevealGroup({
   as: Component = "div",
-  staggerMs = 70,
+  staggerMs = 60,
   threshold = 0.15,
   rootMargin = "0px 0px -10% 0px",
   once = true,

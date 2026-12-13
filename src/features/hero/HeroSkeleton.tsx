@@ -4,11 +4,11 @@ export function HeroSkeleton() {
   return (
     <section
       aria-label="Loading featured stories"
-      className="relative overflow-hidden bg-bg pb-10 lg:-mt-[138px] lg:min-h-[clamp(760px,100svh,880px)] lg:pt-[152px]"
+      className="relative overflow-hidden bg-bg pb-10 xl:-mt-[138px] xl:min-h-[clamp(560px,100svh,820px)] xl:pt-[152px]"
     >
-      <div className="skeleton-shimmer aspect-[4/5] max-h-[60svh] w-full bg-surface md:aspect-[16/9] md:max-h-none lg:hidden" />
-      <Container className="flex flex-col gap-8 pt-6 lg:flex-row lg:items-stretch lg:justify-between lg:pt-0">
-        <div className="flex flex-col justify-between gap-6 lg:w-[50%] xl:w-[44%]">
+      <div className="skeleton-shimmer aspect-[4/3] max-h-[52svh] w-full bg-surface md:aspect-[16/9] md:max-h-none xl:hidden" />
+      <Container className="flex flex-col gap-8 pt-6 xl:flex-row xl:items-stretch xl:justify-between xl:pt-0">
+        <div className="flex flex-col justify-between gap-6 xl:w-[42%]">
           <div className="space-y-5">
             <div className="skeleton-shimmer h-4 w-20 rounded-pill bg-surface-glass" />
             <div className="space-y-2.5">
