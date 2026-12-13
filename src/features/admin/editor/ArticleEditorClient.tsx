@@ -2170,9 +2170,7 @@ export function ArticleEditorClient({
 
             {/* 3. Hero image style ("Photo" vs "Graphic") */}
             <div>
-              <span className="mb-1.5 block text-xs font-medium text-muted">
-                Hero image style
-              </span>
+              <span className="mb-1.5 block text-xs font-medium text-muted">Hero image style</span>
               <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-border bg-[var(--admin-card-subtle)] p-1">
                 {(
                   [

@@ -47,10 +47,8 @@ export function HeroBackground({ slides, activeIndex, nextIndex }: HeroBackgroun
               <div
                 className="absolute inset-x-[var(--container-gutter)] top-3 bottom-3 overflow-hidden rounded-[var(--radius-card)] border border-border/50 bg-bg-elevated shadow-glass lg:inset-y-[156px] lg:right-[var(--container-gutter)] lg:bottom-6 lg:left-[42%]"
                 style={{
-                  maskImage:
-                    "linear-gradient(90deg, transparent 0%, #000 12%, #000 100%)",
-                  WebkitMaskImage:
-                    "linear-gradient(90deg, transparent 0%, #000 12%, #000 100%)",
+                  maskImage: "linear-gradient(90deg, transparent 0%, #000 12%, #000 100%)",
+                  WebkitMaskImage: "linear-gradient(90deg, transparent 0%, #000 12%, #000 100%)",
                 }}
               >
                 <SafeImage

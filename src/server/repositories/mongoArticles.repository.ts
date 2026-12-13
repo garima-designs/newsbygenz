@@ -32,11 +32,7 @@ const AUTHOR_PUBLIC_SELECT = "name nameHi slug avatar bio bioHi authorTitle auth
 
 async function enrichArticlesWithTagHi(articles: Article[]): Promise<Article[]> {
   const missingNames = Array.from(
-    new Set(
-      articles
-        .filter((a) => a.tag?.trim() && !a.tagHi?.trim())
-        .map((a) => a.tag!.trim())
-    )
+    new Set(articles.filter((a) => a.tag?.trim() && !a.tagHi?.trim()).map((a) => a.tag!.trim()))
   );
   if (missingNames.length === 0) return articles;
 

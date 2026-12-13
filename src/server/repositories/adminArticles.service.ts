@@ -896,8 +896,7 @@ export async function duplicateAdminArticle(actor: UserDto, articleId: string) {
     tags: source.tags ?? [],
     author: actor.role === "author" ? actor.id : source.author,
     heroImage: source.heroImage,
-    heroImageStyle:
-      (source as { heroImageStyle?: "photo" | "graphic" }).heroImageStyle ?? "photo",
+    heroImageStyle: (source as { heroImageStyle?: "photo" | "graphic" }).heroImageStyle ?? "photo",
     thumbnail: source.thumbnail,
     status: "draft",
     isFeatured: false,

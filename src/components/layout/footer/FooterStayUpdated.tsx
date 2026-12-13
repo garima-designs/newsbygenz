@@ -66,7 +66,9 @@ export function FooterStayUpdated({
       <h2 className="font-heading text-sm font-bold tracking-[0.06em] text-footer-text uppercase">
         {footer.stayUpdatedHeading}
       </h2>
-      <p className="font-sans text-sm leading-relaxed text-footer-muted">{footer.stayUpdatedBody}</p>
+      <p className="font-sans text-sm leading-relaxed text-footer-muted">
+        {footer.stayUpdatedBody}
+      </p>
 
       {isExternalSubscribe ? (
         <a
@@ -92,7 +94,7 @@ export function FooterStayUpdated({
                 if (status !== "idle") setStatus("idle");
               }}
               placeholder={footer.emailPlaceholder}
-              className="min-h-11 flex-1 rounded-pill border border-footer-border bg-bg/10 px-4 text-sm text-footer-text placeholder:text-footer-muted/75 focus:border-footer-link-hover focus:outline-none"
+              className="focus:border-footer-link-hover min-h-11 flex-1 rounded-pill border border-footer-border bg-bg/10 px-4 text-sm text-footer-text placeholder:text-footer-muted/75 focus:outline-none"
             />
             <button
               type="submit"

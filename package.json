@@ -19,7 +19,8 @@
     "db:purge-placeholders": "node scripts/purge-placeholder-content.mjs",
     "db:purge-demo": "node scripts/purge-demo-data.mjs",
     "test:api": "vitest run src/server",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "smoke": "node scripts/smoke-routes.mjs"
   },
   "dependencies": {
     "@tiptap/extension-color": "^3.35.1",

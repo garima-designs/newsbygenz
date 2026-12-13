@@ -63,7 +63,7 @@ export function SectionHeader({
             )}
             <p
               title={subtitle}
-              className="text-body line-clamp-2 min-w-0 max-w-2xl py-[0.06em] text-muted"
+              className="text-body line-clamp-2 max-w-2xl min-w-0 py-[0.06em] text-muted"
             >
               {subtitle}
             </p>

@@ -69,9 +69,7 @@ export function ArticleCarouselSection({
             messages.categories
           );
           const badgeLabel =
-            pillMode === "tag"
-              ? localized(article, locale).tag || categoryLabel
-              : categoryLabel;
+            pillMode === "tag" ? localized(article, locale).tag || categoryLabel : categoryLabel;
 
           return (
             <ArticleCard
