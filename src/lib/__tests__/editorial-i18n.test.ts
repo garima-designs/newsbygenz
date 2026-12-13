@@ -61,8 +61,9 @@ describe("Phase 3: Bilingual editorial helpers & manual-only guarantee", () => {
     expect(filterArticlesByQuery([base], "असंबंधितशब्द")).toHaveLength(0);
   });
 
-  it("contains zero calls or integrations with machine translation APIs across src/", () => {
+  it("isolates machine translation API integrations exclusively inside src/server/services/translation/", () => {
     const srcRoot = path.join(process.cwd(), "src");
+    const allowedDir = path.join(srcRoot, "server", "services", "translation");
     const files = walkSourceFiles(srcRoot);
     const forbiddenPatterns = [
       /translate\.googleapis\.com/i,
@@ -75,9 +76,14 @@ describe("Phase 3: Bilingual editorial helpers & manual-only guarantee", () => {
     ];
 
     for (const file of files) {
+      const normalized = path.normalize(file);
+      if (normalized.startsWith(allowedDir + path.sep)) continue;
       const content = fs.readFileSync(file, "utf8");
       for (const pattern of forbiddenPatterns) {
-        expect(content, `Unexpected translation pattern in ${file}`).not.toMatch(pattern);
+        expect(
+          content,
+          `Unexpected translation pattern outside translation service in ${file}`
+        ).not.toMatch(pattern);
       }
     }
   });

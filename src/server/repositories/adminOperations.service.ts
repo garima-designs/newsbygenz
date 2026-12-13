@@ -575,12 +575,19 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsDto = {
     x: "",
     linkedin: "",
   },
+  translation: {
+    enabled: true,
+    monthlyCharBudget: 2_000_000,
+    indexAutoTranslated: false,
+    glossary: [],
+  },
 };
 
 export async function getSiteSettings(): Promise<SiteSettingsDto> {
   await connectToDatabase();
   const doc = await SettingModel.findOne({ key: "site" }).lean();
   const raw = (doc?.value as Record<string, unknown> | undefined) ?? {};
+  const rawTranslation = (raw.translation as Record<string, unknown> | undefined) ?? {};
   return {
     ...DEFAULT_SITE_SETTINGS,
     ...raw,
@@ -600,6 +607,24 @@ export async function getSiteSettings(): Promise<SiteSettingsDto> {
     socialLinks: {
       ...DEFAULT_SITE_SETTINGS.socialLinks,
       ...((raw.socialLinks as Record<string, unknown> | undefined) ?? {}),
+    },
+    translation: {
+      enabled:
+        typeof rawTranslation.enabled === "boolean"
+          ? rawTranslation.enabled
+          : DEFAULT_SITE_SETTINGS.translation!.enabled,
+      monthlyCharBudget:
+        typeof rawTranslation.monthlyCharBudget === "number" &&
+        rawTranslation.monthlyCharBudget >= 10_000
+          ? rawTranslation.monthlyCharBudget
+          : DEFAULT_SITE_SETTINGS.translation!.monthlyCharBudget,
+      indexAutoTranslated:
+        typeof rawTranslation.indexAutoTranslated === "boolean"
+          ? rawTranslation.indexAutoTranslated
+          : DEFAULT_SITE_SETTINGS.translation!.indexAutoTranslated,
+      glossary: Array.isArray(rawTranslation.glossary)
+        ? rawTranslation.glossary.map(String).filter(Boolean)
+        : DEFAULT_SITE_SETTINGS.translation!.glossary,
     },
   };
 }

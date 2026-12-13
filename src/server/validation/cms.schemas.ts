@@ -447,4 +447,12 @@ export const siteSettingsSchema = z.object({
     x: z.string().trim().max(300).optional().or(z.literal("")),
     linkedin: z.string().trim().max(300).optional().or(z.literal("")),
   }),
+  translation: z
+    .object({
+      enabled: z.boolean().default(true),
+      monthlyCharBudget: z.number().int().min(10_000).max(50_000_000).default(2_000_000),
+      indexAutoTranslated: z.boolean().default(false),
+      glossary: z.array(z.string().trim().min(1).max(80)).max(200).default([]),
+    })
+    .optional(),
 });

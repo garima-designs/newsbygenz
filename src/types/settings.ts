@@ -29,4 +29,10 @@ export interface SiteSettingsDto {
     x: string;
     linkedin: string;
   };
+  translation?: {
+    enabled: boolean;
+    monthlyCharBudget: number;
+    indexAutoTranslated: boolean;
+    glossary: string[];
+  };
 }
