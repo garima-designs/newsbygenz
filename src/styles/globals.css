@@ -133,7 +133,8 @@
   }
 
   :lang(hi) .uppercase,
-  :lang(hi) [class*="uppercase"] {
+  :lang(hi) [class*="uppercase"],
+  :lang(hi) .text-meta {
     text-transform: none !important;
   }
 
@@ -184,6 +185,7 @@
     font-family: var(--font-devanagari), system-ui, sans-serif;
     line-height: 1.5;
     letter-spacing: 0 !important;
+    text-transform: none !important;
   }
 }
 

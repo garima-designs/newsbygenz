@@ -119,8 +119,16 @@ export async function runSmokeRoutes(baseUrl = "http://localhost:3000") {
   const homeHtmlHi = await checkRoute(baseUrl, "/?lang=hi");
   checked.push("/?lang=hi");
 
-  const combinedCorpus = `${sitemapXml}\n${homeHtmlEn}\n${homeHtmlHi}`;
+  let combinedCorpus = `${sitemapXml}\n${homeHtmlEn}\n${homeHtmlHi}`;
   const articlePaths = extractMatchingPaths(combinedCorpus, "/article/").slice(0, 3);
+  if (articlePaths.length > 0) {
+    try {
+      const firstArticleHtml = await checkRoute(baseUrl, articlePaths[0]);
+      combinedCorpus += `\n${firstArticleHtml}`;
+    } catch {
+      // Article check will run in perLocaleRoutes below and report any real failure.
+    }
+  }
   const authorPaths = extractMatchingPaths(combinedCorpus, "/author/").slice(0, 2);
   const tagPaths = extractMatchingPaths(combinedCorpus, "/tag/").slice(0, 2);
 

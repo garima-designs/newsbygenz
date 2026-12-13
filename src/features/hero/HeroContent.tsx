@@ -84,7 +84,12 @@ export function HeroContent({ article }: HeroContentProps) {
       {/* Category Label with 48x3 red underline drawing left-to-right */}
       <div className="flex flex-wrap items-center gap-[var(--space-3)]">
         <div className="inline-block">
-          <span className="block font-heading text-[13px] font-bold tracking-[0.08em] text-text uppercase">
+          <span
+            className={cn(
+              "block font-heading text-[13px] font-bold text-text",
+              !DEVANAGARI_RE.test(categoryLabel) && "tracking-[0.08em] uppercase"
+            )}
+          >
             {categoryLabel}
           </span>
           <span
