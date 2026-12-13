@@ -3,6 +3,7 @@
 import Image, { type ImageProps } from "next/image";
 import { useState } from "react";
 import { cloudinaryImageLoader, isCloudinaryUrl } from "@/lib/cloudinary";
+import { isAllowedImageSrc } from "@/lib/imageAllowlist";
 import { cn } from "@/lib/utils";
 
 const DEFAULT_BLUR_DATA_URL =
@@ -27,11 +28,12 @@ export function SafeImage({
   ...props
 }: SafeImageProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const srcKey = typeof src === "string" ? src : "";
+  const srcKey = typeof src === "string" ? src.trim() : "";
+  const isAllowed = isAllowedImageSrc(srcKey);
   const isSvg = srcKey.endsWith(".svg") || srcKey.startsWith("data:image/svg");
   const isError = Boolean(srcKey) && failedSrc === srcKey;
 
-  if (!srcKey || isError) {
+  if (!srcKey || !isAllowed || isError) {
     return (
       <div
         role="img"

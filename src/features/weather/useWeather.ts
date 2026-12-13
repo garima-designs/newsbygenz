@@ -8,6 +8,7 @@ import type {
   WeatherData,
   WeatherErrorCode,
 } from "@/types";
+import { useSharedWeatherContext } from "./WeatherContext";
 
 export type WeatherStatus = "idle" | "locating" | "loading" | "success" | "error";
 
@@ -93,6 +94,7 @@ export interface UseWeatherResult {
 }
 
 export function useWeather(): UseWeatherResult {
+  const shared = useSharedWeatherContext();
   const [status, setStatus] = useState<WeatherStatus>("idle");
   const [data, setData] = useState<WeatherData | null>(null);
   const [fallbackCity, setFallbackCity] = useState<string | null>(null);
@@ -144,6 +146,7 @@ export function useWeather(): UseWeatherResult {
   );
 
   useEffect(() => {
+    if (shared) return;
     const controller = new AbortController();
 
     async function initWeather() {
@@ -221,7 +224,7 @@ export function useWeather(): UseWeatherResult {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       controller.abort();
     };
-  }, [fetchWeather]);
+  }, [fetchWeather, shared]);
 
-  return { status, data, fallbackCity, errorCode };
+  return shared ?? { status, data, fallbackCity, errorCode };
 }

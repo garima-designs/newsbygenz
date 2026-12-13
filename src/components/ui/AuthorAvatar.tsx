@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { SafeImage } from "@/components/ui/SafeImage";
+import { isAllowedImageSrc } from "@/lib/imageAllowlist";
 import { cn } from "@/lib/utils";
 
 const AVATAR_SIZE_CLASSES = {
@@ -46,7 +47,7 @@ function pickPaletteClass(name: string): string {
 
 export function isCustomAvatarUrl(src?: string | null): src is string {
   const clean = typeof src === "string" ? src.trim() : "";
-  return Boolean(clean && clean !== "/brand/logo-app-icon.png");
+  return Boolean(clean && clean !== "/brand/logo-app-icon.png" && isAllowedImageSrc(clean));
 }
 
 interface AuthorAvatarProps {

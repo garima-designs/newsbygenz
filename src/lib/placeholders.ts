@@ -1,19 +1,19 @@
 /**
- * Local WebP media path helpers for editorial mock content.
+ * Safe static fallback media paths matching next.config.ts images.localPatterns.
  */
 
-export function getPlaceholderHeroPath(slug: string): string {
-  return `/mock/articles/${slug}-hero.webp`;
+export function getPlaceholderHeroPath(): string {
+  return "/brand/logo-app-icon.png";
 }
 
-export function getPlaceholderThumbPath(slug: string): string {
-  return `/mock/articles/${slug}-card.webp`;
+export function getPlaceholderThumbPath(): string {
+  return "/brand/logo-app-icon.png";
 }
 
-export function getPlaceholderAuthorAvatarPath(authorSlug: string): string {
-  return `/mock/authors/${authorSlug}-192.webp`;
+export function getPlaceholderAuthorAvatarPath(): string {
+  return "";
 }
 
-export function getPlaceholderShowCoverPath(showSlug: string): string {
-  return `/mock/shows/${showSlug}.webp`;
+export function getPlaceholderShowCoverPath(): string {
+  return "/brand/logo-app-icon.png";
 }

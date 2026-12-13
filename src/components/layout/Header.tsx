@@ -195,6 +195,7 @@ export function Header() {
                   <Logo
                     variant="horizontal"
                     width={120}
+                    priority
                     darkSurface="glow"
                     customSrc={settings.logoLightUrl}
                     customDarkSrc={settings.logoDarkUrl}
@@ -266,6 +267,7 @@ export function Header() {
                   <Logo
                     variant="horizontal"
                     width={216}
+                    priority
                     darkSurface="glow"
                     customSrc={settings.logoLightUrl}
                     customDarkSrc={settings.logoDarkUrl}
@@ -275,6 +277,7 @@ export function Header() {
                   <Logo
                     variant="horizontal"
                     width={194}
+                    priority
                     darkSurface="glow"
                     customSrc={settings.logoLightUrl}
                     customDarkSrc={settings.logoDarkUrl}

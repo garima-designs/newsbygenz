@@ -50,7 +50,8 @@ export function HeroBackground({ slides, activeIndex, nextIndex }: HeroBackgroun
                   alt={slide.heroImage.alt}
                   fill
                   priority={index === 0}
-                  loading={index === 0 ? undefined : "lazy"}
+                  loading={index === 0 ? "eager" : "lazy"}
+                  fetchPriority={index === 0 ? "high" : undefined}
                   placeholder={slide.heroImage.blurDataURL ? "blur" : undefined}
                   blurDataURL={slide.heroImage.blurDataURL}
                   sizes="(max-width: 1023px) 94vw, 55vw"
@@ -65,7 +66,8 @@ export function HeroBackground({ slides, activeIndex, nextIndex }: HeroBackgroun
                   alt={slide.heroImage.alt}
                   fill
                   priority={index === 0}
-                  loading={index === 0 ? undefined : "lazy"}
+                  loading={index === 0 ? "eager" : "lazy"}
+                  fetchPriority={index === 0 ? "high" : undefined}
                   placeholder={slide.heroImage.blurDataURL ? "blur" : undefined}
                   blurDataURL={slide.heroImage.blurDataURL}
                   sizes="(max-width: 1023px) 100vw, 62vw"

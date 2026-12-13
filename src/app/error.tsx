@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
+import { Logo } from "@/components/brand/Logo";
 import { Container } from "@/components/ui/Container";
 import { HomeIcon } from "@/components/ui/HomeIcon";
 import { getPillClassName } from "@/components/ui/Pill";
@@ -22,6 +23,9 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
   return (
     <Container as="section" className="py-14 md:py-20">
       <div className="mx-auto max-w-xl rounded-card border border-border bg-surface p-8 text-center shadow-card md:p-10">
+        <div className="mb-5 flex justify-center">
+          <Logo variant="horizontal" width={168} priority />
+        </div>
         <h1 className="text-section-title text-text">{messages.errors.errorTitle}</h1>
         <div className="mx-auto mt-2.5 h-1 w-14 bg-brand-red" />
         <p className="text-body mt-4 text-muted">{messages.errors.errorMessage}</p>

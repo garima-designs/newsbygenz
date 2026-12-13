@@ -115,6 +115,8 @@ export function Logo({
           height={resolvedHeight}
           sizes={`${resolvedWidth}px`}
           priority={priority}
+          loading={priority ? "eager" : "lazy"}
+          fetchPriority={priority ? "high" : undefined}
           unoptimized={lightSrc.startsWith("http") || lightSrc.startsWith("/uploads/")}
           className={cn(
             "h-full w-full select-none",
@@ -130,6 +132,8 @@ export function Logo({
             height={resolvedHeight}
             sizes={`${resolvedWidth}px`}
             priority={priority}
+            loading={priority ? "eager" : "lazy"}
+            fetchPriority={priority ? "high" : undefined}
             unoptimized={darkSrc.startsWith("http") || darkSrc.startsWith("/uploads/")}
             className="hidden h-full w-full object-contain select-none dark:block"
           />

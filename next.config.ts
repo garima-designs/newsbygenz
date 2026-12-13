@@ -4,6 +4,7 @@ import { CSP_FRAME_SRC_DOMAINS } from "./src/lib/embeds";
 const frameSrcDirective = `frame-src ${CSP_FRAME_SRC_DOMAINS.join(" ")};`;
 
 const nextConfig: NextConfig = {
+  devIndicators: false,
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {
