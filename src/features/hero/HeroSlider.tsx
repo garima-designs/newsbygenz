@@ -133,11 +133,11 @@ export function HeroSlider({
         {/* Left Column: Story Content + Pagination + balanced Next Preview */}
         <div
           className={cn(
-            "flex min-w-0 flex-1 flex-col justify-center gap-[var(--space-6)]",
+            "flex min-w-0 flex-1 flex-col justify-between gap-[var(--space-6)] lg:min-h-[396px]",
             hasSideRail ? "lg:max-w-[56%] xl:max-w-[58%]" : "max-w-3xl lg:w-[70%] xl:w-[62%]"
           )}
         >
-          <div className="space-y-[var(--space-4)]">
+          <div className="flex min-h-[210px] flex-col justify-between gap-[var(--space-4)] sm:min-h-[235px] lg:min-h-[268px]">
             <HeroContent article={activeSlide} />
             <HeroPagination
               slides={slides}

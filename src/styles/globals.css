@@ -395,6 +395,6 @@
   /* Defer off-screen layout/paint for homepage below-the-fold bands */
   .below-fold-section {
     content-visibility: auto;
-    contain-intrinsic-size: 1px 640px;
+    contain-intrinsic-size: 1px 500px;
   }
 }

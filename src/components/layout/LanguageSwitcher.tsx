@@ -40,7 +40,7 @@ export function LanguageSwitcher({
             : "header-language-switcher"
       }
       className={cn(
-        "relative grid grid-cols-2 items-center rounded-[var(--radius-control)] border border-border bg-surface-glass p-0.5 shadow-card backdrop-blur-glass",
+        "relative grid grid-cols-2 items-center rounded-[var(--radius-control)] border border-border bg-surface-glass p-0.5 shadow-card",
         compact
           ? "h-11 w-full"
           : isMobileHeader

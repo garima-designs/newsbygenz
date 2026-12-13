@@ -50,7 +50,7 @@ export function HeroPagination({
               "btn-press relative inline-flex h-10 w-10 items-center justify-center overflow-hidden rounded-[var(--radius-control)] font-heading text-sm font-bold transition-[transform,background-color,border-color,color,box-shadow] duration-200 ease-[var(--ease-out)] motion-reduce:transition-none",
               isActive
                 ? "scale-105 bg-brand-blue text-on-brand shadow-card"
-                : "border border-border bg-surface-glass text-text backdrop-blur-glass hover:border-border-strong hover:bg-surface-glass-strong"
+                : "border border-border bg-surface-glass-strong text-text hover:border-border-strong hover:bg-surface"
             )}
           >
             <span>{index + 1}</span>

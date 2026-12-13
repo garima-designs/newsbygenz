@@ -95,7 +95,7 @@ const HamburgerButton = memo(function HamburgerButton({
       onClick={onClick}
       className="group relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-gradient-to-b from-border-strong/65 via-border/35 to-border-strong/55 p-px shadow-card transition-[transform,box-shadow] duration-200 ease-out hover:shadow-[0_0_18px_rgba(41,75,159,0.28)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.96] motion-reduce:transition-none motion-reduce:active:scale-100 dark:hover:shadow-[0_0_20px_rgba(91,130,229,0.36)]"
     >
-      <span className="inline-flex h-full w-full items-center justify-center rounded-[calc(var(--radius-control)-1px)] bg-surface-glass-strong text-text backdrop-blur-glass transition-colors duration-200 group-hover:bg-surface">
+      <span className="inline-flex h-full w-full items-center justify-center rounded-[calc(var(--radius-control)-1px)] bg-surface-glass-strong text-text transition-colors duration-200 group-hover:bg-surface">
         <span
           aria-hidden="true"
           className="relative flex h-5 w-5 flex-col items-center justify-center"
@@ -164,7 +164,7 @@ export function Header() {
       <header
         data-scrolled={scrolled ? "true" : "false"}
         className={cn(
-          "vt-header intro-header-drop sticky top-0 z-[var(--z-header)] translate-z-0 border-b backdrop-blur-glass transition-[background-color,border-color,box-shadow] duration-300 ease-[var(--ease-out)] will-change-[background-color,box-shadow] motion-reduce:transition-none",
+          "vt-header sticky top-0 z-[var(--z-header)] translate-z-0 border-b backdrop-blur-glass transition-[background-color,border-color,box-shadow] duration-300 ease-[var(--ease-out)] will-change-[background-color,box-shadow] motion-reduce:transition-none",
           scrolled
             ? "border-border bg-surface-glass-strong shadow-glass"
             : "border-border/40 bg-surface-glass shadow-none"
