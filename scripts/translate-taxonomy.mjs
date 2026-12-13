@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import mongoose from "mongoose";
+import { OFFICIAL_CATEGORY_HINDI_MAP, translateTagViaGlossary } from "./hindi-seed-helpers.mjs";
 
 function loadEnvIfPresent() {
   for (const file of [".env.local", ".env"]) {
@@ -213,22 +214,40 @@ async function main() {
   let totalChars = 0;
 
   if (catNameTargets.length > 0) {
-    const res = await translateItems(
-      catNameTargets.map((c) => c.label),
-      driver
-    );
-    totalChars += res.characters;
-    for (let i = 0; i < catNameTargets.length; i += 1) {
-      const cat = catNameTargets[i];
-      const val = (res.translations[i] || "").trim();
-      if (val) {
-        await categoriesCol.updateOne(
-          {
-            _id: cat._id,
-            $or: [{ labelHi: { $exists: false } }, { labelHi: "" }, { labelHi: null }],
-          },
-          { $set: { labelHi: val } }
-        );
+    const glossaryCats = [];
+    const remainingCats = [];
+    for (const cat of catNameTargets) {
+      const preset = OFFICIAL_CATEGORY_HINDI_MAP[String(cat.slug || "").toLowerCase()];
+      if (preset) glossaryCats.push({ cat, val: preset });
+      else remainingCats.push(cat);
+    }
+    for (const item of glossaryCats) {
+      await categoriesCol.updateOne(
+        {
+          _id: item.cat._id,
+          $or: [{ labelHi: { $exists: false } }, { labelHi: "" }, { labelHi: null }],
+        },
+        { $set: { labelHi: item.val, nameHi: item.val } }
+      );
+    }
+    if (remainingCats.length > 0) {
+      const res = await translateItems(
+        remainingCats.map((c) => c.label),
+        driver
+      );
+      totalChars += res.characters;
+      for (let i = 0; i < remainingCats.length; i += 1) {
+        const cat = remainingCats[i];
+        const val = (res.translations[i] || "").trim();
+        if (val) {
+          await categoriesCol.updateOne(
+            {
+              _id: cat._id,
+              $or: [{ labelHi: { $exists: false } }, { labelHi: "" }, { labelHi: null }],
+            },
+            { $set: { labelHi: val, nameHi: val } }
+          );
+        }
       }
     }
   }
@@ -259,9 +278,25 @@ async function main() {
   }
 
   if (tagTargets.length > 0) {
+    const glossaryTags = [];
+    const remoteTagTargets = [];
+    for (const tag of tagTargets) {
+      const preset = translateTagViaGlossary(tag.name);
+      if (preset) glossaryTags.push({ tag, val: preset });
+      else remoteTagTargets.push(tag);
+    }
+    for (const item of glossaryTags) {
+      await tagsCol.updateOne(
+        {
+          _id: item.tag._id,
+          $or: [{ nameHi: { $exists: false } }, { nameHi: "" }, { nameHi: null }],
+        },
+        { $set: { nameHi: item.val } }
+      );
+    }
     const batchSize = 50;
-    for (let start = 0; start < tagTargets.length; start += batchSize) {
-      const slice = tagTargets.slice(start, start + batchSize);
+    for (let start = 0; start < remoteTagTargets.length; start += batchSize) {
+      const slice = remoteTagTargets.slice(start, start + batchSize);
       const res = await translateItems(
         slice.map((t) => t.name),
         driver

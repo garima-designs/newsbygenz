@@ -7,6 +7,7 @@ import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Container } from "@/components/ui/Container";
 import { useLocale, useMessages } from "@/i18n/context";
 import { filterArticlesForLocale, localized } from "@/i18n/localized";
+import { formatMessage } from "@/i18n/messages";
 import { resolveCategoryDisplayName } from "@/lib/categories.config";
 import type { Article } from "@/types";
 import { ArticleCard } from "./ArticleCard";
@@ -86,7 +87,7 @@ export function TagArchiveView({
         {totalPages > 1 && (
           <div className="mt-10 flex items-center justify-between border-t border-border pt-6 text-xs font-semibold">
             <span className="text-muted">
-              Page {page} of {totalPages}
+              {formatMessage(messages.actions.pageOf, { page, total: totalPages })}
             </span>
             <div className="flex items-center gap-2">
               {page > 1 && (
@@ -94,7 +95,7 @@ export function TagArchiveView({
                   href={`/tag/${tagSlug}?page=${page - 1}`}
                   className="rounded-pill border border-border bg-surface px-4 py-2 text-text"
                 >
-                  Previous
+                  {messages.actions.prev}
                 </Link>
               )}
               {page < totalPages && (
@@ -102,7 +103,7 @@ export function TagArchiveView({
                   href={`/tag/${tagSlug}?page=${page + 1}`}
                   className="rounded-pill bg-brand-blue px-4 py-2 text-on-brand"
                 >
-                  Next
+                  {messages.actions.next}
                 </Link>
               )}
             </div>

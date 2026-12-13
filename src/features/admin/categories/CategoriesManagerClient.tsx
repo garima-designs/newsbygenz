@@ -537,23 +537,25 @@ export function CategoriesManagerClient({ initialData }: { initialData: Categori
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold text-text">Slug *</label>
+                <label className="mb-1 block text-xs font-semibold text-text">Name (HI)</label>
                 <input
-                  required
-                  value={slug}
-                  onChange={(e) => setSlug(e.target.value)}
-                  className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 font-mono text-xs text-text"
+                  lang="hi"
+                  value={labelHi}
+                  onChange={(e) => setLabelHi(e.target.value)}
+                  placeholder="जैसे: पॉलिटिक्यू"
+                  className="font-devanagari w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text"
                 />
               </div>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-text">Hindi Name</label>
+                <label className="mb-1 block text-xs font-semibold text-text">Slug *</label>
                 <input
-                  value={labelHi}
-                  onChange={(e) => setLabelHi(e.target.value)}
-                  className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text"
+                  required
+                  value={slug}
+                  onChange={(e) => setSlug(e.target.value)}
+                  className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 font-mono text-xs text-text"
                 />
               </div>
               <div>
@@ -569,31 +571,32 @@ export function CategoriesManagerClient({ initialData }: { initialData: Categori
               </div>
             </div>
 
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-text">
-                Description (EN) *
-              </label>
-              <textarea
-                required
-                rows={2}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-text">
-                Hindi Description (Optional, manual)
-              </label>
-              <textarea
-                lang="hi"
-                rows={2}
-                value={descriptionHi}
-                onChange={(e) => setDescriptionHi(e.target.value)}
-                placeholder="यदि आवश्यक हो तो हिंदी विवरण लिखें..."
-                className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 [font-family:var(--font-devanagari),sans-serif] text-xs text-text"
-              />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-text">
+                  Description (EN) *
+                </label>
+                <textarea
+                  required
+                  rows={2}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-text">
+                  Description (HI)
+                </label>
+                <textarea
+                  lang="hi"
+                  rows={2}
+                  value={descriptionHi}
+                  onChange={(e) => setDescriptionHi(e.target.value)}
+                  placeholder="यदि आवश्यक हो तो हिंदी विवरण लिखें..."
+                  className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 [font-family:var(--font-devanagari),sans-serif] text-xs text-text"
+                />
+              </div>
             </div>
 
             <div>

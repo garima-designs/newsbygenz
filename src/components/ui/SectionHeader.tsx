@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Reveal } from "@/components/ui/Reveal";
+import { useMessages } from "@/i18n/context";
 import { cn } from "@/lib/utils";
 
 interface SectionHeaderProps {
@@ -22,12 +23,14 @@ export function SectionHeader({
   subtitle,
   headingId,
   actionHref,
-  actionLabel = "View all",
+  actionLabel,
   layout = "inline",
   dividerTone = "default",
   rightSlot,
   className,
 }: SectionHeaderProps) {
+  const messages = useMessages();
+  const resolvedActionLabel = actionLabel || messages.actions.viewAll;
   const isStacked = layout === "stacked";
 
   return (
@@ -83,7 +86,7 @@ export function SectionHeader({
               href={actionHref}
               className="link-underline inline-flex min-h-11 shrink-0 items-center gap-1.5 font-heading text-sm font-bold whitespace-nowrap text-brand-red transition-opacity hover:opacity-85 md:min-h-8"
             >
-              <span>{actionLabel}</span>
+              <span>{resolvedActionLabel}</span>
               <span aria-hidden="true">→</span>
             </Link>
           )}

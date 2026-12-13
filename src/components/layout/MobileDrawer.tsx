@@ -784,7 +784,9 @@ export function MobileDrawer({
               "btn-press btn-shine h-10 w-full rounded-[var(--radius-control)] font-bold"
             )}
           >
-            {settings.subscribeText || messages.header.subscribe}
+            {locale === "en" && settings.subscribeText?.trim()
+              ? settings.subscribeText.trim()
+              : messages.header.subscribe}
           </Link>
         </div>
       </div>

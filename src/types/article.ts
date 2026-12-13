@@ -114,6 +114,7 @@ export interface Article {
   tag?: CategoryTag | string;
   tagHi?: string;
   tags?: string[];
+  tagsHi?: Readonly<Record<string, string>>;
   author: ArticleAuthor;
   coAuthors?: ArticleAuthor[];
   authorHi?: string;

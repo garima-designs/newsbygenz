@@ -24,6 +24,7 @@ const userSchema = new Schema(
     bioHi: { type: String, default: "" },
     authorTitle: { type: String, default: "Contributor" },
     authorTitleHi: { type: String, default: "" },
+    roleHi: { type: String, default: "" },
     socials: {
       x: { type: String, trim: true, default: "" },
       instagram: { type: String, trim: true, default: "" },

@@ -582,7 +582,9 @@ export async function createAdminArticle(actor: UserDto, rawInput: unknown) {
     tagHi: data.tagHi || undefined,
     tags: allTags,
     author: effectiveAuthorId,
-    coAuthors: data.coAuthorIds ?? [],
+    coAuthors: Array.from(
+      new Set((data.coAuthorIds ?? []).filter((cid) => cid && cid !== String(effectiveAuthorId)))
+    ),
     heroImage: resolvedHeroImage,
     heroImageStyle: data.heroImageStyle ?? "photo",
     thumbnail: resolvedThumbnail,
@@ -791,7 +793,10 @@ export async function updateAdminArticle(actor: UserDto, articleId: string, rawI
     existing.author = data.authorId as unknown as typeof existing.author;
   }
   if (data.coAuthorIds !== undefined && actor.role !== "author") {
-    existing.coAuthors = data.coAuthorIds as unknown as typeof existing.coAuthors;
+    const primaryAuthorStr = String(existing.author ?? "");
+    existing.coAuthors = Array.from(
+      new Set(data.coAuthorIds.filter((cid) => cid && cid !== primaryAuthorStr))
+    ) as unknown as typeof existing.coAuthors;
   }
   if (data.reviewRequested !== undefined) existing.reviewRequested = data.reviewRequested;
   if (data.showInHero !== undefined) existing.showInHero = data.showInHero;

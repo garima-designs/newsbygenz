@@ -32,6 +32,8 @@ const COPY = {
     successTitle: "Message received by the Khabar Desk.",
     successBody: "Thank you for reaching out. Our editorial team reviews every submission.",
     sendAnother: "Send another message",
+    validationError: "Please check all fields and try again.",
+    networkError: "Network error while submitting your message. Please try again.",
     categories: {
       general: "General Enquiry",
       contribution: "News Tip / Story Pitch",
@@ -56,6 +58,8 @@ const COPY = {
     successTitle: "आपका संदेश न्यूज़ डेस्क को मिल गया है।",
     successBody: "संपर्क करने के लिए धन्यवाद। हमारी संपादकीय टीम हर संदेश की समीक्षा करती है।",
     sendAnother: "एक और संदेश भेजें",
+    validationError: "कृपया सभी विवरण जांचें और पुनः प्रयास करें।",
+    networkError: "संदेश भेजते समय नेटवर्क त्रुटि हुई। कृपया पुनः प्रयास करें।",
     categories: {
       general: "सामान्य पूछताछ",
       contribution: "न्यूज़ टिप / स्टोरी पिच",
@@ -106,7 +110,7 @@ export function EnquiryForm({
       });
       const json = (await res.json().catch(() => ({}))) as { error?: string; accepted?: boolean };
       if (!res.ok) {
-        setError(json.error || "Please check all fields and try again.");
+        setError(json.error || t.validationError);
         return;
       }
 
@@ -117,7 +121,7 @@ export function EnquiryForm({
       setMessage("");
       setWebsite("");
     } catch {
-      setError("Network error while submitting your message. Please try again.");
+      setError(t.networkError);
     } finally {
       setSubmitting(false);
     }

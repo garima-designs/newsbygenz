@@ -5,6 +5,7 @@ const categorySchema = new Schema(
     slug: { type: String, required: true, unique: true, trim: true, lowercase: true },
     label: { type: String, required: true, trim: true },
     labelHi: { type: String, trim: true, default: "" },
+    nameHi: { type: String, trim: true, default: "" },
     description: { type: String, required: true, trim: true },
     descriptionHi: { type: String, trim: true, default: "" },
     coverImage: {

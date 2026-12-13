@@ -325,7 +325,7 @@ function parseCliArgs(argv) {
 const isEntrypoint =
   process.argv[1] &&
   path.resolve(process.argv[1]) ===
-    path.resolve(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"));
+  path.resolve(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"));
 
 if (isEntrypoint) {
   const args = parseCliArgs(process.argv.slice(2));

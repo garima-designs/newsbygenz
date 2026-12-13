@@ -12,7 +12,7 @@ import { getPillClassName } from "@/components/ui/Pill";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { WeatherChip } from "@/features/weather/WeatherChip";
 import { useScrolledHeader } from "@/hooks/useScrolledHeader";
-import { useMessages } from "@/i18n/context";
+import { useLocale, useMessages } from "@/i18n/context";
 import { triggerHomeReset } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { ExpandableSearch } from "./ExpandableSearch";
@@ -129,6 +129,7 @@ const HamburgerButton = memo(function HamburgerButton({
 
 export function Header() {
   const pathname = usePathname();
+  const { locale } = useLocale();
   const messages = useMessages();
   const { settings } = useSiteSettings();
   const scrolled = useScrolledHeader();
@@ -296,7 +297,11 @@ export function Header() {
               </div>
 
               <HeaderDesktopActions
-                subscribeLabel={settings.subscribeText || messages.header.subscribe}
+                subscribeLabel={
+                  locale === "en" && settings.subscribeText?.trim()
+                    ? settings.subscribeText.trim()
+                    : messages.header.subscribe
+                }
                 subscribeUrl={settings.subscribeUrl || "/contact"}
                 onExpandedChange={setSearchExpanded}
               />

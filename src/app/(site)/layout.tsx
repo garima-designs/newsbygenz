@@ -132,19 +132,23 @@ async function SiteChrome({ children }: { children: ReactNode }) {
           >
             <div className="max-w-lg space-y-4 rounded-card border border-border bg-surface p-8 shadow-card">
               <span className="inline-flex rounded-pill bg-brand-red/15 px-3 py-1 text-xs font-bold text-brand-red uppercase">
-                Maintenance Mode
+                {locale === "hi" ? "रखरखाव मोड" : "Maintenance Mode"}
               </span>
               <h1 className="font-display text-3xl text-text">
-                {siteSettings.siteName} will be right back
+                {locale === "hi"
+                  ? `${siteSettings.siteName} जल्द ही वापस आएगा`
+                  : `${siteSettings.siteName} will be right back`}
               </h1>
               <p className="text-sm leading-relaxed text-muted">
-                We&apos;re performing a quick scheduled newsroom update. Please check back shortly.
+                {locale === "hi"
+                  ? "हम न्यूज़रूम सिस्टम का त्वरित अपडेट कर रहे हैं। कृपया कुछ समय बाद पुनः प्रयास करें।"
+                  : "We're performing a quick scheduled newsroom update. Please check back shortly."}
               </p>
               <Link
                 href="/admin"
                 className="inline-flex rounded-pill border border-border bg-bg px-4 py-2 text-xs font-semibold text-muted hover:text-brand-blue"
               >
-                Staff Login →
+                {locale === "hi" ? "स्टाफ लॉगिन →" : "Staff Login →"}
               </Link>
             </div>
           </main>

@@ -322,34 +322,34 @@ export function TagsManagerClient({ initialData }: { initialData: TagsPayload })
         >
           <form
             onSubmit={handleSave}
-            className="w-full max-w-sm space-y-4 rounded-2xl border border-border bg-[var(--admin-card)] p-6 shadow-glass"
+            className="w-full max-w-lg space-y-4 rounded-2xl border border-border bg-[var(--admin-card)] p-6 shadow-glass"
           >
             <h2 className="font-heading text-lg font-bold text-text">
               {editing ? `Edit #${editing.name}` : "Add Tag"}
             </h2>
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-text">Name *</label>
-              <input
-                required
-                value={name}
-                onChange={(e) => {
-                  setName(e.target.value);
-                  if (!editing) setSlug(slugify(e.target.value));
-                }}
-                className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-text">
-                Hindi Name (हिन्दी)
-              </label>
-              <input
-                lang="hi"
-                value={nameHi}
-                onChange={(e) => setNameHi(e.target.value)}
-                placeholder="उदा. संसद, अर्थव्यवस्था..."
-                className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text"
-              />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-text">Name (EN) *</label>
+                <input
+                  required
+                  value={name}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    if (!editing) setSlug(slugify(e.target.value));
+                  }}
+                  className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-text">Name (HI)</label>
+                <input
+                  lang="hi"
+                  value={nameHi}
+                  onChange={(e) => setNameHi(e.target.value)}
+                  placeholder="उदा. संसद, अर्थव्यवस्था..."
+                  className="font-devanagari w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text"
+                />
+              </div>
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-text">Slug</label>

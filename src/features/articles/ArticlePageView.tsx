@@ -22,6 +22,7 @@ import {
 import { CATEGORIES, resolveCategoryDisplayName } from "@/lib/categories.config";
 import { computeReadTimeMinutes, slugify } from "@/lib/editorial";
 import { formatPublishedDate, formatReadTime } from "@/lib/formatters";
+import { resolveTagDisplayName } from "@/lib/hindiGlossary";
 import { cn } from "@/lib/utils";
 import type { Article, CategoryConfig } from "@/types";
 import type { TocHeading } from "./articleHtml.utils";
@@ -188,9 +189,9 @@ export function ArticlePageView({
       : article.pullQuote;
   const distinctPullQuote =
     rawPullQuote &&
-    rawPullQuote.trim().length > 0 &&
-    rawPullQuote.trim().toLowerCase() !== localizedArticle.excerpt.trim().toLowerCase() &&
-    rawPullQuote.trim().toLowerCase() !== article.excerpt.trim().toLowerCase()
+      rawPullQuote.trim().length > 0 &&
+      rawPullQuote.trim().toLowerCase() !== localizedArticle.excerpt.trim().toLowerCase() &&
+      rawPullQuote.trim().toLowerCase() !== article.excerpt.trim().toLowerCase()
       ? rawPullQuote.trim()
       : "";
 
@@ -357,13 +358,6 @@ export function ArticlePageView({
               <div>
                 <p className="font-heading text-sm font-bold text-text transition-colors group-hover:text-link">
                   {localizedArticle.authorName}
-                  {article.coAuthors && article.coAuthors.length > 0
-                    ? ` & ${article.coAuthors.map((c) => c.name).join(", ")}`
-                    : ""}
-                </p>
-                <p className="text-xs text-muted">
-                  {displayAuthor.title ||
-                    (effectiveLang === "hi" ? "संपादकीय संवाददाता" : "Editorial Correspondent")}
                 </p>
               </div>
             </Link>
@@ -380,7 +374,8 @@ export function ArticlePageView({
               {typeof article.views === "number" && article.views > 0 && (
                 <span className="inline-flex items-center gap-1">
                   <Eye className="h-3.5 w-3.5" />
-                  {article.views.toLocaleString()} {locale === "hi" ? "पाठक" : "reads"}
+                  {article.views.toLocaleString(locale === "hi" ? "hi-IN" : "en-IN")}{" "}
+                  {locale === "hi" ? "व्यूज़" : "views"}
                 </span>
               )}
             </div>
@@ -587,7 +582,7 @@ export function ArticlePageView({
                     href={`/tag/${slugify(tagName)}`}
                     className="rounded-pill border border-border bg-surface px-3.5 py-1 text-xs font-semibold text-text transition-colors hover:border-brand-blue hover:text-brand-blue"
                   >
-                    #{tagName}
+                    #{resolveTagDisplayName(tagName, effectiveLang, article.tagsHi)}
                   </Link>
                 ))}
               </div>
@@ -618,10 +613,6 @@ export function ArticlePageView({
                       {locale === "hi" ? "इस लेखक के अन्य लेख →" : "More from this author →"}
                     </Link>
                   </div>
-                  <p className="text-xs font-semibold tracking-wide text-muted uppercase">
-                    {displayAuthor.title ||
-                      (locale === "hi" ? "खबर बाय GenZ न्यूज़़रूम" : "Khabar By GenZ Staff")}
-                  </p>
                   <p className="text-sm leading-relaxed text-muted">
                     {displayAuthor.bio ||
                       (locale === "hi"
@@ -858,6 +849,7 @@ export function ArticlePageView({
                   : "Browse the latest dispatches from this beat"
               }
               actionHref={`/${article.category}`}
+              actionLabel={messages.actions.viewAll}
               headingId="more-in-category-heading"
               className="mb-8"
             />

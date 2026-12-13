@@ -36,13 +36,18 @@ function warnDbUnavailableOnce(reason: string) {
 const AUTHOR_PUBLIC_SELECT = "name nameHi slug avatar bio bioHi authorTitle authorTitleHi";
 
 async function enrichArticlesWithTagHi(articles: Article[]): Promise<Article[]> {
-  const missingNames = Array.from(
-    new Set(articles.filter((a) => a.tag?.trim() && !a.tagHi?.trim()).map((a) => a.tag!.trim()))
+  const allNames = Array.from(
+    new Set(
+      articles
+        .flatMap((a) => [a.tag, ...(a.tags ?? [])])
+        .map((t) => (t || "").trim())
+        .filter(Boolean)
+    )
   );
-  if (missingNames.length === 0) return articles;
+  if (allNames.length === 0) return articles;
 
   const tagDocs = await TagModel.find({
-    name: { $in: missingNames },
+    name: { $in: allNames },
     nameHi: { $exists: true, $ne: "" },
   })
     .select("name nameHi")
@@ -58,9 +63,21 @@ async function enrichArticlesWithTagHi(articles: Article[]): Promise<Article[]> 
   if (byLowerName.size === 0) return articles;
 
   return articles.map((a) => {
-    if (!a.tag?.trim() || a.tagHi?.trim()) return a;
-    const resolvedHi = byLowerName.get(a.tag.trim().toLowerCase());
-    return resolvedHi ? { ...a, tagHi: resolvedHi } : a;
+    const tagsHi: Record<string, string> = {};
+    for (const raw of [a.tag, ...(a.tags ?? [])]) {
+      const clean = (raw || "").trim();
+      if (!clean) continue;
+      const hi = byLowerName.get(clean.toLowerCase());
+      if (hi) tagsHi[clean.toLowerCase()] = hi;
+    }
+    const primaryHi = a.tag?.trim()
+      ? a.tagHi?.trim() || byLowerName.get(a.tag.trim().toLowerCase())
+      : a.tagHi;
+    return {
+      ...a,
+      ...(primaryHi ? { tagHi: primaryHi } : {}),
+      ...(Object.keys(tagsHi).length > 0 ? { tagsHi } : {}),
+    };
   });
 }
 
@@ -289,19 +306,33 @@ export function mapMongoDocToArticle(doc: Record<string, unknown>): Article {
       title: authorRaw?.authorTitle || undefined,
       titleHi: authorRaw?.authorTitleHi || undefined,
     },
-    coAuthors: coAuthorsRaw
-      .filter((c) => c && typeof c === "object" && c.name)
-      .map((c) => ({
-        id: c._id ? c._id.toString() : undefined,
-        name: c.name || "Contributor",
-        nameHi: c.nameHi || undefined,
-        slug: c.slug || undefined,
-        avatar: c.avatar || "/brand/logo-app-icon.png",
-        bio: c.bio || undefined,
-        bioHi: c.bioHi || undefined,
-        title: c.authorTitle || undefined,
-        titleHi: c.authorTitleHi || undefined,
-      })),
+    coAuthors: (() => {
+      const seenIds = new Set<string>(authorRaw?._id ? [authorRaw._id.toString()] : []);
+      const seenNames = new Set<string>(
+        authorRaw?.name ? [authorRaw.name.trim().toLowerCase()] : []
+      );
+      const unique: NonNullable<Article["coAuthors"]> = [];
+      for (const c of coAuthorsRaw) {
+        if (!c || typeof c !== "object" || !c.name) continue;
+        const cid = c._id ? c._id.toString() : "";
+        const cname = c.name.trim().toLowerCase();
+        if ((cid && seenIds.has(cid)) || seenNames.has(cname)) continue;
+        if (cid) seenIds.add(cid);
+        seenNames.add(cname);
+        unique.push({
+          id: cid || undefined,
+          name: c.name || "Contributor",
+          nameHi: c.nameHi || undefined,
+          slug: c.slug || undefined,
+          avatar: c.avatar || "/brand/logo-app-icon.png",
+          bio: c.bio || undefined,
+          bioHi: c.bioHi || undefined,
+          title: c.authorTitle || undefined,
+          titleHi: c.authorTitleHi || undefined,
+        });
+      }
+      return unique;
+    })(),
     authorHi: doc.authorHi ? String(doc.authorHi) : undefined,
     readTimeMinutes: Number(doc.readTimeMinutes ?? 4),
     publishedAt: doc.publishedAt

@@ -3,6 +3,7 @@ import { hasMeaningfulHtmlOrText, isArticleAvailableInLocale } from "@/i18n/loca
 import { cacheLife, cacheTag } from "next/cache";
 import { resolveHeroSlidesAndPool } from "@/features/hero/heroSlider.utils";
 import { CATEGORIES } from "@/lib/categories.config";
+import { resolveTagDisplayName } from "@/lib/hindiGlossary";
 import { HERO_SIDE_CARD_COUNT, SECTION_CAROUSEL_LIMIT } from "@/lib/constants";
 import { connectToDatabase, isDatabaseConfigured } from "@/server/db/connect";
 import { ArticleModel, CategoryModel } from "@/server/models";
@@ -47,22 +48,22 @@ function toArticleCardSummary(article: Article): Article {
     },
     translations: article.translations
       ? {
-        ...article.translations,
-        en: enT
-          ? {
-            ...enT,
-            body: compactBodyMarker(enT.body),
-            keyTakeaways: undefined,
-          }
-          : undefined,
-        hi: hiT
-          ? {
-            ...hiT,
-            body: hasHiBody ? "1" : "",
-            keyTakeaways: undefined,
-          }
-          : undefined,
-      }
+          ...article.translations,
+          en: enT
+            ? {
+                ...enT,
+                body: compactBodyMarker(enT.body),
+                keyTakeaways: undefined,
+              }
+            : undefined,
+          hi: hiT
+            ? {
+                ...hiT,
+                body: hasHiBody ? "1" : "",
+                keyTakeaways: undefined,
+              }
+            : undefined,
+        }
       : undefined,
   };
 }
@@ -348,13 +349,16 @@ export async function getCachedArticlesByTagSlug(
     );
   });
 
-  const displayLabel =
+  const rawLabel =
     matched[0]?.tags?.find((t) => t.toLowerCase().replace(/\s+/g, "-") === normalized) ||
     matched[0]?.tag ||
     tagSlug
       .split("-")
       .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : ""))
       .join(" ");
+
+  const displayLabel =
+    locale === "hi" ? resolveTagDisplayName(rawLabel, "hi", matched[0]?.tagsHi) : rawLabel;
 
   const offset = (Math.max(1, page) - 1) * limit;
   return {

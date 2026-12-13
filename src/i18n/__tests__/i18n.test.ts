@@ -85,8 +85,14 @@ describe("localized content helper", () => {
       excerpt: "English excerpt",
       bodyHtml: "",
       authorName: "Aanya Sharma",
-      tag: "Parliament",
+      tag: "संसद",
     });
+
+    const unmappedTagArticle: Article = {
+      ...partialArticle,
+      tag: "Unmapped Beat",
+    };
+    expect(localized(unmappedTagArticle, "hi").tag).toBe("Unmapped Beat");
   });
 
   it("localizes Show and Video items with fallback", () => {

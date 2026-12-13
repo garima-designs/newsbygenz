@@ -5,35 +5,35 @@ import type { SectionTone } from "./sections.config";
 
 export type DynamicHomeSection =
   | {
-      id: "hero";
-      type: "hero";
-    }
+    id: "hero";
+    type: "hero";
+  }
   | {
-      id: "shows";
-      type: "shows";
-      tone: SectionTone;
-      shows: readonly Show[];
-    }
+    id: "shows";
+    type: "shows";
+    tone: SectionTone;
+    shows: readonly Show[];
+  }
   | {
-      id: "latest";
-      type: "latest";
-      tone: SectionTone;
-      articles: readonly Article[];
-    }
+    id: "latest";
+    type: "latest";
+    tone: SectionTone;
+    articles: readonly Article[];
+  }
   | {
-      id: string;
-      type: "category";
-      category: CategoryConfig;
-      pillVariant: ArticlePillVariant;
-      tone: SectionTone;
-      articles: readonly Article[];
-    }
+    id: string;
+    type: "category";
+    category: CategoryConfig;
+    pillVariant: ArticlePillVariant;
+    tone: SectionTone;
+    articles: readonly Article[];
+  }
   | {
-      id: "originals";
-      type: "originals";
-      tone: SectionTone;
-      videos: readonly Video[];
-    };
+    id: "originals";
+    type: "originals";
+    tone: SectionTone;
+    videos: readonly Video[];
+  };
 
 export interface BuildHomeSectionsInput {
   activeCategories: readonly CategoryConfig[];
@@ -59,12 +59,12 @@ export function buildHomeSectionsSequence({
     | { id: "shows"; type: "shows"; shows: readonly Show[] }
     | { id: "latest"; type: "latest"; articles: readonly Article[] }
     | {
-        id: string;
-        type: "category";
-        category: CategoryConfig;
-        pillVariant: ArticlePillVariant;
-        articles: readonly Article[];
-      }
+      id: string;
+      type: "category";
+      category: CategoryConfig;
+      pillVariant: ArticlePillVariant;
+      articles: readonly Article[];
+    }
     | { id: "originals"; type: "originals"; videos: readonly Video[] };
 
   const orderedCategoryBlocks: DraftBelowHero[] = activeCategories

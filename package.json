@@ -20,6 +20,8 @@
     "db:purge-demo": "node scripts/purge-demo-data.mjs",
     "db:sample-shows": "node scripts/sample-shows.mjs",
     "db:sample-videos": "node scripts/sample-videos.mjs",
+    "db:seed-hindi": "node scripts/seed-hindi-names.mjs",
+    "db:dedupe-authors": "node scripts/dedupe-authors.mjs",
     "db:translate-taxonomy": "node scripts/translate-taxonomy.mjs",
     "test:api": "vitest run src/server",
     "test:e2e": "playwright test",

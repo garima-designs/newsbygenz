@@ -1,4 +1,5 @@
 import type { Locale } from "@/i18n/config";
+import { resolveTagDisplayName } from "@/lib/hindiGlossary";
 import type { Article, Show, Video } from "@/types";
 
 export interface LocalizedArticleFields {
@@ -20,6 +21,62 @@ export function localizedAuthor(
     bio: useHindi && author.bioHi?.trim() ? author.bioHi.trim() : author.bio || "",
     title: useHindi && author.titleHi?.trim() ? author.titleHi.trim() : author.title || "",
   };
+}
+
+export function getUniqueAuthors<
+  T extends Pick<
+    Article["author"],
+    "id" | "name" | "nameHi" | "slug" | "avatar" | "bio" | "bioHi" | "title" | "titleHi"
+  >,
+>(primaryAuthor: T, coAuthors?: readonly T[]): T[] {
+  const result: T[] = [primaryAuthor];
+  const seenIds = new Set<string>();
+  const seenSlugs = new Set<string>();
+  const seenNames = new Set<string>();
+
+  const register = (a: T) => {
+    if (a.id?.trim()) seenIds.add(a.id.trim());
+    if (a.slug?.trim()) seenSlugs.add(a.slug.trim().toLowerCase());
+    if (a.name?.trim()) seenNames.add(a.name.trim().toLowerCase());
+  };
+  register(primaryAuthor);
+
+  for (const co of coAuthors ?? []) {
+    if (!co || !co.name?.trim()) continue;
+    const idKey = co.id?.trim();
+    const slugKey = co.slug?.trim().toLowerCase();
+    const nameKey = co.name.trim().toLowerCase();
+    if (
+      (idKey && seenIds.has(idKey)) ||
+      (slugKey && seenSlugs.has(slugKey)) ||
+      seenNames.has(nameKey)
+    ) {
+      continue;
+    }
+    register(co);
+    result.push(co);
+  }
+  return result;
+}
+
+export function formatAuthorByline(
+  primaryAuthor: Article["author"],
+  coAuthors: readonly Article["author"][] | undefined,
+  locale: Locale,
+  primaryAuthorHiOverride?: string
+): string {
+  const unique = getUniqueAuthors(primaryAuthor, coAuthors);
+  const names = unique.map((person, index) => {
+    if (index === 0 && locale === "hi" && primaryAuthorHiOverride?.trim()) {
+      return primaryAuthorHiOverride.trim();
+    }
+    return localizedAuthor(person, locale).name;
+  });
+  if (names.length === 0) return "";
+  if (names.length === 1) return names[0]!;
+  const conjunction = locale === "hi" ? " और " : " & ";
+  if (names.length === 2) return `${names[0]}${conjunction}${names[1]}`;
+  return `${names.slice(0, -1).join(", ")}${conjunction}${names[names.length - 1]}`;
 }
 
 export interface LocalizedShowFields {
@@ -108,11 +165,11 @@ export function localized(
       titleHighlight,
       excerpt: useHindi && hiExcerpt ? hiExcerpt : item.excerpt || hiExcerpt,
       bodyHtml: useHindi && hiBody ? hiBody : item.bodyHtml || hiBody,
-      authorName:
-        useHindi && (item.authorHi?.trim() || item.author.nameHi?.trim())
-          ? item.authorHi?.trim() || item.author.nameHi?.trim() || item.author.name
-          : item.author.name,
-      tag: useHindi && item.tagHi?.trim() ? item.tagHi : item.tag,
+      authorName: formatAuthorByline(item.author, item.coAuthors, locale, item.authorHi),
+      tag:
+        useHindi && item.tagHi?.trim()
+          ? item.tagHi.trim()
+          : resolveTagDisplayName(item.tag, locale, item.tagsHi),
     };
   }
 

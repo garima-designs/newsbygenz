@@ -119,6 +119,7 @@ export async function createOrUpdateCategory(
     }
     Object.assign(existing, {
       ...data,
+      nameHi: data.labelHi ?? existing.labelHi ?? "",
       legacySlugs: Array.from(mergedLegacy),
     });
     await existing.save();
@@ -155,7 +156,10 @@ export async function createOrUpdateCategory(
 
   const dup = await CategoryModel.exists({ slug: data.slug });
   if (dup) throw new Error(`Category slug "${data.slug}" already exists.`);
-  const created = await CategoryModel.create(data);
+  const created = await CategoryModel.create({
+    ...data,
+    nameHi: data.labelHi || "",
+  });
   if (!created.descriptionHi?.trim()) {
     scheduleBackgroundTranslation(async () => {
       const s = await getSiteSettings();
@@ -321,6 +325,7 @@ export async function createAdminAuthor(actor: UserDto, rawInput: unknown) {
     status: data.status,
     authorTitle: data.authorTitle,
     authorTitleHi: data.authorTitleHi || "",
+    roleHi: data.authorTitleHi || "",
     bio: data.bio,
     bioHi: data.bioHi || "",
     avatar: data.avatar,
@@ -368,7 +373,10 @@ export async function updateAdminAuthor(actor: UserDto, userId: string, rawInput
   if (data.role !== undefined) existing.role = data.role;
   if (data.status !== undefined) existing.status = data.status;
   if (data.authorTitle !== undefined) existing.authorTitle = data.authorTitle;
-  if (data.authorTitleHi !== undefined) existing.authorTitleHi = data.authorTitleHi;
+  if (data.authorTitleHi !== undefined) {
+    existing.authorTitleHi = data.authorTitleHi;
+    (existing as { roleHi?: string }).roleHi = data.authorTitleHi;
+  }
   if (data.bio !== undefined) existing.bio = data.bio;
   if (data.bioHi !== undefined) existing.bioHi = data.bioHi;
   if (data.avatar !== undefined) existing.avatar = data.avatar;

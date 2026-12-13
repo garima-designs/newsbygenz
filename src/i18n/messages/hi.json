@@ -65,31 +65,31 @@
   },
   "categories": {
     "politiq": {
-      "label": "PolitiQ",
+      "label": "पॉलिटिक्यू",
       "description": "राजनीति, नीति, शासन और जन-सरोकार के मुद्दे नई पीढ़ी के लिए सरल भाषा में।"
     },
     "social-samaaj": {
-      "label": "Social Samaaj",
+      "label": "सोशल समाज",
       "description": "समाज, समुदाय, जन-मुद्दे, शिक्षा और भारत की जमीनी कहानियां।"
     },
     "private-patrachaar": {
-      "label": "Private Patrachaar",
+      "label": "प्राइवेट पत्राचार",
       "description": "तीखे पत्र, बेबाक निबंध, युवाओं के विचार और व्यक्तिगत टिप्पणियां।"
     },
     "desi-archive": {
-      "label": "Desi Archive",
+      "label": "देसी आर्काइव",
       "description": "विरासत, इतिहास, वास्तुकला, शिल्प और सांस्कृतिक जड़ें।"
     },
     "entertainment-zila": {
-      "label": "Entertainment Zila",
+      "label": "एंटरटेनमेंट ज़िला",
       "description": "सिनेमा, संगीत, ओटीटी रिलीज़, पॉप संस्कृति और क्रिएटर्स की कहानियां।"
     },
     "genz-awaaz": {
-      "label": "GenZ Awaaz",
+      "label": "जेनज़ी आवाज़",
       "description": "कैंपस की आवाज़, युवा आंदोलन, ट्रेंड्स, लाइफस्टाइल और बेबाक दृष्टिकोण।"
     },
     "geo-tea": {
-      "label": "Geo Tea",
+      "label": "जियो चाय",
       "description": "विश्व घटनाएं, भू-राजनीति, कूटनीति और अंतरराष्ट्रीय खबरें।"
     }
   },
@@ -114,7 +114,7 @@
       "subtitle": "भारत और दुनिया भर की प्रमुख खबरें और ताज़ा अपडेट्स।"
     },
     "politiq": {
-      "title": "PoliticQ",
+      "title": "पॉलिटिक्यू",
       "subtitle": "राजनीति, नीति और सत्ता — नई पीढ़ी के लिए आसान भाषा में।"
     },
     "genz": {
@@ -144,6 +144,7 @@
     "read": "पढ़ें",
     "prev": "पिछला",
     "next": "अगला",
+    "pageOf": "पृष्ठ {page} / {total}",
     "goToItem": "आइटम {index} / {total} पर जाएं",
     "goToVideo": "वीडियो {index} / {total} पर जाएं"
   },
@@ -200,13 +201,13 @@
     "tipsForUs": "हमें खबर भेजें",
     "staff": "हमारी टीम",
     "coverageLinks": {
-      "politiq": "PolitiQ",
-      "social-samaaj": "Social Samaaj",
-      "private-patrachaar": "Private Patrachaar",
-      "desi-archive": "Desi Archive",
-      "entertainment-zila": "Entertainment Zila",
-      "genz-awaaz": "GenZ Awaaz",
-      "geo-tea": "Geo Tea"
+      "politiq": "पॉलिटिक्यू",
+      "social-samaaj": "सोशल समाज",
+      "private-patrachaar": "प्राइवेट पत्राचार",
+      "desi-archive": "देसी आर्काइव",
+      "entertainment-zila": "एंटरटेनमेंट ज़िला",
+      "genz-awaaz": "जेनज़ी आवाज़",
+      "geo-tea": "जियो चाय"
     },
     "socials": {
       "instagram": "इंस्टाग्राम",

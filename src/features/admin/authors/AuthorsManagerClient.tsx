@@ -417,7 +417,9 @@ export function AuthorsManagerClient({
               <form onSubmit={handleSave} className="space-y-3.5">
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-text">Name *</label>
+                    <label className="mb-1 block text-xs font-semibold text-text">
+                      Name (EN) *
+                    </label>
                     <input
                       required
                       value={name}
@@ -425,6 +427,19 @@ export function AuthorsManagerClient({
                       className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text"
                     />
                   </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-text">Name (HI)</label>
+                    <input
+                      lang="hi"
+                      value={nameHi}
+                      onChange={(e) => setNameHi(e.target.value)}
+                      placeholder="हिन्दी नाम"
+                      className="font-devanagari w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-3">
                   <div>
                     <label className="mb-1 block text-xs font-semibold text-text">Email *</label>
                     <input
@@ -435,9 +450,6 @@ export function AuthorsManagerClient({
                       className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text"
                     />
                   </div>
-                </div>
-
-                <div className="grid gap-3 sm:grid-cols-3">
                   <div>
                     <label className="mb-1 block text-xs font-semibold text-text">RBAC Role</label>
                     <select
@@ -462,14 +474,29 @@ export function AuthorsManagerClient({
                       <option value="inactive">Inactive</option>
                     </select>
                   </div>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <label className="mb-1 block text-xs font-semibold text-text">
-                      Byline Title
+                      Role / Title (EN)
                     </label>
                     <input
                       value={authorTitle}
                       onChange={(e) => setAuthorTitle(e.target.value)}
                       className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-text">
+                      Role / Title (HI)
+                    </label>
+                    <input
+                      lang="hi"
+                      value={authorTitleHi}
+                      onChange={(e) => setAuthorTitleHi(e.target.value)}
+                      placeholder="जैसे: संवाददाता"
+                      className="font-devanagari w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text"
                     />
                   </div>
                 </div>
@@ -486,45 +513,17 @@ export function AuthorsManagerClient({
                   />
                 </div>
 
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-text">Short Bio</label>
-                  <textarea
-                    rows={2}
-                    value={bio}
-                    onChange={(e) => setBio(e.target.value)}
-                    className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text"
-                  />
-                </div>
-
-                <div className="space-y-3 rounded-xl border border-border bg-[var(--admin-card-subtle)]/50 p-3">
-                  <p className="text-[11px] font-bold tracking-wider text-muted uppercase">
-                    Hindi Author Profile (Optional, Manual)
-                  </p>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div>
-                      <label className="mb-1 block text-xs font-semibold text-text">
-                        Name (HI)
-                      </label>
-                      <input
-                        lang="hi"
-                        value={nameHi}
-                        onChange={(e) => setNameHi(e.target.value)}
-                        placeholder="हिन्दी नाम"
-                        className="font-devanagari w-full rounded-xl border border-border bg-[var(--admin-card)] px-3 py-2 text-xs text-text"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-xs font-semibold text-text">
-                        Byline Title (HI)
-                      </label>
-                      <input
-                        lang="hi"
-                        value={authorTitleHi}
-                        onChange={(e) => setAuthorTitleHi(e.target.value)}
-                        placeholder="जैसे: संपादकीय संवाददाता"
-                        className="font-devanagari w-full rounded-xl border border-border bg-[var(--admin-card)] px-3 py-2 text-xs text-text"
-                      />
-                    </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-text">
+                      Short Bio (EN)
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={bio}
+                      onChange={(e) => setBio(e.target.value)}
+                      className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text"
+                    />
                   </div>
                   <div>
                     <label className="mb-1 block text-xs font-semibold text-text">
@@ -536,7 +535,7 @@ export function AuthorsManagerClient({
                       value={bioHi}
                       onChange={(e) => setBioHi(e.target.value)}
                       placeholder="लेखक का संक्षिप्त हिन्दी परिचय..."
-                      className="font-devanagari w-full rounded-xl border border-border bg-[var(--admin-card)] px-3 py-2 text-xs text-text"
+                      className="font-devanagari w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text"
                     />
                   </div>
                 </div>

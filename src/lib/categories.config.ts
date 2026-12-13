@@ -96,6 +96,7 @@ export interface CategoryConfig {
   slug: string;
   label: string;
   labelHi?: string;
+  nameHi?: string;
   description: string;
   descriptionHi?: string;
   subTopics?: readonly string[];
@@ -272,8 +273,14 @@ export function resolveCategoryDisplayName(
     categoriesList?.find((c) => (c.legacySlugs ?? []).includes(rawSlug));
 
   if (fromList) {
-    if (locale === "hi" && fromList.labelHi?.trim()) {
-      return fromList.labelHi.trim();
+    const listHi =
+      fromList.labelHi?.trim() || (fromList as { nameHi?: string }).nameHi?.trim() || "";
+    if (locale === "hi" && listHi) {
+      return listHi;
+    }
+    const dictHi = dictCategories?.[rawSlug]?.label ?? dictCategories?.[canonicalSlug]?.label;
+    if (locale === "hi" && dictHi?.trim()) {
+      return dictHi.trim();
     }
     if (fromList.label?.trim()) {
       return fromList.label.trim();

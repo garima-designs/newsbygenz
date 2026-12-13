@@ -144,6 +144,7 @@
     "read": "Read",
     "prev": "Previous",
     "next": "Next",
+    "pageOf": "Page {page} of {total}",
     "goToItem": "Go to item {index} of {total}",
     "goToVideo": "Go to video {index} of {total}"
   },

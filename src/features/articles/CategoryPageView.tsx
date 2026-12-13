@@ -9,7 +9,9 @@ import { getPillClassName } from "@/components/ui/Pill";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { useLocale, useMessages } from "@/i18n/context";
 import { filterArticlesForLocale, localized } from "@/i18n/localized";
+import { formatMessage } from "@/i18n/messages";
 import { CATEGORIES, resolveCategoryDisplayName } from "@/lib/categories.config";
+import { resolveTagDisplayName } from "@/lib/hindiGlossary";
 import { formatPublishedDate, formatReadTime } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import type { Article, CategoryConfig } from "@/types";
@@ -23,6 +25,7 @@ interface CategoryPageViewProps {
   totalPages: number;
   activeTag?: string;
   basePath?: string;
+  tagHiMap?: Readonly<Record<string, string>>;
 }
 
 export function CategoryPageView({
@@ -33,6 +36,7 @@ export function CategoryPageView({
   totalPages,
   activeTag,
   basePath,
+  tagHiMap,
 }: CategoryPageViewProps) {
   const { locale } = useLocale();
   const messages = useMessages();
@@ -111,7 +115,7 @@ export function CategoryPageView({
                         : "border-border bg-bg text-muted hover:border-brand-blue hover:text-text"
                     )}
                   >
-                    {topic}
+                    {resolveTagDisplayName(topic, locale, tagHiMap)}
                   </Link>
                 );
               })}
@@ -231,7 +235,7 @@ export function CategoryPageView({
         {totalPages > 1 && (
           <div className="mt-10 flex items-center justify-between border-t border-border pt-6 text-xs font-semibold">
             <span className="text-muted">
-              Page {page} of {totalPages}
+              {formatMessage(messages.actions.pageOf, { page, total: totalPages })}
             </span>
             <div className="flex items-center gap-2">
               {page > 1 ? (
@@ -239,11 +243,11 @@ export function CategoryPageView({
                   href={pageHref(page - 1)}
                   className="rounded-pill border border-border bg-surface px-4 py-2 text-text hover:border-brand-blue"
                 >
-                  Previous
+                  {messages.actions.prev}
                 </Link>
               ) : (
                 <span className="rounded-pill border border-border bg-surface/50 px-4 py-2 text-muted opacity-50">
-                  Previous
+                  {messages.actions.prev}
                 </span>
               )}
               {page < totalPages ? (
@@ -251,11 +255,11 @@ export function CategoryPageView({
                   href={pageHref(page + 1)}
                   className="rounded-pill bg-brand-blue px-4 py-2 text-on-brand hover:bg-brand-navy"
                 >
-                  Next
+                  {messages.actions.next}
                 </Link>
               ) : (
                 <span className="rounded-pill border border-border bg-surface/50 px-4 py-2 text-muted opacity-50">
-                  Next
+                  {messages.actions.next}
                 </span>
               )}
             </div>
