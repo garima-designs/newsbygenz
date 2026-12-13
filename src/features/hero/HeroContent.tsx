@@ -116,6 +116,7 @@ export function HeroContent({ article }: HeroContentProps) {
               return (
                 <span
                   key={segIdx}
+                  data-latin={isLatinHighlight ? "true" : undefined}
                   className={cn(
                     "hero-word-mask relative inline-block overflow-visible pr-[0.14em] text-brand-red",
                     isLatinHighlight ? "italic" : "not-italic"

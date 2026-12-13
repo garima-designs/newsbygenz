@@ -37,10 +37,13 @@ export function SectionHeader({
       )}
     >
       <div
-        className={cn("flex flex-col gap-3", !isStacked && "md:flex-row md:items-center md:gap-5")}
+        className={cn(
+          "flex min-w-0 flex-col gap-3",
+          !isStacked && "md:flex-row md:items-center md:gap-5"
+        )}
       >
-        <div className="shrink-0">
-          <h2 id={headingId} className="text-section-title text-text">
+        <div className="min-w-0 shrink-0 overflow-visible">
+          <h2 id={headingId} className="text-section-title overflow-visible py-[0.08em] text-text">
             {title}
           </h2>
           <span

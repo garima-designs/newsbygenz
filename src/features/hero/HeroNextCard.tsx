@@ -43,7 +43,7 @@ export function HeroNextCard({ nextArticle, onSelectNext }: HeroNextCardProps) {
           />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="line-clamp-3 block font-heading text-sm leading-snug font-bold text-text">
+          <span className="line-clamp-3 block py-[0.12em] font-heading text-sm leading-[1.45] font-bold text-text">
             {localizedArticle.title}
           </span>
           <span className="text-meta mt-1.5 block text-muted">

@@ -39,7 +39,7 @@ function CompactSideCard({ article, className }: { article: Article; className?:
       </span>
       <span aria-hidden="true" className="hidden h-12 w-px shrink-0 bg-border sm:block" />
       <span className="min-w-0 flex-1">
-        <span className="text-card-title line-clamp-3 block text-text">
+        <span className="text-card-title line-clamp-3 block py-[0.12em] leading-[1.45] text-text">
           {localizedArticle.title}
         </span>
         <span className="mt-1.5 flex items-center justify-between gap-[var(--space-2)]">
@@ -99,7 +99,7 @@ export function HeroSideCards({ articles }: HeroSideCardsProps) {
                 style={{ objectPosition: `${leadFocal.x}% ${leadFocal.y}%` }}
               />
             </div>
-            <h2 className="text-card-title-lg mt-[var(--space-3)] line-clamp-3 text-text">
+            <h2 className="text-card-title-lg mt-[var(--space-3)] line-clamp-3 py-[0.12em] leading-[1.42] text-text">
               {localizedLead.title}
             </h2>
             <p className="text-body mt-[var(--space-2)] line-clamp-3 text-[13px] leading-snug text-muted">

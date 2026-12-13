@@ -4,7 +4,7 @@ import { createContext, useContext, useState, type ReactNode } from "react";
 import type { SiteSettingsDto } from "@/types/settings";
 import type { CategoryConfig } from "@/types";
 
-const FALLBACK_PUBLIC_SETTINGS: SiteSettingsDto = {
+export const FALLBACK_PUBLIC_SETTINGS: SiteSettingsDto = {
   siteName: "Khabar By GenZ",
   tagline: "Fresh facts. Real voices. Youth-first journalism.",
   contactEmail: "contact@khabarbygenz.in",

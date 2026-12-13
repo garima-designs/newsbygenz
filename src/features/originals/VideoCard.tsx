@@ -15,7 +15,8 @@ export function VideoCard({ video }: VideoCardProps) {
   const { locale } = useLocale();
   const localizedVideo = localized(video, locale);
   const yt = normalizeYouTubeVideoInput(video.youtubeUrl);
-  const resolvedThumbnail = video.thumbnail?.trim() || yt.thumbnailUrl || "/brand/logo-app-icon.png";
+  const resolvedThumbnail =
+    video.thumbnail?.trim() || yt.thumbnailUrl || "/brand/logo-app-icon.png";
   const [playerOpen, setPlayerOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);

@@ -487,7 +487,7 @@ export function MobileDrawer({
                   aria-current={isActive ? "page" : undefined}
                   style={{ "--drawer-idx": idx } as CSSProperties}
                   className={cn(
-                    "group relative flex h-12 items-center justify-between gap-[var(--space-3)] rounded-[var(--radius-control)] px-[var(--space-3)] font-heading text-[15px] font-semibold transition-[background-color,color,transform] duration-200 ease-out focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100",
+                    "group relative flex min-h-12 items-center justify-between gap-[var(--space-3)] rounded-[var(--radius-control)] px-[var(--space-3)] py-2 font-heading text-[15px] font-semibold transition-[background-color,color,transform] duration-200 ease-out focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100",
                     isHindi && "leading-[1.5] tracking-normal",
                     isActive
                       ? "bg-brand-blue/12 font-bold text-brand-blue dark:bg-brand-blue/25 dark:text-on-brand"
@@ -510,7 +510,7 @@ export function MobileDrawer({
                         style={dot.style}
                       />
                     )}
-                    <span className="truncate">{item.label}</span>
+                    <span className="min-w-0 leading-snug">{item.label}</span>
                   </span>
                   <span
                     aria-hidden="true"
@@ -565,7 +565,7 @@ export function MobileDrawer({
                   <path d="M12 16v-4" />
                   <path d="M12 8h.01" />
                 </svg>
-                <span className="truncate">{messages.nav.aboutUs}</span>
+                <span className="min-w-0 leading-snug">{messages.nav.aboutUs}</span>
               </span>
               <span
                 aria-hidden="true"
@@ -583,7 +583,7 @@ export function MobileDrawer({
                 className="flex min-h-11 items-center gap-[var(--space-2)] rounded-[var(--radius-control)] border border-border bg-surface-glass px-[var(--space-3)] py-[var(--space-2)] text-xs font-semibold text-text transition-[background-color,border-color,transform] duration-150 hover:border-border-strong hover:bg-surface-muted/70 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
               >
                 <MoreTileIcon kind="tips" />
-                <span className="truncate">{messages.footer.tipsForUs}</span>
+                <span className="min-w-0 leading-snug">{messages.footer.tipsForUs}</span>
               </Link>
               <Link
                 href="/careers"
@@ -591,7 +591,7 @@ export function MobileDrawer({
                 className="flex min-h-11 items-center gap-[var(--space-2)] rounded-[var(--radius-control)] border border-border bg-surface-glass px-[var(--space-3)] py-[var(--space-2)] text-xs font-semibold text-text transition-[background-color,border-color,transform] duration-150 hover:border-border-strong hover:bg-surface-muted/70 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
               >
                 <MoreTileIcon kind="careers" />
-                <span className="truncate">{messages.footer.career}</span>
+                <span className="min-w-0 leading-snug">{messages.footer.career}</span>
               </Link>
               <Link
                 href="/staff"
@@ -599,7 +599,7 @@ export function MobileDrawer({
                 className="flex min-h-11 items-center gap-[var(--space-2)] rounded-[var(--radius-control)] border border-border bg-surface-glass px-[var(--space-3)] py-[var(--space-2)] text-xs font-semibold text-text transition-[background-color,border-color,transform] duration-150 hover:border-border-strong hover:bg-surface-muted/70 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
               >
                 <MoreTileIcon kind="staff" />
-                <span className="truncate">{messages.footer.staff}</span>
+                <span className="min-w-0 leading-snug">{messages.footer.staff}</span>
               </Link>
               <Link
                 href="/contact"
@@ -607,7 +607,7 @@ export function MobileDrawer({
                 className="flex min-h-11 items-center gap-[var(--space-2)] rounded-[var(--radius-control)] border border-border bg-surface-glass px-[var(--space-3)] py-[var(--space-2)] text-xs font-semibold text-text transition-[background-color,border-color,transform] duration-150 hover:border-border-strong hover:bg-surface-muted/70 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
               >
                 <MoreTileIcon kind="contact" />
-                <span className="truncate">{messages.footer.contact}</span>
+                <span className="min-w-0 leading-snug">{messages.footer.contact}</span>
               </Link>
             </div>
 
