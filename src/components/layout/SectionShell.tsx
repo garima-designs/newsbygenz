@@ -22,8 +22,8 @@ export interface SectionShellProps {
 }
 
 const VARIANT_CLASSES: Record<SectionShellVariant, string> = {
-  default: "bg-bg text-text",
-  tinted: "bg-bg-elevated text-text",
+  default: "bg-bg [background-image:var(--bg-glow-radial)] text-text",
+  tinted: "bg-bg-elevated [background-image:var(--bg-glow-radial)] text-text",
   inverted: "section-inverted bg-bg text-text",
 };
 

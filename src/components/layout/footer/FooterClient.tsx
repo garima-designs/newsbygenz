@@ -1,15 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { CurrentYear } from "@/components/layout/CurrentYear";
-import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
 import { FOOTER_COVERAGE_LINKS } from "@/components/layout/footer/footer.config";
 import { FooterBrand } from "@/components/layout/footer/FooterBrand";
 import { FooterColumn } from "@/components/layout/footer/FooterColumn";
-import {
-  FooterBackToTopButton,
-  FooterStayUpdated,
-} from "@/components/layout/footer/FooterStayUpdated";
+import { FooterStayUpdated } from "@/components/layout/footer/FooterStayUpdated";
 import { Container } from "@/components/ui/Container";
 import type { Locale } from "@/i18n/config";
 import { useLocale } from "@/i18n/context";
@@ -29,7 +24,7 @@ export function FooterClient({ initialLocale, siteSettings, navCategories }: Foo
   const { inProvider, locale: contextLocale } = useLocale();
   const locale = inProvider ? contextLocale : initialLocale;
   const messages = getMessages(locale);
-  const { footer, header, nav } = messages;
+  const { footer, header } = messages;
   const brandName = siteSettings?.siteName?.trim() || SITE_CONFIG.name;
   const resolvedTagline =
     locale === "en" && siteSettings?.tagline?.trim() ? siteSettings.tagline.trim() : footer.tagline;
@@ -61,12 +56,14 @@ export function FooterClient({ initialLocale, siteSettings, navCategories }: Foo
     { href: "/staff", label: footer.staff },
     { href: "/contact", label: footer.contact },
     { href: "/tips", label: footer.tipsForUs },
+    { href: "/privacy", label: footer.privacy },
+    { href: "/terms", label: footer.terms },
   ];
 
   return (
     <footer className="border-t border-footer-border bg-footer-bg pt-[var(--space-12)] pb-[max(var(--space-8),env(safe-area-inset-bottom))] text-footer-text [&_a:focus-visible]:outline-footer-hover">
       <Container>
-        <div className="grid gap-[var(--space-8)] sm:grid-cols-2 lg:grid-cols-[1.35fr_0.9fr_0.85fr_1.2fr] lg:gap-[var(--space-8)]">
+        <div className="grid gap-[var(--space-8)] sm:grid-cols-2 lg:grid-cols-[1.35fr_0.9fr_0.9fr_1.2fr] lg:gap-[var(--space-8)]">
           <FooterBrand
             homeAria={header.homeAria}
             tagline={resolvedTagline}
@@ -103,30 +100,10 @@ export function FooterClient({ initialLocale, siteSettings, navCategories }: Foo
           />
         </div>
 
-        <div className="mt-[var(--space-8)] flex flex-col gap-[var(--space-4)] border-t border-footer-border pt-[var(--space-6)] text-xs text-footer-muted md:flex-row md:items-center md:justify-between">
-          <p className="text-[13px] font-medium text-footer-text">
+        <div className="mt-[var(--space-8)] border-t border-footer-border pt-[var(--space-6)] text-center">
+          <p className="text-[13px] font-medium text-footer-muted">
             &copy; <CurrentYear /> {brandName}. {footer.rightsReserved}
           </p>
-
-          <div className="flex flex-wrap items-center gap-x-[var(--space-4)] gap-y-[var(--space-2)]">
-            <Link
-              href="/privacy"
-              className="link-underline inline-flex min-h-10 items-center text-[13px] font-medium text-footer-muted transition-colors hover:text-footer-hover motion-reduce:transition-none md:min-h-8"
-            >
-              {footer.privacy}
-            </Link>
-            <Link
-              href="/terms"
-              className="link-underline inline-flex min-h-10 items-center text-[13px] font-medium text-footer-muted transition-colors hover:text-footer-hover motion-reduce:transition-none md:min-h-8"
-            >
-              {footer.terms}
-            </Link>
-            <LanguageSwitcher
-              testId="footer-language-switcher"
-              className="h-10 min-w-[112px] border-footer-border bg-surface text-text dark:bg-surface-glass"
-            />
-            <FooterBackToTopButton label={nav.backToTop} />
-          </div>
         </div>
       </Container>
     </footer>

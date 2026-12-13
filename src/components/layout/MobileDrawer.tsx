@@ -6,6 +6,7 @@ import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
   type FormEvent,
   type RefObject,
@@ -13,7 +14,6 @@ import {
 } from "react";
 import { Logo } from "@/components/brand/Logo";
 import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
-import { HomeIcon } from "@/components/ui/HomeIcon";
 import { IconButton } from "@/components/ui/IconButton";
 import { getPillClassName } from "@/components/ui/Pill";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
@@ -23,6 +23,7 @@ import { getPrimaryNavItems, isNavItemActive, triggerHomeReset } from "@/lib/nav
 import { cn } from "@/lib/utils";
 import type { CategoryConfig, CategorySlug } from "@/types";
 import { LanguageSwitcher } from "./LanguageSwitcher";
+import { LiveDate } from "./LiveDate";
 
 interface MobileDrawerProps {
   open: boolean;
@@ -34,7 +35,44 @@ interface MobileDrawerProps {
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-const DRAWER_TRANSITION_MS = 300;
+const DRAWER_TRANSITION_MS = 320;
+const SAVED_STORAGE_KEY = "kbg-saved-articles";
+const EMPTY_SAVED_SLUGS: readonly string[] = [];
+let cachedRawSaved: string | null = null;
+let cachedSavedSlugs: readonly string[] = EMPTY_SAVED_SLUGS;
+
+function getSavedSlugsSnapshot(): readonly string[] {
+  if (typeof window === "undefined") return EMPTY_SAVED_SLUGS;
+  try {
+    const raw = window.localStorage.getItem(SAVED_STORAGE_KEY);
+    if (raw === cachedRawSaved) return cachedSavedSlugs;
+    cachedRawSaved = raw;
+    if (!raw) {
+      cachedSavedSlugs = EMPTY_SAVED_SLUGS;
+      return cachedSavedSlugs;
+    }
+    const parsed = JSON.parse(raw);
+    cachedSavedSlugs = Array.isArray(parsed)
+      ? parsed.filter((item): item is string => typeof item === "string" && item.trim().length > 0)
+      : EMPTY_SAVED_SLUGS;
+    return cachedSavedSlugs;
+  } catch {
+    return EMPTY_SAVED_SLUGS;
+  }
+}
+
+function subscribeSavedSlugs(callback: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  const handler = () => callback();
+  window.addEventListener("storage", handler);
+  window.addEventListener("kbg-saved-change", handler);
+  window.addEventListener("focus", handler);
+  return () => {
+    window.removeEventListener("storage", handler);
+    window.removeEventListener("kbg-saved-change", handler);
+    window.removeEventListener("focus", handler);
+  };
+}
 
 function resolveCategoryDotProps(category: CategoryConfig | undefined): {
   className: string;
@@ -187,8 +225,14 @@ export function MobileDrawer({
   const categoryBySlug = new Map(orderedCategories.map((c) => [c.slug, c]));
 
   const [searchValue, setSearchValue] = useState("");
+  const [savedOpen, setSavedOpen] = useState(false);
   const [prevOpen, setPrevOpen] = useState(open);
   const [mounted, setMounted] = useState(open);
+  const savedSlugs = useSyncExternalStore(
+    subscribeSavedSlugs,
+    getSavedSlugsSnapshot,
+    () => EMPTY_SAVED_SLUGS
+  );
 
   if (open !== prevOpen) {
     setPrevOpen(open);
@@ -381,12 +425,12 @@ export function MobileDrawer({
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
         className={cn(
-          "relative z-10 flex h-full w-[min(88vw,360px)] flex-col border-r border-border bg-surface-glass-strong shadow-glass backdrop-blur-glass",
+          "relative z-10 flex h-full w-[min(92vw,400px)] flex-col border-r border-border bg-surface-glass-strong shadow-glass backdrop-blur-glass before:pointer-events-none before:absolute before:inset-y-0 before:-left-6 before:w-6 before:bg-surface-glass-strong before:content-['']",
           closing ? "motion-drawer-panel-out" : "motion-drawer-panel"
         )}
       >
         {/* Top Header Row */}
-        <div className="flex shrink-0 items-center justify-between gap-[var(--space-3)] border-b border-border pt-[max(0.75rem,env(safe-area-inset-top))] pr-[var(--space-4)] pb-3 pl-[max(var(--space-4),env(safe-area-inset-left))]">
+        <div className="flex shrink-0 items-center justify-between gap-[var(--space-3)] border-b border-border pt-[max(0.5rem,env(safe-area-inset-top))] pr-[var(--space-4)] pb-2 pl-[max(var(--space-4),env(safe-area-inset-left))]">
           <Link
             href="/"
             onClick={(event) => {
@@ -451,9 +495,9 @@ export function MobileDrawer({
                     }
                   : undefined
           }
-          className="min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain pt-2.5 pr-[var(--space-4)] pb-3 pl-[max(var(--space-4),env(safe-area-inset-left))]"
+          className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain pt-2 pr-[var(--space-4)] pb-1.5 pl-[max(var(--space-4),env(safe-area-inset-left))]"
         >
-          {/* Search Bar (40px) */}
+          {/* Search Bar (44px) */}
           <form
             role="search"
             onSubmit={(event: FormEvent) => {
@@ -488,7 +532,7 @@ export function MobileDrawer({
               value={searchValue}
               onChange={(event) => setSearchValue(event.target.value)}
               placeholder={messages.header.searchPlaceholder}
-              className="h-10 w-full rounded-[var(--radius-control)] border border-border bg-surface-glass pr-9 pl-10 text-sm text-text placeholder:text-muted focus:border-border-strong focus:outline-none"
+              className="h-11 w-full rounded-[var(--radius-control)] border border-border bg-surface-glass pr-9 pl-10 text-sm text-text placeholder:text-muted focus:border-border-strong focus:outline-none"
             />
             {searchValue.length > 0 && (
               <button
@@ -516,125 +560,83 @@ export function MobileDrawer({
             )}
           </form>
 
-          {/* Sections Group (44px rows) */}
+          {/* Sections Group: 01..07 numbered 52px rows */}
           <nav
             aria-label={messages.header.drawerNavAria}
             className={cn(
-              "space-y-0.5 border-t border-border pt-2.5",
+              "space-y-0.5 border-t border-border pt-2",
               !closing && "motion-drawer-stagger"
             )}
           >
-            <p className="text-meta px-[var(--space-2)] pb-1 text-muted">
-              {messages.header.sectionsHeading}
-            </p>
-            {navItems.map((item, idx) => {
-              const isActive = isNavItemActive(pathname, item.href, activeArticleCategory);
-              const cat = item.isHome ? undefined : categoryBySlug.get(item.id);
-              const dot = resolveCategoryDotProps(cat);
-              return (
-                <Link
-                  key={item.id}
-                  href={item.href}
-                  lang={isHindi ? "hi" : "en"}
-                  onClick={(event) => {
-                    if (item.isHome) {
-                      triggerHomeReset(pathname, event);
-                    }
-                    onClose();
-                  }}
-                  aria-current={isActive ? "page" : undefined}
-                  style={{ "--drawer-idx": idx } as CSSProperties}
-                  className={cn(
-                    "group relative flex min-h-11 items-center justify-between gap-[var(--space-3)] rounded-[var(--radius-control)] px-[var(--space-3)] py-1 font-heading text-[14.5px] font-semibold transition-[background-color,color,transform] duration-200 ease-out focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100",
-                    isHindi && "leading-[1.45] tracking-normal",
-                    isActive
-                      ? "border border-[var(--nav-active-border)] bg-[var(--nav-active-bg)] font-bold text-[var(--nav-active-text)]"
-                      : "text-text hover:bg-[var(--nav-hover-bg)]"
-                  )}
-                >
-                  <span className="flex min-w-0 items-center gap-[var(--space-3)]">
-                    {isActive && (
-                      <span
-                        aria-hidden="true"
-                        className="h-5 w-[3px] shrink-0 rounded-full bg-brand-red"
-                      />
+            <div className="flex items-center justify-between px-[var(--space-2)] pb-1">
+              <p className="text-meta text-muted">{messages.header.sectionsHeading}</p>
+              <LiveDate className="text-xs font-medium text-muted" />
+            </div>
+
+            {navItems
+              .filter((item) => !item.isHome)
+              .map((item, idx) => {
+                const isActive = isNavItemActive(pathname, item.href, activeArticleCategory);
+                const cat = categoryBySlug.get(item.id);
+                const dot = resolveCategoryDotProps(cat);
+                const rowNumber = String(idx + 1).padStart(2, "0");
+
+                return (
+                  <Link
+                    key={item.id}
+                    href={item.href}
+                    lang={isHindi ? "hi" : "en"}
+                    onClick={onClose}
+                    aria-current={isActive ? "page" : undefined}
+                    style={{ "--drawer-idx": idx } as CSSProperties}
+                    className={cn(
+                      "group relative flex h-[52px] items-center justify-between gap-[var(--space-3)] rounded-[var(--radius-control)] px-[var(--space-3)] font-heading text-[14.5px] font-semibold transition-[background-color,color,transform] duration-200 ease-[var(--ease-out)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100",
+                      isHindi && "leading-[1.45] tracking-normal",
+                      isActive
+                        ? "border border-[var(--nav-active-border)] bg-[var(--nav-active-bg)] font-bold text-[var(--nav-active-text)]"
+                        : "text-text hover:bg-[var(--nav-hover-bg)]"
                     )}
-                    {item.isHome ? (
-                      <HomeIcon className="h-4 w-4 shrink-0" />
-                    ) : (
+                  >
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      {isActive && (
+                        <span
+                          aria-hidden="true"
+                          className="h-6 w-[3px] shrink-0 rounded-full [background:var(--gradient-accent)]"
+                        />
+                      )}
+                      <span className="w-5 shrink-0 font-mono text-[11px] font-bold text-muted tabular-nums">
+                        {rowNumber}
+                      </span>
                       <span
                         aria-hidden="true"
                         className={cn("h-2.5 w-2.5 shrink-0 rounded-full", dot.className)}
                         style={dot.style}
                       />
-                    )}
-                    <span className="min-w-0 leading-snug">{item.label}</span>
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className="text-xs text-muted transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
-                  >
-                    →
-                  </span>
-                </Link>
-              );
-            })}
+                      <span className="min-w-0 truncate leading-snug">{item.label}</span>
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="text-xs text-muted transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
+                    >
+                      →
+                    </span>
+                  </Link>
+                );
+              })}
           </nav>
 
-          {/* More Group */}
+          {/* Quick-Links 2x2 Grid + Saved Articles + Compact Info Line */}
           <nav
             aria-label={messages.header.drawerSecondaryAria}
-            className="space-y-2 border-t border-border pt-2.5"
+            className={cn(
+              "space-y-2 border-t border-border pt-2",
+              !closing && "motion-drawer-stagger"
+            )}
           >
-            <p className="text-meta px-[var(--space-2)] text-muted">
-              {messages.header.moreHeading}
-            </p>
-            <Link
-              href="/about"
-              lang={isHindi ? "hi" : "en"}
-              onClick={onClose}
-              aria-current={isNavItemActive(pathname, "/about") ? "page" : undefined}
-              className={cn(
-                "group relative flex min-h-11 items-center justify-between gap-[var(--space-3)] rounded-[var(--radius-control)] px-[var(--space-3)] py-1 font-heading text-[14.5px] font-semibold transition-[background-color,color,transform] duration-200 ease-out focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100",
-                isHindi && "leading-[1.45] tracking-normal",
-                isNavItemActive(pathname, "/about")
-                  ? "border border-[var(--nav-active-border)] bg-[var(--nav-active-bg)] font-bold text-[var(--nav-active-text)]"
-                  : "text-text hover:bg-[var(--nav-hover-bg)]"
-              )}
+            <div
+              style={{ "--drawer-idx": 7 } as CSSProperties}
+              className="grid grid-cols-2 gap-1.5"
             >
-              <span className="flex min-w-0 items-center gap-[var(--space-3)]">
-                {isNavItemActive(pathname, "/about") && (
-                  <span
-                    aria-hidden="true"
-                    className="h-5 w-[3px] shrink-0 rounded-full bg-brand-red"
-                  />
-                )}
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                  className="h-4 w-4 shrink-0"
-                >
-                  <circle cx="12" cy="12" r="10" />
-                  <path d="M12 16v-4" />
-                  <path d="M12 8h.01" />
-                </svg>
-                <span className="min-w-0 leading-snug">{messages.nav.aboutUs}</span>
-              </span>
-              <span
-                aria-hidden="true"
-                className="text-xs text-muted transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
-              >
-                →
-              </span>
-            </Link>
-
-            {/* Compact 2x2 action grid */}
-            <div className="grid grid-cols-2 gap-1.5">
               <Link
                 href="/tips"
                 onClick={onClose}
@@ -669,12 +671,71 @@ export function MobileDrawer({
               </Link>
             </div>
 
-            {/* Muted Legal Links */}
-            <div className="flex items-center gap-[var(--space-3)] border-t border-border pt-1.5 text-xs text-muted">
+            {/* Saved Articles Row with live count badge */}
+            <div style={{ "--drawer-idx": 8 } as CSSProperties}>
+              <button
+                type="button"
+                aria-expanded={savedOpen}
+                onClick={() => setSavedOpen((prev) => !prev)}
+                className="flex h-11 w-full items-center justify-between gap-[var(--space-3)] rounded-[var(--radius-control)] border border-border bg-surface-glass px-[var(--space-3)] text-left text-xs font-semibold text-text transition-[background-color,border-color] duration-150 hover:border-border-strong hover:bg-surface-muted/70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              >
+                <span className="flex items-center gap-2.5">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                    className="h-4 w-4 shrink-0 text-brand-blue"
+                  >
+                    <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
+                  </svg>
+                  <span>{messages.header.savedArticles}</span>
+                </span>
+                <span className="inline-flex min-w-6 items-center justify-center rounded-pill bg-brand-blue/15 px-2 py-0.5 text-[11px] font-bold text-brand-blue tabular-nums dark:bg-brand-blue/30 dark:text-on-brand">
+                  {savedSlugs.length}
+                </span>
+              </button>
+
+              {savedOpen && (
+                <div className="mt-1.5 max-h-36 space-y-1 overflow-y-auto rounded-[var(--radius-control)] border border-border bg-surface/80 p-2 text-xs">
+                  {savedSlugs.length === 0 ? (
+                    <p className="px-1 py-1 text-muted">{messages.header.noSavedArticles}</p>
+                  ) : (
+                    savedSlugs.map((slug) => (
+                      <Link
+                        key={slug}
+                        href={`/article/${slug}`}
+                        onClick={onClose}
+                        className="block truncate rounded-[8px] px-2 py-1.5 font-medium text-text transition-colors hover:bg-surface-muted/75 hover:text-brand-blue"
+                      >
+                        {slug.replace(/-/g, " ")}
+                      </Link>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Compact Info & Legal Links */}
+            <div
+              style={{ "--drawer-idx": 9 } as CSSProperties}
+              className="flex items-center gap-[var(--space-2)] border-t border-border pt-1.5 text-xs text-muted"
+            >
+              <Link
+                href="/about"
+                onClick={onClose}
+                className="inline-flex min-h-7 items-center px-[var(--space-1)] transition-colors hover:text-text"
+              >
+                {messages.nav.aboutUs}
+              </Link>
+              <span aria-hidden="true">•</span>
               <Link
                 href="/privacy"
                 onClick={onClose}
-                className="inline-flex min-h-8 items-center px-[var(--space-1)] transition-colors hover:text-text"
+                className="inline-flex min-h-7 items-center px-[var(--space-1)] transition-colors hover:text-text"
               >
                 {messages.footer.privacy}
               </Link>
@@ -682,7 +743,7 @@ export function MobileDrawer({
               <Link
                 href="/terms"
                 onClick={onClose}
-                className="inline-flex min-h-8 items-center px-[var(--space-1)] transition-colors hover:text-text"
+                className="inline-flex min-h-7 items-center px-[var(--space-1)] transition-colors hover:text-text"
               >
                 {messages.footer.terms}
               </Link>
@@ -691,7 +752,7 @@ export function MobileDrawer({
         </div>
 
         {/* Sticky Bottom Utilities Bar */}
-        <div className="shrink-0 space-y-2 border-t border-border bg-surface-glass-strong/95 pt-2.5 pr-[var(--space-4)] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(var(--space-4),env(safe-area-inset-left))] backdrop-blur-glass">
+        <div className="shrink-0 space-y-1.5 border-t border-border bg-surface-glass-strong/95 pt-2 pr-[var(--space-4)] pb-[max(0.625rem,env(safe-area-inset-bottom))] pl-[max(var(--space-4),env(safe-area-inset-left))] backdrop-blur-glass">
           <div className="flex items-center justify-between gap-[var(--space-3)]">
             <LanguageSwitcher compact className="h-10 flex-1" />
             <ThemeToggle className="h-10 w-10" />

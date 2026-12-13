@@ -80,7 +80,26 @@ function renderSection(section: DynamicHomeSection) {
   }
 }
 
-async function OrderedHomeContent() {
+async function HeroBandWithTicker() {
+  const config = await getCachedHomepageConfig();
+  const isHeroVisible = config.sections.find((s) => s.id === "hero")?.visible !== false;
+
+  return (
+    <>
+      {config.breakingTicker.enabled && config.breakingTicker.text.trim() && (
+        <BreakingTickerBar
+          text={config.breakingTicker.text}
+          textHi={config.breakingTicker.textHi}
+          href={config.breakingTicker.href}
+          expiresAt={config.breakingTicker.expiresAt}
+        />
+      )}
+      {isHeroVisible && <HeroSection />}
+    </>
+  );
+}
+
+async function BelowFoldHomeContent() {
   const locale = await getRequestLocale();
   const [config, activeCategories, latestArticles, shows, videos] = await Promise.all([
     getCachedHomepageConfig(),
@@ -106,27 +125,20 @@ async function OrderedHomeContent() {
     shows,
     latestArticles,
     videos,
-  });
+  }).filter((section) => section.type !== "hero");
 
-  return (
-    <>
-      {config.breakingTicker.enabled && config.breakingTicker.text.trim() && (
-        <BreakingTickerBar
-          text={config.breakingTicker.text}
-          textHi={config.breakingTicker.textHi}
-          href={config.breakingTicker.href}
-          expiresAt={config.breakingTicker.expiresAt}
-        />
-      )}
-      {visibleSections.map((section) => renderSection(section))}
-    </>
-  );
+  return <>{visibleSections.map((section) => renderSection(section))}</>;
 }
 
 export default function HomePage() {
   return (
-    <Suspense fallback={<HeroSkeleton />}>
-      <OrderedHomeContent />
-    </Suspense>
+    <>
+      <Suspense fallback={<HeroSkeleton />}>
+        <HeroBandWithTicker />
+      </Suspense>
+      <Suspense fallback={<div className="min-h-[420px] bg-bg" />}>
+        <BelowFoldHomeContent />
+      </Suspense>
+    </>
   );
 }

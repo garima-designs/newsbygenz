@@ -17,7 +17,9 @@
     "searchLabel": "खबरें और विषय खोजें",
     "searchPlaceholder": "खबरें, विषय खोजें...",
     "searchClearAria": "खोज साफ़ करें",
-    "subscribe": "सदस्यता लें"
+    "subscribe": "सदस्यता लें",
+    "savedArticles": "सहेजे गए लेख",
+    "noSavedArticles": "बाद में पढ़ने के लिए किसी भी ख़बर को बुकमार्क करें।"
   },
   "language": {
     "selectAria": "भाषा चुनें",

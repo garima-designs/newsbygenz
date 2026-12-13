@@ -17,7 +17,9 @@
     "searchLabel": "Search news and topics",
     "searchPlaceholder": "Search news, topics...",
     "searchClearAria": "Clear search",
-    "subscribe": "Subscribe now"
+    "subscribe": "Subscribe now",
+    "savedArticles": "Saved articles",
+    "noSavedArticles": "Tap Bookmark on any story to save it here."
   },
   "language": {
     "selectAria": "Select language",

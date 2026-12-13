@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useLocale, useMessages } from "@/i18n/context";
 import { cn } from "@/lib/utils";
@@ -103,34 +102,6 @@ export function FooterStayUpdated({
           </p>
         )}
       </form>
-
-      <div>
-        <Link
-          href="/tips"
-          className="btn-press inline-flex min-h-10 items-center justify-center rounded-pill border border-footer-border bg-surface/60 px-4 py-1.5 font-heading text-xs font-bold tracking-wide text-footer-text transition-colors hover:border-footer-hover hover:text-footer-hover motion-reduce:transition-none dark:bg-transparent"
-        >
-          {footer.sendTipCta}
-        </Link>
-      </div>
     </div>
-  );
-}
-
-export function FooterBackToTopButton({ label }: { label: string }) {
-  function scrollTop() {
-    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    window.scrollTo({ top: 0, behavior: prefersReducedMotion ? "auto" : "smooth" });
-  }
-
-  return (
-    <button
-      type="button"
-      onClick={scrollTop}
-      aria-label={label}
-      className="btn-press inline-flex min-h-10 items-center gap-1.5 rounded-pill border border-footer-border px-3.5 py-1.5 font-heading text-xs font-bold text-footer-text transition-colors hover:border-footer-hover hover:text-footer-hover motion-reduce:transition-none md:min-h-8"
-    >
-      <span>{label}</span>
-      <span aria-hidden="true">↑</span>
-    </button>
   );
 }

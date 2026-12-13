@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
 import { Container } from "@/components/ui/Container";
@@ -15,19 +15,21 @@ import type { CategorySlug } from "@/types";
 interface NavIndicatorState {
   ready: boolean;
   x: number;
+  top: number;
   width: number;
 }
 
 export function CategoryNav() {
   const pathname = usePathname();
+  const router = useRouter();
   const { locale } = useLocale();
   const messages = useMessages();
   const { settings, navCategories, activeArticleCategory } = useSiteSettings();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const [indicator, setIndicator] = useState<NavIndicatorState>({
     ready: false,
     x: 0,
+    top: 40,
     width: 0,
   });
 
@@ -86,17 +88,26 @@ export function CategoryNav() {
       const target = scrollContainerRef.current;
       if (!target) return;
       updateOverflowMask();
-      const activeChip = target.querySelector<HTMLElement>('[aria-current="page"]');
-      if (!activeChip) {
+      const activeLink = target.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!activeLink) {
         setIndicator((prev) => (prev.ready ? { ...prev, ready: false } : prev));
         return;
       }
 
-      const cell = activeChip.parentElement;
-      const x = cell ? cell.offsetLeft + activeChip.offsetLeft : activeChip.offsetLeft;
-      const width = activeChip.offsetWidth;
+      const labelEl = activeLink.querySelector<HTMLElement>('[data-nav-label="true"]');
+      const cell = activeLink.parentElement;
+      const x =
+        (cell ? cell.offsetLeft : 0) + activeLink.offsetLeft + (labelEl ? labelEl.offsetLeft : 0);
+      const top =
+        (cell ? cell.offsetTop : 0) +
+        activeLink.offsetTop +
+        (labelEl ? labelEl.offsetTop + labelEl.offsetHeight + 5 : activeLink.offsetHeight - 8);
+      const width = labelEl ? labelEl.offsetWidth : activeLink.offsetWidth;
+
       setIndicator((prev) =>
-        prev.ready && prev.x === x && prev.width === width ? prev : { ready: true, x, width }
+        prev.ready && prev.x === x && prev.top === top && prev.width === width
+          ? prev
+          : { ready: true, x, top, width }
       );
     }
 
@@ -149,10 +160,9 @@ export function CategoryNav() {
       aria-label={messages.header.primaryNavAria}
       className="relative z-[var(--z-nav)] mt-[var(--space-2)] mb-[var(--space-4)]"
     >
-      <div className="h-16 w-full rounded-[18px] border border-border bg-surface-glass p-[6px] shadow-glass backdrop-blur-glass">
+      <div className="h-16 w-full rounded-pill border border-border bg-surface-glass px-3 shadow-glass backdrop-blur-glass lg:rounded-[var(--radius-card)] lg:px-2">
         <div
           ref={scrollContainerRef}
-          onMouseLeave={() => setHoveredIndex(null)}
           style={
             maskGradient ? { maskImage: maskGradient, WebkitMaskImage: maskGradient } : undefined
           }
@@ -162,32 +172,30 @@ export function CategoryNav() {
               "lg:grid lg:auto-cols-fr lg:grid-flow-col lg:items-center lg:overflow-visible"
           )}
         >
-          {/* Animated active box (12px radius, inset 6px vertically via bar padding & 8px horizontally per cell) */}
+          {/* Single shared 2px gradient underline sliding smoothly across active text cell */}
           {indicator.ready && (
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute top-0 left-0 z-0 h-full rounded-[12px] border border-[var(--nav-active-border)] bg-[var(--nav-active-bg)] transition-[transform,width] duration-[260ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[transform,width] motion-reduce:transition-none"
+              className="pointer-events-none absolute left-0 z-0 h-[2px] rounded-full transition-[transform,width] duration-[260ms] ease-[var(--ease-out)] will-change-[transform,width] [background:var(--gradient-accent)] motion-reduce:transition-none"
               style={{
+                top: `${indicator.top}px`,
                 width: `${indicator.width}px`,
                 transform: `translate3d(${indicator.x}px, 0, 0)`,
               }}
-            >
-              <span className="absolute bottom-0 left-1/2 h-[3px] w-6 -translate-x-1/2 rounded-full bg-brand-red" />
-            </span>
+            />
           )}
 
           {navItems.map((item, index) => {
             const isActive = index === activeIndex;
             const isOverlayActive = isActive && !indicator.ready;
             const hideSeparator =
-              (activeIndex !== -1 && (activeIndex === index || activeIndex === index - 1)) ||
-              (hoveredIndex !== null && (hoveredIndex === index || hoveredIndex === index - 1));
+              activeIndex !== -1 && (activeIndex === index || activeIndex === index - 1);
 
             return (
               <div
                 key={item.id}
                 className={cn(
-                  "relative flex h-full min-w-0 shrink-0 snap-start items-center px-2",
+                  "relative flex h-full min-w-0 shrink-0 snap-start items-center px-3 lg:px-1.5",
                   distributeEvenly && "lg:shrink"
                 )}
               >
@@ -195,16 +203,14 @@ export function CategoryNav() {
                   <span
                     aria-hidden="true"
                     className={cn(
-                      "pointer-events-none absolute top-1/2 left-0 h-[18px] w-px -translate-x-1/2 -translate-y-1/2 bg-muted/40 transition-opacity duration-150 motion-reduce:transition-none",
-                      hideSeparator && "opacity-0"
+                      "pointer-events-none absolute top-1/2 left-0 h-4 w-px -translate-x-1/2 -translate-y-1/2 bg-text transition-opacity duration-150 motion-reduce:transition-none",
+                      hideSeparator ? "opacity-0" : "opacity-25"
                     )}
                   />
                 )}
                 <Link
                   href={item.href}
-                  onMouseEnter={() => setHoveredIndex(index)}
-                  onFocus={() => setHoveredIndex(index)}
-                  onBlur={() => setHoveredIndex((prev) => (prev === index ? null : prev))}
+                  onMouseEnter={() => router.prefetch(item.href)}
                   onClick={(event) => {
                     if (item.isHome) {
                       triggerHomeReset(pathname, event);
@@ -213,24 +219,35 @@ export function CategoryNav() {
                   aria-current={isActive ? "page" : undefined}
                   style={{ "--nav-index": index } as CSSProperties}
                   className={cn(
-                    "intro-nav-pill btn-press relative z-10 inline-flex h-full w-full items-center justify-center rounded-[12px] px-3 text-center font-heading text-[13px] font-bold tracking-[0.01em] whitespace-nowrap transition-[background-color,color,transform] duration-200 ease-out focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:outline-none motion-reduce:transition-none motion-reduce:hover:translate-y-0 lg:px-2 xl:text-[14px]",
-                    item.isHome && "gap-2",
-                    locale === "hi" && "leading-[1.45] font-semibold tracking-normal",
+                    "intro-nav-pill group relative z-10 inline-flex h-11 w-full items-center justify-center rounded-[8px] px-1 text-center font-heading text-[13px] tracking-[0.01em] whitespace-nowrap transition-opacity duration-200 ease-[var(--ease-out)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none xl:text-[14px]",
+                    locale === "hi" && "leading-[1.45] tracking-normal",
                     isActive
-                      ? "text-[var(--nav-active-text)]"
-                      : "text-text hover:-translate-y-px hover:bg-[var(--nav-hover-bg)]",
-                    isOverlayActive &&
-                      "border border-[var(--nav-active-border)] bg-[var(--nav-active-bg)]"
+                      ? "font-bold text-text opacity-100"
+                      : "font-semibold text-text opacity-75 hover:opacity-100 focus-visible:opacity-100"
                   )}
                 >
-                  {item.isHome && <HomeIcon className="h-[18px] w-[18px] shrink-0" />}
-                  <span>{item.label}</span>
-                  {isOverlayActive && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute bottom-0 left-1/2 h-[3px] w-6 -translate-x-1/2 rounded-full bg-brand-red"
-                    />
-                  )}
+                  <span
+                    data-nav-label="true"
+                    className={cn(
+                      "relative inline-flex items-center transition-transform duration-200 ease-[var(--ease-out)] group-hover:-translate-y-px motion-reduce:transition-none motion-reduce:group-hover:translate-y-0",
+                      item.isHome && "gap-2"
+                    )}
+                  >
+                    {item.isHome && <HomeIcon className="h-[18px] w-[18px] shrink-0" />}
+                    <span>{item.label}</span>
+                    {!isActive && (
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute right-0 -bottom-[7px] left-0 h-[2px] origin-center scale-x-0 rounded-full transition-transform duration-200 ease-[var(--ease-out)] [background:var(--gradient-accent)] group-hover:scale-x-100 group-focus-visible:scale-x-100 motion-reduce:transition-none"
+                      />
+                    )}
+                    {isOverlayActive && (
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute right-0 -bottom-[7px] left-0 h-[2px] rounded-full [background:var(--gradient-accent)]"
+                      />
+                    )}
+                  </span>
                 </Link>
               </div>
             );

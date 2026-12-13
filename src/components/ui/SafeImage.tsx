@@ -47,14 +47,16 @@ export function SafeImage({
     );
   }
 
+  const useBlur = !isSvg && Boolean(blurDataURL || props.priority || props.loading === "eager");
+
   return (
     <Image
       src={src}
       alt={alt}
       loader={props.loader ?? (isCloudinaryUrl(srcKey) ? cloudinaryImageLoader : undefined)}
       unoptimized={isSvg || srcKey.startsWith("/uploads/")}
-      placeholder={isSvg ? undefined : (placeholder ?? "blur")}
-      blurDataURL={isSvg ? undefined : blurDataURL || DEFAULT_BLUR_DATA_URL}
+      placeholder={useBlur ? (placeholder ?? "blur") : undefined}
+      blurDataURL={useBlur ? blurDataURL || DEFAULT_BLUR_DATA_URL : undefined}
       className={className}
       onError={(e) => {
         setFailedSrc(srcKey);

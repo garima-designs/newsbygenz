@@ -1,5 +1,5 @@
 import type { Locale } from "@/i18n/config";
-import { isArticleAvailableInLocale } from "@/i18n/localized";
+import { hasMeaningfulHtmlOrText, isArticleAvailableInLocale } from "@/i18n/localized";
 import { cacheLife, cacheTag } from "next/cache";
 import { resolveHeroSlidesAndPool } from "@/features/hero/heroSlider.utils";
 import { CATEGORIES } from "@/lib/categories.config";
@@ -22,6 +22,50 @@ import {
 } from "@/server/repositories/mongoArticles.repository";
 import { articlesRepository } from "@/services/articles.repository";
 import type { Article, CategoryConfig, CategorySlug, Show, Video } from "@/types";
+
+function compactBodyMarker(raw?: string | null): string {
+  return hasMeaningfulHtmlOrText(raw) ? "1" : "";
+}
+
+function toArticleCardSummary(article: Article): Article {
+  const enBodyRaw = article.bodyHtml || (article.body ?? []).join(" ");
+  const hasEnBody = hasMeaningfulHtmlOrText(enBodyRaw);
+  const hiT = article.translations?.hi;
+  const hiBodyRaw = hiT?.body || article.bodyHi || "";
+  const hasHiBody = hasMeaningfulHtmlOrText(hiBodyRaw);
+  const enT = article.translations?.en;
+
+  return {
+    ...article,
+    body: hasEnBody ? ["1"] : [],
+    bodyHtml: hasEnBody ? "1" : "",
+    bodyHi: compactBodyMarker(article.bodyHi),
+    author: {
+      ...article.author,
+      bio: "",
+      bioHi: "",
+    },
+    translations: article.translations
+      ? {
+          ...article.translations,
+          en: enT
+            ? {
+                ...enT,
+                body: compactBodyMarker(enT.body),
+                keyTakeaways: undefined,
+              }
+            : undefined,
+          hi: hiT
+            ? {
+                ...hiT,
+                body: hasHiBody ? "1" : "",
+                keyTakeaways: undefined,
+              }
+            : undefined,
+        }
+      : undefined,
+  };
+}
 
 function tagCache(life: "minutes" | "hours", ...tags: string[]) {
   if (process.env.NODE_ENV === "test") return;
@@ -89,8 +133,8 @@ export async function getCachedHeroData(locale?: Locale): Promise<{
     latestPublished,
   });
   return {
-    slides,
-    extraPool,
+    slides: slides.map(toArticleCardSummary),
+    extraPool: extraPool.map(toArticleCardSummary),
     autoplay: config.heroAutoplay,
     intervalMs: config.heroIntervalMs,
     dbUnavailable,
@@ -100,13 +144,15 @@ export async function getCachedHeroData(locale?: Locale): Promise<{
 export async function getCachedHeroArticles(locale?: Locale): Promise<Article[]> {
   "use cache";
   tagCache("minutes", "articles");
-  return articlesRepository.getHeroArticles(locale);
+  const rows = await articlesRepository.getHeroArticles(locale);
+  return rows.map(toArticleCardSummary);
 }
 
 export async function getCachedHeroSideArticles(locale?: Locale): Promise<Article[]> {
   "use cache";
   tagCache("minutes", "articles");
-  return articlesRepository.getHeroSideArticles(locale);
+  const rows = await articlesRepository.getHeroSideArticles(locale);
+  return rows.map(toArticleCardSummary);
 }
 
 export async function getCachedLatestArticles(
@@ -115,7 +161,8 @@ export async function getCachedLatestArticles(
 ): Promise<Article[]> {
   "use cache";
   tagCache("minutes", "articles");
-  return articlesRepository.getLatest(limit, locale);
+  const rows = await articlesRepository.getLatest(limit, locale);
+  return rows.map(toArticleCardSummary);
 }
 
 export async function getCachedCategoryArticles(
@@ -126,7 +173,8 @@ export async function getCachedCategoryArticles(
 ): Promise<Article[]> {
   "use cache";
   tagCache("minutes", "articles", `category:${slug}`);
-  return articlesRepository.getByCategory(slug, { limit, offset, locale });
+  const rows = await articlesRepository.getByCategory(slug, { limit, offset, locale });
+  return rows.map(toArticleCardSummary);
 }
 
 export async function getCachedCategoryTotal(slug: CategorySlug, locale?: Locale): Promise<number> {
@@ -168,7 +216,9 @@ export async function getCachedRelatedArticles(
   tagCache("minutes", "articles", `article:${article.slug}`, `category:${article.category}`);
   const pool = await articlesRepository.getLatest(60, locale);
   const ranked = rankRelatedArticles(article, pool, limit);
-  return ranked.length > 0 ? ranked : articlesRepository.getRelated(article, limit, locale);
+  const resolved =
+    ranked.length > 0 ? ranked : await articlesRepository.getRelated(article, limit, locale);
+  return resolved.map(toArticleCardSummary);
 }
 
 export async function getCachedTrendingArticles(limit = 5, locale?: Locale): Promise<Article[]> {
@@ -185,14 +235,17 @@ export async function getCachedTrendingArticles(limit = 5, locale?: Locale): Pro
       );
     if (pinned.length > 0) {
       if (pinned.length >= limit) {
-        return pinned.slice(0, limit);
+        return pinned.slice(0, limit).map(toArticleCardSummary);
       }
       const seen = new Set(pinned.map((a) => a.id));
       const fill = await getTrendingArticles(articlesRepository, limit + pinned.length, locale);
-      return [...pinned, ...fill.filter((a) => !seen.has(a.id))].slice(0, limit);
+      return [...pinned, ...fill.filter((a) => !seen.has(a.id))]
+        .slice(0, limit)
+        .map(toArticleCardSummary);
     }
   }
-  return getTrendingArticles(articlesRepository, limit, locale);
+  const rows = await getTrendingArticles(articlesRepository, limit, locale);
+  return rows.map(toArticleCardSummary);
 }
 
 export async function getCachedShows(): Promise<Show[]> {

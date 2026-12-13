@@ -33,13 +33,16 @@ const HeaderDesktopMeta = memo(function HeaderDesktopMeta({ hidden }: { hidden: 
   return (
     <div
       className={cn(
-        "flex items-center gap-2.5 transition-opacity duration-200 motion-reduce:transition-none",
+        "flex min-w-0 items-center gap-2 transition-opacity duration-200 motion-reduce:transition-none lg:gap-2.5",
         hidden && "md:pointer-events-none md:opacity-0 xl:pointer-events-auto xl:opacity-100"
       )}
     >
-      <LiveDate className="min-w-[5.75rem]" />
-      <span aria-hidden="true" className="h-4 w-px bg-border-strong" />
-      <WeatherChip className="min-w-[144px]" />
+      <LiveDate className="min-w-[4.25rem] lg:min-w-[5.75rem]" />
+      <span aria-hidden="true" className="h-4 w-px shrink-0 bg-border-strong" />
+      <WeatherChip
+        hideCityOnMd
+        className="max-w-[72px] min-w-0 lg:max-w-[190px] lg:min-w-[144px]"
+      />
     </div>
   );
 });
@@ -54,16 +57,16 @@ const HeaderDesktopActions = memo(function HeaderDesktopActions({
   onExpandedChange: (expanded: boolean) => void;
 }) {
   return (
-    <div className="flex items-center justify-end gap-[var(--space-3)]">
+    <div className="flex items-center justify-end gap-[var(--space-2)] lg:gap-[var(--space-3)]">
       <ExpandableSearch onExpandedChange={onExpandedChange} />
-      <LanguageSwitcher />
+      <LanguageSwitcher className="min-w-[92px] lg:min-w-[116px] xl:min-w-[126px]" />
       <ThemeToggle />
       <Link
         href={subscribeUrl || "/contact"}
         className={getPillClassName(
           "red",
           "md",
-          "btn-press btn-shine h-11 rounded-[var(--radius-control)] px-[var(--space-4)] text-xs font-bold whitespace-nowrap xl:px-[var(--space-6)] xl:text-sm"
+          "btn-press btn-shine h-11 rounded-[var(--radius-control)] px-[var(--space-3)] text-xs font-bold whitespace-nowrap lg:px-[var(--space-4)] xl:px-[var(--space-6)] xl:text-sm"
         )}
       >
         {subscribeLabel}
@@ -93,9 +96,9 @@ const HamburgerButton = memo(function HamburgerButton({
       aria-expanded={open}
       aria-controls="mobile-nav-drawer"
       onClick={onClick}
-      className="group relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-gradient-to-b from-border-strong/65 via-border/35 to-border-strong/55 p-px shadow-card transition-[transform,box-shadow] duration-200 ease-out hover:shadow-[0_0_18px_rgba(41,75,159,0.28)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-[0.96] motion-reduce:transition-none motion-reduce:active:scale-100 dark:hover:shadow-[0_0_20px_rgba(91,130,229,0.36)]"
+      className="group relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] p-px shadow-card transition-[transform,box-shadow] duration-[var(--dur-fast)] ease-[var(--ease-out)] [background:var(--gradient-accent)] hover:shadow-[0_0_18px_rgba(43,80,170,0.34)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 dark:hover:shadow-[0_0_20px_rgba(91,130,229,0.42)]"
     >
-      <span className="inline-flex h-full w-full items-center justify-center rounded-[calc(var(--radius-control)-1px)] bg-surface-glass-strong text-text transition-colors duration-200 group-hover:bg-surface">
+      <span className="inline-flex h-full w-full items-center justify-center rounded-[13px] bg-surface-glass-strong text-text transition-colors duration-200 group-hover:bg-surface">
         <span
           aria-hidden="true"
           className="relative flex h-5 w-5 flex-col items-center justify-center"
@@ -161,20 +164,21 @@ export function Header() {
 
   return (
     <>
-      <header
-        data-scrolled={scrolled ? "true" : "false"}
-        className={cn(
-          "vt-header sticky top-0 z-[var(--z-header)] translate-z-0 border-b backdrop-blur-glass transition-[background-color,border-color,box-shadow] duration-300 ease-[var(--ease-out)] will-change-[background-color,box-shadow] motion-reduce:transition-none",
-          scrolled
-            ? "border-border bg-surface-glass-strong shadow-glass"
-            : "border-border/40 bg-surface-glass shadow-none"
-        )}
-      >
-        <Container>
-          {/* Mobile Header (< 768px): Fixed constant row heights prevent scroll bounce */}
-          <div className="md:hidden">
-            <div className="flex h-[var(--header-mobile-row-height)] items-center justify-between gap-[var(--space-2)]">
-              <div className="flex min-w-0 items-center gap-[var(--space-2)]">
+      {/* Constant-height sticky slot prevents layout jump as inner header shrinks 76px -> 64px */}
+      <div className="pointer-events-none sticky top-0 z-[var(--z-header)] h-[var(--header-mobile-row-height)] md:h-[var(--header-row-height)]">
+        <header
+          data-scrolled={scrolled ? "true" : "false"}
+          className={cn(
+            "vt-header pointer-events-auto relative h-[var(--header-mobile-row-height)] translate-z-0 border-b backdrop-blur-glass transition-[height,background-color,border-color,box-shadow] duration-[var(--dur-base)] ease-[var(--ease-out)] will-change-[height,background-color,box-shadow] motion-reduce:transition-none",
+            scrolled
+              ? "border-border bg-surface-glass-strong shadow-glass md:h-16"
+              : "border-border/40 bg-surface-glass shadow-none md:h-[var(--header-row-height)]"
+          )}
+        >
+          <Container className="h-full">
+            {/* Phone Header (< 768px): Strictly 64px single row (Hamburger, Logo, Search, Theme) */}
+            <div className="grid h-full grid-cols-[1fr_auto_1fr] items-center gap-[var(--space-2)] md:hidden">
+              <div className="flex items-center">
                 <HamburgerButton
                   refObj={mobileMenuButtonRef}
                   open={drawerOpen}
@@ -182,14 +186,16 @@ export function Header() {
                   labelClose={messages.header.menuCloseAria}
                   onClick={(event) => openDrawer(false, event.currentTarget)}
                 />
+              </div>
 
+              <div className="flex justify-center">
                 <Link
                   href="/"
                   onClick={(event) => triggerHomeReset(pathname, event)}
                   aria-label={messages.header.homeAria}
                   className={cn(
-                    "inline-flex min-h-11 max-w-[36vw] items-center justify-center rounded-[var(--radius-control)] transition-transform duration-300 ease-[var(--ease-out)] motion-reduce:transition-none",
-                    scrolled && "scale-[0.92]"
+                    "inline-flex min-h-11 max-w-[38vw] items-center justify-center rounded-[var(--radius-control)] transition-transform duration-[var(--dur-base)] ease-[var(--ease-out)] motion-reduce:transition-none",
+                    scrolled && "scale-[0.94]"
                   )}
                 >
                   <Logo
@@ -203,8 +209,7 @@ export function Header() {
                 </Link>
               </div>
 
-              <div className="flex shrink-0 items-center gap-[var(--space-1)] sm:gap-[var(--space-3)]">
-                <LanguageSwitcher size="mobile" />
+              <div className="flex items-center justify-end gap-[var(--space-2)]">
                 <IconButton
                   aria-label={messages.header.searchLabel}
                   aria-expanded={mobileSearchOpen}
@@ -228,74 +233,79 @@ export function Header() {
               </div>
             </div>
 
-            <div className="flex h-9 items-center justify-between gap-[var(--space-3)] border-t border-border text-sm">
-              <LiveDate className="min-w-[5.25rem] text-sm" />
-              <WeatherChip className="min-w-[120px] justify-end text-sm" />
-            </div>
-          </div>
+            {/* Tablet & Desktop Header (>= 768px): 76px shrinking cleanly to 64px on scroll */}
+            <div className="hidden h-full md:grid md:grid-cols-[1fr_auto_1fr] md:items-center md:gap-2 lg:gap-[var(--space-4)]">
+              <div className="flex min-w-0 items-center gap-[var(--space-2)] lg:gap-[var(--space-3)]">
+                <HamburgerButton
+                  refObj={desktopMenuButtonRef}
+                  open={drawerOpen}
+                  labelOpen={messages.header.menuOpenAria}
+                  labelClose={messages.header.menuCloseAria}
+                  onClick={(event) => openDrawer(false, event.currentTarget)}
+                />
 
-          {/* Tablet & Desktop Header (>= 768px): Strictly constant 78px height (scale transform only on logo) */}
-          <div className="hidden md:grid md:h-[var(--header-row-height)] md:grid-cols-[1fr_auto_1fr] md:items-center md:gap-[var(--space-4)]">
-            <div className="flex min-w-0 items-center gap-[var(--space-3)]">
-              <HamburgerButton
-                refObj={desktopMenuButtonRef}
-                open={drawerOpen}
-                labelOpen={messages.header.menuOpenAria}
-                labelClose={messages.header.menuCloseAria}
-                onClick={(event) => openDrawer(false, event.currentTarget)}
-              />
+                <HeaderDesktopMeta hidden={searchExpanded} />
+              </div>
 
-              <HeaderDesktopMeta hidden={searchExpanded} />
-            </div>
-
-            <div
-              className={cn(
-                "flex justify-center transition-opacity duration-200 motion-reduce:transition-none",
-                searchExpanded && "pointer-events-none opacity-0"
-              )}
-            >
-              <Link
-                href="/"
-                onClick={(event) => triggerHomeReset(pathname, event)}
-                aria-label={messages.header.homeAria}
+              <div
                 className={cn(
-                  "inline-flex min-h-11 items-center rounded-[var(--radius-control)] transition-transform duration-300 ease-[var(--ease-out)] motion-reduce:transition-none",
-                  scrolled && "scale-[0.88]"
+                  "flex justify-center transition-opacity duration-200 motion-reduce:transition-none",
+                  searchExpanded && "pointer-events-none opacity-0"
                 )}
               >
-                <span className="hidden xl:inline-flex">
-                  <Logo
-                    variant="horizontal"
-                    width={216}
-                    priority
-                    darkSurface="glow"
-                    customSrc={settings.logoLightUrl}
-                    customDarkSrc={settings.logoDarkUrl}
-                  />
-                </span>
-                <span className="inline-flex xl:hidden">
-                  <Logo
-                    variant="horizontal"
-                    width={194}
-                    priority
-                    darkSurface="glow"
-                    customSrc={settings.logoLightUrl}
-                    customDarkSrc={settings.logoDarkUrl}
-                  />
-                </span>
-              </Link>
+                <Link
+                  href="/"
+                  onClick={(event) => triggerHomeReset(pathname, event)}
+                  aria-label={messages.header.homeAria}
+                  className={cn(
+                    "inline-flex min-h-11 items-center rounded-[var(--radius-control)] transition-transform duration-[var(--dur-base)] ease-[var(--ease-out)] motion-reduce:transition-none",
+                    scrolled && "scale-[0.88]"
+                  )}
+                >
+                  <span className="hidden xl:inline-flex">
+                    <Logo
+                      variant="horizontal"
+                      width={216}
+                      priority
+                      darkSurface="glow"
+                      customSrc={settings.logoLightUrl}
+                      customDarkSrc={settings.logoDarkUrl}
+                    />
+                  </span>
+                  <span className="hidden lg:inline-flex xl:hidden">
+                    <Logo
+                      variant="horizontal"
+                      width={194}
+                      priority
+                      darkSurface="glow"
+                      customSrc={settings.logoLightUrl}
+                      customDarkSrc={settings.logoDarkUrl}
+                    />
+                  </span>
+                  <span className="inline-flex lg:hidden">
+                    <Logo
+                      variant="horizontal"
+                      width={136}
+                      priority
+                      darkSurface="glow"
+                      customSrc={settings.logoLightUrl}
+                      customDarkSrc={settings.logoDarkUrl}
+                    />
+                  </span>
+                </Link>
+              </div>
+
+              <HeaderDesktopActions
+                subscribeLabel={settings.subscribeText || messages.header.subscribe}
+                subscribeUrl={settings.subscribeUrl || "/contact"}
+                onExpandedChange={setSearchExpanded}
+              />
             </div>
+          </Container>
 
-            <HeaderDesktopActions
-              subscribeLabel={settings.subscribeText || messages.header.subscribe}
-              subscribeUrl={settings.subscribeUrl || "/contact"}
-              onExpandedChange={setSearchExpanded}
-            />
-          </div>
-        </Container>
-
-        <HeaderScrollProgress />
-      </header>
+          <HeaderScrollProgress />
+        </header>
+      </div>
 
       {drawerMounted && (
         <MobileDrawer

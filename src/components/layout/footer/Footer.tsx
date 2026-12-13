@@ -13,7 +13,7 @@ interface FooterProps {
  * Theme-aware editorial 4-column footer:
  * - Soft light surface in Light mode, deep navy in Dark mode
  * - Columns: Brand (logo + tagline + socials/email), Sections (7 beats), Company, Stay Updated
- * - Bottom bar: Copyright left; Privacy, Terms, Language toggle, and Back to top right
+ * - Bottom bar: Centered copyright line only
  */
 export function Footer({ locale = "en", siteSettings, navCategories }: FooterProps) {
   return (

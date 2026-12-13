@@ -15,6 +15,7 @@ import {
 
 interface WeatherChipProps {
   className?: string;
+  hideCityOnMd?: boolean;
 }
 
 const HOVER_OPEN_DELAY_MS = 150;
@@ -29,7 +30,7 @@ function useIsHydrated(): boolean {
   );
 }
 
-export function WeatherChip({ className }: WeatherChipProps) {
+export function WeatherChip({ className, hideCityOnMd = false }: WeatherChipProps) {
   const weather = useWeather();
   const hasHydrated = useIsHydrated();
 
@@ -197,7 +198,9 @@ export function WeatherChip({ className }: WeatherChipProps) {
         )}
       >
         <WeatherIcon iconCode="03d" isDay conditionKey="cloudy" className="shrink-0 opacity-75" />
-        <span className="min-w-0 truncate text-text">{fallbackCity}</span>
+        <span className={cn("min-w-0 truncate text-text", hideCityOnMd && "hidden lg:inline")}>
+          {fallbackCity}
+        </span>
       </div>
     );
   }
@@ -358,7 +361,14 @@ export function WeatherChip({ className }: WeatherChipProps) {
           <span className="shrink-0 font-heading text-sm font-bold tabular-nums md:text-[15px]">
             {roundedTemp}°C
           </span>
-          <span className="min-w-0 truncate text-xs text-muted md:text-sm">{displayCity}</span>
+          <span
+            className={cn(
+              "min-w-0 truncate text-xs text-muted md:text-sm",
+              hideCityOnMd && "hidden lg:inline"
+            )}
+          >
+            {displayCity}
+          </span>
         </button>
       </div>
 

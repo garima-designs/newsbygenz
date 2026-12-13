@@ -23,7 +23,7 @@ export function FooterColumn({ title, navAria, links }: FooterColumnProps) {
             <li key={item.href}>
               <Link
                 href={item.href}
-                className="link-underline inline-flex min-h-10 items-center py-1 font-sans text-[15px] leading-[1.45] font-medium text-footer-muted transition-colors hover:text-footer-hover motion-reduce:transition-none md:min-h-8 md:py-0.5"
+                className="link-underline inline-flex min-h-10 items-center py-1 font-sans text-[15px] leading-[1.55] font-medium text-footer-muted transition-colors hover:text-footer-hover motion-reduce:transition-none md:min-h-8 md:py-0.5"
               >
                 {item.label}
               </Link>

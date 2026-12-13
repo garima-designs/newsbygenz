@@ -183,6 +183,7 @@ export function ArticleEngagementControls({
       if (next) current.add(slug);
       else current.delete(slug);
       localStorage.setItem(SAVED_STORAGE_KEY, JSON.stringify(Array.from(current)));
+      window.dispatchEvent(new Event("kbg-saved-change"));
     } catch {
       // Ignore storage failures
     }

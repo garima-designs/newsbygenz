@@ -19,33 +19,27 @@ import { getCachedActiveCategories, getCachedSiteSettings } from "@/services/cac
 function HeaderSkeleton() {
   return (
     <>
-      <header className="sticky top-0 z-[var(--z-header)] border-b border-border/40 bg-surface-glass backdrop-blur-glass">
-        <Container>
-          <div className="md:hidden">
-            <div className="flex h-[var(--header-mobile-row-height)] items-center justify-between gap-[var(--space-2)]">
-              <div className="flex items-center gap-[var(--space-2)]">
-                <span className="skeleton-shimmer h-11 w-11 rounded-[var(--radius-control)] bg-surface-muted" />
-                <span className="skeleton-shimmer h-8 w-28 rounded-md bg-surface-muted" />
-              </div>
-              <div className="flex items-center gap-[var(--space-2)]">
-                <span className="skeleton-shimmer h-11 w-20 rounded-[var(--radius-control)] bg-surface-muted" />
-                <span className="skeleton-shimmer h-11 w-11 rounded-[var(--radius-control)] bg-surface-muted" />
-              </div>
+      <header className="sticky top-0 z-[var(--z-header)] h-[var(--header-mobile-row-height)] border-b border-border/40 bg-surface-glass backdrop-blur-glass md:h-[var(--header-row-height)]">
+        <Container className="h-full">
+          <div className="grid h-full grid-cols-[1fr_auto_1fr] items-center gap-[var(--space-2)] md:hidden">
+            <div className="flex items-center">
+              <span className="skeleton-shimmer h-11 w-11 rounded-[14px] bg-surface-muted" />
             </div>
-            <div className="flex h-9 items-center justify-between border-t border-border">
-              <span className="skeleton-shimmer h-3.5 w-20 rounded-pill bg-surface-muted" />
-              <span className="skeleton-shimmer h-3.5 w-24 rounded-pill bg-surface-muted" />
+            <span className="skeleton-shimmer h-8 w-28 rounded-md bg-surface-muted" />
+            <div className="flex items-center justify-end gap-[var(--space-2)]">
+              <span className="skeleton-shimmer h-11 w-11 rounded-[var(--radius-control)] bg-surface-muted" />
+              <span className="skeleton-shimmer h-11 w-11 rounded-[var(--radius-control)] bg-surface-muted" />
             </div>
           </div>
 
-          <div className="hidden md:grid md:h-[var(--header-row-height)] md:grid-cols-[1fr_auto_1fr] md:items-center md:gap-[var(--space-4)]">
+          <div className="hidden h-full md:grid md:grid-cols-[1fr_auto_1fr] md:items-center md:gap-[var(--space-4)]">
             <div className="flex items-center gap-[var(--space-3)]">
-              <span className="skeleton-shimmer h-11 w-11 rounded-[var(--radius-control)] bg-surface-muted" />
-              <span className="skeleton-shimmer h-4 w-44 rounded-pill bg-surface-muted" />
+              <span className="skeleton-shimmer h-11 w-11 rounded-[14px] bg-surface-muted" />
+              <span className="skeleton-shimmer h-4 w-40 rounded-pill bg-surface-muted" />
             </div>
-            <span className="skeleton-shimmer h-12 w-48 rounded-md bg-surface-muted" />
+            <span className="skeleton-shimmer h-12 w-44 rounded-md bg-surface-muted" />
             <div className="flex items-center justify-end gap-[var(--space-3)]">
-              <span className="skeleton-shimmer h-11 w-40 rounded-pill bg-surface-muted" />
+              <span className="skeleton-shimmer h-11 w-11 rounded-[var(--radius-control)] bg-surface-muted xl:w-40" />
               <span className="skeleton-shimmer h-11 w-28 rounded-[var(--radius-control)] bg-surface-muted" />
               <span className="skeleton-shimmer h-11 w-28 rounded-pill bg-surface-muted" />
             </div>
@@ -57,18 +51,18 @@ function HeaderSkeleton() {
         aria-hidden="true"
         className="relative z-[var(--z-nav)] mt-[var(--space-2)] mb-[var(--space-4)]"
       >
-        <div className="skeleton-shimmer h-16 w-full rounded-[18px] border border-border bg-surface-glass" />
+        <div className="skeleton-shimmer h-16 w-full rounded-pill border border-border bg-surface-glass lg:rounded-[var(--radius-card)]" />
       </Container>
     </>
   );
 }
 
-function SiteChromeFallback({ children }: { children: ReactNode }) {
+function SiteChromeFallback() {
   return (
     <>
       <HeaderSkeleton />
       <main id="main" className="flex-1 overflow-x-clip">
-        {children}
+        <div className="min-h-[560px] bg-bg" />
       </main>
     </>
   );
@@ -173,7 +167,7 @@ async function SiteChrome({ children }: { children: ReactNode }) {
 export default function SiteLayout({ children }: { children: ReactNode }) {
   return (
     <WeatherProvider>
-      <Suspense fallback={<SiteChromeFallback>{children}</SiteChromeFallback>}>
+      <Suspense fallback={<SiteChromeFallback />}>
         <SiteChrome>{children}</SiteChrome>
       </Suspense>
     </WeatherProvider>
