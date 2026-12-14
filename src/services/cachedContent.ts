@@ -49,22 +49,22 @@ function toArticleCardSummary(article: Article): Article {
     },
     translations: article.translations
       ? {
-        ...article.translations,
-        en: enT
-          ? {
-            ...enT,
-            body: compactBodyMarker(enT.body),
-            keyTakeaways: undefined,
-          }
-          : undefined,
-        hi: hiT
-          ? {
-            ...hiT,
-            body: hasHiBody ? "1" : "",
-            keyTakeaways: undefined,
-          }
-          : undefined,
-      }
+          ...article.translations,
+          en: enT
+            ? {
+                ...enT,
+                body: compactBodyMarker(enT.body),
+                keyTakeaways: undefined,
+              }
+            : undefined,
+          hi: hiT
+            ? {
+                ...hiT,
+                body: hasHiBody ? "1" : "",
+                keyTakeaways: undefined,
+              }
+            : undefined,
+        }
       : undefined,
   };
 }
@@ -382,9 +382,7 @@ export async function getCachedArticlesByTagSlug(
       .join(" ");
 
   const displayLabel =
-    locale === "hi"
-      ? resolveTagDisplayName(rawLabel, "hi", matched[0]?.tagsHi)
-      : rawLabel;
+    locale === "hi" ? resolveTagDisplayName(rawLabel, "hi", matched[0]?.tagsHi) : rawLabel;
 
   const offset = (Math.max(1, page) - 1) * limit;
   return {

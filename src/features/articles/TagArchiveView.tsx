@@ -1,7 +1,6 @@
 "use client";
 
-import { Tag } from "lucide-react";
-import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
+import { PageIntroHeader } from "@/components/layout/PageIntroHeader";
 import { Container } from "@/components/ui/Container";
 import { useLocale } from "@/i18n/context";
 import { filterArticlesForLocale } from "@/i18n/localized";
@@ -37,26 +36,24 @@ export function TagArchiveView({
   );
 
   return (
-    <div className="bg-bg pb-16 text-text">
-      <Container as="section" className="pt-8 md:pt-10">
-        <Breadcrumbs items={[{ label: `#${displayLabel}` }]} />
-
-        <div className="mt-5 rounded-card border border-border bg-surface p-5 shadow-card md:p-7 dark:bg-surface-glass dark:shadow-glass">
-          <div className="inline-flex items-center gap-2 text-xs font-bold tracking-wider text-brand-blue uppercase">
-            <Tag className="h-3.5 w-3.5" />
-            <span>{locale === "hi" ? "विषय संग्रह" : "Topic Archive"}</span>
-          </div>
-          <h1 className="mt-2 font-display text-[32px] leading-tight text-text sm:text-[42px]">
-            #{displayLabel}
-          </h1>
-          <div className="mt-2 h-[4px] w-14 rounded-full bg-brand-red" />
-          <p className="mt-3 text-sm text-muted">
-            {displayedTotal}{" "}
-            {locale === "hi"
-              ? "प्रकाशित खबरें इस टैग से जुड़ी हैं।"
-              : `published ${displayedTotal === 1 ? "story" : "stories"} tagged under "${displayLabel}".`}
-          </p>
-        </div>
+    <div className="bg-bg pt-6 pb-16 text-text md:pt-8">
+      <Container as="section">
+        <PageIntroHeader
+          breadcrumbs={[{ label: `#${displayLabel}` }]}
+          title={`#${displayLabel}`}
+          description={
+            locale === "hi"
+              ? `"${displayLabel}" विषय से जुड़ी प्रकाशित रिपोर्ट्स और विश्लेषण।`
+              : `Published reporting and explainers tagged under "${displayLabel}".`
+          }
+          isHindi={locale === "hi"}
+          metaRight={
+            <span className="inline-flex items-center rounded-pill border border-border bg-surface px-3.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)]">
+              {displayedTotal}{" "}
+              {locale === "hi" ? "प्रकाशित खबरें" : displayedTotal === 1 ? "story" : "stories"}
+            </span>
+          }
+        />
 
         <ArchiveListingBlock
           initialArticles={articles}

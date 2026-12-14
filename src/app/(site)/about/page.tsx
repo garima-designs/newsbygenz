@@ -4,10 +4,12 @@ import { getRequestLocale } from "@/i18n/server";
 import { getMessages } from "@/i18n/messages";
 import { SITE_CONFIG } from "@/lib/site.config";
 import { AboutBanner } from "@/features/about/AboutBanner";
+import { AboutCoverageOverview } from "@/features/about/AboutCoverageOverview";
 import { BeliefCards } from "@/features/about/BeliefCards";
 import { ValuesGrid } from "@/features/about/ValuesGrid";
 import { WhoWeAre } from "@/features/about/WhoWeAre";
 import { getAboutContent, resolveAboutAssets } from "@/features/about/about.content";
+import { getCachedActiveCategories } from "@/services/cachedContent";
 
 const enMessages = getMessages("en");
 
@@ -25,7 +27,8 @@ export const metadata: Metadata = {
 };
 
 async function AboutPageBody() {
-  const locale = await getRequestLocale();
+  const [locale, categories] = await Promise.all([getRequestLocale(), getCachedActiveCategories()]);
+  const messages = getMessages(locale);
   const about = getAboutContent(locale);
   const assets = resolveAboutAssets();
 
@@ -35,6 +38,12 @@ async function AboutPageBody() {
       <WhoWeAre whoWeAre={about.whoWeAre} assets={assets} />
       <BeliefCards cards={about.cards} ariaLabel={about.breadcrumb} assets={assets} />
       <ValuesGrid values={about.values} assets={assets} />
+      <AboutCoverageOverview
+        overview={about.overview}
+        categories={categories}
+        locale={locale}
+        messages={messages}
+      />
     </div>
   );
 }

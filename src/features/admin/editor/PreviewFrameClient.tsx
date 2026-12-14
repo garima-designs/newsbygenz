@@ -84,7 +84,7 @@ export function PreviewFrameClient({
           key={previewLocale}
           lang={previewLocale}
           data-preview-theme={previewTheme}
-          className="animate-lang-swap flex min-h-screen flex-col bg-bg text-text transition-[background-color,color] duration-200 motion-reduce:transition-none"
+          className="site-public-shell animate-lang-swap flex min-h-screen flex-col bg-bg text-text transition-[background-color,color] duration-200 motion-reduce:transition-none"
         >
           <Header />
           <main className="flex-1 overflow-x-clip">

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { SafeImage } from "@/components/ui/SafeImage";
+import { AdaptiveEditorialImage } from "@/components/ui/AdaptiveEditorialImage";
 import { renderHighlightedText } from "@/features/search/highlightText";
 import { useLocale, useMessages } from "@/i18n/context";
 import { hasHindiTranslation, localized } from "@/i18n/localized";
@@ -55,28 +55,29 @@ export function ArticleCard({
     >
       <div
         className={cn(
-          "relative aspect-[3/2] w-full overflow-hidden rounded-t-[calc(var(--radius-card)-1px)] bg-bg-elevated",
+          "relative aspect-[16/10] w-full overflow-hidden rounded-t-[calc(var(--radius-card)-1px)] bg-bg-elevated",
           isSpotlight &&
-            "md:w-[55%] md:shrink-0 md:rounded-t-none md:rounded-l-[calc(var(--radius-card)-1px)]"
+            "md:aspect-[3/2] md:w-[55%] md:shrink-0 md:rounded-t-none md:rounded-l-[calc(var(--radius-card)-1px)]"
         )}
       >
-        <SafeImage
+        <AdaptiveEditorialImage
+          article={article}
           src={article.thumbnail.src}
           alt={
             effectiveLang === "hi" && article.translations?.hi?.coverAlt?.trim()
               ? article.translations.hi.coverAlt
               : article.thumbnail.alt
           }
-          fill
-          loading="lazy"
-          placeholder={article.thumbnail.blurDataURL ? "blur" : undefined}
           blurDataURL={article.thumbnail.blurDataURL}
+          loading="lazy"
+          variant="card"
+          focalPoint={article.heroImage?.focalPoint}
           sizes={
             isSpotlight
               ? "(max-width: 768px) 100vw, 48vw"
-              : "(max-width: 639px) 88vw, (max-width: 1023px) 46vw, (max-width: 1535px) 320px, 360px"
+              : "(max-width: 639px) 84vw, (max-width: 1023px) 46vw, (max-width: 1439px) 320px, 340px"
           }
-          className="card-interactive-img object-cover"
+          className="card-interactive-img"
         />
         <span
           aria-hidden="true"
@@ -98,7 +99,12 @@ export function ArticleCard({
         </span>
       )}
 
-      <div className={cn("flex flex-1 flex-col p-4 pt-3", isSpotlight && "md:p-7 lg:p-8")}>
+      <div
+        className={cn(
+          "flex flex-1 flex-col p-[var(--article-card-pad,16px)] pt-3",
+          isSpotlight && "md:p-7 lg:p-8"
+        )}
+      >
         <div className="relative flex-1">
           {isSpotlight && (
             <span
@@ -113,23 +119,26 @@ export function ArticleCard({
               {badgeLabel}
             </span>
           )}
-          <h3
-            className={cn(
-              "line-clamp-3 py-[0.14em] font-heading text-[18px] leading-[1.35] font-bold [overflow-wrap:anywhere] [hyphens:manual] text-text",
-              effectiveLang === "hi" && "leading-[1.52]",
-              isSpotlight && "text-xl leading-snug md:text-2xl"
-            )}
-          >
-            {localizedArticle.title
-              ? highlightQuery
-                ? renderHighlightedText(localizedArticle.title, highlightQuery)
-                : localizedArticle.title
-              : ""}
-          </h3>
+          <div className={cn(!isSpotlight && "min-h-[4.68em] sm:h-[4.68em]")}>
+            <h3
+              title={localizedArticle.title || undefined}
+              className={cn(
+                "line-clamp-3 py-[0.08em] font-heading text-[18px] leading-[1.42] font-bold [overflow-wrap:anywhere] [hyphens:manual] text-[var(--heading)] transition-colors duration-200",
+                effectiveLang === "hi" && "leading-[1.5]",
+                isSpotlight && "text-xl leading-snug md:text-2xl"
+              )}
+            >
+              {localizedArticle.title
+                ? highlightQuery
+                  ? renderHighlightedText(localizedArticle.title, highlightQuery)
+                  : localizedArticle.title
+                : ""}
+            </h3>
+          </div>
           {(isSpotlight || showExcerpt) && localizedArticle.excerpt && (
             <p
               className={cn(
-                "mt-2.5 line-clamp-2 text-sm leading-relaxed text-muted",
+                "mt-2.5 line-clamp-2 text-sm leading-relaxed text-[var(--text-secondary)]",
                 isSpotlight && "mt-3 line-clamp-3 md:text-base"
               )}
             >
@@ -138,16 +147,14 @@ export function ArticleCard({
                 : localizedArticle.excerpt}
             </p>
           )}
-          <span
-            aria-hidden="true"
-            className="card-interactive-underline mt-1.5 block h-[2px] w-10 origin-left scale-x-0 rounded-full bg-brand-red motion-reduce:hidden"
-          />
         </div>
 
-        <div className="mt-auto flex items-center justify-between gap-2 pt-4">
+        <div className="mt-auto flex items-center justify-between gap-2 pt-3">
           <p className="text-meta text-muted">{formatReadTime(readTime, effectiveLang)}</p>
-          <span className="inline-flex items-center gap-1 font-heading text-xs font-bold text-brand-red">
-            <span>{messages.actions.read}</span>
+          <span className="inline-flex shrink-0 items-center gap-1 font-heading text-xs font-bold text-brand-red">
+            <span className="relative after:absolute after:right-0 after:-bottom-0.5 after:left-0 after:h-[1.5px] after:origin-left after:scale-x-0 after:bg-brand-red after:transition-transform after:duration-200 group-hover:after:scale-x-100">
+              {messages.actions.read}
+            </span>
             <span aria-hidden="true" className="card-interactive-arrow">
               →
             </span>

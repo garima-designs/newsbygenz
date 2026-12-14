@@ -21,10 +21,12 @@ export default function NotFoundPage() {
           {messages.errors.notFoundCode}
         </span>
 
-        <h1 className="text-section-title mt-4 text-text">{messages.errors.notFoundTitle}</h1>
-        <div className="mx-auto mt-2.5 h-1 w-14 bg-brand-red" />
+        <h1 className="text-section-title mt-4 text-[var(--heading)]">
+          {messages.errors.notFoundTitle}
+        </h1>
+        <div className="mx-auto mt-2.5 h-1 w-14 rounded-full bg-brand-red" />
 
-        <p className="text-body mx-auto mt-4 max-w-lg text-muted">
+        <p className="text-body mx-auto mt-4 max-w-lg text-[var(--text-secondary)]">
           {messages.errors.notFoundMessage}
         </p>
 

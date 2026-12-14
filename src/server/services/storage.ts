@@ -90,65 +90,87 @@ function buildSafeStem(originalName: string): { year: string; month: string; uni
  * - Enforces edge limits: cover <= 1920px, body <= 1600px, avatar = 400x400
  * - Encodes WebP quality ~80, keeping PNG only if actual alpha transparency exists
  */
+function translateImageDecodeError(err: unknown, originalName: string): Error {
+  const msg = err instanceof Error ? err.message : String(err);
+  if (/heif|heic|unsupported image format|bad seek|vips/i.test(msg)) {
+    const isHeic = /\.hei[cf]$/i.test(originalName);
+    return new Error(
+      isHeic
+        ? "This HEIC/HEIF photo could not be decoded by the server. Convert it to JPG or PNG and try again."
+        : "The uploaded image file is corrupted or in an unsupported encoding. Try re-saving as JPG, PNG, or WebP."
+    );
+  }
+  return err instanceof Error ? err : new Error("Failed to process uploaded image.");
+}
+
 export async function processImageForCloud(
   buffer: Buffer,
   originalName: string,
   kind: ImageAssetKind = "general"
 ): Promise<SingleCloudAsset> {
-  const meta = await sharp(buffer, { animated: true }).metadata();
+  let meta;
+  try {
+    meta = await sharp(buffer, { animated: true }).metadata();
+  } catch (err) {
+    throw translateImageDecodeError(err, originalName);
+  }
   if (meta.format === "gif" && (meta.pages ?? 1) > 1 && buffer.length > MAX_ANIMATED_GIF_BYTES) {
     throw new Error("Animated GIF exceeds the 3 MB size limit.");
   }
 
   let keepPng = false;
-  if (meta.hasAlpha) {
-    const stats = await sharp(buffer).stats();
-    const alphaChannel = stats.channels[3];
-    keepPng = Boolean(alphaChannel && alphaChannel.min < 255);
+  try {
+    if (meta.hasAlpha) {
+      const stats = await sharp(buffer).stats();
+      const alphaChannel = stats.channels[3];
+      keepPng = Boolean(alphaChannel && alphaChannel.min < 255);
+    }
+
+    // Auto-rotate and omit .withMetadata() so EXIF/GPS tags are stripped cleanly by Sharp.
+    let pipeline = sharp(buffer).rotate();
+    if (kind === "avatar") {
+      pipeline = pipeline.resize(400, 400, {
+        fit: "cover",
+        position: "attention",
+        withoutEnlargement: true,
+      });
+    } else {
+      const maxEdge = kind === "cover" ? 1920 : 1600;
+      pipeline = pipeline.resize({
+        width: maxEdge,
+        height: maxEdge,
+        fit: "inside",
+        withoutEnlargement: true,
+      });
+    }
+
+    const format: "webp" | "png" = keepPng ? "png" : "webp";
+    const mime: "image/webp" | "image/png" = keepPng ? "image/png" : "image/webp";
+    const outputBuffer = keepPng
+      ? await pipeline.png({ compressionLevel: 9, palette: true }).toBuffer()
+      : await pipeline.webp({ quality: 80 }).toBuffer();
+
+    const outMeta = await sharp(outputBuffer).metadata();
+    const blurBuf = await sharp(outputBuffer)
+      .resize(16, 10, { fit: "fill" })
+      .webp({ quality: 45 })
+      .toBuffer();
+
+    const { year, month, uniqueId } = buildSafeStem(originalName);
+    return {
+      uniqueId,
+      year,
+      month,
+      buffer: outputBuffer,
+      format,
+      mime,
+      blurDataURL: `data:image/webp;base64,${blurBuf.toString("base64")}`,
+      width: outMeta.width ?? 0,
+      height: outMeta.height ?? 0,
+    };
+  } catch (err) {
+    throw translateImageDecodeError(err, originalName);
   }
-
-  // Auto-rotate and omit .withMetadata() so EXIF/GPS tags are stripped cleanly by Sharp.
-  let pipeline = sharp(buffer).rotate();
-  if (kind === "avatar") {
-    pipeline = pipeline.resize(400, 400, {
-      fit: "cover",
-      position: "attention",
-      withoutEnlargement: true,
-    });
-  } else {
-    const maxEdge = kind === "cover" ? 1920 : 1600;
-    pipeline = pipeline.resize({
-      width: maxEdge,
-      height: maxEdge,
-      fit: "inside",
-      withoutEnlargement: true,
-    });
-  }
-
-  const format: "webp" | "png" = keepPng ? "png" : "webp";
-  const mime: "image/webp" | "image/png" = keepPng ? "image/png" : "image/webp";
-  const outputBuffer = keepPng
-    ? await pipeline.png({ compressionLevel: 9, palette: true }).toBuffer()
-    : await pipeline.webp({ quality: 80 }).toBuffer();
-
-  const outMeta = await sharp(outputBuffer).metadata();
-  const blurBuf = await sharp(outputBuffer)
-    .resize(16, 10, { fit: "fill" })
-    .webp({ quality: 45 })
-    .toBuffer();
-
-  const { year, month, uniqueId } = buildSafeStem(originalName);
-  return {
-    uniqueId,
-    year,
-    month,
-    buffer: outputBuffer,
-    format,
-    mime,
-    blurDataURL: `data:image/webp;base64,${blurBuf.toString("base64")}`,
-    width: outMeta.width ?? 0,
-    height: outMeta.height ?? 0,
-  };
 }
 
 interface OptimizedBuffers {
@@ -628,14 +650,30 @@ export class VercelBlobStorageProvider implements StorageProvider {
   }
 }
 
+function parseCloudinaryUrlEnv(rawUrl: string | undefined) {
+  if (!rawUrl?.trim()) return null;
+  try {
+    const parsed = new URL(rawUrl.trim());
+    if (parsed.protocol !== "cloudinary:") return null;
+    const cloudName = parsed.hostname?.trim();
+    const apiKey = decodeURIComponent(parsed.username || "").trim();
+    const apiSecret = decodeURIComponent(parsed.password || "").trim();
+    if (!cloudName || !apiKey || !apiSecret) return null;
+    return { cloudName, apiKey, apiSecret };
+  } catch {
+    return null;
+  }
+}
+
 export function getStorageProvider(): StorageProvider {
   const driver = (process.env.STORAGE_PROVIDER || process.env.STORAGE_DRIVER || "")
     .trim()
     .toLowerCase();
 
-  const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
-  const cloudKey = process.env.CLOUDINARY_API_KEY?.trim();
-  const cloudSecret = process.env.CLOUDINARY_API_SECRET?.trim();
+  const urlCreds = parseCloudinaryUrlEnv(process.env.CLOUDINARY_URL);
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim() || urlCreds?.cloudName;
+  const cloudKey = process.env.CLOUDINARY_API_KEY?.trim() || urlCreds?.apiKey;
+  const cloudSecret = process.env.CLOUDINARY_API_SECRET?.trim() || urlCreds?.apiSecret;
 
   const blobToken = process.env.BLOB_READ_WRITE_TOKEN?.trim();
 

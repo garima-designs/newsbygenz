@@ -114,10 +114,15 @@ export function HeroSlider({
       aria-label={messages.hero.carouselAria}
       tabIndex={0}
       {...containerProps}
-      className="relative overflow-hidden bg-[var(--hero-bg)] pt-[var(--space-4)] pb-[var(--space-4)] focus:outline-none md:pt-[var(--space-4)] xl:flex xl:h-[clamp(560px,calc(100svh-var(--header-nav-height)),820px)] xl:min-h-[560px] xl:flex-col xl:py-[var(--space-4)]"
+      className="relative overflow-hidden bg-[var(--hero-bg)] pt-0 pb-5 focus:outline-none md:pb-7 xl:flex xl:min-h-[600px] xl:flex-col xl:py-6"
     >
-      {/* Single Responsive Hero Background behind Hero */}
-      <HeroBackground slides={slides} activeIndex={safeIndex} nextIndex={nextIndex} />
+      {/* Unified Cinematic Hero Backdrop */}
+      <HeroBackground
+        slides={slides}
+        activeIndex={safeIndex}
+        nextIndex={nextIndex}
+        hasSideRail={hasSideRail}
+      />
 
       {/* Screen-reader slide announcement */}
       <p className="sr-only" aria-live="polite">
@@ -129,29 +134,23 @@ export function HeroSlider({
       </p>
 
       {/* Main Hero Grid */}
-      <Container className="relative z-30 flex min-h-0 flex-1 flex-col justify-center gap-[var(--space-5)] xl:flex-row xl:items-stretch xl:justify-between xl:gap-[var(--space-8)]">
-        {/* Left Column: Story Content + Pagination + balanced Next Preview */}
+      <Container className="relative z-30 flex min-h-0 flex-1 flex-col justify-between gap-4 pt-2.5 sm:gap-5 xl:min-h-[560px] xl:flex-row xl:items-stretch xl:justify-between xl:gap-8 xl:pt-0">
+        {/* Left Column: Editorial Headline + Pagination + Anchored Next Story */}
         <div
           className={cn(
-            "flex min-h-0 min-w-0 flex-col justify-center gap-[var(--space-5)] xl:shrink-0 xl:gap-[var(--space-6)]",
-            hasSideRail ? "xl:w-[42%] xl:max-w-[42%]" : "max-w-3xl xl:w-[54%]"
+            "flex min-h-0 min-w-0 flex-col justify-between gap-4 sm:gap-5 xl:shrink-0 xl:py-2",
+            hasSideRail ? "xl:w-[43%] xl:max-w-[43%]" : "max-w-3xl xl:w-[54%]"
           )}
         >
-          <div className="flex flex-col gap-[var(--space-4)]">
+          <div className="flex flex-col gap-3.5 sm:gap-4">
             <HeroContent article={activeSlide} />
-            <HeroPagination
-              slides={slides}
-              activeIndex={safeIndex}
-              onSelect={goTo}
-              autoplay={autoplay}
-              intervalMs={intervalMs}
-            />
+            <HeroPagination slides={slides} activeIndex={safeIndex} onSelect={goTo} />
           </div>
 
           <HeroNextCard nextArticle={nextSlide} onSelectNext={goNext} />
         </div>
 
-        {/* Right Column: 1 Large Card + 2 Compact Cards derived dynamically */}
+        {/* Right Column: Supporting Glass Cards */}
         {hasSideRail && <HeroSideCards articles={resolvedSideArticles} />}
       </Container>
     </section>

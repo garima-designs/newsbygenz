@@ -49,9 +49,9 @@ function HeaderSkeleton() {
 
       <Container
         aria-hidden="true"
-        className="relative z-[var(--z-nav)] mt-[var(--space-2)] mb-[var(--space-4)]"
+        className="relative z-[var(--z-nav)] mt-[var(--space-2)] mb-[var(--space-3)] hidden lg:block"
       >
-        <div className="skeleton-shimmer h-16 w-full rounded-pill border border-border bg-surface-glass lg:rounded-[var(--radius-card)]" />
+        <div className="skeleton-shimmer h-14 w-full rounded-pill border border-border bg-[var(--site-nav-glass)]" />
       </Container>
     </>
   );
@@ -59,12 +59,12 @@ function HeaderSkeleton() {
 
 function SiteChromeFallback() {
   return (
-    <>
+    <div className="site-public-shell flex min-h-screen flex-1 flex-col bg-bg text-text">
       <HeaderSkeleton />
       <main id="main" className="flex-1 overflow-x-clip">
         <div className="min-h-[560px] bg-bg" />
       </main>
-    </>
+    </div>
   );
 }
 
@@ -88,81 +88,84 @@ async function SiteChrome({ children }: { children: ReactNode }) {
       activeCategories={activeCategories}
     >
       <LocaleProvider initialLocale={locale}>
-        {siteSettings.faviconUrl?.trim() && (
-          <link rel="icon" href={siteSettings.faviconUrl.trim()} />
-        )}
-        {safeGaId && (
-          <>
-            <Script
-              src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(safeGaId)}`}
-              strategy="afterInteractive"
-            />
-            <Script id="kbg-ga-init" strategy="afterInteractive">
-              {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${safeGaId}');`}
-            </Script>
-          </>
-        )}
+        <div className="site-public-shell flex min-h-screen flex-1 flex-col bg-bg text-text">
+          {siteSettings.faviconUrl?.trim() && (
+            <link rel="icon" href={siteSettings.faviconUrl.trim()} />
+          )}
+          {safeGaId && (
+            <>
+              <Script
+                src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(safeGaId)}`}
+                strategy="afterInteractive"
+              />
+              <Script id="kbg-ga-init" strategy="afterInteractive">
+                {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${safeGaId}');`}
+              </Script>
+            </>
+          )}
 
-        <a
-          href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-pill focus:bg-brand-blue focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-on-brand focus:shadow-glass"
-        >
-          {messages.header.skipToContent}
-        </a>
-
-        {siteSettings.announcementBanner.enabled && siteSettings.announcementBanner.text.trim() && (
-          <div className="bg-brand-blue px-4 py-2 text-center text-xs font-semibold text-on-brand">
-            {siteSettings.announcementBanner.href?.trim() ? (
-              <Link
-                href={siteSettings.announcementBanner.href.trim()}
-                className="underline-offset-4 hover:underline"
-              >
-                {siteSettings.announcementBanner.text.trim()}
-              </Link>
-            ) : (
-              <span>{siteSettings.announcementBanner.text.trim()}</span>
-            )}
-          </div>
-        )}
-
-        {siteSettings.maintenanceMode ? (
-          <main
-            id="main"
-            className="flex flex-1 flex-col items-center justify-center bg-bg px-6 py-24 text-center"
+          <a
+            href="#main"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-pill focus:bg-brand-blue focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-on-brand focus:shadow-glass"
           >
-            <div className="max-w-lg space-y-4 rounded-card border border-border bg-surface p-8 shadow-card">
-              <span className="inline-flex rounded-pill bg-brand-red/15 px-3 py-1 text-xs font-bold text-brand-red uppercase">
-                {locale === "hi" ? "रखरखाव मोड" : "Maintenance Mode"}
-              </span>
-              <h1 className="font-display text-3xl text-text">
-                {locale === "hi"
-                  ? `${siteSettings.siteName} जल्द ही वापस आएगा`
-                  : `${siteSettings.siteName} will be right back`}
-              </h1>
-              <p className="text-sm leading-relaxed text-muted">
-                {locale === "hi"
-                  ? "हम न्यूज़रूम सिस्टम का त्वरित अपडेट कर रहे हैं। कृपया कुछ समय बाद पुनः प्रयास करें।"
-                  : "We're performing a quick scheduled newsroom update. Please check back shortly."}
-              </p>
-              <Link
-                href="/admin"
-                className="inline-flex rounded-pill border border-border bg-bg px-4 py-2 text-xs font-semibold text-muted hover:text-brand-blue"
-              >
-                {locale === "hi" ? "स्टाफ लॉगिन →" : "Staff Login →"}
-              </Link>
-            </div>
-          </main>
-        ) : (
-          <>
-            <Header />
-            <CategoryNav />
-            <LanguageNoticeBanner />
-            <RouteTransitionController />
-            <LocaleMain>{children}</LocaleMain>
-            <Footer locale={locale} siteSettings={siteSettings} navCategories={navCategories} />
-            <BackToTopButton />
-          </>
-        )}
+            {messages.header.skipToContent}
+          </a>
+
+          {siteSettings.announcementBanner.enabled &&
+            siteSettings.announcementBanner.text.trim() && (
+              <div className="bg-brand-blue px-4 py-2 text-center text-xs font-semibold text-on-brand">
+                {siteSettings.announcementBanner.href?.trim() ? (
+                  <Link
+                    href={siteSettings.announcementBanner.href.trim()}
+                    className="underline-offset-4 hover:underline"
+                  >
+                    {siteSettings.announcementBanner.text.trim()}
+                  </Link>
+                ) : (
+                  <span>{siteSettings.announcementBanner.text.trim()}</span>
+                )}
+              </div>
+            )}
+
+          {siteSettings.maintenanceMode ? (
+            <main
+              id="main"
+              className="flex flex-1 flex-col items-center justify-center bg-bg px-6 py-24 text-center"
+            >
+              <div className="max-w-lg space-y-4 rounded-card border border-border bg-surface p-8 shadow-card">
+                <span className="inline-flex rounded-pill bg-brand-red/15 px-3 py-1 text-xs font-bold text-brand-red uppercase">
+                  {locale === "hi" ? "रखरखाव मोड" : "Maintenance Mode"}
+                </span>
+                <h1 className="font-display text-3xl text-text">
+                  {locale === "hi"
+                    ? `${siteSettings.siteName} जल्द ही वापस आएगा`
+                    : `${siteSettings.siteName} will be right back`}
+                </h1>
+                <p className="text-sm leading-relaxed text-muted">
+                  {locale === "hi"
+                    ? "हम न्यूज़रूम सिस्टम का त्वरित अपडेट कर रहे हैं। कृपया कुछ समय बाद पुनः प्रयास करें।"
+                    : "We're performing a quick scheduled newsroom update. Please check back shortly."}
+                </p>
+                <Link
+                  href="/admin"
+                  className="inline-flex rounded-pill border border-border bg-bg px-4 py-2 text-xs font-semibold text-muted hover:text-brand-blue"
+                >
+                  {locale === "hi" ? "स्टाफ लॉगिन →" : "Staff Login →"}
+                </Link>
+              </div>
+            </main>
+          ) : (
+            <>
+              <Header />
+              <CategoryNav />
+              <LanguageNoticeBanner />
+              <RouteTransitionController />
+              <LocaleMain>{children}</LocaleMain>
+              <Footer locale={locale} siteSettings={siteSettings} navCategories={navCategories} />
+              <BackToTopButton />
+            </>
+          )}
+        </div>
       </LocaleProvider>
     </SiteSettingsProvider>
   );

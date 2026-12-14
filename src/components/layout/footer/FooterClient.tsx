@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { CurrentYear } from "@/components/layout/CurrentYear";
 import { FOOTER_COVERAGE_LINKS } from "@/components/layout/footer/footer.config";
 import { FooterBrand } from "@/components/layout/footer/FooterBrand";
@@ -27,7 +28,9 @@ export function FooterClient({ initialLocale, siteSettings, navCategories }: Foo
   const { footer, header } = messages;
   const brandName = siteSettings?.siteName?.trim() || SITE_CONFIG.name;
   const resolvedTagline =
-    locale === "en" && siteSettings?.tagline?.trim() ? siteSettings.tagline.trim() : footer.tagline;
+    locale === "en" && siteSettings?.tagline?.trim()
+      ? siteSettings.tagline.trim()
+      : footer.brandTagline;
 
   const activeFooterCategories =
     navCategories && navCategories.length > 0
@@ -50,20 +53,32 @@ export function FooterClient({ initialLocale, siteSettings, navCategories }: Foo
           label: resolveCategoryDisplayName(item.slug, locale, CATEGORIES, messages.categories),
         }));
 
-  const companyLinks = [
-    { href: "/about", label: footer.about },
-    { href: "/careers", label: footer.career },
+  const discoverLinks = [
+    { href: "/latest", label: footer.latestNews },
+    { href: "/shows", label: footer.shows },
+    { href: "/originals", label: footer.originals },
+    { href: "/saved", label: footer.savedArticles },
+  ];
+
+  const brandLinks = [
+    { href: "/about", label: footer.aboutUs },
     { href: "/staff", label: footer.staff },
-    { href: "/contact", label: footer.contact },
+    { href: "/careers", label: footer.career },
     { href: "/tips", label: footer.tipsForUs },
-    { href: "/privacy", label: footer.privacy },
-    { href: "/terms", label: footer.terms },
+    { href: "/contact", label: footer.contact },
   ];
 
   return (
     <footer className="border-t border-footer-border bg-footer-bg pt-[var(--space-12)] pb-[max(var(--space-8),env(safe-area-inset-bottom))] text-footer-text [&_a:focus-visible]:outline-footer-hover">
       <Container>
-        <div className="grid gap-[var(--space-8)] sm:grid-cols-2 lg:grid-cols-[1.35fr_0.9fr_0.9fr_1.2fr] lg:gap-[var(--space-8)]">
+        {/* Tier A: Full-Width Newsletter Subscription Strip */}
+        <FooterStayUpdated
+          subscribeText={siteSettings?.subscribeText}
+          subscribeUrl={siteSettings?.subscribeUrl}
+        />
+
+        {/* Tier B: 4 Balanced Content Columns (Brand | News Sections | Discover | Khabar By GenZ) */}
+        <div className="grid grid-cols-1 gap-x-6 gap-y-8 min-[360px]:grid-cols-2 sm:grid-cols-2 lg:grid-cols-[1.35fr_1fr_0.85fr_0.95fr] lg:gap-10">
           <FooterBrand
             homeAria={header.homeAria}
             tagline={resolvedTagline}
@@ -83,27 +98,44 @@ export function FooterClient({ initialLocale, siteSettings, navCategories }: Foo
           />
 
           <FooterColumn
-            title={footer.sectionsHeading}
+            title={footer.newsSectionsHeading}
             navAria={footer.navAria}
             links={sectionLinks}
           />
 
           <FooterColumn
-            title={footer.companyHeading}
-            navAria={footer.companyHeading}
-            links={companyLinks}
+            title={footer.discoverHeading}
+            navAria={footer.discoverHeading}
+            links={discoverLinks}
           />
 
-          <FooterStayUpdated
-            subscribeText={siteSettings?.subscribeText}
-            subscribeUrl={siteSettings?.subscribeUrl}
+          <FooterColumn
+            title={footer.brandHeading}
+            navAria={footer.brandHeading}
+            links={brandLinks}
           />
         </div>
 
-        <div className="mt-[var(--space-8)] border-t border-footer-border pt-[var(--space-6)] text-center">
+        {/* Tier C: Subtle Divider + Aligned Copyright & Legal Bar */}
+        <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-footer-border pt-6 text-center sm:flex-row sm:text-left">
           <p className="text-[13px] font-medium text-footer-muted">
             &copy; <CurrentYear /> {brandName}. {footer.rightsReserved}
           </p>
+
+          <div className="flex flex-wrap items-center justify-center gap-5 text-[13px] font-medium text-footer-muted">
+            <Link
+              href="/privacy"
+              className="link-underline inline-flex min-h-8 items-center transition-colors hover:text-footer-hover motion-reduce:transition-none"
+            >
+              {footer.privacy}
+            </Link>
+            <Link
+              href="/terms"
+              className="link-underline inline-flex min-h-8 items-center transition-colors hover:text-footer-hover motion-reduce:transition-none"
+            >
+              {footer.terms}
+            </Link>
+          </div>
         </div>
       </Container>
     </footer>

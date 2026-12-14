@@ -9,6 +9,7 @@ export interface Video {
   blurDataURL?: string;
   youtubeUrl: string;
   durationLabel?: string;
+  isPreview?: boolean;
   published?: boolean;
   showOnHomepage?: boolean;
   isSample?: boolean;

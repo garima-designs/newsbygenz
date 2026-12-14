@@ -10,6 +10,128 @@ export function slugify(input: string): string {
     .slice(0, 96);
 }
 
+const DEVANAGARI_MAP: Record<string, string> = {
+  अ: "a",
+  आ: "aa",
+  इ: "i",
+  ई: "ee",
+  उ: "u",
+  ऊ: "oo",
+  ऋ: "ri",
+  ए: "e",
+  ऐ: "ai",
+  ओ: "o",
+  औ: "au",
+  अं: "an",
+  अः: "ah",
+  क: "k",
+  ख: "kh",
+  ग: "g",
+  घ: "gh",
+  ङ: "n",
+  च: "ch",
+  छ: "chh",
+  ज: "j",
+  झ: "jh",
+  ञ: "n",
+  ट: "t",
+  ठ: "th",
+  ड: "d",
+  ढ: "dh",
+  ण: "n",
+  त: "t",
+  थ: "th",
+  द: "d",
+  ध: "dh",
+  न: "n",
+  प: "p",
+  फ: "ph",
+  ब: "b",
+  भ: "bh",
+  म: "m",
+  य: "y",
+  र: "r",
+  ल: "l",
+  व: "v",
+  श: "sh",
+  ष: "sh",
+  स: "s",
+  ह: "h",
+  क्ष: "ksh",
+  त्र: "tr",
+  ज्ञ: "gy",
+  क़: "q",
+  ख़: "kh",
+  ग़: "gh",
+  ज़: "z",
+  ड़: "r",
+  ढ़: "rh",
+  फ़: "f",
+  य़: "y",
+  "ा": "a",
+  "ि": "i",
+  "ी": "ee",
+  "ु": "u",
+  "ू": "oo",
+  "ृ": "ri",
+  "े": "e",
+  "ै": "ai",
+  "ो": "o",
+  "ौ": "au",
+  "ं": "n",
+  "ँ": "n",
+  "ः": "h",
+  "्": "",
+  "़": "",
+  "०": "0",
+  "१": "1",
+  "२": "2",
+  "३": "3",
+  "४": "4",
+  "५": "5",
+  "६": "6",
+  "७": "7",
+  "८": "8",
+  "९": "9",
+};
+
+/** Transliterates Hindi/Devanagari + Latin headlines into a clean URL-safe ASCII slug. */
+export function slugifyEditorialHeadline(enTitle?: string, hiTitle?: string): string {
+  const fromEn = slugify(enTitle || "");
+  if (fromEn) return fromEn;
+  const rawHi = (hiTitle || "").trim();
+  if (!rawHi) return "";
+  let latin = "";
+  for (const ch of rawHi) {
+    latin += DEVANAGARI_MAP[ch] ?? ch;
+  }
+  return slugify(latin);
+}
+
+function truncateAtWordBoundary(text: string, maxLen: number): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (!clean) return "";
+  if (clean.length <= maxLen) return clean;
+  const sliced = clean.slice(0, maxLen).trim();
+  const lastSpace = sliced.lastIndexOf(" ");
+  return (lastSpace > Math.floor(maxLen * 0.55) ? sliced.slice(0, lastSpace) : sliced).trim();
+}
+
+/** Automatically derives clean SEO title (<= 65 chars) and description (<= 155 chars) from editorial content. */
+export function generateAutoSeoMeta(input: {
+  title?: string;
+  standfirst?: string;
+  body?: string;
+}): { seoTitle: string; seoDescription: string } {
+  const cleanTitle = (input.title || "").replace(/\s+/g, " ").trim();
+  const cleanStandfirst = (input.standfirst || "").replace(/\s+/g, " ").trim();
+  const bodyPlain = stripHtmlToText(input.body || "");
+
+  const seoTitle = truncateAtWordBoundary(cleanTitle, 65);
+  const seoDescription = truncateAtWordBoundary(cleanStandfirst || bodyPlain || cleanTitle, 155);
+  return { seoTitle, seoDescription };
+}
+
 /** Strips HTML tags and normalizes whitespace into plain text for metrics & excerpts. */
 export function stripHtmlToText(html: string): string {
   return html

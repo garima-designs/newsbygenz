@@ -28,10 +28,20 @@ const SUPPORTED_EXT_TO_MIME: Record<string, string> = {
   ".heif": "image/heif",
 };
 
+const MIME_ALIASES: Record<string, string> = {
+  "image/jpg": "image/jpeg",
+  "image/pjpeg": "image/jpeg",
+  "image/x-png": "image/png",
+  "image/x-webp": "image/webp",
+  "image/heic-sequence": "image/heic",
+  "image/heif-sequence": "image/heif",
+};
+
 export function resolveImageMime(file: File | Blob): string {
-  const rawType = (file.type || "").toLowerCase().trim();
-  if (rawType && SUPPORTED_IMAGE_MIME_TYPES.has(rawType)) {
-    return rawType;
+  const cleaned = (file.type || "").split(";")[0].toLowerCase().trim();
+  const normalized = MIME_ALIASES[cleaned] ?? cleaned;
+  if (normalized && SUPPORTED_IMAGE_MIME_TYPES.has(normalized)) {
+    return normalized;
   }
   if (file instanceof File) {
     const lower = file.name.toLowerCase();
@@ -39,7 +49,7 @@ export function resolveImageMime(file: File | Blob): string {
       if (lower.endsWith(ext)) return mime;
     }
   }
-  return rawType;
+  return normalized;
 }
 
 export function getMaxEdgeForKind(kind: CompressImageKind = "general"): number {

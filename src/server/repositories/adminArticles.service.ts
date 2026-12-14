@@ -1,8 +1,11 @@
+import crypto from "node:crypto";
 import {
   computeReadTimeMinutes,
   deriveImageAltText,
+  generateAutoSeoMeta,
   looksLikeFilenameAlt,
   slugify,
+  slugifyEditorialHeadline,
 } from "@/lib/editorial";
 import type { UserDto } from "@/server/auth/session";
 import { ApiAuthError, canAccessArticle } from "@/server/auth/guards";
@@ -443,6 +446,40 @@ function resolveHindiTranslation(
   };
 }
 
+async function resolveUniqueArticleSlug(input: {
+  requestedSlug?: string;
+  title?: string;
+  titleHi?: string;
+  excludeArticleId?: string;
+}): Promise<string> {
+  const explicit = (input.requestedSlug || "").trim().toLowerCase();
+  if (explicit) {
+    const conflict = await ArticleModel.exists({
+      slug: explicit,
+      ...(input.excludeArticleId ? { _id: { $ne: input.excludeArticleId } } : {}),
+    });
+    if (conflict) {
+      throw new Error(`Slug "${explicit}" is already used by another article.`);
+    }
+    return explicit;
+  }
+
+  const base =
+    slugifyEditorialHeadline(input.title, input.titleHi) ||
+    `story-${crypto.randomBytes(3).toString("hex")}`;
+  let candidate = base.slice(0, 96);
+  let suffix = 2;
+  while (
+    await ArticleModel.exists({
+      slug: candidate,
+      ...(input.excludeArticleId ? { _id: { $ne: input.excludeArticleId } } : {}),
+    })
+  ) {
+    candidate = `${base.slice(0, 88)}-${suffix++}`;
+  }
+  return candidate;
+}
+
 export async function createAdminArticle(actor: UserDto, rawInput: unknown) {
   await connectToDatabase();
   await ensureSafeArticleTextIndex();
@@ -460,10 +497,11 @@ export async function createAdminArticle(actor: UserDto, rawInput: unknown) {
   }
   const effectiveAuthorId = actor.role === "author" ? actor.id : data.authorId;
 
-  const existingSlug = await ArticleModel.exists({ slug: data.slug });
-  if (existingSlug) {
-    throw new Error(`Slug "${data.slug}" is already used by another article.`);
-  }
+  const resolvedSlug = await resolveUniqueArticleSlug({
+    requestedSlug: data.slug,
+    title: data.title,
+    titleHi: data.translations?.hi?.title ?? data.titleHi,
+  });
 
   await assertCategoryAndSubTag(data.category, data.tag);
   await validateFeaturedSlots(data.isFeatured, data.featuredOrder);
@@ -545,6 +583,24 @@ export async function createAdminArticle(actor: UserDto, rawInput: unknown) {
         blurDataURL: resolvedHeroImage.blurDataURL,
       };
 
+  const autoEnSeo = generateAutoSeoMeta({
+    title: (data.translations?.en?.title ?? data.title ?? "").trim() || effectiveTitle,
+    standfirst:
+      (data.translations?.en?.standfirst ?? data.excerpt ?? "").trim() || effectiveExcerpt,
+    body: sanitizedBody || hiBundle.body,
+  });
+  const autoHiSeo = generateAutoSeoMeta({
+    title: hiBundle.title,
+    standfirst: hiBundle.standfirst,
+    body: hiBundle.body,
+  });
+  if (hiBundle.title && !hiBundle.seoTitle) {
+    hiBundle.seoTitle = autoHiSeo.seoTitle;
+  }
+  if ((hiBundle.standfirst || hiBundle.body) && !hiBundle.seoDescription) {
+    hiBundle.seoDescription = autoHiSeo.seoDescription;
+  }
+
   const enBundle = resolveEnglishBundle({
     title: (data.translations?.en?.title ?? data.title ?? "").trim(),
     standfirst: (data.translations?.en?.standfirst ?? data.excerpt ?? "").trim(),
@@ -553,8 +609,11 @@ export async function createAdminArticle(actor: UserDto, rawInput: unknown) {
     pullQuote: (data.translations?.en?.pullQuote ?? data.pullQuote ?? "").trim(),
     coverAlt: resolvedHeroAlt,
     coverCaption: (data.translations?.en?.coverCaption ?? resolvedHeroImage.caption ?? "").trim(),
-    seoTitle: (data.translations?.en?.seoTitle ?? data.seo?.title ?? "").trim(),
-    seoDescription: (data.translations?.en?.seoDescription ?? data.seo?.description ?? "").trim(),
+    seoTitle:
+      (data.translations?.en?.seoTitle ?? data.seo?.title ?? "").trim() || autoEnSeo.seoTitle,
+    seoDescription:
+      (data.translations?.en?.seoDescription ?? data.seo?.description ?? "").trim() ||
+      autoEnSeo.seoDescription,
     heroHighlight: (data.translations?.en?.heroHighlight ?? data.titleHighlight ?? "").trim(),
     explicitSource: data.translations?.en?.source,
     explicitReviewed: data.translations?.en?.reviewed,
@@ -565,7 +624,7 @@ export async function createAdminArticle(actor: UserDto, rawInput: unknown) {
     titleHi: hiBundle.title || undefined,
     titleHighlight: data.titleHighlight || undefined,
     titleHighlightHi: hiBundle.heroHighlight || undefined,
-    slug: data.slug,
+    slug: resolvedSlug,
     excerpt: effectiveExcerpt,
     excerptHi: hiBundle.standfirst || undefined,
     body: sanitizedBody,
@@ -601,8 +660,8 @@ export async function createAdminArticle(actor: UserDto, rawInput: unknown) {
     latestOrder: data.latestOrder ?? null,
     readTimeMinutes,
     seo: {
-      title: data.seo?.title || effectiveTitle,
-      description: data.seo?.description || effectiveExcerpt,
+      title: data.seo?.title?.trim() || autoEnSeo.seoTitle || effectiveTitle,
+      description: data.seo?.description?.trim() || autoEnSeo.seoDescription || effectiveExcerpt,
       ogImage: data.seo?.ogImage || data.heroImage.src,
       canonicalUrl: data.seo?.canonicalUrl || "",
     },
@@ -680,9 +739,20 @@ export async function updateAdminArticle(actor: UserDto, articleId: string, rawI
   const previousSlug = existing.slug;
   const previousCategory = existing.category;
 
-  if (data.slug && data.slug !== existing.slug) {
-    const dup = await ArticleModel.exists({ slug: data.slug, _id: { $ne: existing._id } });
-    if (dup) throw new Error(`Slug "${data.slug}" is already taken.`);
+  if (data.slug && data.slug.trim() && data.slug.trim() !== existing.slug) {
+    const dup = await ArticleModel.exists({ slug: data.slug.trim(), _id: { $ne: existing._id } });
+    if (dup) throw new Error(`Slug "${data.slug.trim()}" is already taken.`);
+  }
+  const effectiveNextHeroSrc =
+    data.heroImage?.src !== undefined
+      ? data.heroImage.src.trim()
+      : (existing.heroImage?.src ?? "").trim();
+  const resolvedTargetStatus = data.status ?? existing.status;
+  if (
+    (resolvedTargetStatus === "published" || resolvedTargetStatus === "scheduled") &&
+    !effectiveNextHeroSrc
+  ) {
+    throw new Error("Hero image URL is required before publishing or scheduling.");
   }
 
   const nextCategory = data.category ?? existing.category;
@@ -727,6 +797,15 @@ export async function updateAdminArticle(actor: UserDto, articleId: string, rawI
     jobAttempts: prevHiRaw?.jobAttempts,
     lastAttemptAt: prevHiRaw?.lastAttemptAt,
   });
+  const autoHiSeoPatch = generateAutoSeoMeta({
+    title: hiBundle.title,
+    standfirst: hiBundle.standfirst,
+    body: hiBundle.body,
+  });
+  if (hiBundle.title && !hiBundle.seoTitle) hiBundle.seoTitle = autoHiSeoPatch.seoTitle;
+  if ((hiBundle.standfirst || hiBundle.body) && !hiBundle.seoDescription) {
+    hiBundle.seoDescription = autoHiSeoPatch.seoDescription;
+  }
 
   if (data.body !== undefined) {
     if (/src=["']data:image\//i.test(data.body)) {
@@ -773,7 +852,9 @@ export async function updateAdminArticle(actor: UserDto, articleId: string, rawI
   if (data.titleHighlight !== undefined) existing.titleHighlight = data.titleHighlight || undefined;
   if (data.titleHighlightHi !== undefined)
     existing.titleHighlightHi = data.titleHighlightHi || undefined;
-  if (data.slug !== undefined) existing.slug = data.slug;
+  if (data.slug && data.slug.trim() && data.slug.trim() !== existing.slug) {
+    existing.slug = data.slug.trim();
+  }
   if (data.excerpt !== undefined) existing.excerpt = data.excerpt;
   if (data.excerptHi !== undefined) existing.excerptHi = data.excerptHi || undefined;
   if (data.keyPoints !== undefined) existing.keyPoints = data.keyPoints;
@@ -907,11 +988,29 @@ export async function updateAdminArticle(actor: UserDto, articleId: string, rawI
     existing.set("autoTranslate", data.autoTranslate);
   }
   if (data.seo) {
+    const fallbackAutoSeo = generateAutoSeoMeta({
+      title: existing.title || hiBundle.title,
+      standfirst: existing.excerpt || hiBundle.standfirst,
+      body: existing.body || hiBundle.body,
+    });
     existing.seo = {
-      title: data.seo.title ?? existing.seo?.title ?? "",
-      description: data.seo.description ?? existing.seo?.description ?? "",
+      title: data.seo.title?.trim() || existing.seo?.title || fallbackAutoSeo.seoTitle,
+      description:
+        data.seo.description?.trim() || existing.seo?.description || fallbackAutoSeo.seoDescription,
       ogImage: data.seo.ogImage ?? existing.seo?.ogImage ?? "",
       canonicalUrl: data.seo.canonicalUrl ?? existing.seo?.canonicalUrl ?? "",
+    };
+  } else if (!existing.seo?.title || !existing.seo?.description) {
+    const fallbackAutoSeo = generateAutoSeoMeta({
+      title: existing.title || hiBundle.title,
+      standfirst: existing.excerpt || hiBundle.standfirst,
+      body: existing.body || hiBundle.body,
+    });
+    existing.seo = {
+      title: existing.seo?.title || fallbackAutoSeo.seoTitle,
+      description: existing.seo?.description || fallbackAutoSeo.seoDescription,
+      ogImage: existing.seo?.ogImage ?? existing.heroImage?.src ?? "",
+      canonicalUrl: existing.seo?.canonicalUrl ?? "",
     };
   }
 

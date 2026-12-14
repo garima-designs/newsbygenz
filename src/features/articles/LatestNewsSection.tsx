@@ -37,6 +37,8 @@ export async function LatestNewsSection({
       pillMode="category"
       pillVariant="white-blue"
       tone={tone}
+      actionHref="/latest"
+      actionLabel={messages.sections.latest.viewAll || messages.actions.viewAll}
     />
   );
 }

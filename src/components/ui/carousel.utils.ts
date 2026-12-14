@@ -71,3 +71,55 @@ export function computeScrollTargetLeft(
   const rawOffset = itemOffsets[safeIndex] ?? 0;
   return Math.max(0, Math.min(rawOffset, Math.max(0, maxScrollLeft)));
 }
+
+/**
+ * Returns unique deduplicated reachable scroll positions so pagination dots
+ * represent actual distinct scroll pages instead of trailing duplicates.
+ */
+export function computeReachableScrollStops(
+  itemOffsets: readonly number[],
+  maxScrollLeft: number
+): number[] {
+  const safeMax = Math.max(0, maxScrollLeft);
+  if (safeMax <= SCROLL_EPSILON || itemOffsets.length === 0) {
+    return [0];
+  }
+
+  const stops: number[] = [];
+  for (const raw of itemOffsets) {
+    const clamped = Math.max(0, Math.min(Math.round(raw), safeMax));
+    const prev = stops[stops.length - 1];
+    if (prev === undefined || clamped - prev > 12) {
+      stops.push(clamped);
+    }
+    if (safeMax - clamped <= SCROLL_EPSILON) {
+      break;
+    }
+  }
+
+  if (stops.length === 0) {
+    stops.push(0);
+  }
+  const last = stops[stops.length - 1] ?? 0;
+  if (safeMax - last > 12) {
+    stops.push(safeMax);
+  } else {
+    stops[stops.length - 1] = safeMax;
+  }
+
+  return stops;
+}
+
+export function findClosestStopIndex(scrollLeft: number, stops: readonly number[]): number {
+  if (stops.length <= 1) return 0;
+  let bestIdx = 0;
+  let bestDist = Math.abs((stops[0] ?? 0) - scrollLeft);
+  for (let i = 1; i < stops.length; i += 1) {
+    const dist = Math.abs((stops[i] ?? 0) - scrollLeft);
+    if (dist < bestDist) {
+      bestDist = dist;
+      bestIdx = i;
+    }
+  }
+  return bestIdx;
+}

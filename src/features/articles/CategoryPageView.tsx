@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { PageIntroHeader } from "@/components/layout/PageIntroHeader";
 import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
-import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Container } from "@/components/ui/Container";
 import { HomeIcon } from "@/components/ui/HomeIcon";
 import { getPillClassName } from "@/components/ui/Pill";
@@ -60,9 +60,7 @@ export function CategoryPageView({
         {messages.article.storiesComingSoon}
       </h2>
       <p className="mx-auto mt-2 max-w-md text-sm text-muted">
-        {locale === "hi"
-          ? messages.article.emptyHindiFeed
-          : messages.article.emptyEnglishFeed}
+        {locale === "hi" ? messages.article.emptyHindiFeed : messages.article.emptyEnglishFeed}
       </p>
       <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
         <Link
@@ -89,12 +87,7 @@ export function CategoryPageView({
                 href={`/${sec.slug}`}
                 className={getPillClassName("glass", "sm", "min-h-9")}
               >
-                {resolveCategoryDisplayName(
-                  sec.slug,
-                  locale,
-                  otherSections,
-                  messages.categories
-                )}
+                {resolveCategoryDisplayName(sec.slug, locale, otherSections, messages.categories)}
               </Link>
             ))}
           </div>
@@ -105,36 +98,32 @@ export function CategoryPageView({
 
   return (
     <div className="bg-bg pb-16 text-text">
-      <Container as="section" className="pt-8 md:pt-10">
-        <Breadcrumbs items={[{ label }]} />
-
-        {/* Slim Section Header */}
-        <div className="mt-5 rounded-card border border-border bg-surface p-5 shadow-card md:p-7 dark:bg-surface-glass dark:shadow-glass">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-meta font-bold tracking-wider text-brand-red uppercase">
-              {messages.article.categoryBadge}
-            </span>
-            <span className="text-xs font-semibold text-muted">
+      <Container as="section" className="pt-6 md:pt-8">
+        <PageIntroHeader
+          breadcrumbs={[{ label }]}
+          title={label}
+          description={description}
+          isHindi={locale === "hi"}
+          metaRight={
+            <span className="inline-flex items-center rounded-pill border border-border bg-surface px-3.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)]">
               {displayedTotal}{" "}
               {locale === "hi" ? "प्रकाशित खबरें" : displayedTotal === 1 ? "story" : "stories"}
             </span>
-          </div>
-          <h1 className="mt-1.5 font-display text-[32px] leading-tight text-text sm:text-[42px]">
-            {label}
-          </h1>
-          <div className="mt-2 h-[4px] w-14 rounded-full bg-brand-red" />
-          <p className="text-body mt-3 max-w-2xl text-muted">{description}</p>
-
-          {/* Sub-topic Filter Chips in Active Language */}
+          }
+        >
           {category.subTopics && category.subTopics.length > 0 && (
-            <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
+            <nav
+              aria-label={locale === "hi" ? "उप-विषय फ़िल्टर" : "Subcategory filters"}
+              className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap"
+            >
               <Link
                 href={effectiveBasePath}
+                aria-current={!activeTag ? "page" : undefined}
                 className={cn(
-                  "rounded-pill border px-3.5 py-1 text-xs font-bold transition-colors",
+                  "inline-flex min-h-9 shrink-0 items-center rounded-pill border px-4 py-1.5 font-heading text-xs font-bold transition-[background-color,border-color,color] duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                   !activeTag
-                    ? "border-brand-blue bg-brand-blue text-on-brand"
-                    : "border-border bg-bg text-muted hover:border-brand-blue hover:text-text"
+                    ? "border-transparent bg-[linear-gradient(180deg,#2864F5_0%,#0646DE_55%,#0037BF_100%)] text-on-brand shadow-[inset_0_1px_1px_rgba(255,255,255,0.28),0_3px_10px_rgba(6,70,222,0.24)]"
+                    : "border-border bg-surface text-[var(--text-secondary)] hover:border-border-strong hover:text-[var(--heading)]"
                 )}
               >
                 {locale === "hi" ? "सभी" : "All"}
@@ -145,20 +134,21 @@ export function CategoryPageView({
                   <Link
                     key={topic}
                     href={`${effectiveBasePath}?tag=${encodeURIComponent(topic)}`}
+                    aria-current={selected ? "page" : undefined}
                     className={cn(
-                      "rounded-pill border px-3.5 py-1 text-xs font-semibold transition-colors",
+                      "inline-flex min-h-9 shrink-0 items-center rounded-pill border px-4 py-1.5 font-heading text-xs font-semibold transition-[background-color,border-color,color] duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                       selected
-                        ? "border-brand-red bg-brand-red text-on-brand"
-                        : "border-border bg-bg text-muted hover:border-brand-blue hover:text-text"
+                        ? "border-transparent bg-[linear-gradient(180deg,#2864F5_0%,#0646DE_55%,#0037BF_100%)] text-on-brand shadow-[inset_0_1px_1px_rgba(255,255,255,0.28),0_3px_10px_rgba(6,70,222,0.24)]"
+                        : "border-border bg-surface text-[var(--text-secondary)] hover:border-border-strong hover:text-[var(--heading)]"
                     )}
                   >
                     {resolveTagDisplayName(topic, locale, tagHiMap)}
                   </Link>
                 );
               })}
-            </div>
+            </nav>
           )}
-        </div>
+        </PageIntroHeader>
 
         <ArchiveListingBlock
           initialArticles={articles}

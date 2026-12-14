@@ -15,12 +15,22 @@ const PAGE_SIZE = 12;
 
 export function CategoryPageSkeleton() {
   return (
-    <Container as="section" aria-label="Loading section" className="py-10">
-      <div className="rounded-card border border-border bg-surface p-6 shadow-card md:p-10">
-        <div className="skeleton-shimmer h-4 w-24 rounded-pill bg-bg" />
-        <div className="skeleton-shimmer mt-3 h-10 w-56 rounded-thumb bg-bg" />
-        <div className="mt-2 h-1 w-14 bg-brand-red/60" />
-        <div className="skeleton-shimmer mt-4 h-5 w-2/3 rounded-pill bg-bg" />
+    <Container as="section" aria-label="Loading section" className="pt-6 pb-16 md:pt-8">
+      <div className="space-y-4 border-b border-[var(--divider)] pb-6">
+        <div className="skeleton-shimmer h-5 w-44 rounded-pill" />
+        <div className="skeleton-shimmer h-11 w-64 rounded-thumb" />
+        <div className="h-1 w-14 rounded-full bg-brand-red/60" />
+        <div className="skeleton-shimmer h-4 w-2/3 max-w-xl rounded-pill" />
+        <div className="flex gap-2 pt-2">
+          <div className="skeleton-shimmer h-9 w-16 rounded-pill" />
+          <div className="skeleton-shimmer h-9 w-24 rounded-pill" />
+          <div className="skeleton-shimmer h-9 w-24 rounded-pill" />
+        </div>
+      </div>
+      <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        {[1, 2, 3, 4].map((slot) => (
+          <div key={slot} className="skeleton-shimmer h-80 rounded-card border border-border" />
+        ))}
       </div>
     </Container>
   );
@@ -71,7 +81,9 @@ export async function CategoryRouteLoader({
   }
 
   const [query, locale, fallbackMeta] = await Promise.all([
-    searchParams ? searchParams : Promise.resolve<{ page?: string; tag?: string; sort?: string }>({}),
+    searchParams
+      ? searchParams
+      : Promise.resolve<{ page?: string; tag?: string; sort?: string }>({}),
     getRequestLocale(),
     getCachedCategoryMeta(slug, getCategoryBySlug(slug)),
   ]);

@@ -206,6 +206,7 @@ async function EditArticleContent({ params }: { params: Promise<{ id: string }> 
       canChooseAuthor={user.role !== "author"}
       maxFeatured={Number(settings.featuredCount ?? 4)}
       currentUserRole={user.role}
+      currentUserId={user.id}
       translationStatus={translationStatus}
       globalAutoTranslate={settings.translation?.enabled !== false}
       relatedCandidates={recentDocs.map((d) => ({

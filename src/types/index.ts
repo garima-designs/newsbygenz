@@ -16,7 +16,7 @@ export type {
   PolitiqTag,
   SamajikVibeTag,
 } from "./category";
-export type { Show, ShowGradientToken } from "./show";
+export type { Show, ShowGradientToken, ShowThemeVariant } from "./show";
 export type { Video } from "./video";
 export type {
   WeatherApiError,

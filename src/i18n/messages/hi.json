@@ -9,13 +9,17 @@
     "menuOpenAria": "नेविगेशन मेनू खोलें",
     "menuCloseAria": "नेविगेशन मेनू बंद करें",
     "drawerAria": "साइट नेविगेशन मेनू",
-    "sectionsHeading": "अनुभाग",
+    "sectionsHeading": "समाचार अनुभाग",
+    "discoverHeading": "खोजें और देखें",
+    "brandHeading": "खबर बाय GenZ",
+    "legalHeading": "कानूनी जानकारी",
     "moreHeading": "अन्य",
     "primaryNavAria": "मुख्य समाचार श्रेणियां",
     "drawerNavAria": "मेनू श्रेणियां",
+    "drawerDiscoverAria": "शोज़, ओरिजिनल्स और सहेजे गए लेख",
     "drawerSecondaryAria": "संस्थान व कानूनी लिंक",
     "searchLabel": "खबरें और विषय खोजें",
-    "searchPlaceholder": "खबरें, विषय खोजें...",
+    "searchPlaceholder": "खबरें खोजें...",
     "searchClearAria": "खोज साफ़ करें",
     "subscribe": "सदस्यता लें",
     "savedArticles": "सहेजे गए लेख",
@@ -112,7 +116,9 @@
     },
     "latest": {
       "title": "ताज़ा खबरें",
-      "subtitle": "भारत और दुनिया भर की प्रमुख खबरें और ताज़ा अपडेट्स।"
+      "subtitle": "भारत और दुनिया भर की प्रमुख खबरें और ताज़ा अपडेट्स।",
+      "viewAll": "सभी देखें",
+      "pageDescription": "खबर बाय GenZ की सभी ताज़ा प्रकाशित कहानियां एक स्थान पर।"
     },
     "politiq": {
       "title": "पॉलिटिक्यू",
@@ -142,6 +148,10 @@
   "actions": {
     "viewAll": "सभी देखें",
     "watchOnYoutube": "YouTube पर देखें",
+    "exploreOriginals": "ओरिजिनल्स देखें",
+    "exploreShow": "शो देखें",
+    "comingSoon": "जल्द आ रहा है",
+    "previewBadge": "प्रीव्यू • जल्द आ रहा है",
     "read": "पढ़ें",
     "prev": "पिछला",
     "next": "अगला",
@@ -221,12 +231,18 @@
   },
   "footer": {
     "tagline": "तेज़, निडर, Gen Z-फर्स्ट समाचार और संस्कृति।",
+    "brandTagline": "ताज़ा तथ्य। असली आवाज़ें। यूथ-फर्स्ट पत्रकारिता।",
     "description": "Gen Z के नेतृत्व वाला समाचार मंच, जो महत्वपूर्ण मुद्दों पर विश्वसनीय, गहन और युवा-केंद्रित रिपोर्टिंग करता है।",
     "socialAria": "सोशल चैनल",
     "navAria": "फुटर अनुभाग",
     "coverageHeading": "कवरेज क्षेत्र",
     "sectionsHeading": "अनुभाग",
+    "newsSectionsHeading": "समाचार अनुभाग",
+    "discoverHeading": "खोजें और देखें",
+    "brandHeading": "खबर बाय GenZ",
     "companyHeading": "कंपनी",
+    "newsletterHeading": "जिज्ञासु रहें। जागरूक रहें।",
+    "newsletterBody": "ताज़ा कहानियां। असली आवाज़ें। सीधे आपके इनबॉक्स में।",
     "stayUpdatedHeading": "अपडेट रहें",
     "stayUpdatedBody": "प्रमुख खबरें और गहन एक्सप्लेनर्स सीधे अपने ईमेल पर पाएं।",
     "emailPlaceholder": "आपका ईमेल",
@@ -234,9 +250,15 @@
     "subscribeCta": "सब्सक्राइब करें",
     "subscribing": "सहेजा जा रहा है...",
     "subscribeSuccess": "धन्यवाद! आप अपडेट सूची में जुड़ गए हैं।",
+    "subscribeDuplicate": "यह ईमेल पहले ही सब्सक्राइब हो चुका है।",
     "subscribeError": "सही ईमेल पता दर्ज करें या संपर्क पृष्ठ देखें।",
     "sendTipCta": "टिप भेजें",
     "contactHeading": "संपर्क करें",
+    "latestNews": "ताज़ा खबरें",
+    "shows": "शोज़",
+    "originals": "ओरिजिनल्स",
+    "savedArticles": "सहेजे गए लेख",
+    "aboutUs": "हमारे बारे में",
     "career": "करियर",
     "tipsForUs": "हमें खबर भेजें",
     "staff": "हमारी टीम",
@@ -263,9 +285,35 @@
     "terms": "नियम व शर्तें",
     "rightsReserved": "सर्वाधिकार सुरक्षित।"
   },
+  "shows": {
+    "metaTitle": "शोज़",
+    "metaDescription": "खबर बाय GenZ के ओरिजिनल एडिटोरियल शोज़ और वीडियो फ़ॉर्मैट देखें।",
+    "breadcrumb": "शोज़",
+    "heading": "खबर बाय GenZ शोज़",
+    "subheading": "सत्ता, संस्कृति, इतिहास और रोज़मर्रा के मुद्दों को आसान बनाने वाले युवा-केंद्रित शोज़।",
+    "episodesHeading": "एपिसोड और अपडेट",
+    "episodesComingSoon": "इस सीरीज़ के पूर्ण एपिसोड जल्द लॉन्च होने वाले हैं। तब तक नीचे अन्य ताज़ा कहानियां पढ़ें।",
+    "seriesFormat": "ओरिजिनल सीरीज़",
+    "backToShows": "सभी शोज़",
+    "viewSeries": "सीरीज़ देखें"
+  },
+  "originals": {
+    "metaTitle": "ओरिजिनल्स",
+    "metaDescription": "खबर बाय GenZ के गहन YouTube वीडियो, कैंपस रिपोर्ट और एक्सप्लेनर्स।",
+    "breadcrumb": "ओरिजिनल्स",
+    "heading": "खबर बाय GenZ ओरिजिनल्स",
+    "subheading": "गहन रिपोर्टिंग, कैंपस ग्राउंड स्टोरीज़ और युवा भारत के लिए बने वीडियो फ़ीचर्स।",
+    "previewNotice": "हमारी पहली Originals YouTube श्रृंखला निर्माण के चरण में है। प्रकाशन के बाद पूर्ण वीडियो यहाँ उपलब्ध होंगे।",
+    "comingSoonTitle": "पूर्ण वीडियो जल्द आ रहा है",
+    "comingSoonDesc": "यह खबर बाय GenZ ओरिजिनल हमारे आगामी YouTube स्लेट में तैयार हो रहा है। प्रकाशन से पहले हम कोई नकली प्लेयर या काल्पनिक आंकड़े नहीं दिखाते।",
+    "channelComingSoon": "YouTube चैनल जल्द आ रहा है",
+    "closeModal": "प्रीव्यू बंद करें"
+  },
   "nav": {
     "home": "होम",
     "aboutUs": "हमारे बारे में",
+    "shows": "शोज़",
+    "originals": "ओरिजिनल्स",
     "sections": "अनुभाग",
     "search": "खोजें",
     "theme": "थीम",
@@ -343,6 +391,19 @@
           "tag": "बिना लाग-लपेट"
         }
       ]
+    },
+    "overview": {
+      "badge": "संपादकीय कवरेज",
+      "title": "हम क्या कवर करते हैं",
+      "subtitle": "युवा भारत के लिए 7 सक्रिय समाचार अनुभाग, विशेष शोज़ और विज़ुअल एक्सप्लेनर्स।",
+      "categoriesHeading": "समाचार अनुभाग",
+      "formatsHeading": "शोज़ और वीडियो फ़ॉर्मैट",
+      "showsCardTitle": "खबर बाय GenZ शोज़",
+      "showsCardBody": "एक्सप्लेनर्स, इंटरव्यू, विरासत फ़्लैशबैक और जमीनी आवाज़ों पर आधारित 5 विशेष शोज़।",
+      "originalsCardTitle": "वीडियो ओरिजिनल्स",
+      "originalsCardBody": "गहन समझ के लिए तैयार लंबे विज़ुअल फ़ीचर्स और कैंपस ग्राउंड रिपोर्ट्स।",
+      "newsroomHeading": "हमारे न्यूज़रूम से जुड़ें",
+      "newsroomBody": "हमारी टीम से मिलें या टिप्स, सुधार और सुझावों के लिए संपादकीय डेस्क से संपर्क करें।"
     }
   },
   "staticPages": {

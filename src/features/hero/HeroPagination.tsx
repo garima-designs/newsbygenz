@@ -1,6 +1,5 @@
 "use client";
 
-import type { CSSProperties } from "react";
 import { useLocale, useMessages } from "@/i18n/context";
 import { localized } from "@/i18n/localized";
 import { formatMessage } from "@/i18n/messages";
@@ -15,13 +14,7 @@ interface HeroPaginationProps {
   intervalMs?: number;
 }
 
-export function HeroPagination({
-  slides,
-  activeIndex,
-  onSelect,
-  autoplay = true,
-  intervalMs = 6000,
-}: HeroPaginationProps) {
+export function HeroPagination({ slides, activeIndex, onSelect }: HeroPaginationProps) {
   const { locale } = useLocale();
   const messages = useMessages();
 
@@ -31,7 +24,7 @@ export function HeroPagination({
     <div
       role="group"
       aria-label={messages.hero.selectorAria}
-      className="flex flex-wrap items-center gap-[var(--space-3)]"
+      className="flex flex-wrap items-center gap-2.5"
     >
       {slides.map((slide, index) => {
         const isActive = index === activeIndex;
@@ -47,28 +40,13 @@ export function HeroPagination({
             })}
             aria-current={isActive ? "true" : undefined}
             className={cn(
-              "btn-press relative inline-flex h-7 min-w-6 items-center justify-center overflow-hidden rounded-full font-heading text-sm font-bold transition-[transform,background-color,border-color,color,box-shadow] duration-200 ease-[var(--ease-out)] motion-reduce:transition-none md:h-10 md:w-10 md:min-w-0 md:rounded-[var(--radius-control)]",
+              "btn-press inline-flex h-9 w-9 items-center justify-center rounded-[11px] font-heading text-xs font-bold backdrop-blur-md transition-[background-color,border-color,color,transform] duration-200 ease-[var(--ease-out)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none sm:h-10 sm:w-10 sm:rounded-[12px] sm:text-sm",
               isActive
-                ? "md:scale-105 md:bg-brand-blue md:text-on-brand md:shadow-card"
-                : "md:border md:border-border md:bg-surface-glass-strong md:text-text md:hover:border-border-strong md:hover:bg-surface"
+                ? "bg-brand-blue text-on-brand shadow-sm"
+                : "border border-border bg-[var(--site-control-glass)] text-text hover:border-border-strong hover:bg-[var(--site-control-glass-hover)]"
             )}
           >
-            <span
-              aria-hidden="true"
-              className={cn(
-                "block h-2.5 rounded-full transition-all duration-200 md:hidden",
-                isActive ? "w-7 bg-brand-blue" : "w-2.5 bg-[var(--dot-inactive)]"
-              )}
-            />
-            <span className="hidden md:inline">{index + 1}</span>
-            {isActive && autoplay && (
-              <span
-                key={`progress-${slide.id}-${activeIndex}`}
-                aria-hidden="true"
-                className="animate-hero-progress pointer-events-none absolute inset-x-1.5 bottom-1 hidden h-[2.5px] rounded-full bg-brand-yellow md:block"
-                style={{ "--hero-autoplay-ms": `${intervalMs}ms` } as CSSProperties}
-              />
-            )}
+            <span>{index + 1}</span>
           </button>
         );
       })}

@@ -1041,7 +1041,10 @@ export async function getPublishedArticlesByIdsOrSlugs(
   identifiers: readonly string[],
   locale?: Locale
 ): Promise<Article[]> {
-  const cleanIds = identifiers.map((s) => s.trim()).filter(Boolean).slice(0, 100);
+  const cleanIds = identifiers
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .slice(0, 100);
   if (cleanIds.length === 0 || !isDatabaseConfigured()) return [];
 
   try {

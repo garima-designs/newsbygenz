@@ -36,8 +36,8 @@ export function SectionHeader({
   return (
     <Reveal
       className={cn(
-        "flex flex-col gap-4 md:flex-row md:items-center md:justify-between",
-        isStacked && "md:flex-col md:items-start",
+        "flex flex-col gap-4",
+        isStacked ? "items-start" : "md:flex-row md:items-center md:justify-between",
         className
       )}
     >
@@ -48,7 +48,10 @@ export function SectionHeader({
         )}
       >
         <div className="min-w-0 shrink-0 overflow-visible">
-          <h2 id={headingId} className="text-section-title overflow-visible py-[0.08em] text-text">
+          <h2
+            id={headingId}
+            className="text-section-title overflow-visible py-[0.08em] text-[var(--heading)]"
+          >
             {title}
           </h2>
           <span
@@ -71,7 +74,10 @@ export function SectionHeader({
             )}
             <p
               title={subtitle}
-              className="text-body line-clamp-2 max-w-2xl min-w-0 py-[0.06em] text-muted"
+              className={cn(
+                "text-body max-w-2xl min-w-0 py-[0.06em] text-[var(--text-secondary)]",
+                isStacked ? "line-clamp-3" : "line-clamp-2"
+              )}
             >
               {subtitle}
             </p>
@@ -84,7 +90,7 @@ export function SectionHeader({
           {actionHref && (
             <Link
               href={actionHref}
-              className="link-underline inline-flex min-h-11 shrink-0 items-center gap-1.5 font-heading text-sm font-bold whitespace-nowrap text-brand-red transition-opacity hover:opacity-85 md:min-h-8"
+              className="link-underline inline-flex min-h-11 shrink-0 items-center gap-2 font-heading text-sm font-bold whitespace-nowrap text-brand-red transition-opacity hover:opacity-85 md:min-h-8"
             >
               <span>{resolvedActionLabel}</span>
               <span aria-hidden="true">→</span>

@@ -93,6 +93,7 @@ export async function uploadImageFileWithProgress(
     const xhr = new XMLHttpRequest();
     xhr.open("POST", "/api/admin/media");
     xhr.withCredentials = true;
+    xhr.timeout = 60_000;
 
     xhr.upload.addEventListener("progress", (evt) => {
       if (evt.lengthComputable && onProgress) {
@@ -109,13 +110,27 @@ export async function uploadImageFileWithProgress(
           }
           resolve(json as UploadedMediaAsset);
         } else {
-          reject(new Error(json.error || `Upload failed (${xhr.status})`));
+          if (xhr.status === 401) {
+            reject(new Error("Your session expired. Sign in again and retry the upload."));
+            return;
+          }
+          if (xhr.status === 413) {
+            reject(new Error("Image payload exceeded the server request size limit."));
+            return;
+          }
+          reject(new Error(json.error || `Upload failed (${xhr.status}).`));
         }
       } catch {
-        reject(new Error("Invalid server response during image upload."));
+        reject(
+          new Error(`Server returned an unexpected response (${xhr.status}) while uploading.`)
+        );
       }
     });
 
+    xhr.addEventListener("timeout", () =>
+      reject(new Error("Upload timed out. Check your connection and retry."))
+    );
+    xhr.addEventListener("abort", () => reject(new Error("Upload was cancelled.")));
     xhr.addEventListener("error", () => reject(new Error("Network error while uploading image.")));
     xhr.send(formData);
   });

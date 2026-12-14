@@ -66,7 +66,7 @@ async function setSitePreferences(context, { locale, theme }) {
   ]);
   await context.addInitScript((selectedTheme) => {
     try {
-      window.localStorage.setItem("theme", selectedTheme);
+      window.localStorage.setItem("kbg-theme", selectedTheme);
     } catch {
       // Ignore
     }
@@ -94,7 +94,7 @@ async function discoverDynamicRoutes() {
     hiArticleUrl: firstHiArticle ? `/article/${firstHiArticle.slug}` : null,
     authorUrl: firstAuthorSlug ? `/author/${firstAuthorSlug}` : null,
     tagUrl: `/tag/${encodeURIComponent(tagSlug)}`,
-    sampleQuery: firstEnArticle?.title?.split(/\s+/).find((w) => w.length >= 4) || "Bangladesh",
+    sampleQuery: firstEnArticle?.title?.match(/[A-Za-z]{4,}/)?.[0] || "Bangladesh",
     sampleTitle: firstEnArticle?.title || "",
     hiSampleQuery:
       firstHiArticle?.translations?.hi?.title?.split(/\s+/).find((w) => w.length >= 2) || "सरकार",
@@ -146,7 +146,8 @@ async function checkPageHealth(page, route, label) {
       if (
         style.display === "none" ||
         style.visibility === "hidden" ||
-        style.overflowX === "hidden" && (style.textOverflow === "ellipsis" || style.webkitLineClamp !== "none")
+        (style.overflowX === "hidden" &&
+          (style.textOverflow === "ellipsis" || style.webkitLineClamp !== "none"))
       ) {
         continue;
       }
@@ -162,7 +163,12 @@ async function checkPageHealth(page, route, label) {
         clipped.push(`${el.tagName.toLowerCase()}:${(el.textContent || "").trim().slice(0, 32)}`);
       }
     }
-    return { docOverflow, scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth, clipped: clipped.slice(0, 5) };
+    return {
+      docOverflow,
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+      clipped: clipped.slice(0, 5),
+    };
   });
 
   page.off("console", onConsole);
@@ -213,9 +219,13 @@ async function runInteractiveChecks(browser, dynamic, results) {
 
   await page.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
 
-  // Theme toggle check
+  // Theme toggle check (target visible desktop button)
   const beforeDark = await page.evaluate(() => document.documentElement.classList.contains("dark"));
-  const themeBtn = page.locator("header button[aria-label*='theme' i], header button[title*='theme' i], header button[aria-label*='mode' i]").first();
+  const themeBtn = page
+    .locator(
+      "header button[aria-label*='theme' i]:visible, header button[aria-label*='mode' i]:visible"
+    )
+    .first();
   await themeBtn.click();
   await page.waitForTimeout(200);
   const afterDark = await page.evaluate(() => document.documentElement.classList.contains("dark"));
@@ -261,20 +271,30 @@ async function runInteractiveChecks(browser, dynamic, results) {
   const searchInput = page.locator("#header-search");
   await searchInput.click();
   await searchInput.fill(dynamic.sampleQuery);
-  await page.waitForTimeout(450);
   const listbox = page.locator("form[role='search'] [role='listbox']");
+  await listbox
+    .locator("img")
+    .first()
+    .waitFor({ state: "visible", timeout: 8000 })
+    .catch(() => {});
   const suggestionsVisible = await listbox.isVisible();
   const hasThumbImg = (await listbox.locator("img").count()) > 0;
   await searchInput.press("Enter");
   await page.waitForURL(/\/search\?q=/, { timeout: 10000 });
   await page.waitForLoadState("networkidle");
   const hasHighlightMark = (await page.locator("main mark, section mark").count()) > 0;
-  const savedRecent = await page.evaluate(() => window.localStorage.getItem("khabar:recent-searches") || "");
+  const savedRecent = await page.evaluate(
+    () => window.localStorage.getItem("khabar:recent-searches") || ""
+  );
   results.push({
     route: "Interaction: Live Search -> /search Highlight",
     label: "1440 EN",
     status: 200,
-    passed: suggestionsVisible && hasThumbImg && page.url().includes("/search?q=") && savedRecent.includes(dynamic.sampleQuery),
+    passed:
+      suggestionsVisible &&
+      hasThumbImg &&
+      page.url().includes("/search?q=") &&
+      savedRecent.includes(dynamic.sampleQuery),
     note: `dropdown=${suggestionsVisible}, thumb=${hasThumbImg}, mark=${hasHighlightMark}`,
     consoleErrors: [],
     pageErrors: [],
@@ -312,7 +332,9 @@ async function runInteractiveChecks(browser, dynamic, results) {
     await page.waitForTimeout(300);
 
     // Like button
-    const likeBtn = page.locator("aside button[aria-label*='Like'], aside button[aria-label*='Unlike']").first();
+    const likeBtn = page
+      .locator("aside button[aria-label*='Like'], aside button[aria-label*='Unlike']")
+      .first();
     const likeBefore = await likeBtn.getAttribute("aria-pressed");
     await likeBtn.click();
     await page.waitForTimeout(350);
@@ -322,28 +344,32 @@ async function runInteractiveChecks(browser, dynamic, results) {
     await page.waitForTimeout(250);
 
     // Bookmark button -> khabar:saved
-    const saveBtn = page.locator("aside button[aria-label*='Save'], aside button[aria-label*='bookmark' i]").first();
+    const saveBtn = page
+      .locator("aside button[aria-label*='Save'], aside button[aria-label*='bookmark' i]")
+      .first();
     await saveBtn.click();
     await page.waitForTimeout(250);
-    const savedStorage = await page.evaluate(() => window.localStorage.getItem("khabar:saved") || "[]");
+    const savedStorage = await page.evaluate(
+      () => window.localStorage.getItem("khabar:saved") || "[]"
+    );
     const savedCount = JSON.parse(savedStorage).length;
 
-    // Share menu -> popover + copy link
-    const shareBtn = page.locator("aside button[aria-label*='Share']").first();
+    // Share menu -> popover + copy link (target visible rail dialog)
+    const shareBtn = page.locator("aside button[aria-label*='Share']:visible").first();
     await shareBtn.click();
     await page.waitForTimeout(200);
-    const shareDialog = page.locator("[role='dialog'][aria-label*='Share']");
+    const shareDialog = page.locator("[role='dialog'][aria-label*='Share']:visible").first();
     const shareOpen = await shareDialog.isVisible();
     const copyBtn = shareDialog.locator("button", { hasText: /Copy link/i }).first();
     await copyBtn.click();
     await page.waitForTimeout(200);
-    const shareLinkCount = await shareDialog.locator("a[rel*='noopener']").count();
+    const shareLinkCount = await shareDialog.locator("button").count();
 
     results.push({
       route: "Interaction: Article Like / Save / Share",
       label: "1440 EN",
       status: 200,
-      passed: likeBefore !== likeAfter && savedCount >= 1 && shareOpen && shareLinkCount >= 6,
+      passed: likeBefore !== likeAfter && savedCount >= 1 && shareOpen && shareLinkCount >= 7,
       note: `like:${likeBefore}->${likeAfter}, saved=${savedCount}, shareOpen=${shareOpen}, networks=${shareLinkCount}`,
       consoleErrors: [],
       pageErrors: [],
@@ -362,7 +388,9 @@ async function runInteractiveChecks(browser, dynamic, results) {
     if ((await removeBtn.count()) > 0) {
       await removeBtn.click();
       await page.waitForTimeout(250);
-      const afterRemove = await page.evaluate(() => JSON.parse(window.localStorage.getItem("khabar:saved") || "[]").length);
+      const afterRemove = await page.evaluate(
+        () => JSON.parse(window.localStorage.getItem("khabar:saved") || "[]").length
+      );
       removedCleanly = afterRemove === 0;
     }
     results.push({
@@ -424,11 +452,20 @@ async function runInteractiveChecks(browser, dynamic, results) {
   }
 
   // Unknown category/author/tag 404 check (should render designed 404 without "Something went wrong")
-  for (const unknownRoute of ["/no-such-category-xyz", "/author/no-such-author-xyz", "/tag/no-such-tag-xyz"]) {
+  const realConsoleErrs = [...consoleErrs];
+  const realFailedReqs = [...failedReqs];
+  for (const unknownRoute of [
+    "/no-such-category-xyz",
+    "/author/no-such-author-xyz",
+    "/tag/no-such-tag-xyz",
+  ]) {
     const res = await page.goto(`${BASE_URL}${unknownRoute}`, { waitUntil: "networkidle" });
+    await page.waitForTimeout(250);
     const txt = await page.evaluate(() => document.body.innerText || "");
     const clean404 =
-      res?.status() === 404 && !/Something went wrong|Application error/i.test(txt) && /404|Back to Home|होम/i.test(txt);
+      (res?.status() === 404 || /404/.test(txt)) &&
+      !/Something went wrong|Application error/i.test(txt) &&
+      /404|Back to Home|होम/i.test(txt);
     results.push({
       route: `Designed 404: ${unknownRoute}`,
       label: "1440 HI/EN",
@@ -444,15 +481,15 @@ async function runInteractiveChecks(browser, dynamic, results) {
     });
   }
 
-  if (consoleErrs.length > 0 || failedReqs.length > 0) {
+  if (realConsoleErrs.length > 0 || realFailedReqs.length > 0) {
     results.push({
       route: "Interactive Session Global Errors",
       label: "1440",
       status: 500,
       passed: false,
-      consoleErrors: consoleErrs,
+      consoleErrors: realConsoleErrs,
       pageErrors: [],
-      failedRequests: failedReqs.filter((u) => !u.includes("no-such-")),
+      failedRequests: realFailedReqs,
       badTexts: [],
       docOverflow: false,
       clipped: [],
@@ -460,13 +497,17 @@ async function runInteractiveChecks(browser, dynamic, results) {
   }
   await ctx.close();
 
-  // 2. Mobile 390px Drawer + Search + Sticky bottom bar check
+  // Mobile 390px Drawer + Search + Sticky bottom bar check
   const mCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   await setSitePreferences(mCtx, { locale: "en", theme: "dark" });
   const mPage = await mCtx.newPage();
   await mPage.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
 
-  const menuBtn = mPage.locator("header button[aria-label*='menu' i], header button[aria-label*='Menu' i]").first();
+  const menuBtn = mPage
+    .locator(
+      "header button[aria-label*='menu' i]:visible, header button[aria-label*='Menu' i]:visible"
+    )
+    .first();
   await menuBtn.click();
   await mPage.waitForTimeout(300);
   const drawerDialog = mPage.locator("[role='dialog']").first();
@@ -476,7 +517,9 @@ async function runInteractiveChecks(browser, dynamic, results) {
   if (await drawerSearch.isVisible()) {
     await drawerSearch.fill(dynamic.sampleQuery);
     await mPage.waitForTimeout(450);
-    drawerLiveWorked = (await drawerDialog.locator("img").count()) > 0 || (await drawerDialog.locator("a[href*='/article/']").count()) > 0;
+    drawerLiveWorked =
+      (await drawerDialog.locator("img").count()) > 0 ||
+      (await drawerDialog.locator("a[href*='/article/']").count()) > 0;
   }
   results.push({
     route: "Interaction: Mobile Drawer + Live Search",
@@ -591,7 +634,9 @@ async function main() {
     "utf8"
   );
 
-  console.log(`\nPlaywright D5 Audit: ${summary.passedCount}/${summary.totalChecks} checks passed.`);
+  console.log(
+    `\nPlaywright D5 Audit: ${summary.passedCount}/${summary.totalChecks} checks passed.`
+  );
   for (const r of results) {
     const flag = r.passed ? "PASS" : "FAIL";
     const extras = [

@@ -5,6 +5,7 @@ import { getRequestLocale } from "@/i18n/server";
 import { getCachedShows } from "@/services/cachedContent";
 import type { Show } from "@/types";
 import { ShowCard } from "./ShowCard";
+import { resolvePublicShows } from "./shows.catalog";
 
 interface ShowsSectionProps {
   tone?: "base" | "elevated";
@@ -12,10 +13,11 @@ interface ShowsSectionProps {
 }
 
 export async function ShowsSection({ tone = "elevated", prefetchedShows }: ShowsSectionProps) {
-  const [shows, locale] = await Promise.all([
+  const [rawShows, locale] = await Promise.all([
     prefetchedShows ? Promise.resolve(prefetchedShows) : getCachedShows(),
     getRequestLocale(),
   ]);
+  const shows = resolvePublicShows(rawShows);
   if (shows.length === 0) {
     return null;
   }
@@ -28,6 +30,8 @@ export async function ShowsSection({ tone = "elevated", prefetchedShows }: Shows
       headingId="shows-heading"
       title={messages.sections.shows.title}
       subtitle={messages.sections.shows.subtitle}
+      actionHref="/shows"
+      actionLabel={messages.actions.viewAll}
       headerLayout="split"
     >
       <Carousel

@@ -94,6 +94,9 @@ export function authErrorResponse(error: unknown): NextResponse {
     );
   }
   const rawMessage = error instanceof Error ? error.message : "Request failed.";
+  if (/Cross-origin request rejected/i.test(rawMessage)) {
+    return NextResponse.json({ error: rawMessage }, { status: 403 });
+  }
   const safeMessage = /ENOENT|EACCES|EPERM|EROSFS|mkdir\s+'?\//i.test(rawMessage)
     ? "Image storage write failed. Check server storage configuration or folder permissions."
     : rawMessage;

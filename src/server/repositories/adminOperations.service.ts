@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import crypto from "node:crypto";
 import { deriveImageAltText } from "@/lib/editorial";
 import type { UserDto } from "@/server/auth/session";
@@ -13,7 +15,11 @@ import {
 } from "@/server/models";
 import { recordAuditLog } from "@/server/services/audit.service";
 import { invalidateContentTags } from "@/server/services/revalidate";
-import { getStorageProvider, type ImageAssetKind } from "@/server/services/storage";
+import {
+  getStorageProvider,
+  resolveUploadRoot,
+  type ImageAssetKind,
+} from "@/server/services/storage";
 import {
   bulkEnquiryActionSchema,
   createPublicEnquirySchema,
@@ -352,10 +358,25 @@ export async function uploadMediaAsset(
   }
 
   const kind: ImageAssetKind = options?.kind ?? "general";
+  const storage = getStorageProvider();
   const sourceHash = crypto.createHash("sha256").update(fileBuffer).digest("hex");
+
+  const isUrlCompatibleWithProvider = (candidateUrl: string): boolean => {
+    if (!candidateUrl) return false;
+    if (storage.name === "cloudinary") return candidateUrl.includes("res.cloudinary.com");
+    if (storage.name === "blob") return candidateUrl.includes("blob.vercel-storage.com");
+    if (storage.name === "r2") return /^https?:\/\//i.test(candidateUrl);
+    if (storage.name === "local" && candidateUrl.startsWith("/uploads/")) {
+      const rel = candidateUrl.replace(/^\/uploads\//, "");
+      const diskPath = path.join(resolveUploadRoot(), rel);
+      return fs.existsSync(diskPath);
+    }
+    return false;
+  };
 
   const existingCandidates = await MediaModel.find({ hash: sourceHash }).lean();
   const reusable = existingCandidates.find((candidate) => {
+    if (!isUrlCompatibleWithProvider(candidate.secure_url || candidate.url)) return false;
     const candidateKind = candidate.kind || "general";
     if (kind === "avatar") return candidateKind === "avatar";
     if (candidateKind === "avatar") return false;
@@ -385,7 +406,6 @@ export async function uploadMediaAsset(
     };
   }
 
-  const storage = getStorageProvider();
   const stored = await storage.saveImage(fileBuffer, filename, { kind });
 
   const created = await MediaModel.create({

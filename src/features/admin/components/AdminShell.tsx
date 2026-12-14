@@ -222,7 +222,7 @@ export function AdminShell({ user, newEnquiriesCount, children }: AdminShellProp
 
   return (
     <AdminFeedbackProvider>
-      <div className="flex min-h-screen bg-[var(--admin-canvas)] text-text">
+      <div className="admin-cms-shell flex min-h-screen bg-[var(--admin-canvas)] text-text">
         {/* Desktop fixed sidebar */}
         <aside className="hidden w-[228px] shrink-0 lg:sticky lg:top-0 lg:block lg:h-screen">
           {sidebarContent}

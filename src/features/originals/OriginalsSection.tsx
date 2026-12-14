@@ -3,6 +3,7 @@ import { getRequestLocale } from "@/i18n/server";
 import { getCachedOriginals } from "@/services/cachedContent";
 import type { Video } from "@/types";
 import { OriginalsCarousel } from "./OriginalsCarousel";
+import { resolvePublicOriginals } from "./originals.catalog";
 
 interface OriginalsSectionProps {
   id?: string;
@@ -19,10 +20,11 @@ export async function OriginalsSection({
   tone = "elevated",
   prefetchedVideos,
 }: OriginalsSectionProps) {
-  const [videos, locale] = await Promise.all([
+  const [rawVideos, locale] = await Promise.all([
     prefetchedVideos ? Promise.resolve(prefetchedVideos) : getCachedOriginals(),
     getRequestLocale(),
   ]);
+  const videos = resolvePublicOriginals(rawVideos);
   if (videos.length === 0) {
     return null;
   }

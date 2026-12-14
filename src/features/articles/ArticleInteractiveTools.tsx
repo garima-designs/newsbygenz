@@ -15,9 +15,7 @@ interface ArticleReadingProgressBarProps {
   readTimeMinutes?: number;
 }
 
-export function ArticleReadingProgressBar({
-  readTimeMinutes = 4,
-}: ArticleReadingProgressBarProps) {
+export function ArticleReadingProgressBar({ readTimeMinutes = 4 }: ArticleReadingProgressBarProps) {
   const messages = useMessages();
   const [progress, setProgress] = useState(0);
 
@@ -26,13 +24,26 @@ export function ArticleReadingProgressBar({
 
     const update = () => {
       rafId = 0;
+      const articleEl = document.querySelector<HTMLElement>(
+        '[data-article-progress-target="true"]'
+      );
+      if (articleEl) {
+        const rect = articleEl.getBoundingClientRect();
+        const startY = Math.max(0, rect.top + window.scrollY - 120);
+        const endY = Math.max(
+          startY + 1,
+          startY + articleEl.offsetHeight - window.innerHeight * 0.65
+        );
+        setProgress(Math.min(1, Math.max(0, (window.scrollY - startY) / (endY - startY))));
+        return;
+      }
+
       const docHeight = document.documentElement.scrollHeight - window.innerHeight;
       if (docHeight <= 0) {
         setProgress(0);
         return;
       }
-      const next = Math.min(1, Math.max(0, window.scrollY / docHeight));
-      setProgress(next);
+      setProgress(Math.min(1, Math.max(0, window.scrollY / docHeight)));
     };
 
     const onScroll = () => {
@@ -50,29 +61,19 @@ export function ArticleReadingProgressBar({
   }, []);
 
   const remainingMinutes = Math.max(1, Math.ceil((1 - progress) * Math.max(1, readTimeMinutes)));
-  const showHint = progress > 0.04 && progress < 0.96;
+  const showHint = progress > 0.06 && progress < 0.96;
+
+  if (!showHint) {
+    return null;
+  }
 
   return (
-    <>
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 top-[var(--header-mobile-row-height)] z-[45] h-[2px] bg-transparent md:top-[var(--header-row-height)]"
-      >
-        <div
-          className="h-full w-full origin-left bg-brand-red transition-transform duration-100 ease-out motion-reduce:hidden"
-          style={{ transform: `scaleX(${progress})` }}
-        />
-      </div>
-
-      {showHint && (
-        <div
-          aria-live="off"
-          className="pointer-events-none fixed right-4 bottom-20 z-30 rounded-pill border border-border bg-surface-glass-strong px-3 py-1 text-[11px] font-bold text-muted shadow-card backdrop-blur-glass xl:right-6 xl:bottom-6"
-        >
-          {formatMessage(messages.article.minLeft, { minutes: remainingMinutes })}
-        </div>
-      )}
-    </>
+    <div
+      aria-live="off"
+      className="pointer-events-none fixed right-4 bottom-[7.75rem] z-30 rounded-pill border border-border bg-surface-glass-strong px-3 py-1 text-[11px] font-bold text-muted shadow-card backdrop-blur-glass xl:right-20 xl:bottom-6"
+    >
+      {formatMessage(messages.article.minLeft, { minutes: remainingMinutes })}
+    </div>
   );
 }
 
@@ -85,14 +86,94 @@ interface ArticleEngagementProps {
   trackView?: boolean;
 }
 
-type ShareNetwork =
-  | "whatsapp"
-  | "facebook"
-  | "x"
-  | "telegram"
-  | "linkedin"
-  | "reddit"
-  | "email";
+type ShareNetwork = "whatsapp" | "facebook" | "x" | "telegram" | "linkedin" | "reddit" | "email";
+
+function ShareNetworkIcon({ network }: { network: ShareNetwork }) {
+  switch (network) {
+    case "whatsapp":
+      return (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.9}
+          aria-hidden="true"
+          className="h-4 w-4 shrink-0"
+        >
+          <path d="M21 11.5a8.5 8.5 0 0 1-12.5 7.4L3 20.5l1.6-5.2A8.5 8.5 0 1 1 21 11.5Z" />
+          <path d="M9.5 8.8c.2-.4.4-.4.6-.4h.5c.2 0 .4 0 .5.4l.7 1.7c.1.2 0 .4-.1.5l-.4.5c-.1.1-.2.3-.1.5.2.5.8 1.3 1.7 1.9.9.6 1.4.8 1.7.9.2.1.3 0 .5-.1l.6-.7c.1-.2.3-.2.5-.1l1.6.7c.2.1.4.2.4.4 0 .2-.1 1-.6 1.4-.5.4-1.2.6-2 .4-1-.2-2.6-.9-4.1-2.3-1.5-1.3-2.4-2.9-2.7-4-.2-1 0-1.7.4-2.2Z" />
+        </svg>
+      );
+    case "facebook":
+      return (
+        <svg
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          aria-hidden="true"
+          className="h-4 w-4 shrink-0"
+        >
+          <path d="M13.5 21v-7.5H16l.4-3h-2.9V8.6c0-.9.3-1.5 1.5-1.5h1.5V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.8 1.4-3.8 4v2.2H8v3h2.4V21h3.1Z" />
+        </svg>
+      );
+    case "x":
+      return (
+        <svg
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          aria-hidden="true"
+          className="h-3.5 w-3.5 shrink-0"
+        >
+          <path d="M18.2 3h3l-6.6 7.5L22.3 21h-6l-4.7-6.2L6.2 21h-3l7-8L2.8 3h6.1l4.3 5.7L18.2 3Zm-1.1 16.2h1.7L7.9 4.7H6.1l11 14.5Z" />
+        </svg>
+      );
+    case "telegram":
+      return (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.9}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          className="h-4 w-4 shrink-0"
+        >
+          <path d="m21.5 4.5-19 7.5 6.5 2.5L19 7.5l-7.5 8 5.5 4 4.5-15Z" />
+        </svg>
+      );
+    case "linkedin":
+      return (
+        <svg
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          aria-hidden="true"
+          className="h-4 w-4 shrink-0"
+        >
+          <path d="M6.5 8.5a1.75 1.75 0 1 1 0-3.5 1.75 1.75 0 0 1 0 3.5ZM5 10h3v9.5H5V10Zm5 0h2.9v1.3h.1c.4-.8 1.4-1.6 2.9-1.6 3.1 0 3.7 2 3.7 4.7v5.1h-3v-4.5c0-1.1 0-2.5-1.5-2.5s-1.8 1.2-1.8 2.4v4.6H10V10Z" />
+        </svg>
+      );
+    case "reddit":
+      return (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.8}
+          aria-hidden="true"
+          className="h-4 w-4 shrink-0"
+        >
+          <circle cx="12" cy="14" r="6" />
+          <path d="M12 8c.2-2.2 1.2-3.5 3.2-3.8l1.3 1" />
+          <circle cx="17.5" cy="5.5" r="1.2" fill="currentColor" />
+          <circle cx="9.8" cy="13.2" r="0.9" fill="currentColor" />
+          <circle cx="14.2" cy="13.2" r="0.9" fill="currentColor" />
+          <path d="M9.5 16c.8.8 4.2.8 5 0" />
+        </svg>
+      );
+    case "email":
+      return <Mail className="h-4 w-4 shrink-0" />;
+  }
+}
 
 export function ArticleEngagementControls({
   articleId,
@@ -215,7 +296,9 @@ export function ArticleEngagementControls({
         ? window.location.origin
         : SITE_CONFIG.url;
     const cleanBase = base.replace(/\/$/, "");
-    return locale === "hi" ? `${cleanBase}/article/${slug}?lang=hi` : `${cleanBase}/article/${slug}`;
+    return locale === "hi"
+      ? `${cleanBase}/article/${slug}?lang=hi`
+      : `${cleanBase}/article/${slug}`;
   }
 
   async function toggleLike() {
@@ -322,15 +405,14 @@ export function ArticleEngagementControls({
   const shareChannels: Array<{
     key: ShareNetwork;
     label: string;
-    short: string;
   }> = [
-    { key: "whatsapp", label: messages.article.whatsapp, short: "WA" },
-    { key: "facebook", label: messages.article.facebook, short: "FB" },
-    { key: "x", label: messages.article.xTwitter, short: "X" },
-    { key: "telegram", label: messages.article.telegram, short: "TG" },
-    { key: "linkedin", label: messages.article.linkedin, short: "IN" },
-    { key: "reddit", label: messages.article.reddit, short: "RD" },
-    { key: "email", label: messages.article.email, short: "EM" },
+    { key: "whatsapp", label: messages.article.whatsapp },
+    { key: "facebook", label: messages.article.facebook },
+    { key: "x", label: messages.article.xTwitter },
+    { key: "telegram", label: messages.article.telegram },
+    { key: "linkedin", label: messages.article.linkedin },
+    { key: "reddit", label: messages.article.reddit },
+    { key: "email", label: messages.article.email },
   ];
 
   const sharePopoverContent = (
@@ -362,8 +444,8 @@ export function ArticleEngagementControls({
             aria-label={ch.label}
             className="flex min-h-9 items-center gap-2 rounded-xl border border-border bg-surface px-2.5 py-1.5 text-left text-xs font-semibold text-text transition-colors hover:border-brand-blue hover:text-brand-blue"
           >
-            <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-bg text-[10px] font-bold text-muted">
-              {ch.short}
+            <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-bg text-muted">
+              <ShareNetworkIcon network={ch.key} />
             </span>
             <span className="truncate">{ch.label}</span>
           </button>
@@ -472,9 +554,7 @@ export function ArticleEngagementControls({
           >
             <Share2 className="h-4 w-4" />
           </button>
-          {shareOpen && (
-            <div className="absolute top-0 left-14 z-50">{sharePopoverContent}</div>
-          )}
+          {shareOpen && <div className="absolute top-0 left-14 z-50">{sharePopoverContent}</div>}
         </div>
 
         <button
@@ -482,9 +562,9 @@ export function ArticleEngagementControls({
           onClick={() => handleShareChannel("whatsapp")}
           title={messages.article.whatsapp}
           aria-label={messages.article.whatsapp}
-          className="flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-surface text-xs font-bold text-muted hover:border-brand-blue hover:text-brand-blue"
+          className="flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-surface text-muted transition-colors hover:border-brand-blue hover:text-brand-blue"
         >
-          WA
+          <ShareNetworkIcon network="whatsapp" />
         </button>
 
         <button

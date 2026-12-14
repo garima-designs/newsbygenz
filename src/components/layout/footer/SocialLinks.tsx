@@ -98,8 +98,8 @@ export function SocialLinks({
   });
 
   return (
-    <div className="space-y-3">
-      <ul aria-label={socialAria} className="flex flex-wrap items-center gap-2.5">
+    <div className="space-y-3.5">
+      <ul aria-label={socialAria} className="flex flex-wrap items-center gap-2">
         {visibleItems
           .filter((i) => i.id !== "gmail")
           .map((item) => {
@@ -113,7 +113,7 @@ export function SocialLinks({
                   title={label}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn-press inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius-control)] border border-footer-border bg-bg/10 text-footer-text transition-colors hover:border-footer-hover hover:text-footer-hover motion-reduce:transition-none"
+                  className="btn-press inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius-control)] border border-footer-border bg-footer-panel text-footer-text transition-colors hover:border-footer-hover hover:text-footer-hover motion-reduce:transition-none"
                 >
                   <SocialIcon id={item.id} />
                 </a>
@@ -125,7 +125,7 @@ export function SocialLinks({
       {email && (
         <a
           href={`mailto:${email}`}
-          className="link-underline inline-flex min-h-10 items-center gap-2 font-sans text-sm font-medium text-footer-muted transition-colors hover:text-footer-hover motion-reduce:transition-none md:min-h-8"
+          className="link-underline inline-flex w-fit flex-nowrap items-center gap-2 font-sans text-sm font-medium whitespace-nowrap text-footer-muted transition-colors hover:text-footer-hover motion-reduce:transition-none md:min-h-8"
         >
           <SocialIcon id="gmail" />
           <span>{email}</span>

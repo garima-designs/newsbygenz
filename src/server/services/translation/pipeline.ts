@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { after } from "next/server";
-import { deriveImageAltText, computeReadTimeMinutes } from "@/lib/editorial";
+import { computeReadTimeMinutes, deriveImageAltText, generateAutoSeoMeta } from "@/lib/editorial";
 import { hasMeaningfulHtmlOrText } from "@/i18n/localized";
 import { sanitizeArticleHtml } from "@/server/auth/security";
 import type { UserDto } from "@/server/auth/session";
@@ -185,7 +185,7 @@ export async function planArticleTranslation(
   }
 ): Promise<TranslationPlan> {
   if (opts?.isAutosave) return { needed: false, reason: "autosave" };
-  if (doc.status !== "published" && !opts?.force) {
+  if (doc.status !== "published" && doc.status !== "scheduled" && !opts?.force) {
     return { needed: false, reason: "not_published" };
   }
 
@@ -483,7 +483,7 @@ export async function runArticleTranslationById(
       fallback: "Editorial photograph",
     });
 
-    // Re-fetch latest document to honor concurrent manual edits safely.
+    // Re-fetch latest document to honor concurrent manual edits or newer source updates safely.
     const latestDoc = await ArticleModel.findById(articleId);
     if (!latestDoc) return { status: "skipped", reason: "Article removed during translation." };
     const latestObj = latestDoc.toObject() as unknown as Record<string, unknown>;
@@ -495,9 +495,19 @@ export async function runArticleTranslationById(
     ) {
       return { status: "skipped", reason: "concurrent_manual_edit" };
     }
+    const latestSource = readLanguageBundleFromDoc(latestObj, sourceLang);
+    const latestSourceHash = computeLanguageSourceHash(latestSource);
+    if (!options?.force && latestSourceHash !== sourceHash) {
+      return { status: "skipped", reason: "stale_source_changed" };
+    }
 
     const now = new Date();
     const targetReadTime = computeReadTimeMinutes(cleanBody, targetLang);
+    const autoTargetSeo = generateAutoSeoMeta({
+      title: tTitle || "",
+      standfirst: tStandfirst || "",
+      body: cleanBody,
+    });
     const prevAttempts =
       Number((latestObj.translationJob as { attempts?: number } | undefined)?.attempts ?? 0) || 0;
 
@@ -509,8 +519,8 @@ export async function runArticleTranslationById(
       pullQuote: (tPullQuote || "").trim(),
       coverCaption: (tCoverCaption || "").trim(),
       coverAlt: derivedAlt,
-      seoTitle: (tSeoTitle || tTitle || "").trim(),
-      seoDescription: (tSeoDescription || tStandfirst || "").trim(),
+      seoTitle: (tSeoTitle || autoTargetSeo.seoTitle || tTitle || "").trim(),
+      seoDescription: (tSeoDescription || autoTargetSeo.seoDescription || tStandfirst || "").trim(),
       heroHighlight: (tHeroHighlight || "").trim(),
       status: (tTitle && hasMeaningfulHtmlOrText(cleanBody) ? "ready" : "draft") as
         "ready" | "draft",
@@ -698,7 +708,7 @@ export async function retryPendingOrFailedTranslations(limit = 10): Promise<{
   }
 
   const candidates = await ArticleModel.find({
-    status: "published",
+    status: { $in: ["published", "scheduled"] },
     "translationJob.status": { $in: ["pending", "pending-retry", "failed"] },
     "translationJob.attempts": { $lt: 5 },
   })

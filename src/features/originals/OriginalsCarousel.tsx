@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
 import { SectionShell } from "@/components/layout/SectionShell";
 import { Carousel } from "@/components/ui/Carousel";
@@ -74,7 +75,15 @@ export function OriginalsCarousel({ id, title, subtitle, videos }: OriginalsCaro
               href={validYoutubeChannelUrl}
               label={messages.actions.watchOnYoutube}
             />
-          ) : undefined,
+          ) : (
+            <Link
+              href="/originals"
+              className="btn-press btn-shine inline-flex h-11 min-h-11 items-center gap-2 rounded-pill bg-pill-red-bg px-5 py-2.5 font-heading text-sm font-bold text-pill-red-text shadow-card transition-opacity hover:opacity-95"
+            >
+              <span>{messages.actions.exploreOriginals}</span>
+              <span aria-hidden="true">→</span>
+            </Link>
+          ),
         }}
       >
         {videos.map((video) => (

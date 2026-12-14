@@ -4,8 +4,8 @@ import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
+import { AdaptiveEditorialImage } from "@/components/ui/AdaptiveEditorialImage";
 import { getPillClassName } from "@/components/ui/Pill";
-import { SafeImage } from "@/components/ui/SafeImage";
 import { useLocale, useMessages } from "@/i18n/context";
 import { filterArticlesForLocale, localized } from "@/i18n/localized";
 import { resolveCategoryDisplayName } from "@/lib/categories.config";
@@ -180,10 +180,10 @@ export function ArchiveListingBlock({
             onClick={() => void handleSortChange("latest")}
             aria-pressed={sort === "latest"}
             className={cn(
-              "rounded-pill px-3.5 py-1.5 text-xs font-bold transition-colors",
+              "rounded-pill px-3.5 py-1.5 text-xs font-bold transition-[background-color,color] duration-200",
               sort === "latest"
-                ? "bg-brand-blue text-on-brand"
-                : "text-muted hover:text-text"
+                ? "bg-[linear-gradient(180deg,#2864F5_0%,#0646DE_55%,#0037BF_100%)] text-on-brand shadow-[inset_0_1px_1px_rgba(255,255,255,0.26)]"
+                : "text-[var(--text-secondary)] hover:text-[var(--heading)]"
             )}
           >
             {messages.article.sortLatest}
@@ -193,10 +193,10 @@ export function ArchiveListingBlock({
             onClick={() => void handleSortChange("popular")}
             aria-pressed={sort === "popular"}
             className={cn(
-              "rounded-pill px-3.5 py-1.5 text-xs font-bold transition-colors",
+              "rounded-pill px-3.5 py-1.5 text-xs font-bold transition-[background-color,color] duration-200",
               sort === "popular"
-                ? "bg-brand-blue text-on-brand"
-                : "text-muted hover:text-text"
+                ? "bg-[linear-gradient(180deg,#2864F5_0%,#0646DE_55%,#0037BF_100%)] text-on-brand shadow-[inset_0_1px_1px_rgba(255,255,255,0.26)]"
+                : "text-[var(--text-secondary)] hover:text-[var(--heading)]"
             )}
           >
             {messages.article.sortPopular}
@@ -204,47 +204,54 @@ export function ArchiveListingBlock({
         </div>
       </div>
 
-      {/* Featured Lead Story (Full Width, Image Left / Text Right) */}
+      {/* Featured Lead Story (Full Width, Image Left / Text Right, Strictly Stationary Image) */}
       {leadArticle && (
         <Link
           href={`/article/${leadArticle.slug}`}
           className={cn(
-            "group grid overflow-hidden rounded-card border border-border bg-surface shadow-card transition-shadow hover:shadow-glass lg:grid-cols-12 dark:bg-surface-glass",
+            "card-interactive group relative grid overflow-hidden rounded-[var(--radius-card)] border border-border bg-surface shadow-card transition-[background-color,border-color,box-shadow] duration-200 ease-[var(--ease-out)] hover:border-border-strong hover:bg-[var(--surface-card-hover)] hover:shadow-glass focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:grid-cols-12 dark:bg-surface-glass",
             loadingSort && "opacity-70"
           )}
         >
-          <div className="relative aspect-video w-full bg-bg-elevated lg:col-span-7 lg:aspect-[16/10]">
-            <SafeImage
+          <div className="relative aspect-[16/10] w-full overflow-hidden bg-bg-elevated lg:col-span-6 lg:aspect-[16/10] xl:col-span-7">
+            <AdaptiveEditorialImage
+              article={leadArticle}
               src={leadArticle.heroImage.src}
               alt={leadArticle.heroImage.alt}
-              fill
+              blurDataURL={leadArticle.heroImage.blurDataURL}
               priority
-              sizes="(max-width: 1024px) 100vw, 680px"
-              className="object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transform-none"
-              style={{
-                objectPosition: `${leadArticle.heroImage.focalPoint.x}% ${leadArticle.heroImage.focalPoint.y}%`,
-              }}
+              variant="card"
+              focalPoint={leadArticle.heroImage.focalPoint}
+              sizes="(max-width: 1024px) 100vw, 720px"
+              className="card-interactive-img"
             />
           </div>
-          <div className="flex flex-col justify-between gap-4 p-6 lg:col-span-5 lg:p-8">
+          <div className="flex min-w-0 flex-col justify-between gap-4 p-5 sm:p-6 lg:col-span-6 lg:p-8 xl:col-span-5">
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-2">
                 <span className={getPillClassName("red", "sm")}>{resolveBadge(leadArticle)}</span>
               </div>
-              <h2 className="font-heading text-2xl leading-snug font-bold text-text transition-colors group-hover:text-brand-blue sm:text-3xl">
+              <h2 className="font-heading text-xl leading-snug font-bold text-[var(--heading)] transition-colors duration-200 group-hover:text-brand-red sm:text-2xl xl:text-[28px]">
                 {localized(leadArticle, locale).title}
               </h2>
-              <p className="line-clamp-3 text-sm leading-relaxed text-muted">
-                {localized(leadArticle, locale).excerpt}
-              </p>
+              {localized(leadArticle, locale).excerpt && (
+                <p className="line-clamp-3 text-sm leading-relaxed text-[var(--text-secondary)]">
+                  {localized(leadArticle, locale).excerpt}
+                </p>
+              )}
             </div>
-            <div className="flex items-center justify-between border-t border-border pt-4 text-xs text-muted">
-              <span className="font-semibold text-text">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--divider)] pt-3.5 text-xs text-muted">
+              <span className="font-semibold text-[var(--text)]">
                 {localized(leadArticle, locale).authorName}
               </span>
-              <span>
-                {formatPublishedDate(leadArticle.publishedAt, locale)} •{" "}
-                {formatReadTime(leadArticle.readTimeMinutes, locale)}
+              <span className="inline-flex items-center gap-2">
+                <span>
+                  {formatPublishedDate(leadArticle.publishedAt, locale)} ·{" "}
+                  {formatReadTime(leadArticle.readTimeMinutes, locale)}
+                </span>
+                <span className="font-heading font-bold text-brand-red transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transform-none">
+                  {locale === "hi" ? "पढ़ें →" : "Read →"}
+                </span>
               </span>
             </div>
           </div>

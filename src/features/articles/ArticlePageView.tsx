@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type SyntheticEvent } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Eye, Languages, List, Sparkles, TrendingUp } from "lucide-react";
 import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
 import { Logo } from "@/components/brand/Logo";
+import { AdaptiveEditorialImage } from "@/components/ui/AdaptiveEditorialImage";
 import { AuthorAvatar } from "@/components/ui/AuthorAvatar";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Carousel } from "@/components/ui/Carousel";
@@ -13,14 +14,10 @@ import { getPillClassName } from "@/components/ui/Pill";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { useLocale, useMessages } from "@/i18n/context";
-import {
-  filterArticlesForLocale,
-  hasMeaningfulHtmlOrText,
-  localized,
-  localizedAuthor,
-} from "@/i18n/localized";
+import { filterArticlesForLocale, hasMeaningfulHtmlOrText, localized } from "@/i18n/localized";
 import { CATEGORIES, resolveCategoryDisplayName } from "@/lib/categories.config";
 import { computeReadTimeMinutes, slugify } from "@/lib/editorial";
+import { resolveArticleImagePresentation } from "@/lib/editorialMedia";
 import { formatPublishedDate, formatReadTime } from "@/lib/formatters";
 import { resolveTagDisplayName } from "@/lib/hindiGlossary";
 import { cn } from "@/lib/utils";
@@ -86,6 +83,23 @@ export function ArticlePageView({
   const isStacked = article.displayMode === "stacked" && hasEnglish && hasHindi;
 
   const [selectedLang, setSelectedLang] = useState<"en" | "hi" | null>(initialArticleLang ?? null);
+  const [coverRatio, setCoverRatio] = useState<number | null>(null);
+  const relatedIds = new Set(filteredRelated.map((item) => item.id));
+  const distinctMoreInCategory = filteredMoreInCategory.filter((item) => !relatedIds.has(item.id));
+  void moreByAuthor;
+  void filteredMoreByAuthor;
+
+  function handleCoverLoad(event: SyntheticEvent<HTMLImageElement>) {
+    const img = event.currentTarget;
+    if (!img.naturalWidth || !img.naturalHeight) return;
+    setCoverRatio(img.naturalWidth / img.naturalHeight);
+  }
+
+  const coverPresentation = resolveArticleImagePresentation(article, coverRatio);
+  const useContainedCover =
+    coverPresentation.cropMode === "contain" ||
+    coverPresentation.cropMode === "center-poster" ||
+    (typeof coverRatio === "number" && coverRatio > 0 && coverRatio < 1.15);
 
   useEffect(() => {
     if (isPreview) return;
@@ -120,7 +134,6 @@ export function ArticlePageView({
     (locale === "hi" && !hasHindi && hasEnglish) || (locale === "en" && !hasEnglish && hasHindi);
   const directFallbackNoteText =
     locale === "hi" ? messages.article.onlyEnglishDirectNote : messages.article.onlyHindiDirectNote;
-  const displayAuthor = localizedAuthor(article.author, effectiveLang);
 
   function handleArticleLangChange(nextLang: "en" | "hi") {
     const savedY = typeof window !== "undefined" ? window.scrollY : 0;
@@ -189,9 +202,9 @@ export function ArticlePageView({
       : article.pullQuote;
   const distinctPullQuote =
     rawPullQuote &&
-      rawPullQuote.trim().length > 0 &&
-      rawPullQuote.trim().toLowerCase() !== localizedArticle.excerpt.trim().toLowerCase() &&
-      rawPullQuote.trim().toLowerCase() !== article.excerpt.trim().toLowerCase()
+    rawPullQuote.trim().length > 0 &&
+    rawPullQuote.trim().toLowerCase() !== localizedArticle.excerpt.trim().toLowerCase() &&
+    rawPullQuote.trim().toLowerCase() !== article.excerpt.trim().toLowerCase()
       ? rawPullQuote.trim()
       : "";
 
@@ -202,7 +215,7 @@ export function ArticlePageView({
   );
 
   return (
-    <div className="bg-bg pb-28 text-text xl:pb-16">
+    <div className="bg-bg pb-24 text-text xl:pb-16">
       <ArticleReadingProgressBar readTimeMinutes={activeReadTime} />
 
       {isPreview && (
@@ -215,7 +228,7 @@ export function ArticlePageView({
         </div>
       )}
 
-      <Container as="article" className="pt-8 md:pt-10">
+      <Container as="article" className="pt-6 md:pt-8">
         <Breadcrumbs
           items={[
             { label: categoryLabel, href: `/${article.category}` },
@@ -223,11 +236,11 @@ export function ArticlePageView({
           ]}
         />
 
-        {/* Editorial Headline Header */}
+        {/* Full-Width Editorial Article Introduction */}
         <header
           key={`hdr-${effectiveLang}`}
           lang={effectiveLang}
-          className="animate-lang-swap mt-5 max-w-4xl space-y-4"
+          className="animate-lang-swap mt-4 w-full space-y-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2.5">
@@ -310,8 +323,8 @@ export function ArticlePageView({
 
           <h1
             className={cn(
-              "font-display text-[34px] leading-[1.06] tracking-tight text-text sm:text-[44px] lg:text-[52px]",
-              effectiveLang === "hi" && "leading-[1.45] tracking-normal [word-break:normal]"
+              "font-display text-[32px] leading-[1.06] tracking-tight [text-wrap:balance] text-[var(--heading)] sm:text-[44px] lg:text-[52px] xl:text-[58px]",
+              effectiveLang === "hi" && "leading-[1.42] tracking-normal [word-break:normal]"
             )}
           >
             {localizedArticle.title}
@@ -343,12 +356,14 @@ export function ArticlePageView({
             </div>
           )}
 
-          <p className="font-heading text-lg leading-relaxed font-semibold text-muted sm:text-xl">
-            {localizedArticle.excerpt}
-          </p>
+          {localizedArticle.excerpt?.trim() && (
+            <p className="max-w-4xl font-heading text-lg leading-relaxed font-medium text-[var(--text-secondary)] sm:text-[21px]">
+              {localizedArticle.excerpt}
+            </p>
+          )}
 
-          {/* Author & Metadata Strip */}
-          <div className="flex flex-wrap items-center justify-between gap-4 border-y border-border py-3.5 text-sm">
+          {/* Author & Metadata Strip (Strictly Author Name + "Khabar By GenZ" only) */}
+          <div className="flex flex-wrap items-center justify-between gap-4 border-y border-[var(--divider)] py-3.5 text-sm">
             <Link href={`/author/${authorSlug}`} className="group flex items-center gap-3">
               <AuthorAvatar
                 src={article.author.avatar}
@@ -356,9 +371,10 @@ export function ArticlePageView({
                 size="md"
               />
               <div>
-                <p className="font-heading text-sm font-bold text-text transition-colors group-hover:text-link">
+                <p className="font-heading text-sm font-bold text-[var(--heading)] transition-colors group-hover:text-brand-red">
                   {localizedArticle.authorName}
                 </p>
+                <p className="text-xs font-semibold text-muted">Khabar By GenZ</p>
               </div>
             </Link>
 
@@ -370,7 +386,7 @@ export function ArticlePageView({
                   {formatPublishedDate(article.updatedAt, effectiveLang)}
                 </span>
               )}
-              <span>• {formatReadTime(activeReadTime, effectiveLang)}</span>
+              <span>· {formatReadTime(activeReadTime, effectiveLang)}</span>
               {typeof article.views === "number" && article.views > 0 && (
                 <span className="inline-flex items-center gap-1">
                   <Eye className="h-3.5 w-3.5" />
@@ -382,27 +398,45 @@ export function ArticlePageView({
           </div>
         </header>
 
-        {/* Full-bleed Framed 16:9 Hero Media */}
-        <figure className="mt-6">
-          <div className="skeleton-shimmer relative aspect-video w-full overflow-hidden rounded-[var(--radius-showcase)] border border-border bg-bg-elevated shadow-glass">
-            <SafeImage
-              src={article.heroImage.src}
-              alt={activeCoverAlt}
-              fill
-              priority
-              placeholder="blur"
-              blurDataURL={article.heroImage.blurDataURL}
-              sizes="(max-width: 768px) 100vw, (max-width: 1280px) 94vw, 1360px"
-              className="object-cover"
-              style={{
-                objectPosition: `${article.heroImage.focalPoint.x}% ${article.heroImage.focalPoint.y}%`,
-              }}
-            />
-          </div>
+        {/* Aligned Responsive Cover Image (tight natural frame for graphics/portraits, edge-aligned 16:9 for photos) */}
+        <figure className="mt-6 w-full">
+          {useContainedCover ? (
+            <div className="mx-auto flex w-fit max-w-full justify-center overflow-hidden rounded-[var(--radius-showcase)] border border-border bg-bg-elevated shadow-card">
+              <SafeImage
+                src={article.heroImage.src}
+                alt={activeCoverAlt}
+                width={1200}
+                height={800}
+                priority
+                placeholder={article.heroImage.blurDataURL ? "blur" : undefined}
+                blurDataURL={article.heroImage.blurDataURL}
+                sizes="(max-width: 768px) 100vw, (max-width: 1280px) 92vw, 1120px"
+                onLoad={handleCoverLoad}
+                className="block h-auto max-h-[58svh] w-auto max-w-full object-contain"
+              />
+            </div>
+          ) : (
+            <div className="skeleton-shimmer relative aspect-[16/9] max-h-[60svh] w-full overflow-hidden rounded-[var(--radius-showcase)] border border-border bg-bg-elevated shadow-card">
+              <SafeImage
+                src={article.heroImage.src}
+                alt={activeCoverAlt}
+                fill
+                priority
+                placeholder={article.heroImage.blurDataURL ? "blur" : undefined}
+                blurDataURL={article.heroImage.blurDataURL}
+                sizes="(max-width: 768px) 100vw, (max-width: 1280px) 94vw, 1360px"
+                onLoad={handleCoverLoad}
+                className="object-cover"
+                style={{
+                  objectPosition: `${article.heroImage.focalPoint.x}% ${article.heroImage.focalPoint.y}%`,
+                }}
+              />
+            </div>
+          )}
           {(activeCoverCaption || article.heroImage.credit) && (
             <figcaption
               lang={effectiveLang}
-              className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted"
+              className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-muted"
             >
               <span>{activeCoverCaption}</span>
               {article.heroImage.credit && (
@@ -412,10 +446,10 @@ export function ArticlePageView({
           )}
         </figure>
 
-        {/* 12-Column Editorial Grid */}
-        <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
+        {/* Balanced Reading Grid (Sidebar starts cleanly below cover image, aligned with body) */}
+        <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_330px] lg:items-start xl:grid-cols-[56px_minmax(0,1fr)_350px] xl:gap-10">
           {/* Col 1: Desktop Sticky Share / Like Rail */}
-          <div className="xl:col-span-1">
+          <div className="min-w-0">
             <ArticleEngagementControls
               articleId={article.id}
               slug={article.slug}
@@ -426,8 +460,11 @@ export function ArticlePageView({
             />
           </div>
 
-          {/* Main Reading Column */}
-          <div className="min-w-0 space-y-8 lg:col-span-8 xl:col-span-7">
+          {/* Main Reading Column (synchronized reading progress target) */}
+          <div
+            data-article-progress-target="true"
+            className="mx-auto w-full max-w-[720px] min-w-0 space-y-8"
+          >
             {/* Key Takeaways Box (separate optional editorial field) */}
             {distinctKeyPoints.length > 0 && (
               <section
@@ -589,105 +626,114 @@ export function ArticlePageView({
               </div>
             )}
 
-            {/* Author Bio Card */}
-            <section className="rounded-2xl border border-border bg-surface p-6 shadow-card">
-              <div className="flex flex-wrap items-start gap-4">
-                <Link href={`/author/${authorSlug}`} className="shrink-0">
+            {/* Compact Author Identity Card (Strictly Name + "Khabar By GenZ" only) */}
+            <section className="rounded-2xl border border-border bg-surface p-5 shadow-card sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <Link href={`/author/${authorSlug}`} className="group flex items-center gap-4">
                   <AuthorAvatar
                     src={article.author.avatar}
                     name={localizedArticle.authorName}
                     size="lg"
                   />
-                </Link>
-                <div className="min-w-0 flex-1 space-y-1.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <Link
-                      href={`/author/${authorSlug}`}
-                      className="font-heading text-lg font-bold text-text hover:text-link"
-                    >
+                  <div>
+                    <p className="font-heading text-lg font-bold text-[var(--heading)] transition-colors group-hover:text-brand-red">
                       {localizedArticle.authorName}
-                    </Link>
-                    <Link
-                      href={`/author/${authorSlug}`}
-                      className="text-xs font-bold text-link hover:underline"
-                    >
-                      {locale === "hi" ? "इस लेखक के अन्य लेख →" : "More from this author →"}
-                    </Link>
+                    </p>
+                    <p className="text-xs font-semibold text-muted">Khabar By GenZ</p>
                   </div>
-                  <p className="text-sm leading-relaxed text-muted">
-                    {displayAuthor.bio ||
-                      (locale === "hi"
-                        ? "युवा दृष्टिकोण से भारतीय राजनीति, संस्कृति और जमीनी हकीकत की रिपोर्टिंग।"
-                        : "Reporting at the intersection of Indian civic life, youth culture, and accountability journalism.")}
-                  </p>
-                </div>
-              </div>
+                </Link>
 
-              {filteredMoreByAuthor.length > 0 && (
-                <div className="mt-4 grid gap-3 border-t border-border pt-4 sm:grid-cols-2">
-                  {filteredMoreByAuthor.slice(0, 2).map((item) => (
-                    <Link
-                      key={item.id}
-                      href={`/article/${item.slug}`}
-                      className="rounded-xl border border-border bg-bg p-3 text-xs font-semibold text-text transition-colors hover:border-link hover:text-link"
-                    >
-                      <span className="line-clamp-2">{localized(item, locale).title}</span>
-                    </Link>
-                  ))}
-                </div>
-              )}
+                <Link
+                  href={`/author/${authorSlug}`}
+                  className="inline-flex min-h-9 items-center font-heading text-xs font-bold text-link transition-colors hover:underline"
+                >
+                  {locale === "hi" ? "इस लेखक के अन्य लेख →" : "More from this author →"}
+                </Link>
+              </div>
             </section>
 
-            {/* Previous / Next Article in Same Category */}
+            {/* Previous / Next Story Preview Cards (stationary thumbnails, non-stretching 2-col grid) */}
             {(filteredAdjacentPrev || filteredAdjacentNext) && (
               <nav
                 aria-label="Adjacent category stories"
-                className="grid gap-4 border-t border-border pt-6 sm:grid-cols-2"
+                className="grid gap-4 border-t border-[var(--divider)] pt-6 sm:grid-cols-2"
               >
                 {filteredAdjacentPrev ? (
                   <Link
                     href={`/article/${filteredAdjacentPrev.slug}`}
-                    className="group rounded-2xl border border-border bg-surface p-4 transition-colors hover:border-brand-blue"
+                    className="group flex items-center gap-3.5 rounded-2xl border border-border bg-surface p-3.5 shadow-card transition-[background-color,border-color,box-shadow] duration-200 hover:border-border-strong hover:bg-[var(--surface-card-hover)]"
                   >
-                    <span className="inline-flex items-center gap-1 text-xs font-bold text-muted uppercase group-hover:text-link">
-                      <ArrowLeft className="h-3.5 w-3.5" />
-                      {locale === "hi" ? "पिछली खबर" : "Previous Story"}
+                    <span className="relative aspect-[16/10] w-20 shrink-0 overflow-hidden rounded-[10px] bg-bg-elevated">
+                      <AdaptiveEditorialImage
+                        article={filteredAdjacentPrev}
+                        src={filteredAdjacentPrev.thumbnail.src}
+                        alt={filteredAdjacentPrev.thumbnail.alt}
+                        blurDataURL={filteredAdjacentPrev.thumbnail.blurDataURL}
+                        variant="card"
+                        sizes="96px"
+                      />
                     </span>
-                    <p className="mt-1.5 line-clamp-2 font-heading text-sm font-bold text-text">
-                      {localized(filteredAdjacentPrev, locale).title}
-                    </p>
+                    <div className="min-w-0 flex-1">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-muted uppercase transition-colors group-hover:text-brand-red">
+                        <ArrowLeft className="h-3 w-3 shrink-0" />
+                        {locale === "hi" ? "पिछली खबर" : "Previous Story"}
+                      </span>
+                      <p className="mt-1 line-clamp-2 font-heading text-sm font-bold text-[var(--heading)]">
+                        {localized(filteredAdjacentPrev, locale).title}
+                      </p>
+                      <p className="mt-1 text-[11px] font-medium text-muted">
+                        {formatReadTime(filteredAdjacentPrev.readTimeMinutes, locale)}
+                      </p>
+                    </div>
                   </Link>
                 ) : (
                   <div className="hidden sm:block" />
                 )}
 
-                {filteredAdjacentNext && (
+                {filteredAdjacentNext ? (
                   <Link
                     href={`/article/${filteredAdjacentNext.slug}`}
-                    className="group rounded-2xl border border-border bg-surface p-4 text-right transition-colors hover:border-brand-blue"
+                    className="group flex items-center gap-3.5 rounded-2xl border border-border bg-surface p-3.5 shadow-card transition-[background-color,border-color,box-shadow] duration-200 hover:border-border-strong hover:bg-[var(--surface-card-hover)]"
                   >
-                    <span className="inline-flex items-center justify-end gap-1 text-xs font-bold text-muted uppercase group-hover:text-link">
-                      {locale === "hi" ? "अगली खबर" : "Next Story"}
-                      <ArrowRight className="h-3.5 w-3.5" />
+                    <div className="min-w-0 flex-1 text-right">
+                      <span className="inline-flex items-center justify-end gap-1 text-[11px] font-bold text-muted uppercase transition-colors group-hover:text-brand-red">
+                        {locale === "hi" ? "अगली खबर" : "Next Story"}
+                        <ArrowRight className="h-3 w-3 shrink-0" />
+                      </span>
+                      <p className="mt-1 line-clamp-2 font-heading text-sm font-bold text-[var(--heading)]">
+                        {localized(filteredAdjacentNext, locale).title}
+                      </p>
+                      <p className="mt-1 text-[11px] font-medium text-muted">
+                        {formatReadTime(filteredAdjacentNext.readTimeMinutes, locale)}
+                      </p>
+                    </div>
+                    <span className="relative aspect-[16/10] w-20 shrink-0 overflow-hidden rounded-[10px] bg-bg-elevated">
+                      <AdaptiveEditorialImage
+                        article={filteredAdjacentNext}
+                        src={filteredAdjacentNext.thumbnail.src}
+                        alt={filteredAdjacentNext.thumbnail.alt}
+                        blurDataURL={filteredAdjacentNext.thumbnail.blurDataURL}
+                        variant="card"
+                        sizes="96px"
+                      />
                     </span>
-                    <p className="mt-1.5 line-clamp-2 font-heading text-sm font-bold text-text">
-                      {localized(filteredAdjacentNext, locale).title}
-                    </p>
                   </Link>
+                ) : (
+                  <div className="hidden sm:block" />
                 )}
               </nav>
             )}
 
-            {/* Compact Branded Reader / Tips CTA (WCAG AA contrast via solid deep brand-navy surface) */}
-            <section className="flex flex-wrap items-center justify-between gap-4 rounded-card border border-border bg-brand-navy p-6 text-on-brand shadow-card sm:p-7">
+            {/* Compact Branded Reader / Tips CTA (surface-brand-navy guarantees high contrast in Light & Dark) */}
+            <section className="surface-brand-navy flex flex-wrap items-center justify-between gap-4 rounded-card border border-[var(--border)] bg-[var(--bg)] p-6 text-[var(--text)] shadow-card sm:p-7">
               <div className="space-y-2">
                 <Logo variant="mic" size={34} />
-                <h2 className="font-heading text-xl font-bold text-on-brand">
+                <h2 className="font-heading text-xl font-bold text-[var(--heading)]">
                   {locale === "hi"
                     ? "कोई ग्राउंड स्टोरी या न्यूज़ टिप साझा करनी है?"
                     : "Got a ground report or newsroom tip?"}
                 </h2>
-                <p className="max-w-lg text-sm leading-relaxed text-on-brand/85">
+                <p className="max-w-lg text-sm leading-relaxed text-[var(--text-secondary)]">
                   {locale === "hi"
                     ? "हमारे संपादकों को सीधे पिच भेजें या अपने शहर के मुद्दे बताएं।"
                     : "Send verified tips, campus reports, or story pitches directly to our editorial desk."}
@@ -699,124 +745,124 @@ export function ArticlePageView({
             </section>
           </div>
 
-          {/* Sticky Right Sidebar (self-start ensures it stays inside grid height and never overlaps footer) */}
-          <aside className="space-y-6 lg:col-span-4 lg:self-start">
-            <div className="space-y-6 lg:sticky lg:top-40">
-              {activeToc.length >= 2 && (
-                <div className="hidden rounded-2xl border border-border bg-surface p-5 shadow-card lg:block">
-                  <div className="flex items-center gap-2 border-b border-border pb-3">
-                    <List className="h-4 w-4 text-brand-blue" />
-                    <h2 className="font-heading text-sm font-bold tracking-wide text-text uppercase">
-                      {locale === "hi" ? "इस रिपोर्ट में" : "In This Story"}
-                    </h2>
-                  </div>
-                  <ul className="mt-3 space-y-2 text-xs">
-                    {activeToc.map((heading) => (
-                      <li key={heading.id} className={heading.level === 3 ? "pl-3" : ""}>
-                        <a
-                          href={`#${heading.id}`}
-                          className="block leading-snug text-muted transition-colors hover:text-link"
-                        >
-                          {heading.text}
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {/* Trending Top 5 */}
-              <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
-                <div className="flex items-center gap-2 border-b border-border pb-3">
-                  <TrendingUp className="h-4 w-4 text-brand-red" />
-                  <h2 className="font-heading text-sm font-bold tracking-wide text-text uppercase">
-                    {locale === "hi" ? "ट्रेंडिंग खबरें" : "Trending Now"}
+          {/* Sticky Editorial Discovery Sidebar */}
+          <aside className="space-y-6 lg:sticky lg:top-[152px] lg:self-start">
+            {activeToc.length >= 2 && (
+              <div className="hidden rounded-2xl border border-border bg-surface p-5 shadow-card lg:block">
+                <div className="flex items-center gap-2 border-b border-[var(--divider)] pb-3">
+                  <List className="h-4 w-4 text-brand-blue" />
+                  <h2 className="font-heading text-sm font-bold tracking-wide text-[var(--heading)] uppercase">
+                    {locale === "hi" ? "इस रिपोर्ट में" : "In This Story"}
                   </h2>
                 </div>
-                {filteredTrending.length === 0 ? (
-                  <p className="mt-3 text-xs text-muted">
-                    {locale === "hi"
-                      ? "अभी कोई अन्य ट्रेंडिंग स्टोरी नहीं है।"
-                      : "No other trending stories published yet."}
-                  </p>
-                ) : (
-                  <ol className="mt-3 divide-y divide-border">
-                    {filteredTrending.map((item, idx) => (
-                      <li key={item.id} className="py-3 first:pt-1 last:pb-0">
-                        <Link
-                          href={`/article/${item.slug}`}
-                          className="group flex items-start gap-3"
-                        >
-                          <span className="font-display text-2xl leading-none text-brand-red/70 group-hover:text-brand-red">
-                            {String(idx + 1).padStart(2, "0")}
-                          </span>
-                          <div className="min-w-0">
-                            <p className="line-clamp-2 font-heading text-sm font-bold text-text transition-colors group-hover:text-link">
-                              {localized(item, locale).title}
-                            </p>
-                            <p className="mt-1 text-[11px] text-muted">
-                              {resolveCategoryDisplayName(
-                                item.category,
-                                locale,
-                                activeCategories,
-                                messages.categories
-                              )}
-                            </p>
-                          </div>
-                        </Link>
-                      </li>
-                    ))}
-                  </ol>
-                )}
-              </div>
-
-              {/* Categories Quick List */}
-              <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
-                <h2 className="border-b border-border pb-3 font-heading text-sm font-bold tracking-wide text-text uppercase">
-                  {locale === "hi" ? "सभी अनुभाग" : "Coverage Beats"}
-                </h2>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {activeCategories
-                    .filter((c) => c.showInNav !== false)
-                    .map((cat) => (
-                      <Link
-                        key={cat.slug}
-                        href={`/${cat.slug}`}
-                        className="rounded-pill border border-border bg-bg px-3 py-1 text-xs font-semibold text-text transition-colors hover:border-link hover:text-link"
+                <ul className="mt-3 space-y-2 text-xs">
+                  {activeToc.map((heading) => (
+                    <li key={heading.id} className={heading.level === 3 ? "pl-3" : ""}>
+                      <a
+                        href={`#${heading.id}`}
+                        className="block leading-snug text-muted transition-colors hover:text-link"
                       >
-                        {resolveCategoryDisplayName(
-                          cat.slug,
-                          locale,
-                          activeCategories,
-                          messages.categories
-                        )}
+                        {heading.text}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Trending Now Editorial Panel */}
+            <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
+              <div className="flex items-center gap-2 border-b border-[var(--divider)] pb-3">
+                <TrendingUp className="h-4 w-4 text-brand-red" />
+                <h2 className="font-heading text-sm font-bold tracking-wide text-[var(--heading)] uppercase">
+                  {locale === "hi" ? "ट्रेंडिंग खबरें" : "Trending Now"}
+                </h2>
+              </div>
+              {filteredTrending.length === 0 ? (
+                <p className="mt-3 text-xs text-muted">
+                  {locale === "hi"
+                    ? "अभी कोई अन्य ट्रेंडिंग स्टोरी नहीं है।"
+                    : "No other trending stories published yet."}
+                </p>
+              ) : (
+                <ol className="mt-3 divide-y divide-[var(--divider)]">
+                  {filteredTrending.map((item, idx) => (
+                    <li key={item.id} className="py-3 first:pt-1 last:pb-0">
+                      <Link href={`/article/${item.slug}`} className="group flex items-start gap-3">
+                        <span className="mt-0.5 font-display text-xl leading-none text-brand-red/75 transition-colors group-hover:text-brand-red">
+                          {String(idx + 1).padStart(2, "0")}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="line-clamp-2 font-heading text-[13.5px] leading-snug font-bold text-[var(--heading)] transition-colors group-hover:text-brand-red">
+                            {localized(item, locale).title}
+                          </p>
+                          <p className="mt-1 text-[11px] font-medium text-muted">
+                            {resolveCategoryDisplayName(
+                              item.category,
+                              locale,
+                              activeCategories,
+                              messages.categories
+                            )}{" "}
+                            · {formatReadTime(item.readTimeMinutes, locale)}
+                          </p>
+                        </div>
+                        <span className="relative aspect-[16/10] w-16 shrink-0 overflow-hidden rounded-[8px] bg-bg-elevated">
+                          <AdaptiveEditorialImage
+                            article={item}
+                            src={item.thumbnail.src}
+                            alt={item.thumbnail.alt}
+                            blurDataURL={item.thumbnail.blurDataURL}
+                            variant="card"
+                            sizes="80px"
+                          />
+                        </span>
                       </Link>
-                    ))}
-                </div>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+
+            {/* Coverage Beats Compact Links */}
+            <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
+              <h2 className="border-b border-[var(--divider)] pb-3 font-heading text-sm font-bold tracking-wide text-[var(--heading)] uppercase">
+                {locale === "hi" ? "सभी अनुभाग" : "Coverage Beats"}
+              </h2>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {activeCategories
+                  .filter((c) => c.showInNav !== false)
+                  .map((cat) => (
+                    <Link
+                      key={cat.slug}
+                      href={`/${cat.slug}`}
+                      className="rounded-pill border border-border bg-bg px-3 py-1 text-xs font-semibold text-text transition-colors hover:border-border-strong hover:text-brand-red"
+                    >
+                      {resolveCategoryDisplayName(
+                        cat.slug,
+                        locale,
+                        activeCategories,
+                        messages.categories
+                      )}
+                    </Link>
+                  ))}
               </div>
             </div>
           </aside>
         </div>
 
-        {/* Related Articles Grid */}
-        <section className="mt-16 border-t border-border pt-12">
-          <SectionHeader
-            title={locale === "hi" ? "संबंधित खबरें" : "Related Stories"}
-            subtitle={
-              locale === "hi"
-                ? "इसी विषय और अनुभाग से जुड़ी प्रमुख रिपोर्ट्स"
-                : "Curated follow-up reads from the same beat and topics"
-            }
-            headingId="related-stories-heading"
-            className="mb-8"
-          />
-          {filteredRelated.length === 0 ? (
-            <div className="rounded-2xl border border-border bg-surface px-6 py-8 text-center text-sm text-muted">
-              {locale === "hi"
-                ? "अभी कोई अन्य संबंधित खबर उपलब्ध नहीं है।"
-                : "No related follow-up stories published yet."}
-            </div>
-          ) : (
+        {/* Full-Width Recommendation Rails (Deduplicated so Related & More in Category never repeat) */}
+        {filteredRelated.length > 0 && (
+          <section className="mt-12 border-t border-[var(--divider)] pt-10">
+            <SectionHeader
+              title={locale === "hi" ? "संबंधित खबरें" : "Related Stories"}
+              subtitle={
+                locale === "hi"
+                  ? "इसी विषय और अनुभाग से जुड़ी प्रमुख रिपोर्ट्स"
+                  : "Curated follow-up reads from the same beat and topics"
+              }
+              headingId="related-stories-heading"
+              className="mb-8"
+            />
             <Carousel
               ariaLabel={locale === "hi" ? "संबंधित खबरें" : "Related Stories"}
               itemCount={filteredRelated.length}
@@ -843,39 +889,41 @@ export function ArticlePageView({
                 />
               ))}
             </Carousel>
-          )}
-        </section>
+          </section>
+        )}
 
-        {/* More in Category Carousel */}
-        {filteredMoreInCategory.length > 0 && (
-          <section className="mt-16 border-t border-border pt-12">
+        {distinctMoreInCategory.length > 0 && (
+          <section className="mt-12 border-t border-[var(--divider)] pt-10">
             <SectionHeader
               title={locale === "hi" ? `${categoryLabel} से और खबरें` : `More in ${categoryLabel}`}
               subtitle={
                 locale === "hi"
                   ? "ताज़ा रिपोर्ट्स और विश्लेषण देखें"
-                  : "Browse the latest dispatches from this beat"
+                  : "Browse more dispatches from this beat"
               }
               actionHref={`/${article.category}`}
               actionLabel={messages.actions.viewAll}
               headingId="more-in-category-heading"
               className="mb-8"
             />
-            <div>
-              <Carousel
-                ariaLabel={`More in ${categoryLabel}`}
-                itemCount={filteredMoreInCategory.length}
-              >
-                {filteredMoreInCategory.map((item) => (
-                  <ArticleCard
-                    key={item.id}
-                    article={item}
-                    badgeLabel={localized(item, locale).tag || categoryLabel}
-                    pillVariant="white-blue"
-                  />
-                ))}
-              </Carousel>
-            </div>
+            <Carousel
+              ariaLabel={`More in ${categoryLabel}`}
+              itemCount={distinctMoreInCategory.length}
+              variant="articles"
+              controlsPlacement="top-right"
+              showDots
+              dotColor="blue"
+            >
+              {distinctMoreInCategory.map((item) => (
+                <ArticleCard
+                  key={item.id}
+                  article={item}
+                  badgeLabel={localized(item, locale).tag || categoryLabel}
+                  pillVariant="white-blue"
+                  className="h-full"
+                />
+              ))}
+            </Carousel>
           </section>
         )}
       </Container>

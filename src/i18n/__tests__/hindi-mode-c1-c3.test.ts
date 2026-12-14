@@ -235,7 +235,8 @@ describe("Phase C1-C3: Hindi labels, zero leaked English UI, author dedupe & rol
     expect(homeHtml).toContain("पढ़ें");
     expect(categoryHtml).toContain("शासन");
     expect(categoryHtml).toContain("संसद");
-    expect(categoryHtml).toContain("पृष्ठ 2 / 3");
+    expect(categoryHtml).toContain("2 / 2 लेख दिखाए जा रहे हैं");
+    expect(categoryHtml).toContain("ताज़ा पहले");
     expect(entCategoryHtml).toContain("एंटरटेनमेंट ज़िला");
     expect(entCategoryHtml).toContain("सिनेमा");
     expect(articleHtml).toContain("वंशिका खोबे और अमनदीप");
@@ -243,7 +244,8 @@ describe("Phase C1-C3: Hindi labels, zero leaked English UI, author dedupe & rol
     expect(articleHtml).toContain("#नीति");
     expect(articleHtml).toContain("व्यूज़");
     expect(authorHtml).toContain("वंशिका खोबे");
-    expect(authorHtml).toContain("पृष्ठ 1 / 2");
+    expect(authorHtml).toContain("प्रकाशित खबरें");
+    expect(authorHtml).toContain("1 / 1 लेख दिखाए जा रहे हैं");
 
     // Forbidden English category/tag/role/UI strings anywhere across rendered Hindi HTML
     const combinedHtml = [homeHtml, categoryHtml, entCategoryHtml, articleHtml, authorHtml].join(

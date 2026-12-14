@@ -126,7 +126,8 @@ export function Carousel({
   const messages = useMessages();
   const {
     trackRef,
-    activeIndex,
+    activeStopIndex,
+    stopCount,
     canScrollPrev,
     canScrollNext,
     hasOverflow,
@@ -138,7 +139,7 @@ export function Carousel({
 
   const { ref: revealRef, isVisible } = useReveal<HTMLDivElement>();
 
-  const shouldShowControls = hasOverflow && itemCount > 1;
+  const shouldShowControls = hasOverflow && itemCount > 1 && stopCount > 1;
   const showTopRightArrows = controlsPlacement === "top-right" && shouldShowControls;
   const showOverlayArrows = controlsPlacement === "overlay" && shouldShowControls;
   const showBottomControls = controlsPlacement === "bottom-center" && shouldShowControls;
@@ -154,8 +155,8 @@ export function Carousel({
 
   const dotsNode = (
     <div role="tablist" aria-label={`${ariaLabel} slides`} className="flex items-center gap-1">
-      {Array.from({ length: itemCount }).map((_, index) => {
-        const isActive = index === activeIndex;
+      {Array.from({ length: stopCount }).map((_, index) => {
+        const isActive = index === activeStopIndex;
         return (
           <button
             key={index}
@@ -164,7 +165,7 @@ export function Carousel({
             aria-selected={isActive}
             aria-label={formatMessage(messages.actions.goToItem, {
               index: index + 1,
-              total: itemCount,
+              total: stopCount,
             })}
             onClick={() => scrollToIndex(index)}
             className="inline-flex h-10 min-w-6 items-center justify-center rounded-pill px-1 md:h-8 md:min-w-4"

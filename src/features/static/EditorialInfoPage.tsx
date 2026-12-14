@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
+import { PageIntroHeader } from "@/components/layout/PageIntroHeader";
 import { Container } from "@/components/ui/Container";
 import { getPillClassName } from "@/components/ui/Pill";
-import { SectionTitle } from "@/components/ui/SectionTitle";
 import { EnquiryForm } from "@/features/contact/EnquiryForm";
 import { getMessages } from "@/i18n/messages";
 import { getRequestLocale } from "@/i18n/server";
@@ -16,27 +15,30 @@ async function EditorialInfoBody({ pageKey }: { pageKey: StaticPageKey }) {
   const messages = getMessages(locale);
   const copy = messages.staticPages[pageKey];
   const emailCta = "emailCta" in copy ? copy.emailCta : undefined;
+  const isLegalDoc = pageKey === "privacy" || pageKey === "terms";
 
   return (
-    <div className="bg-bg py-8 text-text md:py-14">
+    <div className="bg-bg pt-6 pb-16 text-text md:pt-8">
       <Container>
-        <Breadcrumbs items={[{ label: copy.breadcrumb }]} separator=">" actionVariant="outlined" />
+        <PageIntroHeader
+          breadcrumbs={[{ label: copy.breadcrumb }]}
+          title={copy.title}
+          description={copy.lead}
+          isHindi={locale === "hi"}
+        />
 
-        <article className="mt-8 rounded-[24px] border border-border bg-surface p-7 shadow-card sm:p-10 dark:bg-surface-glass dark:shadow-glass">
-          <SectionTitle
-            as="h1"
-            variant="display"
-            title={copy.title}
-            headingClassName="text-[40px] sm:text-[52px]"
-            underlineClassName="w-16 h-[5px]"
-          />
-
-          <p className="mt-6 font-heading text-lg leading-relaxed font-semibold text-text sm:text-xl">
-            {copy.lead}
+        <article
+          className={
+            isLegalDoc
+              ? "mt-8 max-w-3xl space-y-6 font-sans text-[17px] leading-[1.8] text-[var(--text-body)]"
+              : "mt-8 max-w-4xl space-y-6 rounded-[24px] border border-border bg-surface p-6 shadow-card sm:p-9 dark:bg-surface-glass dark:shadow-glass"
+          }
+        >
+          <p className="font-sans text-base leading-[1.8] text-[var(--text-body)] sm:text-[17px]">
+            {copy.body}
           </p>
-          <p className="mt-4 font-sans text-base leading-relaxed text-muted">{copy.body}</p>
 
-          <div className="mt-8 flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3 border-t border-[var(--divider)] pt-5">
             {emailCta && (
               <a
                 href={`mailto:${SITE_CONFIG.contactEmail}?subject=${encodeURIComponent(`${copy.title} — ${SITE_CONFIG.name}`)}`}
@@ -52,13 +54,13 @@ async function EditorialInfoBody({ pageKey }: { pageKey: StaticPageKey }) {
         </article>
 
         {pageKey === "tips" && (
-          <div className="mt-8">
+          <div className="mt-8 max-w-4xl">
             <EnquiryForm
               defaultCategory="contribution"
               title={locale === "hi" ? "सीधे न्यूज़ टिप या पिच भेजें" : "Submit a Tip or Pitch"}
               description={
                 locale === "hi"
-                  ? "आपकी जानकारी गोपनीयता के साथ संपादकीय डेस्क तक पहुंचती है।"
+                  ? "अपने शहर या परिसर से सत्यापित जानकारी हमारे संपादकीय डेस्क तक पहुंचाएं।"
                   : "Send newsroom tips, campus leads, or story pitches directly to our editorial desk."
               }
             />
@@ -78,9 +80,12 @@ export function EditorialInfoPage({ pageKey }: { pageKey: StaticPageKey }) {
   return (
     <Suspense
       fallback={
-        <div className="bg-bg py-12 text-text">
+        <div className="bg-bg pt-6 pb-16 text-text md:pt-8">
           <Container>
-            <h1 className="font-display text-4xl">{enCopy.title}</h1>
+            <h1 className="font-display text-[36px] leading-[1.05] text-[var(--heading)] sm:text-[46px] lg:text-[52px]">
+              {enCopy.title}
+            </h1>
+            <div className="skeleton-shimmer mt-6 h-52 max-w-3xl rounded-card border border-border" />
           </Container>
         </div>
       }

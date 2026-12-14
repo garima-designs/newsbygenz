@@ -1,4 +1,9 @@
-export const ALLOWED_LOCAL_IMAGE_PREFIXES = ["/brand/", "/about/", "/uploads/"] as const;
+export const ALLOWED_LOCAL_IMAGE_PREFIXES = [
+  "/brand/",
+  "/about/",
+  "/uploads/",
+  "/images/",
+] as const;
 
 export const ALLOWED_REMOTE_IMAGE_HOSTS = [
   "res.cloudinary.com",

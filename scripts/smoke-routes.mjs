@@ -22,6 +22,10 @@ const CATEGORY_SLUGS = [
 
 const STATIC_PUBLIC_ROUTES = [
   "/about",
+  "/shows",
+  "/shows/bro-simple-bol",
+  "/originals",
+  "/latest",
   "/careers",
   "/staff",
   "/contact",

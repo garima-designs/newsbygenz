@@ -358,6 +358,26 @@ export async function updateAdminAuthor(actor: UserDto, userId: string, rawInput
     throw new Error(parsed.error.issues[0]?.message ?? "Invalid author update.");
   }
   const data = parsed.data;
+  const demotingSuperAdmin =
+    existing.role === "super_admin" && data.role !== undefined && data.role !== "super_admin";
+  const deactivatingSuperAdmin =
+    existing.role === "super_admin" && data.status !== undefined && data.status !== "active";
+
+  if ((demotingSuperAdmin || deactivatingSuperAdmin) && existing._id.toString() === actor.id) {
+    throw new Error("You cannot remove your own Super Admin role or deactivate your own account.");
+  }
+
+  if (demotingSuperAdmin || deactivatingSuperAdmin) {
+    const otherActiveAdmins = await UserModel.countDocuments({
+      role: "super_admin",
+      status: "active",
+      _id: { $ne: existing._id },
+    });
+    if (otherActiveAdmins === 0) {
+      throw new Error("Cannot demote or deactivate the last active Super Admin.");
+    }
+  }
+
   if (data.email && data.email !== existing.email) {
     const dup = await UserModel.exists({ email: data.email, _id: { $ne: existing._id } });
     if (dup) throw new Error("Email already in use.");

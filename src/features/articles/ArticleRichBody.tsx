@@ -45,7 +45,7 @@ export function ArticleRichBody({ html, locale = "en", className }: ArticleRichB
   return (
     <div
       className={cn(
-        "article-prose max-w-[720px] space-y-5 font-sans text-[19px] leading-[1.8] text-text sm:text-[20px]",
+        "article-prose max-w-[720px] space-y-5 font-sans text-[17px] leading-[1.76] text-[var(--text-body)] sm:text-[19px] sm:leading-[1.8]",
         locale === "hi" && "leading-[1.85]",
         "[&_.article-prose-chunk_a]:font-semibold [&_.article-prose-chunk_a]:text-link [&_.article-prose-chunk_a]:underline",
         "[&_blockquote]:my-6 [&_blockquote]:rounded-r-xl [&_blockquote]:border-l-4 [&_blockquote]:border-brand-red [&_blockquote]:bg-surface [&_blockquote]:px-5 [&_blockquote]:py-4 [&_blockquote]:font-heading [&_blockquote]:text-lg [&_blockquote]:text-text [&_blockquote]:italic",
@@ -66,7 +66,10 @@ export function ArticleRichBody({ html, locale = "en", className }: ArticleRichB
     >
       {segments.map((seg, idx) => {
         if (seg.kind === "html") {
-          const firstPlainChar = seg.html.replace(/<[^>]*>/g, " ").trim().charAt(0);
+          const firstPlainChar = seg.html
+            .replace(/<[^>]*>/g, " ")
+            .trim()
+            .charAt(0);
           const isLatinDropCap =
             locale === "en" && idx === firstHtmlIdx && /^[A-Za-z]$/.test(firstPlainChar);
           return (

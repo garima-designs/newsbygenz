@@ -23,10 +23,16 @@
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
 
+  --color-heading: var(--heading);
   --color-text: var(--text);
+  --color-text-body: var(--text-body);
+  --color-text-secondary: var(--text-secondary);
   --color-foreground: var(--text);
   --color-muted: var(--text-muted);
   --color-text-muted: var(--text-muted);
+  --color-icon: var(--icon);
+  --color-divider: var(--divider);
+  --color-skeleton: var(--skeleton-bg);
   --color-link: var(--link);
   --color-accent: var(--accent-ink);
   --color-on-brand: var(--text-on-brand);
@@ -40,6 +46,7 @@
   --color-pill-red-bg: var(--pill-red-bg);
   --color-pill-red-text: var(--pill-red-text);
   --color-footer-bg: var(--footer-bg);
+  --color-footer-panel: var(--footer-panel);
   --color-footer-text: var(--footer-text);
   --color-footer-muted: var(--footer-muted);
   --color-footer-border: var(--footer-border);
@@ -275,14 +282,44 @@
     display: none;
   }
 
+  .thin-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+
+  .thin-scrollbar::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+  }
+
+  .thin-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .thin-scrollbar::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background-color: var(--border-strong);
+  }
+
   @keyframes hero-slide-up {
     from {
       opacity: 0;
       transform: translate3d(0, 14px, 0);
     }
+
     to {
       opacity: 1;
       transform: translate3d(0, 0, 0);
+    }
+  }
+
+  @keyframes hero-crossfade {
+    from {
+      opacity: 0.4;
+    }
+
+    to {
+      opacity: 1;
     }
   }
 
@@ -290,10 +327,15 @@
     animation: hero-slide-up 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
+  .animate-hero-crossfade {
+    animation: hero-crossfade 450ms var(--ease-out) both;
+  }
+
   @keyframes hero-progress-fill {
     from {
       transform: scaleX(0);
     }
+
     to {
       transform: scaleX(1);
     }
@@ -306,6 +348,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     .animate-hero-slide-up,
+    .animate-hero-crossfade,
     .animate-hero-progress,
     .weather-spin-slow,
     .weather-rain-drop,
@@ -319,6 +362,7 @@
     from {
       transform: rotate(0deg);
     }
+
     to {
       transform: rotate(360deg);
     }
@@ -329,9 +373,11 @@
       transform: translate(0, -1.5px);
       opacity: 0.25;
     }
+
     50% {
       opacity: 1;
     }
+
     100% {
       transform: translate(-1.5px, 2.5px);
       opacity: 0.2;
@@ -344,10 +390,12 @@
     100% {
       opacity: 1;
     }
+
     76%,
     84% {
       opacity: 0.35;
     }
+
     80% {
       opacity: 1;
     }
@@ -358,6 +406,7 @@
     100% {
       transform: translateX(0);
     }
+
     50% {
       transform: translateX(1.5px);
     }
@@ -396,15 +445,19 @@
   .kbg-tone-muted {
     color: var(--tone-muted);
   }
+
   .kbg-tone-red {
     color: var(--tone-red);
   }
+
   .kbg-tone-blue {
     color: var(--tone-blue);
   }
+
   .kbg-tone-green {
     color: var(--tone-green);
   }
+
   .kbg-tone-highlight {
     background-color: var(--tone-highlight-bg);
     color: var(--tone-highlight-ink);
@@ -415,6 +468,21 @@
   /* Safety net neutralizing any legacy inline hex color inside dark-theme articles */
   :is(.dark, [data-theme="dark"]) .article-prose [style*="color"]:not([class*="kbg-tone-"]) {
     color: inherit !important;
+  }
+
+  /* Scoped Neutral Charcoal Dark Tokens inside Admin CMS */
+  :is(.dark, [data-theme="dark"]) .admin-cms-shell {
+    --bg: #0e1014;
+    --bg-elevated: #161920;
+    --surface: #1b1f27;
+    --surface-muted: #242934;
+    --text: #f3f5f8;
+    --heading: #ffffff;
+    --text-body: #e5e9f0;
+    --text-secondary: #c9d1dc;
+    --text-muted: #9ba5b4;
+    --border: rgba(255, 255, 255, 0.11);
+    --border-strong: rgba(255, 255, 255, 0.22);
   }
 
   /* Defer off-screen layout/paint for homepage below-the-fold bands */
@@ -437,7 +505,7 @@
 
   .kbg-carousel-track > * {
     min-width: 0;
-    flex: 0 0 calc((100% - 2 * var(--container-gutter)) * 0.88);
+    flex: 0 0 calc((100% - 2 * var(--container-gutter)) * 0.74);
     scroll-snap-align: start;
   }
 
@@ -446,11 +514,11 @@
   }
 
   .kbg-carousel-track--shows > * {
-    flex: 0 0 calc((100% - 2 * var(--container-gutter)) * 0.68);
+    flex: 0 0 calc((100% - 2 * var(--container-gutter)) * 0.56);
   }
 
   .kbg-carousel-track--originals > * {
-    flex: 0 0 calc((100% - 2 * var(--container-gutter)) * 0.88);
+    flex: 0 0 calc((100% - 2 * var(--container-gutter)) * 0.84);
   }
 
   @media (min-width: 640px) {
@@ -482,9 +550,16 @@
     }
   }
 
-  @media (min-width: 1024px) {
+  @media (min-width: 900px) {
     .kbg-carousel-track {
       --carousel-cols: 3;
+      --carousel-gap: 20px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .kbg-carousel-track {
+      --carousel-cols: 4;
       --carousel-gap: 20px;
     }
 
@@ -495,18 +570,6 @@
   }
 
   @media (min-width: 1280px) {
-    .kbg-carousel-track {
-      --carousel-cols: 4;
-      --carousel-gap: 20px;
-    }
-
-    .kbg-carousel-track--shows {
-      --carousel-cols: 4;
-      --carousel-gap: 16px;
-    }
-  }
-
-  @media (min-width: 1536px) {
     .kbg-carousel-track {
       --carousel-cols: 4;
       --carousel-gap: 20px;
@@ -518,22 +581,35 @@
     }
   }
 
-  /* Hero right-side image edge masks (desktop >=1280 blended cleanly into plain --hero-bg) */
-  @media (min-width: 1280px) {
-    .hero-photo-mask {
-      -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 28%);
-      mask-image: linear-gradient(90deg, transparent 0, #000 28%);
+  @media (min-width: 1440px) {
+    .kbg-carousel-track {
+      --carousel-cols: 4;
+      --carousel-gap: 20px;
     }
 
-    .hero-graphic-mask {
-      -webkit-mask-image: linear-gradient(
-        90deg,
-        transparent 0,
-        #000 10%,
-        #000 94%,
-        transparent 100%
-      );
-      mask-image: linear-gradient(90deg, transparent 0, #000 10%, #000 94%, transparent 100%);
+    .kbg-carousel-track--shows {
+      --carousel-cols: 5;
+      --carousel-gap: 16px;
+    }
+  }
+
+  @media (min-width: 1536px) {
+    .kbg-carousel-track {
+      --carousel-cols: 5;
+      --carousel-gap: 20px;
+    }
+
+    .kbg-carousel-track--shows {
+      --carousel-cols: 5;
+      --carousel-gap: 16px;
+    }
+  }
+
+  /* Hero soft radial edge mask for portrait / vertical graphics on desktop */
+  @media (min-width: 1280px) {
+    .hero-portrait-feather {
+      -webkit-mask-image: radial-gradient(ellipse 46% 68% at 54% 48%, #000 42%, transparent 94%);
+      mask-image: radial-gradient(ellipse 46% 68% at 54% 48%, #000 42%, transparent 94%);
     }
   }
 }

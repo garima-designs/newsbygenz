@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Bookmark, Trash2 } from "lucide-react";
+import { PageIntroHeader } from "@/components/layout/PageIntroHeader";
 import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
-import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Container } from "@/components/ui/Container";
 import { HomeIcon } from "@/components/ui/HomeIcon";
 import { getPillClassName } from "@/components/ui/Pill";
@@ -73,59 +73,71 @@ export function SavedArticlesView() {
   }, [idsKey]);
 
   return (
-    <div className="bg-bg pb-16 text-text">
-      <Container as="section" className="pt-8 md:pt-10">
-        <Breadcrumbs items={[{ label: messages.article.savedPageTitle }]} />
-
-        <div className="mt-5 flex flex-wrap items-end justify-between gap-4 rounded-card border border-border bg-surface p-6 shadow-card md:p-9">
-          <div>
-            <div className="inline-flex items-center gap-2 text-xs font-bold tracking-wider text-brand-blue uppercase">
-              <Bookmark className="h-3.5 w-3.5" />
-              <span>{messages.header.savedArticles}</span>
+    <div className="bg-bg pt-6 pb-16 text-text md:pt-8">
+      <Container as="section">
+        <PageIntroHeader
+          breadcrumbs={[{ label: messages.article.savedPageTitle }]}
+          title={messages.article.savedPageTitle}
+          description={messages.article.savedPageSubtitle}
+          isHindi={locale === "hi"}
+          metaRight={
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="inline-flex items-center gap-1.5 rounded-pill border border-border bg-surface px-3.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)]">
+                <Bookmark className="h-3.5 w-3.5 text-brand-blue" />
+                <span>
+                  {savedIds.length}{" "}
+                  {locale === "hi"
+                    ? "सहेजे गए लेख"
+                    : savedIds.length === 1
+                      ? "saved story"
+                      : "saved stories"}
+                </span>
+              </span>
+              {savedIds.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => writeSavedArticleIds([])}
+                  className={getPillClassName(
+                    "glass",
+                    "sm",
+                    "gap-1.5 font-semibold text-brand-red"
+                  )}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>{messages.article.clearAllSaved}</span>
+                </button>
+              )}
             </div>
-            <h1 className="text-section-title mt-2 text-text">
-              {messages.article.savedPageTitle}
-            </h1>
-            <div className="mt-2 h-[4px] w-14 rounded-full bg-brand-red" />
-            <p className="mt-3 text-sm text-muted">{messages.article.savedPageSubtitle}</p>
-          </div>
-
-          {savedIds.length > 0 && (
-            <button
-              type="button"
-              onClick={() => writeSavedArticleIds([])}
-              className={getPillClassName("glass", "sm", "gap-1.5 font-semibold text-brand-red")}
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              <span>{messages.article.clearAllSaved}</span>
-            </button>
-          )}
-        </div>
+          }
+        />
 
         {loading && visibleArticles.length === 0 ? (
           <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
             {[1, 2, 3, 4].map((slot) => (
-              <div
-                key={slot}
-                className="skeleton-shimmer h-72 rounded-card border border-border bg-surface"
-              />
+              <div key={slot} className="skeleton-shimmer h-80 rounded-card border border-border" />
             ))}
           </div>
         ) : visibleArticles.length === 0 ? (
           <div className="mt-8 rounded-card border border-border bg-surface p-8 text-center shadow-card md:p-12">
-            <h2 className="font-heading text-xl font-bold text-text">
+            <h2 className="font-heading text-xl font-bold text-[var(--heading)]">
               {messages.article.savedEmptyTitle}
             </h2>
-            <p className="mx-auto mt-2 max-w-md text-sm text-muted">
+            <p className="mx-auto mt-2 max-w-md text-sm text-[var(--text-secondary)]">
               {messages.article.savedEmptyHint}
             </p>
-            <div className="mt-6 flex justify-center">
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
               <Link
                 href="/"
                 className={getPillClassName("blue", "md", "h-11 gap-2 px-6 font-bold")}
               >
                 <HomeIcon className="h-4 w-4 shrink-0" />
                 <span>{messages.errors.goToHome}</span>
+              </Link>
+              <Link
+                href="/latest"
+                className={getPillClassName("glass", "md", "h-11 px-6 font-bold")}
+              >
+                {messages.sections.latest.title}
               </Link>
             </div>
           </div>

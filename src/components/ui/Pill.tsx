@@ -6,10 +6,11 @@ export type PillSize = "sm" | "md";
 
 const VARIANT_CLASSES: Record<PillVariant, string> = {
   glass:
-    "border border-border bg-surface-glass text-text backdrop-blur-glass hover:bg-surface-glass-strong",
-  blue: "bg-brand-blue text-on-brand shadow-card",
-  red: "bg-brand-red text-on-brand shadow-card hover:opacity-90",
-  neutral: "border border-border bg-brand-white text-brand-blue shadow-card",
+    "border border-border bg-surface-glass text-text backdrop-blur-glass hover:border-border-strong hover:bg-surface-glass-strong",
+  blue: "bg-[linear-gradient(180deg,#2864F5_0%,#0646DE_55%,#0037BF_100%)] text-on-brand shadow-[inset_0_1px_1px_rgba(255,255,255,0.28),0_4px_12px_rgba(6,70,222,0.24)] hover:brightness-105",
+  red: "bg-[linear-gradient(180deg,#F0323B_0%,#E6242D_58%,#C8161E_100%)] text-on-brand shadow-[inset_0_1px_1px_rgba(255,255,255,0.24),0_4px_12px_rgba(230,36,45,0.22)] hover:brightness-105",
+  neutral:
+    "border border-border bg-brand-white text-brand-blue shadow-card hover:border-border-strong",
 };
 
 const SIZE_CLASSES: Record<PillSize, string> = {

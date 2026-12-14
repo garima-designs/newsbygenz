@@ -19,32 +19,32 @@ export function HeroNextCard({ nextArticle, onSelectNext }: HeroNextCardProps) {
   if (!nextArticle) return null;
 
   const localizedArticle = localized(nextArticle, locale);
-  const x = nextArticle.heroImage.focalPoint?.x ?? 60;
+  const x = nextArticle.heroImage.focalPoint?.x ?? 55;
   const y = nextArticle.heroImage.focalPoint?.y ?? 30;
 
   return (
-    <div className="space-y-[var(--space-2)]">
-      <p className="text-meta text-text">{messages.hero.next}</p>
+    <div className="space-y-2">
+      <p className="text-meta font-bold text-text">{messages.hero.next}</p>
       <button
         type="button"
         onClick={onSelectNext}
         aria-label={`${localizedArticle.title} — ${formatMessage(messages.hero.nextStoryAria, { title: localizedArticle.title })}`}
-        className="btn-press group flex min-h-11 w-full max-w-[420px] items-center gap-[var(--space-3)] rounded-[var(--radius-card)] border border-border bg-surface-glass p-[var(--space-3)] text-left shadow-glass backdrop-blur-glass transition-[transform,box-shadow,background-color,border-color] duration-200 ease-[var(--ease-out)] hover:-translate-y-[3px] hover:border-border-strong hover:bg-surface-glass-strong motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+        className="group flex min-h-11 w-full max-w-[430px] items-center gap-3.5 rounded-[18px] border border-[var(--site-card-glass-border)] bg-[var(--site-card-glass)] p-3 text-left shadow-[var(--site-card-glass-shadow)] backdrop-blur-md transition-[background-color,border-color,box-shadow] duration-200 ease-[var(--ease-out)] hover:border-[var(--site-card-glass-border-hover)] hover:bg-[var(--site-card-glass-hover)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none sm:rounded-[20px]"
       >
-        <span className="relative aspect-video w-[104px] shrink-0 overflow-hidden rounded-[var(--radius-thumb)] bg-surface">
+        <span className="relative aspect-[16/10] w-[108px] shrink-0 overflow-hidden rounded-[12px] bg-bg-elevated">
           <SafeImage
             src={nextArticle.thumbnail.src}
             alt={nextArticle.thumbnail.alt}
             fill
             placeholder={nextArticle.thumbnail.blurDataURL ? "blur" : undefined}
             blurDataURL={nextArticle.thumbnail.blurDataURL}
-            sizes="104px"
-            className="object-cover transition-transform duration-300 ease-[var(--ease-out)] group-hover:scale-[1.06] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+            sizes="108px"
+            className="object-cover"
             style={{ objectPosition: `${x}% ${y}%` }}
           />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block py-[0.06em] font-heading text-sm leading-[1.35] font-bold text-text">
+          <span className="line-clamp-2 block py-[0.04em] font-heading text-sm leading-[1.32] font-bold text-[var(--heading)] transition-colors duration-200 group-hover:text-brand-red">
             {localizedArticle.title}
           </span>
           <span className="text-meta mt-1.5 block text-muted">

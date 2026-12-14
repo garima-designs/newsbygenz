@@ -82,12 +82,7 @@ export function useLiveSearchSuggestions(query: string, active: boolean, debounc
 
     const matched: MatchingCategoryItem[] = [];
     for (const cat of pool) {
-      const displayLabel = resolveCategoryDisplayName(
-        cat.slug,
-        locale,
-        pool,
-        messages.categories
-      );
+      const displayLabel = resolveCategoryDisplayName(cat.slug, locale, pool, messages.categories);
       const candidates = [cat.label, cat.labelHi ?? "", cat.slug, displayLabel]
         .join(" ")
         .toLowerCase();

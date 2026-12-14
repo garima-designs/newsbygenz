@@ -74,10 +74,18 @@ export default function SearchPage({ searchParams }: SearchPageProps) {
   return (
     <Suspense
       fallback={
-        <Container className="py-12">
-          <div className="mx-auto max-w-5xl space-y-6">
-            <div className="h-10 w-64 animate-pulse rounded-thumb bg-surface-glass" />
-            <div className="h-12 w-full animate-pulse rounded-pill bg-surface-glass" />
+        <Container className="pt-6 pb-16 md:pt-8">
+          <div className="space-y-6">
+            <div className="skeleton-shimmer h-10 w-64 rounded-thumb" />
+            <div className="skeleton-shimmer h-12 w-full rounded-pill" />
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {[1, 2, 3, 4].map((slot) => (
+                <div
+                  key={slot}
+                  className="skeleton-shimmer h-80 rounded-card border border-border"
+                />
+              ))}
+            </div>
           </div>
         </Container>
       }

@@ -1,0 +1,110 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { PageIntroHeader } from "@/components/layout/PageIntroHeader";
+import { Container } from "@/components/ui/Container";
+import { getPillClassName } from "@/components/ui/Pill";
+import { VideoCard } from "@/features/originals/VideoCard";
+import { resolvePublicOriginalsCatalog } from "@/features/originals/originals.catalog";
+import { getMessages } from "@/i18n/messages";
+import { getRequestLocale } from "@/i18n/server";
+import { SITE_CONFIG } from "@/lib/site.config";
+import { getCachedOriginals, getCachedSiteSettings } from "@/services/cachedContent";
+
+const enMessages = getMessages("en");
+
+export const metadata: Metadata = {
+  title: enMessages.originals.metaTitle,
+  description: enMessages.originals.metaDescription,
+  alternates: {
+    canonical: `${SITE_CONFIG.url}/originals`,
+    languages: {
+      "en-IN": `${SITE_CONFIG.url}/originals`,
+      "hi-IN": `${SITE_CONFIG.url}/originals?lang=hi`,
+      "x-default": `${SITE_CONFIG.url}/originals`,
+    },
+  },
+};
+
+async function OriginalsArchiveBody() {
+  const [locale, dbVideos, settings] = await Promise.all([
+    getRequestLocale(),
+    getCachedOriginals(),
+    getCachedSiteSettings(),
+  ]);
+  const messages = getMessages(locale);
+  const catalog = resolvePublicOriginalsCatalog(dbVideos);
+  const youtubeChannelUrl = settings.socialLinks.youtube?.trim() || "";
+  const validYoutubeChannelUrl = /^https?:\/\//i.test(youtubeChannelUrl) ? youtubeChannelUrl : "";
+
+  return (
+    <div className="bg-bg pt-6 pb-16 text-text md:pt-8">
+      <Container>
+        <PageIntroHeader
+          breadcrumbs={[{ label: messages.originals.breadcrumb }]}
+          title={messages.originals.heading}
+          description={messages.originals.subheading}
+          isHindi={locale === "hi"}
+          metaRight={
+            validYoutubeChannelUrl ? (
+              <a
+                href={validYoutubeChannelUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={getPillClassName(
+                  "red",
+                  "md",
+                  "btn-shine h-11 min-h-11 gap-2 px-5 font-bold"
+                )}
+              >
+                <span>{messages.actions.watchOnYoutube} ↗</span>
+              </a>
+            ) : (
+              <span className="inline-flex h-10 shrink-0 items-center rounded-pill border border-border bg-surface px-4 font-heading text-xs font-semibold text-muted">
+                {messages.originals.channelComingSoon}
+              </span>
+            )
+          }
+        />
+
+        {!catalog.hasPublishedYoutube && (
+          <div className="mt-6 rounded-[18px] border border-border bg-surface px-5 py-4 text-sm text-[var(--text-secondary)] shadow-card">
+            <span className="mr-2 inline-flex rounded-pill bg-pill-red-bg px-2.5 py-0.5 font-heading text-[11px] font-bold text-pill-red-text uppercase">
+              {messages.actions.previewBadge}
+            </span>
+            <span>{messages.originals.previewNotice}</span>
+          </div>
+        )}
+
+        <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {catalog.videos.map((video) => (
+            <VideoCard key={video.id} video={video} />
+          ))}
+        </div>
+      </Container>
+    </div>
+  );
+}
+
+export default function OriginalsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="bg-bg pt-6 pb-16 text-text md:pt-8">
+          <Container>
+            <div className="skeleton-shimmer h-10 w-56 rounded-pill" />
+            <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {Array.from({ length: 3 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="skeleton-shimmer aspect-[3/2] rounded-[var(--radius-showcase)] border border-border"
+                />
+              ))}
+            </div>
+          </Container>
+        </div>
+      }
+    >
+      <OriginalsArchiveBody />
+    </Suspense>
+  );
+}

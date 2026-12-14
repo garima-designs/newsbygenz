@@ -7,7 +7,9 @@ import { HeroSection } from "@/features/hero/HeroSection";
 import { HeroSkeleton } from "@/features/hero/HeroSkeleton";
 import { buildHomeSectionsSequence, type DynamicHomeSection } from "@/features/home/homeSections";
 import { OriginalsSection } from "@/features/originals/OriginalsSection";
+import { resolvePublicOriginals } from "@/features/originals/originals.catalog";
 import { ShowsSection } from "@/features/shows/ShowsSection";
+import { resolvePublicShows } from "@/features/shows/shows.catalog";
 import { getRequestLocale } from "@/i18n/server";
 import { SITE_CONFIG } from "@/lib/site.config";
 import {
@@ -82,8 +84,7 @@ function renderSection(section: DynamicHomeSection) {
 
 async function HeroBandWithTicker() {
   const config = await getCachedHomepageConfig();
-  const isHeroVisible =
-    config.sections.find((s) => s.id === "hero")?.visible !== false;
+  const isHeroVisible = config.sections.find((s) => s.id === "hero")?.visible !== false;
 
   return (
     <>
@@ -123,9 +124,9 @@ async function BelowFoldHomeContent() {
     activeCategories,
     categoryArticlesBySlug,
     sectionOverrides: config.sections,
-    shows,
+    shows: resolvePublicShows(shows),
     latestArticles,
-    videos,
+    videos: resolvePublicOriginals(videos),
   }).filter((section) => section.type !== "hero");
 
   return <>{visibleSections.map((section) => renderSection(section))}</>;

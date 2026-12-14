@@ -81,13 +81,6 @@ export const HOME_SECTIONS: readonly HomeSectionConfig[] = [
     tone: "base",
   },
   {
-    id: "originals",
-    type: "originals",
-    title: "Originals",
-    subtitle: "In-depth videos, explainers and stories from the Khabar By GenZ team.",
-    tone: "elevated",
-  },
-  {
     id: "private-patrachaar",
     type: "category",
     category: "private-patrachaar",
@@ -96,6 +89,13 @@ export const HOME_SECTIONS: readonly HomeSectionConfig[] = [
     pillVariant: "red-white",
     limit: 6,
     viewAllHref: "/private-patrachaar",
+    tone: "elevated",
+  },
+  {
+    id: "originals",
+    type: "originals",
+    title: "Originals",
+    subtitle: "In-depth videos, explainers and stories from the Khabar By GenZ team.",
     tone: "base",
   },
   {

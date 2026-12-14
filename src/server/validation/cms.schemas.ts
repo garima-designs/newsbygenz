@@ -104,7 +104,9 @@ const articleCoreFields = {
     .string()
     .trim()
     .regex(slugPattern, "Slug must contain lowercase letters, numbers, and hyphens.")
-    .max(110),
+    .max(110)
+    .optional()
+    .or(z.literal("")),
   excerpt: z.string().trim().max(1000).optional().or(z.literal("")),
   excerptHi: z.string().trim().max(1200).optional().or(z.literal("")),
   body: z.string().optional().or(z.literal("")),
@@ -130,7 +132,7 @@ const articleCoreFields = {
   allowComments: z.boolean().default(true).optional(),
   relatedArticleIds: z.array(z.string().trim().min(1)).max(8).default([]).optional(),
   heroImage: z.object({
-    src: z.string().trim().min(1, "Hero image URL is required."),
+    src: z.string().trim().optional().default(""),
     alt: z.string().trim().max(200).optional().default(""),
     caption: z.string().trim().max(240).optional().or(z.literal("")),
     credit: z.string().trim().max(160).optional().or(z.literal("")),
@@ -190,6 +192,16 @@ export const cmsArticleInputSchema = z
         code: z.ZodIssueCode.custom,
         path: ["title"],
         message: "Provide headline and body in English, Hindi, or both languages before saving.",
+      });
+    }
+    if (
+      (data.status === "published" || data.status === "scheduled") &&
+      !(data.heroImage?.src ?? "").trim()
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["heroImage", "src"],
+        message: "Hero image URL is required before publishing or scheduling.",
       });
     }
   });

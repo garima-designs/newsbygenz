@@ -53,66 +53,43 @@ export function AuthorArchiveView({
   );
 
   return (
-    <div className="bg-bg pb-16 text-text">
-      <Container as="section" className="pt-8 md:pt-10">
+    <div className="bg-bg pt-6 pb-16 text-text md:pt-8">
+      <Container as="section">
         <Breadcrumbs items={[{ label: displayAuthor.name }]} />
 
-        <div className="mt-5 flex flex-wrap items-center gap-6 rounded-card border border-border bg-surface p-6 shadow-card md:p-8 dark:bg-surface-glass dark:shadow-glass">
+        {/* Minimal Author Identity (Strictly Name + "Khabar By GenZ" only) */}
+        <header className="mt-5 flex flex-wrap items-center gap-5 border-b border-[var(--divider)] pb-7">
           <AuthorAvatar
             src={author.avatar}
             name={displayAuthor.name}
             size="xl"
-            className="border-2 border-brand-blue"
+            className="border-2 border-border-strong"
           />
 
-          <div className="min-w-0 flex-1 space-y-2">
-            <h1 className="font-display text-[32px] leading-tight text-text sm:text-[42px]">
+          <div className="min-w-0 flex-1">
+            <h1 className="font-display text-[32px] leading-tight text-[var(--heading)] sm:text-[42px]">
               {displayAuthor.name}
             </h1>
-            <p className="max-w-2xl text-sm leading-relaxed text-muted">{displayAuthor.bio}</p>
-            <p className="text-xs font-semibold text-muted">
-              {displayedTotal}{" "}
-              {locale === "hi"
-                ? "प्रकाशित लेख"
-                : displayedTotal === 1
-                  ? "published story"
-                  : "published stories"}
-            </p>
-            {(author.socials?.x || author.socials?.instagram || author.socials?.linkedin) && (
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                {author.socials?.x && (
-                  <a
-                    href={author.socials.x}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="rounded-pill border border-border bg-bg px-3 py-1 text-xs font-semibold text-text transition-colors hover:border-brand-blue hover:text-brand-blue"
-                  >
-                    X / Twitter
-                  </a>
-                )}
-                {author.socials?.instagram && (
-                  <a
-                    href={author.socials.instagram}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="rounded-pill border border-border bg-bg px-3 py-1 text-xs font-semibold text-text transition-colors hover:border-brand-blue hover:text-brand-blue"
-                  >
-                    Instagram
-                  </a>
-                )}
-                {author.socials?.linkedin && (
-                  <a
-                    href={author.socials.linkedin}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="rounded-pill border border-border bg-bg px-3 py-1 text-xs font-semibold text-text transition-colors hover:border-brand-blue hover:text-brand-blue"
-                  >
-                    LinkedIn
-                  </a>
-                )}
-              </div>
-            )}
+            <p className="mt-1 font-heading text-sm font-bold text-brand-red">Khabar By GenZ</p>
           </div>
+        </header>
+
+        {/* Published Stories Collection Heading + Real Count */}
+        <div className="mt-8 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 className="text-section-title text-[var(--heading)]">
+              {locale === "hi" ? "प्रकाशित खबरें" : "Published Stories"}
+            </h2>
+            <span aria-hidden="true" className="mt-1.5 block h-1 w-14 rounded-full bg-brand-red" />
+          </div>
+          <span className="inline-flex items-center rounded-pill border border-border bg-surface px-3.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)]">
+            {displayedTotal}{" "}
+            {locale === "hi"
+              ? "प्रकाशित लेख"
+              : displayedTotal === 1
+                ? "published story"
+                : "published stories"}
+          </span>
         </div>
 
         <ArchiveListingBlock
@@ -120,9 +97,9 @@ export function AuthorArchiveView({
           total={displayedTotal}
           initialPage={page}
           initialSort={sort}
-          showFeaturedFirst={page === 1}
+          showFeaturedFirst={false}
           fetchQuery={{ author: author.slug }}
-          badgeMode="tag"
+          badgeMode="category"
           emptyState={emptyState}
         />
       </Container>

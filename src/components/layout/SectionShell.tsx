@@ -54,7 +54,7 @@ export function SectionShell({
       id={id}
       aria-labelledby={resolvedHeadingId}
       className={cn(
-        "scroll-mt-[var(--header-height)] overflow-x-clip py-10 md:py-[var(--space-16)]",
+        "scroll-mt-[var(--header-height)] overflow-x-clip py-8 md:py-12 lg:py-[var(--space-16)]",
         belowFold && "below-fold-section",
         VARIANT_CLASSES[variant],
         className

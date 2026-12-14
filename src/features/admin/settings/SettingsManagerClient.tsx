@@ -790,7 +790,8 @@ export function SettingsManagerClient({
             {initialTranslationStatus && !initialTranslationStatus.configured && (
               <p className="rounded-xl border border-brand-yellow/40 bg-brand-yellow/10 px-3 py-2 text-xs text-text">
                 Auto-translation is disabled ({initialTranslationStatus.reason || "disabled"}).{" "}
-                {initialTranslationStatus.setupHint || "Configure TRANSLATE_PROVIDER on the server."}
+                {initialTranslationStatus.setupHint ||
+                  "Configure TRANSLATE_PROVIDER on the server."}
               </p>
             )}
 

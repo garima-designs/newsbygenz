@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   clampCarouselIndex,
   computeCarouselState,
-  computeScrollTargetLeft,
+  computeReachableScrollStops,
+  findClosestStopIndex,
   type CarouselState,
 } from "./carousel.utils";
 
@@ -31,6 +32,8 @@ export function useCarousel({ itemCount }: UseCarouselOptions) {
     canScrollPrev: false,
     canScrollNext: itemCount > 1,
   });
+  const [scrollStops, setScrollStops] = useState<number[]>([0]);
+  const [activeStopIndex, setActiveStopIndex] = useState(0);
 
   const getItemOffsets = useCallback((): number[] => {
     const track = trackRef.current;
@@ -48,12 +51,15 @@ export function useCarousel({ itemCount }: UseCarouselOptions) {
     if (!track) return;
 
     const offsets = getItemOffsets();
+    const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
     const nextState = computeCarouselState({
       scrollLeft: track.scrollLeft,
       scrollWidth: track.scrollWidth,
       clientWidth: track.clientWidth,
       itemOffsets: offsets,
     });
+    const nextStops = computeReachableScrollStops(offsets, maxScroll);
+    const nextStopIdx = findClosestStopIndex(track.scrollLeft, nextStops);
 
     setState((prev) =>
       prev.activeIndex === nextState.activeIndex &&
@@ -62,6 +68,12 @@ export function useCarousel({ itemCount }: UseCarouselOptions) {
         ? prev
         : nextState
     );
+    setScrollStops((prev) =>
+      prev.length === nextStops.length && prev.every((v, idx) => v === nextStops[idx])
+        ? prev
+        : nextStops
+    );
+    setActiveStopIndex((prev) => (prev === nextStopIdx ? prev : nextStopIdx));
   }, [getItemOffsets]);
 
   useEffect(() => {
@@ -84,17 +96,15 @@ export function useCarousel({ itemCount }: UseCarouselOptions) {
   }, [syncFromDom, itemCount]);
 
   const scrollToIndex = useCallback(
-    (index: number) => {
+    (stopIndex: number) => {
       const track = trackRef.current;
       if (!track || itemCount === 0) return;
 
       const offsets = getItemOffsets();
       const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
-      const targetLeft = computeScrollTargetLeft(
-        clampCarouselIndex(index, itemCount),
-        offsets,
-        maxScroll
-      );
+      const stops = computeReachableScrollStops(offsets, maxScroll);
+      const safeStop = clampCarouselIndex(stopIndex, stops.length);
+      const targetLeft = stops[safeStop] ?? 0;
 
       const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       track.scrollTo({
@@ -172,6 +182,8 @@ export function useCarousel({ itemCount }: UseCarouselOptions) {
   return {
     trackRef,
     activeIndex: state.activeIndex,
+    activeStopIndex,
+    stopCount: scrollStops.length,
     canScrollPrev: state.canScrollPrev,
     canScrollNext: state.canScrollNext,
     hasOverflow,

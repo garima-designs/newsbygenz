@@ -58,7 +58,7 @@ export function ProfilePhotoUploader({
     onError?.(msg);
   }
 
-  function validateAndPrepareFile(file: File | undefined | null) {
+  async function validateAndPrepareFile(file: File | undefined | null) {
     if (!file) return;
     setErrorMsg("");
 
@@ -74,6 +74,48 @@ export function ProfilePhotoUploader({
     if (file.size > MAX_RAW_UPLOAD_BYTES) {
       reportError("Profile photo exceeds the 40 MB raw upload limit.");
       return;
+    }
+
+    // Prefer createImageBitmap (EXIF orientation aware) and normalize unreadable browser previews directly through server Sharp if under 8 MB
+    if (typeof createImageBitmap === "function") {
+      try {
+        const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+        const canvas = document.createElement("canvas");
+        const maxSide = 1200;
+        const scale = Math.min(1, maxSide / Math.max(bitmap.width || 1, bitmap.height || 1));
+        const w = Math.max(1, Math.round(bitmap.width * scale));
+        const h = Math.max(1, Math.round(bitmap.height * scale));
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          ctx.drawImage(bitmap, 0, 0, w, h);
+          bitmap.close();
+          const previewBlob = await new Promise<Blob | null>((resolve) =>
+            canvas.toBlob(resolve, resolvedMime === "image/png" ? "image/png" : "image/webp", 0.9)
+          );
+          if (previewBlob) {
+            const objectUrl = URL.createObjectURL(previewBlob);
+            if (pending?.objectUrl) URL.revokeObjectURL(pending.objectUrl);
+            setErrorMsg("");
+            setZoom(1);
+            setOffsetX(50);
+            setOffsetY(50);
+            setPending({
+              objectUrl,
+              filename: file.name,
+              mime: previewBlob.type || resolvedMime,
+              naturalWidth: w,
+              naturalHeight: h,
+            });
+            return;
+          }
+        } else {
+          bitmap.close();
+        }
+      } catch {
+        // Fallback to direct <img> preview or direct upload if browser cannot decode natively
+      }
     }
 
     const objectUrl = URL.createObjectURL(file);
@@ -92,9 +134,37 @@ export function ProfilePhotoUploader({
         naturalHeight: img.naturalHeight || 400,
       });
     };
-    img.onerror = () => {
+    img.onerror = async () => {
       URL.revokeObjectURL(objectUrl);
-      reportError("Could not read image dimensions. Choose another photo.");
+      // Fallback: let the server Sharp pipeline optimize and store formats the browser preview could not decode
+      setUploading(true);
+      setUploadStage("uploading");
+      setProgress(15);
+      try {
+        const uploaded = await uploadImageFileWithProgress(
+          file,
+          `${name || "Author"} profile photo`,
+          (pct) => setProgress(pct),
+          {
+            kind: "avatar",
+            filename: file.name,
+            onStage: (stage) => setUploadStage(stage),
+          }
+        );
+        setErrorMsg("");
+        onChange(uploaded.url);
+        onSuccess?.("Profile photo uploaded.");
+      } catch (err) {
+        reportError(
+          err instanceof Error
+            ? err.message
+            : "Could not read image dimensions. Choose a JPG, PNG, or WebP photo."
+        );
+      } finally {
+        setUploading(false);
+        setUploadStage(null);
+        setProgress(0);
+      }
     };
     img.src = objectUrl;
   }
@@ -169,14 +239,14 @@ export function ProfilePhotoUploader({
   }
 
   function handleInputChange(e: ChangeEvent<HTMLInputElement>) {
-    validateAndPrepareFile(e.target.files?.[0]);
+    void validateAndPrepareFile(e.target.files?.[0]);
     e.target.value = "";
   }
 
   function handleDrop(e: DragEvent<HTMLDivElement>) {
     e.preventDefault();
     setDragging(false);
-    validateAndPrepareFile(e.dataTransfer.files?.[0]);
+    void validateAndPrepareFile(e.dataTransfer.files?.[0]);
   }
 
   const hasPhoto = isCustomAvatarUrl(value);

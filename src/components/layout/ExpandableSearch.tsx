@@ -153,15 +153,15 @@ export function ExpandableSearch({ onExpandedChange }: ExpandableSearchProps) {
     }
   }
 
-  const showDropdown =
-    expanded &&
-    dropdownOpen &&
-    (hasQuery || recentSearches.length > 0);
+  const showDropdown = expanded && dropdownOpen && (hasQuery || recentSearches.length > 0);
 
   const activeOptionId = activeIndex >= 0 ? `${listboxId}-opt-${activeIndex}` : undefined;
 
   return (
-    <div ref={containerRef} className="relative h-11 w-11 shrink-0 xl:w-[210px]">
+    <div
+      ref={containerRef}
+      className="relative h-11 w-11 shrink-0 min-[1400px]:w-[210px] xl:w-[168px]"
+    >
       <form
         role="search"
         onSubmit={handleSubmit}
@@ -169,15 +169,15 @@ export function ExpandableSearch({ onExpandedChange }: ExpandableSearchProps) {
           "absolute top-0 right-0 z-30 transition-[box-shadow,transform,opacity] duration-200 ease-out motion-reduce:transition-none",
           expanded
             ? "w-[min(390px,calc(100vw-280px))] xl:w-[min(430px,calc(100vw-340px))]"
-            : "w-11 xl:w-[210px]"
+            : "w-11 shrink-0 min-[1400px]:w-[196px] xl:w-[158px]"
         )}
       >
         <div
           className={cn(
-            "relative flex h-11 w-full items-center overflow-hidden rounded-[var(--radius-control)] border bg-surface-glass shadow-card transition-colors motion-reduce:transition-none",
+            "relative flex h-11 w-full items-center overflow-hidden rounded-pill border bg-[var(--site-control-glass)] shadow-card backdrop-blur-md transition-colors duration-200 motion-reduce:transition-none",
             expanded
-              ? "border-border-strong bg-surface-glass-strong shadow-glass"
-              : "border-border hover:border-border-strong"
+              ? "border-border-strong bg-[var(--site-card-glass-hover)] shadow-glass"
+              : "border-border hover:border-border-strong hover:bg-[var(--site-control-glass-hover)]"
           )}
         >
           {/* Tablet collapsed icon button trigger */}

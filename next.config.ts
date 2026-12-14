@@ -20,6 +20,7 @@ const nextConfig: NextConfig = {
       { pathname: "/brand/**", search: "" },
       { pathname: "/about/**", search: "" },
       { pathname: "/uploads/**", search: "" },
+      { pathname: "/images/**", search: "" },
     ],
     remotePatterns: [
       { protocol: "https", hostname: "**.public.blob.vercel-storage.com" },

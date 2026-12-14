@@ -15,10 +15,7 @@ export function Container({
 }: ContainerProps) {
   return (
     <Component
-      className={cn(
-        "mx-auto w-full max-w-[1920px] px-[clamp(16px,4vw,72px)]",
-        className
-      )}
+      className={cn("mx-auto w-full max-w-[1920px] px-[clamp(16px,4vw,72px)]", className)}
       {...props}
     >
       {children}

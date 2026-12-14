@@ -29,7 +29,7 @@ export function Breadcrumbs({
   return (
     <div
       className={cn(
-        "mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3.5 text-sm",
+        "mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--divider)] pb-3 text-sm",
         className
       )}
     >

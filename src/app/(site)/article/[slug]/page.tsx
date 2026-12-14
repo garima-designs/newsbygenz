@@ -122,19 +122,29 @@ export async function generateMetadata({
 
 function ArticleSkeleton() {
   return (
-    <Container as="section" aria-label="Loading article" className="max-w-[1220px] py-10">
+    <Container as="section" aria-label="Loading article" className="pt-6 pb-16 md:pt-8">
       <div className="space-y-5">
-        <div className="skeleton-shimmer h-5 w-48 rounded-pill bg-surface" />
-        <div className="skeleton-shimmer h-12 w-5/6 rounded-thumb bg-surface" />
-        <div className="skeleton-shimmer h-6 w-2/3 rounded-thumb bg-surface" />
-        <div className="skeleton-shimmer aspect-video w-full rounded-card-sm bg-bg-elevated" />
-        <div className="grid gap-8 pt-4 lg:grid-cols-12">
-          <div className="space-y-3 lg:col-span-8">
-            <div className="skeleton-shimmer h-4 w-full rounded-pill bg-surface" />
-            <div className="skeleton-shimmer h-4 w-11/12 rounded-pill bg-surface" />
-            <div className="skeleton-shimmer h-4 w-4/5 rounded-pill bg-surface" />
+        <div className="skeleton-shimmer h-5 w-52 rounded-pill" />
+        <div className="flex gap-2">
+          <div className="skeleton-shimmer h-6 w-28 rounded-pill" />
+          <div className="skeleton-shimmer h-6 w-24 rounded-pill" />
+        </div>
+        <div className="skeleton-shimmer h-14 w-full rounded-thumb" />
+        <div className="skeleton-shimmer h-14 w-4/5 rounded-thumb" />
+        <div className="skeleton-shimmer h-6 w-2/3 rounded-thumb" />
+        <div className="skeleton-shimmer h-14 w-full rounded-xl" />
+        <div className="skeleton-shimmer aspect-video max-h-[60svh] w-full rounded-[var(--radius-showcase)] border border-border" />
+        <div className="grid gap-8 pt-4 lg:grid-cols-[minmax(0,1fr)_330px] xl:grid-cols-[56px_minmax(0,1fr)_350px]">
+          <div className="hidden xl:block">
+            <div className="skeleton-shimmer h-64 w-12 rounded-2xl" />
           </div>
-          <div className="skeleton-shimmer h-64 rounded-2xl bg-surface lg:col-span-4" />
+          <div className="mx-auto w-full max-w-[720px] space-y-3">
+            <div className="skeleton-shimmer h-4 w-full rounded-pill" />
+            <div className="skeleton-shimmer h-4 w-11/12 rounded-pill" />
+            <div className="skeleton-shimmer h-4 w-4/5 rounded-pill" />
+            <div className="skeleton-shimmer h-4 w-full rounded-pill" />
+          </div>
+          <div className="skeleton-shimmer h-80 rounded-2xl border border-border" />
         </div>
       </div>
     </Container>

@@ -22,8 +22,8 @@ export async function generateMetadata({ params }: AuthorPageProps): Promise<Met
   }
 
   return {
-    title: `${data.author.name} — Author`,
-    description: data.author.bio,
+    title: `${data.author.name} — Khabar By GenZ`,
+    description: `Published stories by ${data.author.name} on Khabar By GenZ.`,
   };
 }
 
@@ -59,8 +59,19 @@ export default function AuthorPage({ params, searchParams }: AuthorPageProps) {
   return (
     <Suspense
       fallback={
-        <Container className="py-12">
-          <div className="skeleton-shimmer h-40 rounded-card bg-surface" />
+        <Container className="pt-6 pb-16 md:pt-8">
+          <div className="flex items-center gap-5 border-b border-[var(--divider)] pb-7">
+            <div className="skeleton-shimmer h-20 w-20 rounded-full" />
+            <div className="space-y-2.5">
+              <div className="skeleton-shimmer h-9 w-52 rounded-thumb" />
+              <div className="skeleton-shimmer h-4 w-32 rounded-pill" />
+            </div>
+          </div>
+          <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {[1, 2, 3, 4].map((slot) => (
+              <div key={slot} className="skeleton-shimmer h-80 rounded-card border border-border" />
+            ))}
+          </div>
         </Container>
       }
     >

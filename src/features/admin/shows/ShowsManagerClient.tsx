@@ -1,14 +1,15 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Edit3, Film, Plus, Trash2, Video as VideoIcon, X } from "lucide-react";
+import { Edit3, Film, Plus, Trash2, Upload, Video as VideoIcon, X } from "lucide-react";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { slugify } from "@/lib/editorial";
 import { cn } from "@/lib/utils";
 import { buildYouTubeThumbnailUrl, extractYouTubeVideoId } from "@/lib/youtube";
 import type { ShowGradientToken } from "@/types";
 import { useAdminFeedback } from "../components/AdminToast";
+import { uploadImageFileWithProgress } from "../editor/uploadMedia";
 
 interface ShowRow {
   id: string;
@@ -88,6 +89,32 @@ export function ShowsManagerClient({
   const [vShowOnHomepage, setVShowOnHomepage] = useState(true);
 
   const [saving, setSaving] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState<"show" | "video" | null>(null);
+
+  async function handleAssetUpload(target: "show" | "video", e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setUploadingImage(target);
+    try {
+      const asset = await uploadImageFileWithProgress(
+        file,
+        target === "show" ? sTitle || "Show cover" : vTitle || "Original video thumbnail",
+        undefined,
+        { kind: "cover" }
+      );
+      if (target === "show") {
+        setSCover(asset.url);
+      } else {
+        setVThumb(asset.url);
+      }
+      notify("Image uploaded and attached cleanly.", "success");
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Image upload failed.", "error");
+    } finally {
+      setUploadingImage(null);
+    }
+  }
 
   async function reloadShows() {
     const res = await fetch("/api/admin/shows");
@@ -556,17 +583,29 @@ export function ShowsManagerClient({
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="sm:col-span-2">
                 <label className="mb-1 block text-xs font-semibold text-text">
-                  Cover Image URL{" "}
+                  Cover Image{" "}
                   <span className="font-normal text-muted">
-                    (optional; gradient used when blank)
+                    (upload or paste URL; gradient used when blank)
                   </span>
                 </label>
-                <input
-                  value={sCover}
-                  onChange={(e) => setSCover(e.target.value)}
-                  placeholder="https://... or /uploads/..."
-                  className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text"
-                />
+                <div className="flex gap-2">
+                  <input
+                    value={sCover}
+                    onChange={(e) => setSCover(e.target.value)}
+                    placeholder="https://... or upload an image"
+                    className="min-w-0 flex-1 rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text"
+                  />
+                  <label className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs font-semibold text-text hover:border-brand-blue">
+                    <Upload className="h-3.5 w-3.5 text-brand-blue" />
+                    <span>{uploadingImage === "show" ? "Uploading..." : "Upload"}</span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/avif,image/gif,image/heic,image/heif,.heic,.heif"
+                      onChange={(e) => void handleAssetUpload("show", e)}
+                      className="sr-only"
+                    />
+                  </label>
+                </div>
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-text">Order</label>
@@ -748,14 +787,26 @@ export function ShowsManagerClient({
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-text">
-                Thumbnail URL (auto-filled from YouTube ID if blank)
+                Thumbnail (auto-filled from YouTube ID if blank, or upload custom)
               </label>
-              <input
-                value={vThumb}
-                onChange={(e) => setVThumb(e.target.value)}
-                placeholder="https://i.ytimg.com/vi/.../hqdefault.jpg"
-                className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text"
-              />
+              <div className="flex gap-2">
+                <input
+                  value={vThumb}
+                  onChange={(e) => setVThumb(e.target.value)}
+                  placeholder="https://i.ytimg.com/vi/.../hqdefault.jpg"
+                  className="min-w-0 flex-1 rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text"
+                />
+                <label className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs font-semibold text-text hover:border-brand-blue">
+                  <Upload className="h-3.5 w-3.5 text-brand-blue" />
+                  <span>{uploadingImage === "video" ? "Uploading..." : "Upload"}</span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/avif,image/gif,image/heic,image/heif,.heic,.heif"
+                    onChange={(e) => void handleAssetUpload("video", e)}
+                    className="sr-only"
+                  />
+                </label>
+              </div>
               {(vThumb.trim() || extractYouTubeVideoId(vYoutube)) && (
                 <div className="relative mt-2 aspect-video w-40 overflow-hidden rounded-xl border border-border bg-surface">
                   <SafeImage

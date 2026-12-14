@@ -40,15 +40,15 @@ function makeArticle(id: string, category: Article["category"] = "politiq"): Art
   };
 }
 
-describe("Phase B: Homepage Order, ArticleSection grids, Shows 9:14, Originals maxres", () => {
-  it("places Hero, Latest News, first 2 categories, Shows, Originals, then remaining categories by default", () => {
+describe("Phase B: Homepage Order, ArticleSection grids, Shows 4:7, Originals maxres", () => {
+  it("places Hero, Shows, Latest News, PolitiQ, Social Samaaj, Originals, then remaining categories by default", () => {
     const categories = CATEGORIES.map((c, idx) => ({ ...c, order: idx + 1 }));
     const result = buildHomeSectionsSequence({
       activeCategories: categories,
       categoryArticlesBySlug: {
         politiq: [makeArticle("p1", "politiq")],
         "social-samaaj": [makeArticle("s1", "social-samaaj")],
-        "private-patrachaar": [],
+        "private-patrachaar": [makeArticle("pr1", "private-patrachaar")],
         "desi-archive": [makeArticle("d1", "desi-archive")],
       },
       sectionOverrides: [],
@@ -77,16 +77,17 @@ describe("Phase B: Homepage Order, ArticleSection grids, Shows 9:14, Originals m
 
     expect(result.map((s) => s.id)).toEqual([
       "hero",
+      "shows",
       "latest",
       "politiq",
       "social-samaaj",
-      "shows",
       "originals",
+      "private-patrachaar",
       "desi-archive",
     ]);
   });
 
-  it("switches ArticleSection cleanly between N=1 spotlight, N=2/3/4 grids, and N>=5 carousel", () => {
+  it("renders uniform kbg-carousel-track article cards across 1, 2, 3, 4, and 5+ items without stretching sparse rails", () => {
     const categories = CATEGORIES.map((c, idx) => ({ ...c, order: idx + 1 }));
     const renderCount = (count: number) =>
       renderToStaticMarkup(
@@ -106,14 +107,14 @@ describe("Phase B: Homepage Order, ArticleSection grids, Shows 9:14, Originals m
         })
       );
 
-    expect(renderCount(1)).toContain("md:w-[55%]");
-    expect(renderCount(2)).toContain("sm:grid-cols-2");
-    expect(renderCount(3)).toContain("lg:grid-cols-3");
-    expect(renderCount(4)).toContain("lg:grid-cols-4");
-    expect(renderCount(5)).toContain("kbg-carousel-track");
+    for (const n of [1, 2, 3, 4, 5]) {
+      const html = renderCount(n);
+      expect(html).toContain("kbg-carousel-track");
+      expect(html).not.toContain("md:w-[55%]");
+    }
   });
 
-  it("renders ShowCard at 9:14 with pure gradient when coverImage is blank and links when set", () => {
+  it("renders ShowCard at 4:7 with pure gradient when coverImage is blank and links when set", () => {
     const show: Show = {
       id: "sh1",
       slug: "pulse-check",
@@ -131,7 +132,7 @@ describe("Phase B: Homepage Order, ArticleSection grids, Shows 9:14, Originals m
       })
     );
 
-    expect(html).toContain("aspect-[9/14]");
+    expect(html).toContain("aspect-[4/7]");
     expect(html).toContain("var(--show-gradient-purple)");
     expect(html).not.toContain("<img");
     expect(html).toContain('href="/politiq"');

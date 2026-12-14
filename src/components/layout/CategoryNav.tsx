@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
 import { Container } from "@/components/ui/Container";
 import { HomeIcon } from "@/components/ui/HomeIcon";
@@ -12,10 +12,9 @@ import { getPrimaryNavItems, isNavItemActive, triggerHomeReset } from "@/lib/nav
 import { cn } from "@/lib/utils";
 import type { CategorySlug } from "@/types";
 
-interface NavIndicatorState {
+interface PillIndicatorState {
   ready: boolean;
   x: number;
-  top: number;
   width: number;
 }
 
@@ -25,11 +24,11 @@ export function CategoryNav() {
   const { locale } = useLocale();
   const messages = useMessages();
   const { settings, navCategories, activeArticleCategory } = useSiteSettings();
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const [indicator, setIndicator] = useState<NavIndicatorState>({
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [fitsViewport, setFitsViewport] = useState(true);
+  const [indicator, setIndicator] = useState<PillIndicatorState>({
     ready: false,
     x: 0,
-    top: 40,
     width: 0,
   });
 
@@ -60,156 +59,124 @@ export function CategoryNav() {
     }));
 
   const navItems = [...baseNavItems, ...extraCustomItems];
-  const distributeEvenly = navItems.length <= 8;
   const navKey = navItems.map((n) => `${n.id}:${n.label}`).join("|");
   const activeIndex = navItems.findIndex((item) =>
     isNavItemActive(pathname, item.href, activeArticleCategory)
   );
-  const [fadeEdges, setFadeEdges] = useState<{ left: boolean; right: boolean }>({
-    left: false,
-    right: false,
-  });
 
   useEffect(() => {
-    const container = scrollContainerRef.current;
-    if (!container) return;
+    const track = trackRef.current;
+    if (!track) return;
 
-    function updateOverflowMask() {
-      const el = scrollContainerRef.current;
+    function measure() {
+      const el = trackRef.current;
       if (!el) return;
-      const canLeft = el.scrollLeft > 4;
-      const canRight = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
-      setFadeEdges((prev) =>
-        prev.left === canLeft && prev.right === canRight ? prev : { left: canLeft, right: canRight }
-      );
-    }
 
-    function measureActive() {
-      const target = scrollContainerRef.current;
-      if (!target) return;
-      updateOverflowMask();
-      const activeLink = target.querySelector<HTMLElement>('[aria-current="page"]');
-      if (!activeLink) {
+      // Content-aware fit check: hide horizontal bar cleanly whenever labels exceed bar width
+      const hasHorizontalOverflow = el.scrollWidth > el.clientWidth + 2;
+      const items = Array.from(el.querySelectorAll<HTMLElement>("[data-nav-link='true']"));
+      const hasMultiLineOrCompressed = items.some((node) => {
+        const labelNode = node.querySelector<HTMLElement>("[data-nav-label='true']");
+        if (!labelNode) return false;
+        return labelNode.scrollWidth > labelNode.clientWidth + 2;
+      });
+      const canFit = !hasHorizontalOverflow && !hasMultiLineOrCompressed;
+      setFitsViewport((prev) => (prev === canFit ? prev : canFit));
+
+      const activeLink = el.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!activeLink || !canFit) {
         setIndicator((prev) => (prev.ready ? { ...prev, ready: false } : prev));
         return;
       }
 
-      const labelEl = activeLink.querySelector<HTMLElement>('[data-nav-label="true"]');
       const cell = activeLink.parentElement;
-      const x =
-        (cell ? cell.offsetLeft : 0) + activeLink.offsetLeft + (labelEl ? labelEl.offsetLeft : 0);
-      const top =
-        (cell ? cell.offsetTop : 0) +
-        activeLink.offsetTop +
-        (labelEl ? labelEl.offsetTop + labelEl.offsetHeight + 5 : activeLink.offsetHeight - 8);
-      const width = labelEl ? labelEl.offsetWidth : activeLink.offsetWidth;
+      const x = (cell ? cell.offsetLeft : 0) + activeLink.offsetLeft;
+      const width = activeLink.offsetWidth;
 
       setIndicator((prev) =>
-        prev.ready && prev.x === x && prev.top === top && prev.width === width
-          ? prev
-          : { ready: true, x, top, width }
+        prev.ready && prev.x === x && prev.width === width ? prev : { ready: true, x, width }
       );
     }
 
-    measureActive();
+    const initRaf = window.requestAnimationFrame(measure);
 
     let cancelled = false;
     if (typeof document !== "undefined" && document.fonts?.ready) {
       document.fonts.ready.then(() => {
-        if (!cancelled) measureActive();
+        if (!cancelled) measure();
       });
-    }
-
-    const activeChip = container.querySelector<HTMLElement>('[aria-current="page"]');
-    if (activeChip) {
-      const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      activeChip.scrollIntoView({
-        behavior: prefersReducedMotion ? "auto" : "smooth",
-        block: "nearest",
-        inline: "center",
-      });
-    } else {
-      container.scrollLeft = 0;
     }
 
     const resizeObserver =
-      typeof ResizeObserver !== "undefined" ? new ResizeObserver(measureActive) : null;
-    if (resizeObserver) resizeObserver.observe(container);
-    container.addEventListener("scroll", updateOverflowMask, { passive: true });
-    window.addEventListener("resize", measureActive, { passive: true });
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    if (resizeObserver) resizeObserver.observe(track);
+    window.addEventListener("resize", measure, { passive: true });
     return () => {
       cancelled = true;
+      window.cancelAnimationFrame(initRaf);
       resizeObserver?.disconnect();
-      container.removeEventListener("scroll", updateOverflowMask);
-      window.removeEventListener("resize", measureActive);
+      window.removeEventListener("resize", measure);
     };
   }, [pathname, locale, navKey, activeArticleCategory]);
-
-  const maskGradient =
-    fadeEdges.left && fadeEdges.right
-      ? "linear-gradient(to right, transparent, black 24px, black calc(100% - 24px), transparent)"
-      : fadeEdges.left
-        ? "linear-gradient(to right, transparent, black 24px, black 100%)"
-        : fadeEdges.right
-          ? "linear-gradient(to right, black 0, black calc(100% - 24px), transparent)"
-          : undefined;
 
   return (
     <Container
       as="nav"
       aria-label={messages.header.primaryNavAria}
-      className="relative z-[var(--z-nav)] mt-[var(--space-2)] mb-[var(--space-4)]"
+      aria-hidden={!fitsViewport}
+      className={cn(
+        "relative z-[var(--z-nav)] hidden lg:block",
+        fitsViewport ? "mt-2.5 mb-3.5" : "pointer-events-none my-0 h-0 overflow-hidden opacity-0"
+      )}
     >
-      <div className="h-16 w-full rounded-pill border border-border bg-surface-glass px-3 shadow-glass backdrop-blur-glass lg:rounded-[var(--radius-card)] lg:px-2">
+      <div
+        style={{
+          backgroundImage: "var(--site-nav-glass)",
+          boxShadow: "var(--site-nav-shadow)",
+        }}
+        className="h-14 w-full rounded-pill border border-border px-2 backdrop-blur-md"
+      >
         <div
-          ref={scrollContainerRef}
-          style={
-            maskGradient ? { maskImage: maskGradient, WebkitMaskImage: maskGradient } : undefined
-          }
-          className={cn(
-            "no-scrollbar relative flex h-full w-full snap-x snap-proximity scroll-px-4 items-center gap-0 overflow-x-auto",
-            distributeEvenly &&
-              "lg:grid lg:auto-cols-fr lg:grid-flow-col lg:items-center lg:overflow-visible"
-          )}
+          ref={trackRef}
+          className="relative grid h-full w-full auto-cols-fr grid-flow-col items-center"
         >
-          {/* Single shared 2px gradient underline sliding smoothly across active text cell */}
+          {/* Shaded Electric Blue Compact Active Pill Indicator */}
           {indicator.ready && (
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute left-0 z-0 h-[2px] rounded-full transition-[transform,width] duration-[260ms] ease-[var(--ease-out)] will-change-[transform,width] [background:var(--gradient-accent)] motion-reduce:transition-none"
               style={{
-                top: `${indicator.top}px`,
                 width: `${indicator.width}px`,
                 transform: `translate3d(${indicator.x}px, 0, 0)`,
+                background: "linear-gradient(180deg, #2864F5 0%, #0646DE 55%, #0037BF 100%)",
+                boxShadow:
+                  "inset 0 1px 2px rgb(255 255 255 / 0.28), 0 3px 8px rgb(0 56 190 / 0.16)",
               }}
+              className="pointer-events-none absolute top-2 bottom-2 left-0 z-0 rounded-pill transition-[transform,width] duration-[240ms] ease-[var(--ease-out)] will-change-[transform,width] motion-reduce:transition-none"
             />
           )}
 
           {navItems.map((item, index) => {
             const isActive = index === activeIndex;
-            const isOverlayActive = isActive && !indicator.ready;
             const hideSeparator =
               activeIndex !== -1 && (activeIndex === index || activeIndex === index - 1);
 
             return (
               <div
                 key={item.id}
-                className={cn(
-                  "relative flex h-full min-w-0 shrink-0 snap-start items-center px-3 lg:px-1.5",
-                  distributeEvenly && "lg:shrink"
-                )}
+                className="relative flex h-full min-w-0 items-center justify-center px-1"
               >
                 {index > 0 && (
                   <span
                     aria-hidden="true"
                     className={cn(
                       "pointer-events-none absolute top-1/2 left-0 h-4 w-px -translate-x-1/2 -translate-y-1/2 bg-text transition-opacity duration-150 motion-reduce:transition-none",
-                      hideSeparator ? "opacity-0" : "opacity-25"
+                      hideSeparator ? "opacity-0" : "opacity-20"
                     )}
                   />
                 )}
                 <Link
                   href={item.href}
+                  data-nav-link="true"
                   onMouseEnter={() => router.prefetch(item.href)}
                   onClick={(event) => {
                     if (item.isHome) {
@@ -217,36 +184,30 @@ export function CategoryNav() {
                     }
                   }}
                   aria-current={isActive ? "page" : undefined}
-                  style={{ "--nav-index": index } as CSSProperties}
+                  style={
+                    isActive && !indicator.ready
+                      ? {
+                          background:
+                            "linear-gradient(180deg, #2864F5 0%, #0646DE 55%, #0037BF 100%)",
+                          boxShadow:
+                            "inset 0 1px 2px rgb(255 255 255 / 0.28), 0 3px 8px rgb(0 56 190 / 0.16)",
+                        }
+                      : undefined
+                  }
                   className={cn(
-                    "intro-nav-pill group relative z-10 inline-flex h-11 w-full items-center justify-center rounded-[8px] px-1 text-center font-heading text-[13px] tracking-[0.01em] whitespace-nowrap transition-opacity duration-200 ease-[var(--ease-out)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none xl:text-[14px]",
-                    locale === "hi" && "leading-[1.45] tracking-normal",
+                    "relative z-10 inline-flex h-10 max-w-full items-center justify-center rounded-pill px-3.5 text-center font-heading text-[13.5px] whitespace-nowrap transition-[color,background-color] duration-200 ease-[var(--ease-out)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none xl:px-4.5 xl:text-[14px]",
+                    locale === "hi" ? "leading-[1.45] tracking-normal" : "tracking-[0.01em]",
                     isActive
-                      ? "font-bold text-text opacity-100"
-                      : "font-semibold text-text opacity-75 hover:opacity-100 focus-visible:opacity-100"
+                      ? "font-bold text-brand-white"
+                      : "font-semibold text-[var(--text-secondary)] hover:bg-[var(--site-control-glass)] hover:text-text focus-visible:text-text"
                   )}
                 >
                   <span
                     data-nav-label="true"
-                    className={cn(
-                      "relative inline-flex items-center transition-transform duration-200 ease-[var(--ease-out)] group-hover:-translate-y-px motion-reduce:transition-none motion-reduce:group-hover:translate-y-0",
-                      item.isHome && "gap-2"
-                    )}
+                    className={cn("inline-flex items-center", item.isHome && "gap-1.5")}
                   >
-                    {item.isHome && <HomeIcon className="h-[18px] w-[18px] shrink-0" />}
+                    {item.isHome && <HomeIcon className="h-4 w-4 shrink-0" />}
                     <span>{item.label}</span>
-                    {!isActive && (
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute right-0 -bottom-[7px] left-0 h-[2px] origin-center scale-x-0 rounded-full transition-transform duration-200 ease-[var(--ease-out)] [background:var(--gradient-accent)] group-hover:scale-x-100 group-focus-visible:scale-x-100 motion-reduce:transition-none"
-                      />
-                    )}
-                    {isOverlayActive && (
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute right-0 -bottom-[7px] left-0 h-[2px] rounded-full [background:var(--gradient-accent)]"
-                      />
-                    )}
                   </span>
                 </Link>
               </div>

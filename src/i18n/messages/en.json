@@ -9,13 +9,17 @@
     "menuOpenAria": "Open navigation menu",
     "menuCloseAria": "Close navigation menu",
     "drawerAria": "Site navigation menu",
-    "sectionsHeading": "Sections",
+    "sectionsHeading": "News Sections",
+    "discoverHeading": "Discover",
+    "brandHeading": "Khabar By GenZ",
+    "legalHeading": "Legal",
     "moreHeading": "More",
     "primaryNavAria": "Primary news categories",
     "drawerNavAria": "Drawer categories",
+    "drawerDiscoverAria": "Discover shows, originals, and saved articles",
     "drawerSecondaryAria": "Company and legal links",
     "searchLabel": "Search news and topics",
-    "searchPlaceholder": "Search news, topics...",
+    "searchPlaceholder": "Search news...",
     "searchClearAria": "Clear search",
     "subscribe": "Subscribe now",
     "savedArticles": "Saved articles",
@@ -108,14 +112,16 @@
   "sections": {
     "shows": {
       "title": "SHOWS",
-      "subtitle": "Original shows, real conversations, and new perspectives."
+      "subtitle": "Original video series, unfiltered conversations, and youth perspectives."
     },
     "latest": {
       "title": "Latest News",
-      "subtitle": "Top stories and fresh updates from India and around the world."
+      "subtitle": "Top stories and fresh updates from India and around the world.",
+      "viewAll": "View all",
+      "pageDescription": "Every recently published story from across Khabar By GenZ in one live stream."
     },
     "politiq": {
-      "title": "PoliticQ",
+      "title": "PolitiQ",
       "subtitle": "Politics, policy, and power - simplified for a new generation."
     },
     "genz": {
@@ -124,7 +130,7 @@
     },
     "originals": {
       "title": "Originals",
-      "subtitle": "In-depth videos, explainers and stories from the Khabar By GenZ team."
+      "subtitle": "In-depth YouTube features, campus reports, and creator-led explainers from Khabar By GenZ."
     },
     "samajik-vibe": {
       "title": "Samaj Central",
@@ -142,6 +148,10 @@
   "actions": {
     "viewAll": "View all",
     "watchOnYoutube": "Watch on YouTube",
+    "exploreOriginals": "Explore Originals",
+    "exploreShow": "Explore Show",
+    "comingSoon": "Coming Soon",
+    "previewBadge": "Preview • Coming Soon",
     "read": "Read",
     "prev": "Previous",
     "next": "Next",
@@ -221,25 +231,37 @@
   },
   "footer": {
     "tagline": "Fast, fearless, Gen Z-first news & culture.",
+    "brandTagline": "Fresh facts. Real voices. Youth-first journalism.",
     "description": "A GenZ-led news platform delivering credible, in-depth and youth-focused coverage on the issues that matter.",
     "socialAria": "Social channels",
     "navAria": "Footer sections",
     "coverageHeading": "Coverage On",
     "sectionsHeading": "Sections",
+    "newsSectionsHeading": "News Sections",
+    "discoverHeading": "Discover",
+    "brandHeading": "Khabar By GenZ",
     "companyHeading": "Company",
+    "newsletterHeading": "Stay curious. Stay informed.",
+    "newsletterBody": "Fresh stories. Real voices. Straight to your inbox.",
     "stayUpdatedHeading": "Stay Updated",
     "stayUpdatedBody": "Get sharp youth-first stories, explainers, and headlines in your inbox.",
     "emailPlaceholder": "you@example.com",
     "emailAria": "Email address",
-    "subscribeCta": "Subscribe",
+    "subscribeCta": "Subscribe now",
     "subscribing": "Saving...",
     "subscribeSuccess": "Subscribed! Watch your inbox for updates.",
+    "subscribeDuplicate": "This email is already subscribed.",
     "subscribeError": "Enter a valid email address or try the contact page.",
     "sendTipCta": "Send a tip",
     "contactHeading": "Contact Us",
+    "latestNews": "Latest News",
+    "shows": "Shows",
+    "originals": "Originals",
+    "savedArticles": "Saved articles",
+    "aboutUs": "About Us",
     "career": "Careers",
     "tipsForUs": "Tips for Us",
-    "staff": "Staff",
+    "staff": "Our Staff",
     "coverageLinks": {
       "politiq": "PolitiQ",
       "social-samaaj": "Social Samaaj",
@@ -263,9 +285,35 @@
     "terms": "Terms",
     "rightsReserved": "All rights reserved."
   },
+  "shows": {
+    "metaTitle": "Shows",
+    "metaDescription": "Explore Khabar By GenZ original editorial series and video formats.",
+    "breadcrumb": "Shows",
+    "heading": "Khabar By GenZ Shows",
+    "subheading": "Youth-first series breaking down power, culture, history, and everyday chaos.",
+    "episodesHeading": "Episodes & Updates",
+    "episodesComingSoon": "Full episode playlists for this series are preparing for launch. Check back soon or explore recent stories below.",
+    "seriesFormat": "Original Series",
+    "backToShows": "All Shows",
+    "viewSeries": "View series"
+  },
+  "originals": {
+    "metaTitle": "Originals",
+    "metaDescription": "In-depth YouTube features, campus explainers, and video stories from Khabar By GenZ.",
+    "breadcrumb": "Originals",
+    "heading": "Khabar By GenZ Originals",
+    "subheading": "Deep-dive reporting, campus ground reports, and honest conversations built for mobile and desktop screens.",
+    "previewNotice": "Our debut Originals YouTube slate is currently in production. Official full-length videos will stream here once published.",
+    "comingSoonTitle": "Full Video Coming Soon",
+    "comingSoonDesc": "This Khabar By GenZ Original is queued in our upcoming YouTube slate. We do not show placeholder player feeds or fabricated statistics before publication.",
+    "channelComingSoon": "YouTube channel launching soon",
+    "closeModal": "Close preview"
+  },
   "nav": {
     "home": "Home",
     "aboutUs": "About Us",
+    "shows": "Shows",
+    "originals": "Originals",
     "sections": "Sections",
     "search": "Search",
     "theme": "Theme",
@@ -343,6 +391,19 @@
           "tag": "ZERO FLUFF"
         }
       ]
+    },
+    "overview": {
+      "badge": "EDITORIAL COVERAGE",
+      "title": "What We Cover & Build",
+      "subtitle": "Seven active news beats, signature series, and visual explainers built for young India.",
+      "categoriesHeading": "Editorial Sections",
+      "formatsHeading": "Series & Video Formats",
+      "showsCardTitle": "Khabar By GenZ Shows",
+      "showsCardBody": "Five distinct recurring show concepts spanning explainers, interviews, heritage flashbacks, and ground voices.",
+      "originalsCardTitle": "Originals on Video",
+      "originalsCardBody": "Deep-dive visual features and campus reports crafted for long-form comprehension.",
+      "newsroomHeading": "Connect With Our Newsroom",
+      "newsroomBody": "Meet our contributors or reach the editorial desk directly for feedback, corrections, and tips."
     }
   },
   "staticPages": {

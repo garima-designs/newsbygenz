@@ -27,17 +27,17 @@ export function FooterBrand({
   siteName,
 }: FooterBrandProps) {
   return (
-    <div className="space-y-4">
+    <div className="col-span-full space-y-4 sm:col-span-1">
       <Link href="/" aria-label={homeAria} className="inline-flex min-h-11 items-center">
         <Logo
           variant="horizontal"
-          width={196}
-          darkSurface="glow"
+          width={190}
+          darkSurface="none"
           customSrc={logoLightUrl}
           customDarkSrc={logoDarkUrl}
         />
       </Link>
-      <p className="max-w-sm font-sans text-sm leading-relaxed text-footer-muted">{tagline}</p>
+      <p className="max-w-xs font-sans text-sm leading-relaxed text-footer-muted">{tagline}</p>
       <SocialLinks
         socialAria={socialAria}
         labels={socialLabels}

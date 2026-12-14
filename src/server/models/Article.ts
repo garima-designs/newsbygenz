@@ -75,8 +75,8 @@ const articleSchema = new Schema(
     coAuthors: [{ type: Schema.Types.ObjectId, ref: "User" }],
     authorHi: { type: String, trim: true },
     heroImage: {
-      src: { type: String, required: true },
-      alt: { type: String, required: true },
+      src: { type: String, default: "" },
+      alt: { type: String, default: "Editorial photograph" },
       caption: { type: String, default: "" },
       credit: { type: String, default: "" },
       focalPoint: {
@@ -87,8 +87,8 @@ const articleSchema = new Schema(
     },
     heroImageStyle: { type: String, enum: ["photo", "graphic"], default: "photo" },
     thumbnail: {
-      src: { type: String, required: true },
-      alt: { type: String, required: true },
+      src: { type: String, default: "" },
+      alt: { type: String, default: "Editorial photograph" },
       blurDataURL: { type: String },
     },
     status: {

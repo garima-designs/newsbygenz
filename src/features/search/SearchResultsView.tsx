@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
+import { X as ClearIcon } from "lucide-react";
+import { PageIntroHeader } from "@/components/layout/PageIntroHeader";
 import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
-import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Container } from "@/components/ui/Container";
 import { getPillClassName } from "@/components/ui/Pill";
 import { ArticleCard } from "@/features/articles/ArticleCard";
@@ -83,8 +84,7 @@ export function SearchResultsView({
   }) {
     const qs = new URLSearchParams();
     const nextQ = (overrides.q !== undefined ? overrides.q : trimmedQuery).trim();
-    const nextCategory =
-      overrides.category !== undefined ? overrides.category : activeCategory;
+    const nextCategory = overrides.category !== undefined ? overrides.category : activeCategory;
     const nextDate = overrides.date !== undefined ? overrides.date : activeDateRange;
     const nextSort = overrides.sort !== undefined ? overrides.sort : activeSort;
     const nextPage = overrides.page !== undefined ? overrides.page : 1;
@@ -113,9 +113,9 @@ export function SearchResultsView({
     resolvedTotal === 1
       ? formatMessage(messages.search.singleResultSummary, { query: trimmedQuery })
       : formatMessage(messages.search.resultsSummary, {
-        count: resolvedTotal,
-        query: trimmedQuery,
-      });
+          count: resolvedTotal,
+          query: trimmedQuery,
+        });
 
   const hasActiveFilters =
     Boolean(activeCategory) || activeDateRange !== "any" || activeSort !== "relevance";
@@ -126,14 +126,14 @@ export function SearchResultsView({
       : ["Politics", "Parliament", "Bangladesh", "Policy"];
 
   return (
-    <Container as="section" className="py-10 md:py-14">
-      <div className="mx-auto max-w-6xl space-y-8">
-        <Breadcrumbs items={[{ label: messages.search.pageTitle }]} />
-        <div className="space-y-3">
-          <h1 className="text-section-title text-text">{messages.search.heading}</h1>
-          <div className="h-1 w-14 bg-brand-red" />
-          <p className="text-body max-w-2xl text-muted">{messages.search.subtitle}</p>
-        </div>
+    <div className="bg-bg pt-6 pb-16 text-text md:pt-8">
+      <Container as="section" className="space-y-7">
+        <PageIntroHeader
+          breadcrumbs={[{ label: messages.search.pageTitle }]}
+          title={messages.search.heading}
+          description={messages.search.subtitle}
+          isHindi={locale === "hi"}
+        />
 
         <form role="search" onSubmit={handleSubmit} className="flex flex-col gap-3 sm:flex-row">
           <label htmlFor="search-page-input" className="sr-only">
@@ -159,8 +159,21 @@ export function SearchResultsView({
               value={inputValue}
               onChange={(event) => setInputValue(event.target.value)}
               placeholder={messages.search.placeholder}
-              className="h-12 w-full rounded-pill border border-border bg-surface-glass pr-4 pl-11 text-sm text-text shadow-card backdrop-blur-glass focus:border-border-strong focus:bg-surface-glass-strong"
+              className="h-12 w-full rounded-pill border border-border bg-surface pr-11 pl-11 text-sm text-[var(--heading)] shadow-card focus:border-border-strong focus:outline-none dark:bg-surface-glass"
             />
+            {inputValue.trim() && (
+              <button
+                type="button"
+                onClick={() => {
+                  setInputValue("");
+                  if (trimmedQuery) router.push("/search");
+                }}
+                aria-label={locale === "hi" ? "खोज साफ़ करें" : "Clear search"}
+                className="absolute top-1/2 right-3 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-muted hover:text-[var(--heading)]"
+              >
+                <ClearIcon className="h-4 w-4" />
+              </button>
+            )}
           </div>
           <button
             type="submit"
@@ -243,10 +256,10 @@ export function SearchResultsView({
                     onClick={() => router.push(buildSearchHref({ sort: key, page: 1 }))}
                     aria-pressed={activeSort === key}
                     className={cn(
-                      "rounded-pill px-3 py-1 text-xs font-bold transition-colors",
+                      "rounded-pill px-3 py-1 text-xs font-bold transition-[background-color,color] duration-200",
                       activeSort === key
-                        ? "bg-brand-blue text-on-brand"
-                        : "text-muted hover:text-text"
+                        ? "bg-[linear-gradient(180deg,#2864F5_0%,#0646DE_55%,#0037BF_100%)] text-on-brand shadow-[inset_0_1px_1px_rgba(255,255,255,0.26)]"
+                        : "text-[var(--text-secondary)] hover:text-[var(--heading)]"
                     )}
                   >
                     {label}
@@ -404,7 +417,7 @@ export function SearchResultsView({
             )}
           </div>
         )}
-      </div>
-    </Container>
+      </Container>
+    </div>
   );
 }

@@ -177,7 +177,13 @@ export function sanitizeArticleHtml(dirtyHtml: string): string {
 export function assertSameOrigin(request: Request): void {
   const origin = request.headers.get("origin");
   const referer = request.headers.get("referer");
-  const host = request.headers.get("x-forwarded-host") || request.headers.get("host");
+  const forwardedHostRaw =
+    request.headers.get("x-forwarded-host") || request.headers.get("host") || "";
+  const forwardedProto = request.headers
+    .get("x-forwarded-proto")
+    ?.split(",")[0]
+    ?.trim()
+    .toLowerCase();
 
   if (!origin && !referer) {
     if (process.env.NODE_ENV === "test") return;
@@ -185,27 +191,57 @@ export function assertSameOrigin(request: Request): void {
   }
 
   const allowedOrigins = new Set<string>();
-  if (host) {
-    allowedOrigins.add(`http://${host}`);
-    allowedOrigins.add(`https://${host}`);
+  const addHostVariants = (rawHost: string) => {
+    const cleanHost = rawHost.trim().toLowerCase();
+    if (!cleanHost) return;
+    allowedOrigins.add(`http://${cleanHost}`);
+    allowedOrigins.add(`https://${cleanHost}`);
+    if (forwardedProto) {
+      allowedOrigins.add(`${forwardedProto}://${cleanHost}`);
+    }
+    const hostNoWww = cleanHost.replace(/^www\./, "");
+    if (hostNoWww !== cleanHost) {
+      allowedOrigins.add(`http://${hostNoWww}`);
+      allowedOrigins.add(`https://${hostNoWww}`);
+    } else if (!cleanHost.startsWith("localhost") && !cleanHost.startsWith("127.0.0.1")) {
+      allowedOrigins.add(`http://www.${cleanHost}`);
+      allowedOrigins.add(`https://www.${cleanHost}`);
+    }
+  };
+
+  for (const part of forwardedHostRaw.split(",")) {
+    addHostVariants(part);
   }
+  try {
+    const reqUrlOrigin = new URL(request.url).origin;
+    if (reqUrlOrigin && reqUrlOrigin !== "null") {
+      allowedOrigins.add(reqUrlOrigin.toLowerCase());
+    }
+  } catch {
+    // Ignore relative or malformed request.url in unit tests
+  }
+
   const extraCors = (process.env.CORS_ORIGIN ?? "")
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
   for (const item of extraCors) {
     if (item.startsWith("http")) {
-      allowedOrigins.add(item);
+      allowedOrigins.add(item.toLowerCase());
     } else if (/^\d+$/.test(item)) {
       allowedOrigins.add(`http://localhost:${item}`);
       allowedOrigins.add(`http://127.0.0.1:${item}`);
     } else {
-      allowedOrigins.add(`http://${item}`);
-      allowedOrigins.add(`https://${item}`);
+      addHostVariants(item);
     }
   }
 
-  const candidate = origin || (referer ? new URL(referer).origin : "");
+  let candidate = "";
+  try {
+    candidate = (origin || (referer ? new URL(referer).origin : "")).toLowerCase();
+  } catch {
+    candidate = "";
+  }
   if (candidate && allowedOrigins.size > 0 && !allowedOrigins.has(candidate)) {
     throw new Error("Cross-origin request rejected.");
   }
@@ -229,6 +265,22 @@ const ALLOWED_MIME_TYPES = new Set([
   "image/heif",
 ]);
 
+const MIME_ALIASES: Record<string, string> = {
+  "image/jpg": "image/jpeg",
+  "image/pjpeg": "image/jpeg",
+  "image/x-png": "image/png",
+  "image/x-webp": "image/webp",
+  "image/heic-sequence": "image/heic",
+  "image/heif-sequence": "image/heif",
+};
+
+const GENERIC_BINARY_MIMES = new Set(["application/octet-stream", "binary/octet-stream"]);
+
+function normalizeDeclaredImageMime(declaredMime: string): string {
+  const clean = (declaredMime || "").split(";")[0].toLowerCase().trim();
+  return MIME_ALIASES[clean] ?? clean;
+}
+
 function countGifFramesQuick(buffer: Buffer): number {
   let frames = 0;
   for (let i = 6; i < buffer.length - 3; i += 1) {
@@ -249,7 +301,12 @@ export function validateImageUpload(
   buffer: Buffer,
   declaredMime: string
 ): { valid: true; detectedMime: string } | { valid: false; reason: string } {
-  if (declaredMime && !ALLOWED_MIME_TYPES.has(declaredMime)) {
+  const normalizedMime = normalizeDeclaredImageMime(declaredMime);
+  if (
+    normalizedMime &&
+    !GENERIC_BINARY_MIMES.has(normalizedMime) &&
+    !ALLOWED_MIME_TYPES.has(normalizedMime)
+  ) {
     return {
       valid: false,
       reason: "Unsupported file type. Upload JPG, PNG, WebP, AVIF, HEIC, or GIF images only.",

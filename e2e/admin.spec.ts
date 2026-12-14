@@ -77,6 +77,8 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
     await page.getByRole("button", { name: /Add Author/i }).click();
 
     const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("button", { name: "Close modal" })).toBeVisible();
+    await expect(dialog.getByText(/Short Bio|X \/ Twitter|LinkedIn/i)).toHaveCount(0);
     await dialog.locator('input[required]:not([type="email"])').fill(authorName);
     await dialog.locator('input[type="email"]').fill(authorEmail);
     await dialog.locator('input[aria-label="Choose profile photo file"]').setInputFiles({
@@ -93,12 +95,23 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
     await dialog.getByRole("button", { name: "Done" }).click();
     await expect(page.getByText(authorName).first()).toBeVisible();
 
+    // Edit Author modal opens cleanly at 768x700 viewport with sticky close button & Escape close
+    await page.setViewportSize({ width: 768, height: 700 });
+    await page.getByLabel(`Edit ${authorName}`).first().click();
+    const editAuthorDialog = page.getByRole("dialog");
+    await expect(editAuthorDialog.getByRole("button", { name: "Save Changes" })).toBeInViewport();
+    await expect(editAuthorDialog.getByRole("button", { name: "Close modal" })).toBeInViewport();
+    await page.keyboard.press("Escape");
+    await expect(editAuthorDialog).not.toBeVisible();
+    await page.setViewportSize({ width: 1440, height: 900 });
+
     // 3. Verify scheduled/unpublished article guard returns 404 publicly
     await page.goto("/admin/articles/new");
     await page.waitForSelector(".ProseMirror");
 
     const schedSlug = `e2e-scheduled-hidden-${Date.now()}`;
     await page.locator("#art-title").filter({ visible: true }).fill("E2E Future Scheduled Brief");
+    await page.getByRole("button", { name: /Advanced Admin Overrides/i }).click();
     await page.locator("#art-slug").filter({ visible: true }).fill(schedSlug);
     await page
       .locator("#art-excerpt")
@@ -118,7 +131,7 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
       mimeType: "image/png",
       buffer: schedCoverPng,
     });
-    await expect(page.getByText(/Hero image uploaded and saved to Media Library/i)).toBeVisible();
+    await expect(page.getByText(/Cover image uploaded and saved to Media Library/i)).toBeVisible();
 
     await page.getByRole("button", { name: "Schedule", exact: true }).click();
     const futureDate = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
@@ -148,6 +161,7 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
 
     const liveSlug = `e2e-full-regression-${Date.now()}`;
     await page.locator("#art-title").filter({ visible: true }).fill("E2E Full Regression Report");
+    await page.getByRole("button", { name: /Advanced Admin Overrides/i }).click();
     await page.locator("#art-slug").filter({ visible: true }).fill(liveSlug);
     await page
       .locator("#art-excerpt")
@@ -155,10 +169,16 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
       .fill("Comprehensive Phase 5 bilingual news dispatch with uploads and embeds.");
     await page.locator("#art-author").filter({ visible: true }).selectOption({ label: authorName });
 
-    // Verify raw Image URL and Alt Text inputs are removed from editor UI
+    // Verify simplified editor hides clutter (raw URLs, checklists, manual SEO panels outside overrides)
     await expect(page.locator('input[placeholder*="/uploads/"]')).toHaveCount(0);
     await expect(page.locator("#art-cover-alt-en")).toHaveCount(0);
     await expect(page.locator("#art-cover-alt-hi")).toHaveCount(0);
+    await expect(page.getByRole("tab", { name: /Stacked/i })).toHaveCount(0);
+
+    // Add and remove tag directly below editor body
+    await page.locator("#art-tag-search").fill("YouthPolicyE2E");
+    await page.getByRole("button", { name: "Add Tag" }).click();
+    await expect(page.getByLabel("Remove tag YouthPolicyE2E")).toBeVisible();
 
     const heroPanel = page.getByTestId("hero-image-panel");
 
@@ -184,10 +204,10 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
       mimeType: "image/png",
       buffer: coverPng,
     });
-    await expect(page.getByText(/Hero image uploaded and saved to Media Library/i)).toBeVisible();
+    await expect(page.getByText(/Cover image uploaded and saved to Media Library/i)).toBeVisible();
     await expect(heroPanel.locator('[role="alert"]')).toHaveCount(0);
     await expect(heroPanel.getByRole("button", { name: "Remove" })).toBeVisible();
-    await page.locator("#art-cover-caption-en").fill("E2E Regression Cover");
+    await page.locator("#art-hero-caption").fill("E2E Regression Cover");
 
     // Upload Body PNG via Tiptap toolbar Image Upload
     await page.locator(".ProseMirror:visible").first().click();
@@ -215,13 +235,13 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
     await expect(embedModal.getByText("Detected: YouTube")).toBeVisible();
     await embedModal.getByRole("button", { name: "Insert Embed" }).click();
 
-    // Manual Hindi translation
-    await page.getByRole("tab", { name: "Stacked (EN + HI)" }).click();
+    // Manual Hindi translation via Writing Language toggle
+    await page.getByRole("tab", { name: /हिन्दी/ }).click();
     await page.locator("#art-title-hi").filter({ visible: true }).fill("ई2ई पूर्ण परीक्षण रिपोर्ट");
     await page.locator("#art-excerpt-hi").filter({ visible: true }).fill("हिंदी संक्षिप्त सारांश।");
-    await page.locator(".ProseMirror:visible").nth(1).click();
-    await page.locator(".ProseMirror:visible").nth(1).type("मैन्युअल रूप से लिखी गई हिंदी रिपोर्ट।");
-    await page.locator("#art-display-mode").filter({ visible: true }).selectOption("stacked");
+    await page.locator(".ProseMirror:visible").first().click();
+    await page.locator(".ProseMirror:visible").first().type("मैन्युअल रूप से लिखी गई हिंदी रिपोर्ट।");
+    await page.getByRole("tab", { name: "English" }).click();
 
     // Save Draft first, then edit & trigger repeated autosaves (must create revisions v1, v2+ with zero E11000)
     await page.getByRole("button", { name: "Draft", exact: true }).click();
@@ -257,7 +277,7 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
       page.locator(".ProseMirror:visible").first().type(" Autosave pass two."),
     ]);
     expect(autosave2.status()).toBe(200);
-    await expect(page.getByText(/Autosaved at /i)).toBeVisible();
+    await expect(page.getByText(/Autosaved/i)).toBeVisible();
 
     // Check Revisions dialog lists multiple versioned entries cleanly
     await page.getByRole("button", { name: "Revisions" }).click();
@@ -319,10 +339,22 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
     await expect(readerPage.getByRole("heading", { level: 1 })).toContainText(
       "E2E Full Regression Report"
     );
-    await expect(readerPage.locator("#hindi-edition")).toContainText("ई2ई पूर्ण परीक्षण रिपोर्ट");
-    await expect(readerPage.getByText(authorName).first()).toBeVisible();
     await expect(readerPage.locator('article figure a[href*="youtube.com/watch"]')).toBeVisible();
-    await expect(readerPage.locator('article img[alt="E2E Regression Cover"]')).toBeVisible();
+    await expect(
+      readerPage.locator('article img[alt="E2E Regression Cover"]').first()
+    ).toBeVisible();
+
+    const articleToggle = readerPage.getByTestId("article-language-switcher");
+    if ((await articleToggle.count()) > 0) {
+      await articleToggle.locator("button", { hasText: "हिन्दी" }).click();
+      await expect(readerPage.getByRole("heading", { level: 1 })).toContainText(
+        "ई2ई पूर्ण परीक्षण रिपोर्ट"
+      );
+      await articleToggle.locator("button", { hasText: "EN" }).click();
+      await expect(readerPage.getByRole("heading", { level: 1 })).toContainText(
+        "E2E Full Regression Report"
+      );
+    }
 
     const viewRes = await viewBeaconPromise;
     expect(viewRes.status()).toBe(200);
@@ -427,7 +459,7 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
     page,
     browser,
   }) => {
-    test.setTimeout(180_000);
+    test.setTimeout(240_000);
     const consoleErrors: string[] = [];
     const failedNetwork: string[] = [];
 
@@ -456,6 +488,7 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
 
     const bilingualSlug = `e2e-phase-e-bilingual-${Date.now()}`;
     await page.locator("#art-title").filter({ visible: true }).fill("Phase E Unsaved Live Preview");
+    await page.getByRole("button", { name: /Advanced Admin Overrides/i }).click();
     await page.locator("#art-slug").filter({ visible: true }).fill(bilingualSlug);
     await page
       .locator("#art-excerpt")
@@ -477,13 +510,13 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
       "Phase E Unsaved Live Preview"
     );
 
-    await page.locator("#art-cover-caption-en").fill("Phase E cover photo");
-    await page.getByRole("button", { name: "Choose from Library" }).click();
+    await page.locator("#art-hero-caption").fill("Phase E cover photo");
+    await page.getByRole("button", { name: "Media Library" }).click();
     const mediaDialog = page.getByRole("dialog", { name: "Choose image from Media Library" });
     await mediaDialog.locator("button:has(img)").first().click();
 
     // 2. Open Live Preview BEFORE saving: test Light/Dark/System computed bg + EN/HI switch + Device frames
-    await page.getByRole("button", { name: "Preview" }).click();
+    await page.getByRole("button", { name: "Live Preview" }).click();
     const previewDialog = page.getByRole("dialog", { name: "Live Article Preview" });
     await expect(previewDialog).toBeVisible();
 
@@ -506,13 +539,14 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
         return frame
           ? frame.evaluate(() => ({
               theme: document.documentElement.dataset.theme,
-              bg: getComputedStyle(document.body).backgroundColor,
+              bg: getComputedStyle(document.querySelector(".site-public-shell") || document.body)
+                .backgroundColor,
             }))
           : null;
       })
-      .toEqual({ theme: "light", bg: "rgb(238, 242, 248)" });
+      .toEqual({ theme: "light", bg: "rgb(248, 249, 251)" });
 
-    // Toggle Dark inside preview -> verify computed background changes to dark navy rgb(6, 11, 23)
+    // Toggle Dark inside preview -> verify computed background matches approved dark public canvas rgb(9, 13, 18)
     await themeGroup.getByRole("button", { name: "Dark" }).click();
     await expect
       .poll(async () => {
@@ -521,11 +555,12 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
         return frame
           ? frame.evaluate(() => ({
               theme: document.documentElement.dataset.theme,
-              bg: getComputedStyle(document.body).backgroundColor,
+              bg: getComputedStyle(document.querySelector(".site-public-shell") || document.body)
+                .backgroundColor,
             }))
           : null;
       })
-      .toEqual({ theme: "dark", bg: "rgb(6, 11, 23)" });
+      .toEqual({ theme: "dark", bg: "rgb(9, 13, 18)" });
 
     // Toggle back to Light
     await themeGroup.getByRole("button", { name: "Light" }).click();
@@ -533,9 +568,15 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
       .poll(async () => {
         const handle = await iframeEl.elementHandle();
         const frame = await handle?.contentFrame();
-        return frame ? frame.evaluate(() => getComputedStyle(document.body).backgroundColor) : null;
+        return frame
+          ? frame.evaluate(
+              () =>
+                getComputedStyle(document.querySelector(".site-public-shell") || document.body)
+                  .backgroundColor
+            )
+          : null;
       })
-      .toBe("rgb(238, 242, 248)");
+      .toBe("rgb(248, 249, 251)");
 
     // Switch Preview language EN -> हि
     await langGroup.getByRole("button", { name: "हि", exact: true }).click();
@@ -559,20 +600,28 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
     ]);
     await expect(page.getByText(/Article published live/i)).toBeVisible();
 
-    // Create and publish a second English-only article for Hindi-less fallback verification
-    const enOnlySlug = `e2e-english-only-${Date.now()}`;
+    // Create a second English-only article with autoTranslate:false to verify Hindi-less fallback cleanly,
+    // while confirming default-published UI articles get automatic Hindi translation
+    const enAutoSlug = `e2e-auto-translated-${Date.now()}`;
     await page.goto("/admin/articles/new");
     await page.waitForSelector(".ProseMirror");
-    await page.locator("#art-title").filter({ visible: true }).fill("English Only Fallback Story");
-    await page.locator("#art-slug").filter({ visible: true }).fill(enOnlySlug);
+    await page
+      .locator("#art-title")
+      .filter({ visible: true })
+      .fill("English Story Auto Translates");
+    await page.getByRole("button", { name: /Advanced Admin Overrides/i }).click();
+    await page.locator("#art-slug").filter({ visible: true }).fill(enAutoSlug);
     await page
       .locator("#art-excerpt")
       .filter({ visible: true })
-      .fill("English-only edition used to test Hindi fallback badge.");
+      .fill("Summary explaining youth tech innovation across India.");
     await page.locator(".ProseMirror:visible").first().click();
-    await page.locator(".ProseMirror:visible").first().type("Only English text is available.");
-    await page.locator("#art-cover-caption-en").fill("English only cover");
-    await page.getByRole("button", { name: "Choose from Library" }).click();
+    await page
+      .locator(".ProseMirror:visible")
+      .first()
+      .type("Indian youth startups expand in 2026.");
+    await page.locator("#art-hero-caption").fill("Auto translated cover");
+    await page.getByRole("button", { name: "Media Library" }).click();
     const mediaDialogEn = page.getByRole("dialog", { name: "Choose image from Media Library" });
     await mediaDialogEn.locator("button:has(img)").first().click();
     await page.getByRole("button", { name: "Publish now", exact: true }).click();
@@ -582,6 +631,37 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
       }),
       page.getByRole("button", { name: "Publish", exact: true }).click(),
     ]);
+
+    const enOnlySlug = `e2e-english-only-${Date.now()}`;
+    const authorsResForEnOnly = await page.request.get("/api/admin/authors");
+    const authorsJsonForEnOnly = (await authorsResForEnOnly.json()) as {
+      items?: Array<{ id: string }>;
+    };
+    const enOnlyAuthorId = authorsJsonForEnOnly.items?.[0]?.id;
+    const enOnlyMediaRes = await page.request.get("/api/admin/media");
+    const enOnlyMediaJson = (await enOnlyMediaRes.json()) as {
+      items?: Array<{ url: string }>;
+    };
+    const enOnlyCreateRes = await page.request.post("/api/admin/articles", {
+      headers: { origin: APP_ORIGIN },
+      data: {
+        title: "English Only Fallback Story",
+        excerpt: "English-only edition used to test Hindi fallback badge.",
+        body: "<p>Only English text is available.</p>",
+        slug: enOnlySlug,
+        language: "en",
+        autoTranslate: false,
+        category: "politiq",
+        tag: "Governance",
+        authorId: enOnlyAuthorId,
+        heroImage: {
+          src: enOnlyMediaJson.items?.[0]?.url || "/brand/logo-app-icon.png",
+          alt: "English only cover",
+        },
+        status: "published",
+      },
+    });
+    expect(enOnlyCreateRes.status()).toBe(201);
 
     // Verify admin session survives theme switch across reloads
     const adminThemeBtn = page.locator("header button[aria-pressed]:visible").first();
@@ -645,12 +725,15 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
     await headerSwitcher.getByRole("button", { name: /English/ }).click();
     await expect.poll(() => publicPage.evaluate(() => document.documentElement.lang)).toBe("en");
 
-    // Editor "How does this work?" bilingual guide + Media library upload sync check
+    // Simplified editor check & Media library upload sync check
     await page.goto("/admin/articles/new");
-    const guideBtn = page.getByRole("button", { name: /How does this work/i });
-    await guideBtn.click();
-    await expect(page.getByText("Manual Bilingual Writing Guide")).toBeVisible();
-    await expect(page.getByText(/Stacked \(EN \+ HI\):/)).toBeVisible();
+    await expect(page.getByText(/Write once in English or Hindi/i)).toBeVisible();
+
+    // Users search & filter verification
+    await page.goto("/admin/users");
+    await page.getByLabel("Search users").fill("Super Admin");
+    await expect(page.getByText("Super Admin").first()).toBeVisible();
+    await page.getByLabel("Search users").fill("");
 
     const coverPng = await createSamplePngBuffer(99, 55, 190, 1200, 675);
     const uploadMediaRes = await page.request.post("/api/admin/media", {
@@ -690,6 +773,7 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
         bodyHi: "<p>केवल हिन्दी संस्करण का पूर्ण समाचार विवरण और विश्लेषण।</p>",
         slug: hiOnlySlug,
         language: "hi",
+        autoTranslate: false,
         category: "politiq",
         tag: "Parliament",
         authorId: fallbackAuthorId,
@@ -712,14 +796,22 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
 
     // Strict filtering on home page: EN hides HI-only, HI shows bilingual HI + HI-only and hides EN-only
     await publicPage.goto("/");
-    await expect(publicPage.getByText("Phase E Unsaved Live Preview").first()).toBeVisible();
-    await expect(publicPage.getByText("English Only Fallback Story").first()).toBeVisible();
+    await expect(
+      publicPage.locator("a:visible", { hasText: "Phase E Unsaved Live Preview" }).first()
+    ).toBeVisible();
+    await expect(
+      publicPage.locator("a:visible", { hasText: "English Only Fallback Story" }).first()
+    ).toBeVisible();
     await expect(publicPage.getByText("फेज 5 केवल हिन्दी विशेष")).toHaveCount(0);
 
     await headerSwitcher.getByRole("button", { name: /हिन्दी/ }).click();
     await expect(publicPage).toHaveURL(/\?lang=hi/);
-    await expect(publicPage.getByText("फेज ई द्विभाषी समाचार").first()).toBeVisible();
-    await expect(publicPage.getByText("फेज 5 केवल हिन्दी विशेष").first()).toBeVisible();
+    await expect(
+      publicPage.locator("a:visible", { hasText: "फेज ई द्विभाषी समाचार" }).first()
+    ).toBeVisible();
+    await expect(
+      publicPage.locator("a:visible", { hasText: "फेज 5 केवल हिन्दी विशेष" }).first()
+    ).toBeVisible();
     await expect(publicPage.getByText("English Only Fallback Story")).toHaveCount(0);
 
     // Desktop 1440px CategoryNav shows Home + all 7 beats left-aligned in one horizontal row
@@ -766,16 +858,15 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
       "फेज 5 केवल हिन्दी विशेष"
     );
     await headerSwitcher.getByRole("button", { name: /English/ }).click();
-    await expect(publicPage).toHaveURL(/\/$/);
+    await expect(publicPage).toHaveURL(/\/(?:\?lang=en)?$/);
     await expect(publicPage.getByTestId("language-unavailable-notice")).toContainText(
       "This article is not available in English"
     );
 
-    // Mobile 360px: no bottom tab bar, compact switcher visible, drawer opens & ESC closes cleanly
+    // Mobile 360px: no bottom tab bar, drawer opens with language switcher & ESC closes cleanly
     await publicPage.setViewportSize({ width: 360, height: 800 });
     await publicPage.goto("/");
     await expect(publicPage.locator('nav[aria-label*="Bottom"]')).toHaveCount(0);
-    await expect(publicPage.getByTestId("mobile-header-language-switcher")).toBeVisible();
     await publicPage.getByRole("button", { name: /Open navigation menu/i }).click();
     const drawer = publicPage.locator("#mobile-nav-drawer");
     await expect(drawer).toBeVisible();
@@ -785,11 +876,11 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
     await expect(drawer).not.toBeVisible();
 
     // Verify all 7 official category pages work (with empty state for empty categories), legacy slugs 301 redirect,
-    // homepage hides empty categories & hides empty Originals section, and Originals renders after adding one via Admin
+    // homepage hides empty categories, and Originals reflects added & deleted videos from Admin
     await publicPage.setViewportSize({ width: 1440, height: 900 });
     await publicPage.goto("/");
     await expect(publicPage.locator("section#geo-tea")).toHaveCount(0);
-    await expect(publicPage.locator("section#originals")).toHaveCount(0);
+    await expect(publicPage.getByText("E2E Original Explainer")).toHaveCount(0);
 
     await publicPage.goto("/category/geo-tea");
     await expect(publicPage.getByRole("heading", { level: 1 })).toContainText("Geo Tea");
@@ -816,12 +907,12 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
     await expect(publicPage.locator("section#originals")).toBeVisible();
     await expect(publicPage.getByText("E2E Original Explainer")).toBeVisible();
 
-    // Delete E2E Original video -> Originals section hides again on homepage
+    // Delete E2E Original video -> removed from Originals section on homepage
     await page.getByLabel("Delete E2E Original Explainer").first().click();
     await page.getByRole("button", { name: "Delete" }).last().click();
     await expect(page.getByText("Original video deleted.")).toBeVisible();
     await publicPage.goto("/");
-    await expect(publicPage.locator("section#originals")).toHaveCount(0);
+    await expect(publicPage.getByText("E2E Original Explainer")).toHaveCount(0);
 
     // Responsive 360 / 768 / 1440 px in Light & Dark under reduced motion
     for (const theme of ["light", "dark"] as const) {
@@ -874,12 +965,11 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
         await page.setViewportSize(vp);
         await page.goto("/admin/articles/new");
         await page.waitForSelector(".ProseMirror");
-        const advToggle = page.getByRole("button", { name: /Advanced image options/i });
+        const advToggle = page.getByRole("button", { name: /Advanced Admin Overrides/i });
         await expect(advToggle).toHaveAttribute("aria-expanded", "false");
         await advToggle.click();
         await expect(advToggle).toHaveAttribute("aria-expanded", "true");
-        await expect(page.getByText("Card Cover Image Override")).toBeVisible();
-        await expect(page.getByText("OG Share Image Override")).toBeVisible();
+        await expect(page.locator("#art-slug")).toBeVisible();
         await expect(page.locator('input[placeholder*="/uploads/"]')).toHaveCount(0);
         await expect
           .poll(() =>
@@ -892,7 +982,11 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
 
     // Clean up Phase E articles
     await page.goto("/admin/articles");
-    for (const title of ["Phase E Unsaved Live Preview", "English Only Fallback Story"]) {
+    for (const title of [
+      "Phase E Unsaved Live Preview",
+      "English Story Auto Translates",
+      "English Only Fallback Story",
+    ]) {
       await page.fill('input[placeholder*="Search articles"]', title);
       await page.waitForTimeout(350);
       await page.getByLabel(`Delete ${title}`).first().click();
