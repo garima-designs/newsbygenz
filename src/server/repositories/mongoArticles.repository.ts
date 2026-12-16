@@ -523,18 +523,40 @@ export class MongoArticleRepository implements ArticleRepository {
 
   async getLatest(limit: number = SECTION_CAROUSEL_LIMIT, locale?: Locale): Promise<Article[]> {
     const safeLimit = Math.max(0, limit);
+    if (safeLimit === 0) return [];
     return this.withDbOrEmpty(
       async () => {
-        const docs = await ArticleModel.find({
-          status: "published",
+        const baseFilter = {
+          status: "published" as const,
           publishedAt: { $lte: new Date() },
           ...buildLocaleMongoFilter(locale),
-        })
-          .sort({ publishedAt: -1, _id: -1 })
-          .populate("author", AUTHOR_PUBLIC_SELECT)
-          .lean();
+        };
+        const fetchLimit = Math.max(safeLimit * 2, safeLimit + 8);
+        const [pinnedDocs, recentDocs] = await Promise.all([
+          ArticleModel.find({ ...baseFilter, latestOrder: { $ne: null } })
+            .sort({ latestOrder: 1, publishedAt: -1, _id: -1 })
+            .limit(safeLimit)
+            .populate("author", AUTHOR_PUBLIC_SELECT)
+            .lean(),
+          ArticleModel.find({
+            ...baseFilter,
+            $or: [{ latestOrder: null }, { latestOrder: { $exists: false } }],
+          })
+            .sort({ publishedAt: -1, _id: -1 })
+            .limit(fetchLimit)
+            .populate("author", AUTHOR_PUBLIC_SELECT)
+            .lean(),
+        ]);
 
-        const latest = docs
+        const seenIds = new Set<string>();
+        const mergedDocs = [...pinnedDocs, ...recentDocs].filter((d) => {
+          const id = String((d as { _id?: unknown })._id ?? "");
+          if (!id || seenIds.has(id)) return false;
+          seenIds.add(id);
+          return true;
+        });
+
+        const latest = mergedDocs
           .map((d) => mapMongoDocToArticle(d as unknown as Record<string, unknown>))
           .filter((a) => !locale || isArticleAvailableInLocale(a, locale))
           .sort((a, b) => {
@@ -557,20 +579,24 @@ export class MongoArticleRepository implements ArticleRepository {
   ): Promise<Article[]> {
     const offset = Math.max(0, options.offset ?? 0);
     const limit = options.limit !== undefined ? Math.max(0, options.limit) : undefined;
+    if (limit === 0) return [];
     const locale = options.locale;
     const sortSpec: Record<string, 1 | -1> =
       options.sort === "popular" ? { views: -1, publishedAt: -1 } : { publishedAt: -1 };
     return this.withDbOrEmpty(
       async () => {
-        const docs = await ArticleModel.find({
+        const query = ArticleModel.find({
           status: "published",
           publishedAt: { $lte: new Date() },
           category: slug,
           ...buildLocaleMongoFilter(locale),
         })
           .sort(sortSpec)
-          .populate("author", AUTHOR_PUBLIC_SELECT)
-          .lean();
+          .populate("author", AUTHOR_PUBLIC_SELECT);
+        if (limit !== undefined) {
+          query.limit(offset + Math.max(limit * 2, 16));
+        }
+        const docs = await query.lean();
         const mapped = docs
           .map((d) => mapMongoDocToArticle(d as unknown as Record<string, unknown>))
           .filter((a) => !locale || isArticleAvailableInLocale(a, locale));

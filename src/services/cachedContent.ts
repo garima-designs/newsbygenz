@@ -129,7 +129,7 @@ export async function getCachedHeroData(locale?: Locale): Promise<{
 
   const [config, latestPublished] = await Promise.all([
     getHomepageConfig(),
-    articlesRepository.getLatest(40, locale),
+    articlesRepository.getLatest(24, locale),
   ]);
   const { slides, extraPool } = resolveHeroSlidesAndPool({
     mode: config.heroMode,
@@ -230,7 +230,7 @@ export async function getCachedRelatedArticles(
 ): Promise<Article[]> {
   "use cache";
   tagCache("minutes", "articles", `article:${article.slug}`, `category:${article.category}`);
-  const pool = await articlesRepository.getLatest(60, locale);
+  const pool = await articlesRepository.getLatest(24, locale);
   const ranked = rankRelatedArticles(article, pool, limit);
   const resolved =
     ranked.length > 0 ? ranked : await articlesRepository.getRelated(article, limit, locale);
@@ -430,12 +430,12 @@ export async function getCachedAdjacentCategoryArticles(
 ): Promise<{ prev: Article | null; next: Article | null }> {
   "use cache";
   tagCache("minutes", "articles", `category:${current.category}`);
-  const list = await articlesRepository.getByCategory(current.category, { limit: 100, locale });
+  const list = await articlesRepository.getByCategory(current.category, { limit: 40, locale });
   const idx = list.findIndex((a) => a.slug === current.slug);
   if (idx === -1) return { prev: null, next: null };
   return {
-    prev: idx > 0 ? list[idx - 1] : null,
-    next: idx < list.length - 1 ? list[idx + 1] : null,
+    prev: idx > 0 ? toArticleCardSummary(list[idx - 1]) : null,
+    next: idx < list.length - 1 ? toArticleCardSummary(list[idx + 1]) : null,
   };
 }
 
