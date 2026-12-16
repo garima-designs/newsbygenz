@@ -240,6 +240,35 @@ export function ArticleEditorClient({
   // Scope local draft recovery strictly to (currentUserId, articleId)
   const storageKey = `kbg-admin-draft-${currentUserId}-${initialArticle.id || "new"}`;
 
+  function pruneOldLocalDrafts(activeKey: string, forceEvictForQuota = false) {
+    try {
+      const entries: Array<{ key: string; ts: number; isUnsavedNew: boolean }> = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || !k.startsWith("kbg-admin-draft-") || k === activeKey) continue;
+        let ts = 0;
+        try {
+          const parsed = JSON.parse(localStorage.getItem(k) || "{}") as { _draftSavedAt?: number };
+          ts = typeof parsed._draftSavedAt === "number" ? parsed._draftSavedAt : 0;
+        } catch {
+          ts = 0;
+        }
+        entries.push({ key: k, ts, isUnsavedNew: k.endsWith("-new") });
+      }
+      // Never silently discard genuine unsaved "-new" drafts unless storage quota is exhausted
+      const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
+      const existingArticleBackups = entries.filter((entry) => !entry.isUnsavedNew);
+      existingArticleBackups.sort((a, b) => b.ts - a.ts);
+      existingArticleBackups.forEach((entry, idx) => {
+        if (forceEvictForQuota || idx >= 5 || (entry.ts > 0 && entry.ts < cutoff)) {
+          localStorage.removeItem(entry.key);
+        }
+      });
+    } catch {
+      // Ignore storage inspection issues
+    }
+  }
+
   function buildSavePayload(
     effectiveStatus: EditorInitialArticle["status"],
     reviewRequestedFlag: boolean,
@@ -252,7 +281,9 @@ export function ArticleEditorClient({
     const effectiveSlug =
       mode === "edit" && initialArticle.slug
         ? cleanExplicitSlug || initialArticle.slug
-        : cleanExplicitSlug || autoSlug;
+        : slugLocked
+          ? cleanExplicitSlug || autoSlug
+          : "";
 
     const enDerivedAlt = deriveImageAltText({
       caption: form.heroImage.caption,
@@ -326,9 +357,16 @@ export function ArticleEditorClient({
       try {
         const saved = localStorage.getItem(storageKey);
         if (saved) {
-          const parsed = JSON.parse(saved) as EditorInitialArticle;
+          const parsed = JSON.parse(saved) as EditorInitialArticle & { _draftSavedAt?: number };
           if (parsed.title || parsed.titleHi || parsed.body || parsed.bodyHi) {
-            setForm(parsed);
+            setForm({
+              ...parsed,
+              id: undefined,
+              status: "draft",
+              slug: "",
+              publishedAt: utcToIstDateAndTime(new Date()).combined,
+            });
+            setSlugLocked(false);
             if (parsed.language === "hi" && !parsed.title && parsed.titleHi) {
               setWritingLang("hi");
             }
@@ -346,10 +384,17 @@ export function ArticleEditorClient({
     if (!dirty) return;
     const localTimer = setTimeout(() => {
       try {
-        localStorage.setItem(storageKey, JSON.stringify(form));
+        pruneOldLocalDrafts(storageKey);
+        localStorage.setItem(storageKey, JSON.stringify({ ...form, _draftSavedAt: Date.now() }));
         setAutosaveStatus(`Draft cached ${new Date().toLocaleTimeString()}`);
       } catch {
-        // Ignore quota errors
+        // Retry once after evicting cached drafts on quota pressure
+        try {
+          pruneOldLocalDrafts(storageKey, true);
+          localStorage.setItem(storageKey, JSON.stringify({ ...form, _draftSavedAt: Date.now() }));
+        } catch {
+          // Ignore quota errors
+        }
       }
     }, 1500);
 
@@ -383,6 +428,11 @@ export function ArticleEditorClient({
             });
             if (res.ok) {
               setDirty(false);
+              try {
+                localStorage.removeItem(storageKey);
+              } catch {
+                // ignore
+              }
               setAutosaveStatus(`Autosaved ${new Date().toLocaleTimeString()}`);
             }
           } catch {
@@ -796,19 +846,51 @@ export function ArticleEditorClient({
         headers: { "content-type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const json = (await res.json()) as {
+      const rawText = await res.text().catch(() => "");
+      let json: {
         id?: string;
         slug?: string;
         error?: string;
+        requestId?: string;
         translationQueued?: boolean;
-      };
+      } = {};
+      if (rawText) {
+        try {
+          json = JSON.parse(rawText) as typeof json;
+        } catch {
+          json = {};
+        }
+      }
+
       if (!res.ok) {
-        notify(json.error || "Failed to save article.", "error");
+        const reqRef = json.requestId || res.headers.get("x-request-id") || "";
+        const refSuffix = reqRef ? ` (Ref: ${reqRef})` : "";
+        let friendlyError =
+          json.error || "Unable to publish right now. Your draft has been preserved.";
+        if (res.status === 401) {
+          friendlyError = "Your session has expired. Please sign in again.";
+        } else if (res.status === 409) {
+          friendlyError = json.error || "An article with this URL already exists.";
+        } else if (res.status === 413) {
+          friendlyError =
+            "Article content exceeded the upload size limit. Please reduce embedded data and retry.";
+        } else if (res.status === 429) {
+          const retryAfter = res.headers.get("retry-after");
+          friendlyError = retryAfter
+            ? `Too many requests. Please try again in ${retryAfter} seconds.`
+            : json.error || "Too many requests. Please wait a moment and try again.";
+        } else if (res.status >= 500) {
+          friendlyError = `${json.error || "Unable to publish right now. Your draft has been preserved."}${refSuffix}`;
+        }
+        notify(friendlyError, "error");
         return;
       }
 
       try {
         localStorage.removeItem(storageKey);
+        if (mode === "create") {
+          localStorage.removeItem(`kbg-admin-draft-${currentUserId}-new`);
+        }
       } catch {
         // ignore
       }
@@ -829,6 +911,11 @@ export function ArticleEditorClient({
       } else {
         router.refresh();
       }
+    } catch {
+      notify(
+        "Unable to publish right now due to a network interruption. Your draft has been preserved.",
+        "error"
+      );
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -1675,21 +1762,27 @@ export function ArticleEditorClient({
                   />
                 </label>
                 {form.isFeatured && (
-                  <div className="flex items-center justify-between gap-2 rounded-xl bg-[var(--admin-card-subtle)] px-3 py-2">
-                    <label htmlFor="feat-order" className="text-xs text-muted">
-                      Hero Slot (1–{maxFeatured})
-                    </label>
-                    <input
-                      id="feat-order"
-                      type="number"
-                      min={1}
-                      max={maxFeatured}
-                      value={form.featuredOrder || 1}
-                      onChange={(e) =>
-                        updateField("featuredOrder", Number.parseInt(e.target.value || "1", 10))
-                      }
-                      className="w-16 rounded-lg border border-border bg-[var(--admin-card)] px-2 py-1 text-center text-xs text-text"
-                    />
+                  <div className="space-y-1.5 rounded-xl bg-[var(--admin-card-subtle)] px-3 py-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <label htmlFor="feat-order" className="text-xs text-muted">
+                        Hero Slot (1–{maxFeatured})
+                      </label>
+                      <input
+                        id="feat-order"
+                        type="number"
+                        min={1}
+                        max={maxFeatured}
+                        value={form.featuredOrder || 1}
+                        onChange={(e) =>
+                          updateField("featuredOrder", Number.parseInt(e.target.value || "1", 10))
+                        }
+                        className="w-16 rounded-lg border border-border bg-[var(--admin-card)] px-2 py-1 text-center text-xs text-text"
+                      />
+                    </div>
+                    <p className="text-[11px] text-muted">
+                      Up to {maxFeatured} pinned stories can appear in the Homepage Hero
+                      simultaneously.
+                    </p>
                   </div>
                 )}
               </div>

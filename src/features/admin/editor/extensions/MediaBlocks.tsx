@@ -76,7 +76,7 @@ function EditorialImageNodeView({ node, updateAttributes, deleteNode, selected }
           alt={alt}
           width={Number(node.attrs.width) || undefined}
           height={Number(node.attrs.height) || undefined}
-          className="h-auto w-full rounded-xl object-cover"
+          className="mx-auto block h-auto max-h-[75svh] w-auto max-w-full rounded-xl object-contain"
         />
 
         {selected && (

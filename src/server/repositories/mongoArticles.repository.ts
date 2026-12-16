@@ -309,8 +309,8 @@ export function mapMongoDocToArticle(doc: Record<string, unknown>): Article {
       avatar: authorRaw?.avatar || "/brand/logo-app-icon.png",
       bio: authorRaw?.bio || undefined,
       bioHi: authorRaw?.bioHi || undefined,
-      title: authorRaw?.authorTitle || undefined,
-      titleHi: authorRaw?.authorTitleHi || undefined,
+      title: authorRaw?.authorTitle?.trim() || "Correspondent",
+      titleHi: authorRaw?.authorTitleHi?.trim() || undefined,
     },
     coAuthors: (() => {
       const seenIds = new Set<string>(authorRaw?._id ? [authorRaw._id.toString()] : []);
@@ -333,8 +333,8 @@ export function mapMongoDocToArticle(doc: Record<string, unknown>): Article {
           avatar: c.avatar || "/brand/logo-app-icon.png",
           bio: c.bio || undefined,
           bioHi: c.bioHi || undefined,
-          title: c.authorTitle || undefined,
-          titleHi: c.authorTitleHi || undefined,
+          title: c.authorTitle?.trim() || "Correspondent",
+          titleHi: c.authorTitleHi?.trim() || undefined,
         });
       }
       return unique;
@@ -977,7 +977,7 @@ export async function getAuthorBySlugWithArticles(
         bio: user.bio,
         bioHi: (user as { bioHi?: string }).bioHi || "",
         publicEmail: (user as { publicEmail?: string }).publicEmail || "",
-        title: user.authorTitle,
+        title: user.authorTitle?.trim() || "Correspondent",
         titleHi: (user as { authorTitleHi?: string }).authorTitleHi || "",
         socials: {
           x: user.socials?.x || "",

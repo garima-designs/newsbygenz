@@ -174,7 +174,7 @@ export function UsersManagerClient({
           role,
           status: "active",
           authorTitle:
-            role === "super_admin" ? "Super Admin" : role === "editor" ? "Editor" : "Contributor",
+            role === "super_admin" ? "Super Admin" : role === "editor" ? "Editor" : "Correspondent",
           bio: "",
         }),
       });

@@ -370,7 +370,7 @@ export async function createAdminAuthor(actor: UserDto, rawInput: unknown) {
     passwordHash,
     role: data.role,
     status: data.status,
-    authorTitle: data.authorTitle,
+    authorTitle: data.authorTitle.trim() || "Correspondent",
     authorTitleHi: data.authorTitleHi || "",
     roleHi: data.authorTitleHi || "",
     bio: data.bio,
@@ -447,7 +447,9 @@ export async function updateAdminAuthor(actor: UserDto, userId: string, rawInput
   }
   if (data.role !== undefined) existing.role = data.role;
   if (data.status !== undefined) existing.status = data.status;
-  if (data.authorTitle !== undefined) existing.authorTitle = data.authorTitle;
+  if (data.authorTitle !== undefined) {
+    existing.authorTitle = data.authorTitle.trim() || "Correspondent";
+  }
   if (data.authorTitleHi !== undefined) {
     existing.authorTitleHi = data.authorTitleHi;
     (existing as { roleHi?: string }).roleHi = data.authorTitleHi;

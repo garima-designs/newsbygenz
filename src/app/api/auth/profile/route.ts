@@ -43,7 +43,9 @@ export async function PATCH(request: Request) {
     }
 
     if (parsed.data.avatar !== undefined) doc.avatar = parsed.data.avatar;
-    if (parsed.data.authorTitle !== undefined) doc.authorTitle = parsed.data.authorTitle;
+    if (parsed.data.authorTitle !== undefined) {
+      doc.authorTitle = parsed.data.authorTitle.trim() || "Correspondent";
+    }
     if (parsed.data.bio !== undefined) doc.bio = parsed.data.bio;
     await doc.save();
 
@@ -55,7 +57,7 @@ export async function PATCH(request: Request) {
       summary: `Updated self profile for "${doc.name}"`,
     });
 
-    invalidateContentTags({ authorSlug: doc.slug });
+    invalidateContentTags({ authorSlug: doc.slug, tags: ["articles"] });
     return NextResponse.json({ user: toUserDto(doc) });
   } catch (error) {
     return authErrorResponse(error);

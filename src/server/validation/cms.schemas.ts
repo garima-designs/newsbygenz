@@ -36,7 +36,12 @@ export const createUserSchema = z.object({
     .or(z.literal("")),
   role: z.enum(USER_ROLES),
   status: z.enum(USER_STATUSES).default("active"),
-  authorTitle: z.string().trim().max(80).default("Contributor"),
+  authorTitle: z
+    .string()
+    .trim()
+    .max(80)
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : "Correspondent")),
   authorTitleHi: z.string().trim().max(100).optional().default(""),
   bio: z.string().trim().max(2000).default(""),
   bioHi: z.string().trim().max(3000).optional().default(""),

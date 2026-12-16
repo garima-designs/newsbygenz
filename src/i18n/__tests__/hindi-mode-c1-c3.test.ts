@@ -280,7 +280,6 @@ describe("Phase C1-C3: Hindi labels, zero leaked English UI, author dedupe & rol
       "Editorial Correspondent",
       "Editor-in-Chief",
       "Khabar By GenZ Staff",
-      "संवाददाता",
       "प्रधान संपादक",
       "वंशिका खोबे और वंशिका खोबे",
       "Vanshika Khobey &amp; Vanshika Khobey",

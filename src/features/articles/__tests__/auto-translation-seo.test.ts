@@ -64,10 +64,13 @@ function renderArticleView(article: Article, initialArticleLang: "en" | "hi" = "
 }
 
 describe("Phase 5: Public Auto-Translation Badges & SEO", () => {
-  it("renders localized auto-translated notice under headline only for machine editions", () => {
+  it("removes secondary auto-translated badge and switch-to-original banner from article pages", () => {
     const autoHtml = renderArticleView(BASE_ARTICLE, "hi");
-    expect(autoHtml).toContain("अंग्रेज़ी से स्वचालित अनुवाद");
-    expect(autoHtml).toContain("मूल लेख पढ़ें");
+    expect(autoHtml).toContain("युवा बजट नीति व्याख्या");
+    expect(autoHtml).not.toContain('data-testid="auto-translated-badge"');
+    expect(autoHtml).not.toContain('data-testid="article-language-switcher"');
+    expect(autoHtml).not.toContain("अंग्रेज़ी से स्वचालित अनुवाद");
+    expect(autoHtml).not.toContain("मूल लेख पढ़ें");
 
     const manualArticle: Article = {
       ...BASE_ARTICLE,

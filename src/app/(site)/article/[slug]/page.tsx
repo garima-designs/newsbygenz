@@ -17,6 +17,7 @@ import {
   getCachedAuthorProfile,
   getCachedCategoryArticles,
   getCachedRelatedArticles,
+  getCachedSafeArticleHtmlAndToc,
   getCachedSiteSettings,
   getCachedTrendingArticles,
   getUncachedArticleForPreview,
@@ -179,9 +180,17 @@ async function ArticleLoader({ params, searchParams }: ArticlePageProps) {
   }
 
   const authorSlug = article.author.slug || slugify(article.author.name);
-  const { html: safeBodyHtml, toc } = buildSafeArticleHtmlAndToc(article.bodyHtml, article.body);
   const hiBodySource = article.translations?.hi?.body?.trim() || article.bodyHi?.trim() || "";
-  const hiParsed = hiBodySource ? buildSafeArticleHtmlAndToc(hiBodySource, []) : null;
+  const [{ html: safeBodyHtml, toc }, hiParsed] = await Promise.all([
+    isPreview
+      ? Promise.resolve(buildSafeArticleHtmlAndToc(article.bodyHtml, article.body))
+      : getCachedSafeArticleHtmlAndToc(article.slug, article.bodyHtml, article.body),
+    hiBodySource
+      ? isPreview
+        ? Promise.resolve(buildSafeArticleHtmlAndToc(hiBodySource, []))
+        : getCachedSafeArticleHtmlAndToc(`${article.slug}:hi`, hiBodySource, [])
+      : Promise.resolve(null),
+  ]);
 
   const [relatedArticles, trendingArticles, categoryArticles, authorData, adjacent, activeCats] =
     await Promise.all([
@@ -210,6 +219,7 @@ async function ArticleLoader({ params, searchParams }: ArticlePageProps) {
     author: {
       "@type": "Person",
       name: article.author.name,
+      jobTitle: article.author.title?.trim() || "Correspondent",
       url: `${SITE_CONFIG.url}/author/${authorSlug}`,
     },
     publisher: {

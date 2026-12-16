@@ -58,19 +58,20 @@ export function ArticlePageView({
   activeCategories = [...CATEGORIES],
   isPreview = false,
 }: ArticlePageViewProps) {
-  const { locale, registerArticleAvailability } = useLocale();
+  const { inProvider, locale, registerArticleAvailability } = useLocale();
   const { setActiveArticleCategory } = useSiteSettings();
   const messages = useMessages();
-  const filteredTrending = filterArticlesForLocale(trendingArticles, locale);
-  const filteredRelated = filterArticlesForLocale(relatedArticles, locale);
-  const filteredMoreInCategory = filterArticlesForLocale(moreInCategory, locale);
-  const filteredMoreByAuthor = filterArticlesForLocale(moreByAuthor, locale);
+  const activeLocale: "en" | "hi" = inProvider ? locale : (initialArticleLang ?? locale);
+  const filteredTrending = filterArticlesForLocale(trendingArticles, activeLocale);
+  const filteredRelated = filterArticlesForLocale(relatedArticles, activeLocale);
+  const filteredMoreInCategory = filterArticlesForLocale(moreInCategory, activeLocale);
+  const filteredMoreByAuthor = filterArticlesForLocale(moreByAuthor, activeLocale);
   const filteredAdjacentPrev =
-    adjacent.prev && filterArticlesForLocale([adjacent.prev], locale).length > 0
+    adjacent.prev && filterArticlesForLocale([adjacent.prev], activeLocale).length > 0
       ? adjacent.prev
       : null;
   const filteredAdjacentNext =
-    adjacent.next && filterArticlesForLocale([adjacent.next], locale).length > 0
+    adjacent.next && filterArticlesForLocale([adjacent.next], activeLocale).length > 0
       ? adjacent.next
       : null;
   const hiT = article.translations?.hi;
@@ -82,7 +83,6 @@ export function ArticlePageView({
   const hasHindi = Boolean(hiTitle && hasMeaningfulHtmlOrText(hiBody));
   const isStacked = article.displayMode === "stacked" && hasEnglish && hasHindi;
 
-  const [selectedLang, setSelectedLang] = useState<"en" | "hi" | null>(initialArticleLang ?? null);
   const [coverRatio, setCoverRatio] = useState<number | null>(null);
   const relatedIds = new Set(filteredRelated.map((item) => item.id));
   const distinctMoreInCategory = filteredMoreInCategory.filter((item) => !relatedIds.has(item.id));
@@ -96,10 +96,10 @@ export function ArticlePageView({
   }
 
   const coverPresentation = resolveArticleImagePresentation(article, coverRatio);
-  const useContainedCover =
+  const useTightCoverFrame =
     coverPresentation.cropMode === "contain" ||
     coverPresentation.cropMode === "center-poster" ||
-    (typeof coverRatio === "number" && coverRatio > 0 && coverRatio < 1.15);
+    (typeof coverRatio === "number" && coverRatio > 0 && coverRatio < 1.35);
 
   useEffect(() => {
     if (isPreview) return;
@@ -118,8 +118,8 @@ export function ArticlePageView({
     setActiveArticleCategory,
   ]);
 
-  // Sync article language smoothly unless reader explicitly toggled on-page or target version is absent
-  const requestedLang: "en" | "hi" = selectedLang ?? locale;
+  // Sync article language directly with global header language switcher
+  const requestedLang: "en" | "hi" = activeLocale;
   const effectiveLang: "en" | "hi" = isStacked
     ? "en"
     : requestedLang === "hi"
@@ -131,28 +131,18 @@ export function ArticlePageView({
         : "hi";
 
   const showDirectLanguageFallbackNote =
-    (locale === "hi" && !hasHindi && hasEnglish) || (locale === "en" && !hasEnglish && hasHindi);
+    (activeLocale === "hi" && !hasHindi && hasEnglish) ||
+    (activeLocale === "en" && !hasEnglish && hasHindi);
   const directFallbackNoteText =
-    locale === "hi" ? messages.article.onlyEnglishDirectNote : messages.article.onlyHindiDirectNote;
-
-  function handleArticleLangChange(nextLang: "en" | "hi") {
-    const savedY = typeof window !== "undefined" ? window.scrollY : 0;
-    setSelectedLang(nextLang);
-    if (typeof window !== "undefined") {
-      const url = new URL(window.location.href);
-      url.searchParams.set("lang", nextLang);
-      window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
-      requestAnimationFrame(() => window.scrollTo({ top: savedY, behavior: "auto" }));
-    }
-  }
+    activeLocale === "hi"
+      ? messages.article.onlyEnglishDirectNote
+      : messages.article.onlyHindiDirectNote;
 
   const localizedArticle = localized(article, effectiveLang);
-  const activeEditionMeta =
-    effectiveLang === "hi" ? article.translations?.hi : article.translations?.en;
-  const isAutoTranslatedEdition = activeEditionMeta?.source === "auto";
-  const originalSourceLang: "en" | "hi" =
-    activeEditionMeta?.sourceLang ?? (effectiveLang === "hi" ? "en" : "hi");
-  const canSwitchToOriginal = originalSourceLang === "en" ? hasEnglish : hasHindi;
+  const authorDesignation =
+    (effectiveLang === "hi" && article.author.titleHi?.trim()
+      ? article.author.titleHi.trim()
+      : article.author.title?.trim()) || "Correspondent";
   const activeBodyHtml = effectiveLang === "hi" && hasHindi ? hiBody : safeBodyHtml || hiBody;
   const activeToc = effectiveLang === "hi" && hasHindi && tocHi ? tocHi : toc;
   const activeReadTime =
@@ -240,74 +230,19 @@ export function ArticlePageView({
         <header
           key={`hdr-${effectiveLang}`}
           lang={effectiveLang}
-          className="animate-lang-swap mt-4 w-full space-y-4"
+          className="animate-lang-swap mt-4 w-full space-y-3"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <Link href={`/${article.category}`} className={getPillClassName("red", "sm")}>
-                {categoryLabel}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link href={`/${article.category}`} className={getPillClassName("red", "sm")}>
+              {categoryLabel}
+            </Link>
+            {localizedArticle.tag && (
+              <Link
+                href={`/tag/${slugify(article.tag || localizedArticle.tag)}`}
+                className={getPillClassName("blue", "sm")}
+              >
+                {localizedArticle.tag}
               </Link>
-              {localizedArticle.tag && (
-                <Link
-                  href={`/tag/${slugify(article.tag || localizedArticle.tag)}`}
-                  className={getPillClassName("blue", "sm")}
-                >
-                  {localizedArticle.tag}
-                </Link>
-              )}
-            </div>
-
-            {/* Reader Language Switcher (manual editions, sliding pill, preserves scroll + URL) */}
-            {hasEnglish && hasHindi && (
-              <div className="flex items-center gap-2">
-                {isStacked ? (
-                  <a
-                    href="#hindi-edition"
-                    className="inline-flex items-center gap-1.5 rounded-pill border border-border bg-surface px-3 py-1 text-xs font-bold text-link hover:border-link"
-                  >
-                    <Languages className="h-3.5 w-3.5" />
-                    <span>English + हिन्दी ↓</span>
-                  </a>
-                ) : (
-                  <div
-                    role="group"
-                    aria-label="Article language switch"
-                    data-testid="article-language-switcher"
-                    className="relative grid grid-cols-2 items-center rounded-pill border border-border bg-surface p-0.5 text-xs shadow-card"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-pill bg-brand-blue shadow-xs transition-transform duration-200 ease-[var(--ease-out)] motion-reduce:transition-none",
-                        effectiveLang === "hi" ? "translate-x-full" : "translate-x-0"
-                      )}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleArticleLangChange("en")}
-                      aria-pressed={effectiveLang === "en"}
-                      className={cn(
-                        "relative z-10 rounded-pill px-3 py-1 font-bold transition-colors",
-                        effectiveLang === "en" ? "text-on-brand" : "text-muted hover:text-text"
-                      )}
-                    >
-                      EN
-                    </button>
-                    <button
-                      type="button"
-                      lang="hi"
-                      onClick={() => handleArticleLangChange("hi")}
-                      aria-pressed={effectiveLang === "hi"}
-                      className={cn(
-                        "relative z-10 rounded-pill px-3 py-1 font-bold transition-colors",
-                        effectiveLang === "hi" ? "text-on-brand" : "text-muted hover:text-text"
-                      )}
-                    >
-                      हिन्दी
-                    </button>
-                  </div>
-                )}
-              </div>
             )}
           </div>
 
@@ -323,47 +258,21 @@ export function ArticlePageView({
 
           <h1
             className={cn(
-              "font-display text-[32px] leading-[1.06] tracking-tight [text-wrap:balance] text-[var(--heading)] sm:text-[44px] lg:text-[52px] xl:text-[58px]",
+              "w-full font-display text-[32px] leading-[1.08] tracking-tight text-[var(--heading)] sm:text-[44px] lg:text-[52px] xl:text-[58px]",
               effectiveLang === "hi" && "leading-[1.42] tracking-normal [word-break:normal]"
             )}
           >
             {localizedArticle.title}
           </h1>
 
-          {isAutoTranslatedEdition && (
-            <div
-              data-testid="auto-translated-badge"
-              className="inline-flex flex-wrap items-center gap-2 rounded-pill border border-border bg-surface px-3 py-1 text-xs font-medium text-muted"
-            >
-              <Languages className="h-3.5 w-3.5 shrink-0 text-brand-blue" />
-              <span>
-                {originalSourceLang === "en"
-                  ? messages.article.autoTranslatedFromEn
-                  : messages.article.autoTranslatedFromHi}
-              </span>
-              {canSwitchToOriginal && (
-                <Link
-                  href={`/article/${article.slug}?lang=${originalSourceLang}`}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    handleArticleLangChange(originalSourceLang);
-                  }}
-                  className="font-semibold text-link underline underline-offset-2 hover:opacity-80"
-                >
-                  {messages.article.readOriginalEdition}
-                </Link>
-              )}
-            </div>
-          )}
-
           {localizedArticle.excerpt?.trim() && (
-            <p className="max-w-4xl font-heading text-lg leading-relaxed font-medium text-[var(--text-secondary)] sm:text-[21px]">
+            <p className="w-full font-heading text-lg leading-relaxed font-medium text-[var(--text-secondary)] sm:text-[21px]">
               {localizedArticle.excerpt}
             </p>
           )}
 
-          {/* Author & Metadata Strip (Strictly Author Name + "Khabar By GenZ" only) */}
-          <div className="flex flex-wrap items-center justify-between gap-4 border-y border-[var(--divider)] py-3.5 text-sm">
+          {/* Author & Metadata Strip */}
+          <div className="flex flex-wrap items-center justify-between gap-4 border-y border-[var(--divider)] py-3 text-sm">
             <Link href={`/author/${authorSlug}`} className="group flex items-center gap-3">
               <AuthorAvatar
                 src={article.author.avatar}
@@ -374,7 +283,7 @@ export function ArticlePageView({
                 <p className="font-heading text-sm font-bold text-[var(--heading)] transition-colors group-hover:text-brand-red">
                   {localizedArticle.authorName}
                 </p>
-                <p className="text-xs font-semibold text-muted">Khabar By GenZ</p>
+                <p className="text-xs font-semibold text-muted">{authorDesignation}</p>
               </div>
             </Link>
 
@@ -398,41 +307,30 @@ export function ArticlePageView({
           </div>
         </header>
 
-        {/* Aligned Responsive Cover Image (tight natural frame for graphics/portraits, edge-aligned 16:9 for photos) */}
-        <figure className="mt-6 w-full">
-          {useContainedCover ? (
-            <div className="mx-auto flex w-fit max-w-full justify-center overflow-hidden rounded-[var(--radius-showcase)] border border-border bg-bg-elevated shadow-card">
-              <SafeImage
-                src={article.heroImage.src}
-                alt={activeCoverAlt}
-                width={1200}
-                height={800}
-                priority
-                placeholder={article.heroImage.blurDataURL ? "blur" : undefined}
-                blurDataURL={article.heroImage.blurDataURL}
-                sizes="(max-width: 768px) 100vw, (max-width: 1280px) 92vw, 1120px"
-                onLoad={handleCoverLoad}
-                className="block h-auto max-h-[58svh] w-auto max-w-full object-contain"
-              />
-            </div>
-          ) : (
-            <div className="skeleton-shimmer relative aspect-[16/9] max-h-[60svh] w-full overflow-hidden rounded-[var(--radius-showcase)] border border-border bg-bg-elevated shadow-card">
-              <SafeImage
-                src={article.heroImage.src}
-                alt={activeCoverAlt}
-                fill
-                priority
-                placeholder={article.heroImage.blurDataURL ? "blur" : undefined}
-                blurDataURL={article.heroImage.blurDataURL}
-                sizes="(max-width: 768px) 100vw, (max-width: 1280px) 94vw, 1360px"
-                onLoad={handleCoverLoad}
-                className="object-cover"
-                style={{
-                  objectPosition: `${article.heroImage.focalPoint.x}% ${article.heroImage.focalPoint.y}%`,
-                }}
-              />
-            </div>
-          )}
+        {/* Full-Image Responsive Cover Display (preserves natural aspect ratio with zero cropping) */}
+        <figure className="mt-5 w-full">
+          <div
+            className={cn(
+              "mx-auto flex justify-center overflow-hidden rounded-[var(--radius-showcase)] border border-border bg-bg-elevated shadow-card",
+              useTightCoverFrame ? "w-fit max-w-full" : "w-full"
+            )}
+          >
+            <SafeImage
+              src={article.heroImage.src}
+              alt={activeCoverAlt}
+              width={1600}
+              height={1000}
+              priority
+              placeholder={article.heroImage.blurDataURL ? "blur" : undefined}
+              blurDataURL={article.heroImage.blurDataURL}
+              sizes="(max-width: 768px) 100vw, (max-width: 1280px) 94vw, 1360px"
+              onLoad={handleCoverLoad}
+              className={cn(
+                "block h-auto max-h-[78svh] object-contain",
+                useTightCoverFrame ? "w-auto max-w-full" : "w-full"
+              )}
+            />
+          </div>
           {(activeCoverCaption || article.heroImage.credit) && (
             <figcaption
               lang={effectiveLang}
@@ -557,15 +455,6 @@ export function ArticlePageView({
                 <h2 className="font-display text-2xl leading-[1.45] tracking-normal text-text sm:text-3xl">
                   {hiTitle}
                 </h2>
-                {hiT?.source === "auto" && (
-                  <p
-                    data-testid="auto-translated-badge-stacked"
-                    className="inline-flex items-center gap-2 rounded-pill border border-border bg-surface px-3 py-1 text-xs font-medium text-muted"
-                  >
-                    <Languages className="h-3.5 w-3.5 text-brand-blue" />
-                    <span>{messages.article.autoTranslatedFromEn}</span>
-                  </p>
-                )}
                 {hiStandfirst && (
                   <p className="font-heading text-base leading-relaxed font-semibold text-muted sm:text-lg">
                     {hiStandfirst}
@@ -626,7 +515,7 @@ export function ArticlePageView({
               </div>
             )}
 
-            {/* Compact Author Identity Card (Strictly Name + "Khabar By GenZ" only) */}
+            {/* Compact Author Identity Card */}
             <section className="rounded-2xl border border-border bg-surface p-5 shadow-card sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <Link href={`/author/${authorSlug}`} className="group flex items-center gap-4">
@@ -639,7 +528,7 @@ export function ArticlePageView({
                     <p className="font-heading text-lg font-bold text-[var(--heading)] transition-colors group-hover:text-brand-red">
                       {localizedArticle.authorName}
                     </p>
-                    <p className="text-xs font-semibold text-muted">Khabar By GenZ</p>
+                    <p className="text-xs font-semibold text-muted">{authorDesignation}</p>
                   </div>
                 </Link>
 

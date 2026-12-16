@@ -1,6 +1,7 @@
+import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { connectToDatabase } from "@/server/db/connect";
+import { connectToDatabase, isDatabaseConnectivityError } from "@/server/db/connect";
 import { UserModel } from "@/server/models";
 import {
   SESSION_COOKIE_NAME,
@@ -16,6 +17,14 @@ export class ApiAuthError extends Error {
   constructor(message: string, status: 401 | 403 = 401) {
     super(message);
     this.status = status;
+  }
+}
+
+export class ApiConflictError extends Error {
+  readonly status = 409;
+  constructor(message: string) {
+    super(message);
+    this.name = "ApiConflictError";
   }
 }
 
@@ -80,9 +89,19 @@ export function canAccessArticle(user: UserDto, articleAuthorId: string): boolea
   return articleAuthorId === user.id;
 }
 
-export function authErrorResponse(error: unknown): NextResponse {
+export function authErrorResponse(error: unknown, scope = "api"): NextResponse {
+  const requestId = crypto.randomBytes(4).toString("hex");
   if (error instanceof ApiAuthError) {
-    return NextResponse.json({ error: error.message }, { status: error.status });
+    return NextResponse.json(
+      { error: error.message, requestId },
+      { status: error.status, headers: { "X-Request-Id": requestId } }
+    );
+  }
+  if (error instanceof ApiConflictError) {
+    return NextResponse.json(
+      { error: error.message, requestId },
+      { status: 409, headers: { "X-Request-Id": requestId } }
+    );
   }
   if (
     error &&
@@ -96,16 +115,53 @@ export function authErrorResponse(error: unknown): NextResponse {
           error instanceof Error
             ? error.message
             : "Image storage is not configured on this server. Set the Cloudinary variables.",
+        requestId,
       },
-      { status: 503 }
+      { status: 503, headers: { "X-Request-Id": requestId } }
     );
   }
+  if (isDatabaseConnectivityError(error)) {
+    console.error(`[${scope}:${requestId}] Database connectivity failure`);
+    return NextResponse.json(
+      {
+        error:
+          "Unable to publish right now because the database connection was interrupted. Your draft has been preserved.",
+        requestId,
+      },
+      { status: 503, headers: { "X-Request-Id": requestId } }
+    );
+  }
+  const errCode =
+    error && typeof error === "object" && "code" in error ? Number(error.code) : undefined;
   const rawMessage = error instanceof Error ? error.message : "Request failed.";
+  if (
+    errCode === 11000 ||
+    (/\bE11000\b/i.test(rawMessage) && /slug/i.test(rawMessage)) ||
+    /Slug "[^"]+" is already (?:used|taken)/i.test(rawMessage)
+  ) {
+    return NextResponse.json(
+      {
+        error:
+          "An article with this URL already exists. Change the headline or URL slug and retry.",
+        requestId,
+      },
+      { status: 409, headers: { "X-Request-Id": requestId } }
+    );
+  }
   if (/Cross-origin request rejected/i.test(rawMessage)) {
-    return NextResponse.json({ error: rawMessage }, { status: 403 });
+    return NextResponse.json(
+      { error: rawMessage, requestId },
+      { status: 403, headers: { "X-Request-Id": requestId } }
+    );
   }
   const safeMessage = /ENOENT|EACCES|EPERM|EROSFS|mkdir\s+'?\//i.test(rawMessage)
     ? "Image storage write failed. Check server storage configuration or folder permissions."
     : rawMessage;
-  return NextResponse.json({ error: safeMessage }, { status: 400 });
+  if (process.env.NODE_ENV !== "test") {
+    console.error(`[${scope}:${requestId}] ${safeMessage}`);
+  }
+  return NextResponse.json(
+    { error: safeMessage, requestId },
+    { status: 400, headers: { "X-Request-Id": requestId } }
+  );
 }

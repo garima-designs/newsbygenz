@@ -53,7 +53,9 @@ export function SettingsManagerClient({
   const [savingSettings, setSavingSettings] = useState(false);
 
   const [profileAvatar, setProfileAvatar] = useState(userProfile?.avatar ?? "");
-  const [profileTitle, setProfileTitle] = useState(userProfile?.authorTitle ?? "Contributor");
+  const [profileTitle, setProfileTitle] = useState(
+    userProfile?.authorTitle?.trim() || "Correspondent"
+  );
   const [profileBio, setProfileBio] = useState(userProfile?.bio ?? "");
   const [savingProfile, setSavingProfile] = useState(false);
 

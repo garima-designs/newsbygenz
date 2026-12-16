@@ -1,6 +1,7 @@
 import type { Locale } from "@/i18n/config";
 import { hasMeaningfulHtmlOrText, isArticleAvailableInLocale } from "@/i18n/localized";
 import { cacheLife, cacheTag } from "next/cache";
+import { buildSafeArticleHtmlAndToc, type TocHeading } from "@/features/articles/articleHtml.utils";
 import { resolveHeroSlidesAndPool } from "@/features/hero/heroSlider.utils";
 import { CATEGORIES } from "@/lib/categories.config";
 import { resolveTagDisplayName } from "@/lib/hindiGlossary";
@@ -193,6 +194,16 @@ export async function getCachedArticleBySlug(slug: string): Promise<Article | nu
   "use cache";
   tagCache("minutes", "articles", `article:${slug}`);
   return articlesRepository.getBySlug(slug);
+}
+
+export async function getCachedSafeArticleHtmlAndToc(
+  slug: string,
+  rawHtml: string | undefined,
+  fallbackParagraphs: readonly string[]
+): Promise<{ html: string; toc: TocHeading[] }> {
+  "use cache";
+  tagCache("minutes", "articles", `article:${slug}`);
+  return buildSafeArticleHtmlAndToc(rawHtml, fallbackParagraphs);
 }
 
 export async function getUncachedArticleForPreview(slug: string): Promise<Article | null> {

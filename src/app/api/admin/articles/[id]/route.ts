@@ -6,6 +6,7 @@ import {
   requireRole,
   requireSession,
 } from "@/server/auth/guards";
+import { consumeEditorialRateLimit } from "@/server/auth/rateLimit";
 import { assertSameOrigin } from "@/server/auth/security";
 import { connectToDatabase } from "@/server/db/connect";
 import { ArticleModel } from "@/server/models";
@@ -75,7 +76,21 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     assertSameOrigin(request);
     const user = await requireRole(["super_admin", "editor", "author"], request);
     const { id } = await context.params;
-    const body = await request.json().catch(() => null);
+    const body = (await request.json().catch(() => null)) as { isAutosave?: boolean } | null;
+    const bucket = body?.isAutosave ? "article-autosave" : "article-write";
+    const rate = await consumeEditorialRateLimit(bucket, user.id);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        {
+          error: `Too many requests. Please try again in ${rate.retryAfterSeconds} seconds.`,
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(rate.retryAfterSeconds) },
+        }
+      );
+    }
+
     const result = await updateAdminArticle(user, id, body);
     if (result.translationQueued) {
       scheduleBackgroundTranslation(() =>
@@ -87,7 +102,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     if (error instanceof Error && error.message.startsWith("Forbidden")) {
       return NextResponse.json({ error: error.message }, { status: 403 });
     }
-    return authErrorResponse(error);
+    return authErrorResponse(error, "admin:articles:update");
   }
 }
 

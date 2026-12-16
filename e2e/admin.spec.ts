@@ -360,13 +360,16 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
       readerPage.locator('article img[alt="E2E Regression Cover"]').first()
     ).toBeVisible();
 
-    const articleToggle = readerPage.getByTestId("article-language-switcher");
-    if ((await articleToggle.count()) > 0) {
-      await articleToggle.locator("button", { hasText: "हिन्दी" }).click();
+    // Ensure secondary article language controls and auto-translated banner are removed; switch via header switcher instead
+    await expect(readerPage.getByTestId("article-language-switcher")).toHaveCount(0);
+    await expect(readerPage.getByTestId("auto-translated-badge")).toHaveCount(0);
+    const readerHeaderSwitcher = readerPage.getByTestId("header-language-switcher");
+    if ((await readerHeaderSwitcher.count()) > 0) {
+      await readerHeaderSwitcher.getByRole("button", { name: /हिन्दी/ }).click();
       await expect(readerPage.getByRole("heading", { level: 1 })).toContainText(
         "ई2ई पूर्ण परीक्षण रिपोर्ट"
       );
-      await articleToggle.locator("button", { hasText: "EN" }).click();
+      await readerHeaderSwitcher.getByRole("button", { name: /English/ }).click();
       await expect(readerPage.getByRole("heading", { level: 1 })).toContainText(
         "E2E Full Regression Report"
       );
@@ -712,18 +715,19 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
     await expect.poll(() => publicPage.evaluate(() => document.documentElement.lang)).toBe("en");
     await expect(publicPage.locator("#latest-heading")).toContainText("Latest News");
 
-    // In-page article EN/HI switch & URL sync
+    // Header EN/HI switch & URL sync on article page (without secondary toggle)
     await publicPage.goto(`/article/${bilingualSlug}`);
     await expect(publicPage.getByRole("heading", { level: 1 })).toContainText(
       "Phase E Unsaved Live Preview"
     );
-    const articleSwitcher = publicPage.getByTestId("article-language-switcher");
-    await articleSwitcher.locator("button", { hasText: "हिन्दी" }).click();
+    await expect(publicPage.getByTestId("article-language-switcher")).toHaveCount(0);
+    await expect(publicPage.getByTestId("auto-translated-badge")).toHaveCount(0);
+    await headerSwitcher.getByRole("button", { name: /हिन्दी/ }).click();
     await expect(publicPage).toHaveURL(/\?lang=hi/);
     await expect(publicPage.getByRole("heading", { level: 1 })).toContainText(
       "फेज ई द्विभाषी समाचार"
     );
-    await articleSwitcher.locator("button", { hasText: "EN" }).click();
+    await headerSwitcher.getByRole("button", { name: /English/ }).click();
     await expect(publicPage).toHaveURL(/\?lang=en/);
     await expect(publicPage.getByRole("heading", { level: 1 })).toContainText(
       "Phase E Unsaved Live Preview"

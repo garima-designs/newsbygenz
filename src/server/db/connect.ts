@@ -119,6 +119,7 @@ export async function connectToDatabase(uriOverride?: string): Promise<Mongoose>
         serverSelectionTimeoutMS: 8000,
         connectTimeoutMS: 10000,
         socketTimeoutMS: 20000,
+        maxIdleTimeMS: 60000,
         heartbeatFrequencyMS: 10000,
         maxPoolSize: 10,
         retryReads: true,

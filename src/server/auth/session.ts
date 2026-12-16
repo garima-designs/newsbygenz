@@ -171,7 +171,7 @@ export function toUserDto(doc: {
     avatar: doc.avatar || "/brand/logo-app-icon.png",
     bio: doc.bio || "",
     bioHi: doc.bioHi || "",
-    authorTitle: doc.authorTitle || "Contributor",
+    authorTitle: doc.authorTitle?.trim() || "Correspondent",
     authorTitleHi: doc.authorTitleHi || "",
     socials: {
       x: doc.socials?.x || "",

@@ -289,7 +289,7 @@ describe("Phase 2: Auth, Security, Sanitization, Uploads, CRUD & Engagement APIs
         }),
       })
     );
-    expect(dupRes.status).toBe(400);
+    expect(dupRes.status).toBe(409);
 
     // Author B cannot edit or delete Author A's article -> 403
     const forbiddenEdit = await patchArticleHandler(

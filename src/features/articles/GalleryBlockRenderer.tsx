@@ -46,14 +46,14 @@ export function GalleryBlockRenderer({
               key={`${item.src}-${idx}`}
               className="overflow-hidden rounded-xl border border-border bg-surface shadow-card"
             >
-              <div className="relative aspect-[16/10] w-full bg-surface">
+              <div className="relative aspect-[4/3] w-full bg-bg-elevated">
                 <SafeImage
                   src={item.src}
                   alt={item.alt || `Gallery image ${idx + 1}`}
                   fill
                   loading="lazy"
                   sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 420px"
-                  className="object-cover"
+                  className="object-contain"
                 />
               </div>
               {item.caption && (
@@ -79,14 +79,14 @@ export function GalleryBlockRenderer({
   return (
     <figure className="my-7 w-full">
       <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-card">
-        <div className="relative aspect-[16/10] w-full bg-surface-muted/40">
+        <div className="relative h-[52svh] max-h-[560px] min-h-[260px] w-full bg-bg-elevated">
           <SafeImage
             src={active.src}
             alt={active.alt || `Slide ${safeIndex + 1}`}
             fill
             loading="lazy"
             sizes="(max-width: 768px) 100vw, 720px"
-            className="object-cover"
+            className="object-contain"
           />
           <button
             type="button"

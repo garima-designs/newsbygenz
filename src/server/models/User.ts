@@ -23,7 +23,7 @@ const userSchema = new Schema(
     publicEmail: { type: String, trim: true, lowercase: true, default: "" },
     bio: { type: String, default: "" },
     bioHi: { type: String, default: "" },
-    authorTitle: { type: String, default: "Contributor" },
+    authorTitle: { type: String, trim: true, default: "Correspondent" },
     authorTitleHi: { type: String, default: "" },
     roleHi: { type: String, default: "" },
     socials: {

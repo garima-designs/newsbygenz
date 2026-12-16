@@ -129,9 +129,10 @@ describe("Dynamic route Suspense wrappers (Cache Components safe)", () => {
         })
       )
     );
-    expect(toggleHtml).toContain("EN");
-    expect(toggleHtml).toContain("हिन्दी");
+    expect(toggleHtml).not.toContain('data-testid="article-language-switcher"');
+    expect(toggleHtml).not.toContain('data-testid="auto-translated-badge"');
     expect(toggleHtml).toContain("Campus Innovation Policy Report");
+    expect(toggleHtml).toContain("Correspondent");
 
     const stackedHtml = renderToStaticMarkup(
       createElement(

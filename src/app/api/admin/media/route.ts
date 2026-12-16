@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { authErrorResponse, requireRole, requireSession } from "@/server/auth/guards";
+import { consumeEditorialRateLimit } from "@/server/auth/rateLimit";
 import { assertSameOrigin } from "@/server/auth/security";
 import { listMediaLibrary, uploadMediaAsset } from "@/server/repositories/adminOperations.service";
 import type { ImageAssetKind } from "@/server/services/storage";
@@ -29,6 +30,19 @@ export async function POST(request: Request) {
   try {
     assertSameOrigin(request);
     const user = await requireRole(["super_admin", "editor", "author"], request);
+    const rate = await consumeEditorialRateLimit("media-upload", user.id);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        {
+          error: `Too many media uploads right now. Please try again in ${rate.retryAfterSeconds} seconds.`,
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(rate.retryAfterSeconds) },
+        }
+      );
+    }
+
     const formData = await request.formData();
     const file = formData.get("file");
     const alt = typeof formData.get("alt") === "string" ? String(formData.get("alt")) : "";
@@ -50,6 +64,6 @@ export async function POST(request: Request) {
     return NextResponse.json(asset, { status: 201 });
   } catch (error) {
     console.error("[media:upload]", error);
-    return authErrorResponse(error);
+    return authErrorResponse(error, "admin:media:upload");
   }
 }

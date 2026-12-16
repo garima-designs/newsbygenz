@@ -8,7 +8,7 @@ import {
   slugifyEditorialHeadline,
 } from "@/lib/editorial";
 import type { UserDto } from "@/server/auth/session";
-import { ApiAuthError, canAccessArticle } from "@/server/auth/guards";
+import { ApiAuthError, ApiConflictError, canAccessArticle } from "@/server/auth/guards";
 import { sanitizeArticleHtml } from "@/server/auth/security";
 import { connectToDatabase } from "@/server/db/connect";
 import {
@@ -198,11 +198,21 @@ async function syncTagsRegistry(tagNames: readonly string[]): Promise<void> {
     if (!clean) continue;
     const tSlug = slugify(clean);
     if (!tSlug) continue;
-    await TagModel.updateOne(
-      { slug: tSlug },
-      { $set: { name: clean, slug: tSlug, lastUsedAt: now }, $setOnInsert: { createdAt: now } },
-      { upsert: true }
-    );
+    try {
+      await TagModel.updateOne(
+        { slug: tSlug },
+        { $set: { name: clean, slug: tSlug, lastUsedAt: now }, $setOnInsert: { createdAt: now } },
+        { upsert: true }
+      );
+    } catch (err) {
+      if (isDuplicateKeyError(err)) {
+        await TagModel.updateOne({ slug: tSlug }, { $set: { name: clean, lastUsedAt: now } }).catch(
+          () => {}
+        );
+      } else {
+        throw err;
+      }
+    }
   }
 }
 
@@ -459,7 +469,7 @@ async function resolveUniqueArticleSlug(input: {
       ...(input.excludeArticleId ? { _id: { $ne: input.excludeArticleId } } : {}),
     });
     if (conflict) {
-      throw new Error(`Slug "${explicit}" is already used by another article.`);
+      throw new ApiConflictError(`Slug "${explicit}" is already used by another article.`);
     }
     return explicit;
   }
@@ -694,16 +704,34 @@ export async function createAdminArticle(actor: UserDto, rawInput: unknown) {
     `Initial ${created.status}`
   );
 
-  await recordAuditLog({
-    actor,
-    action:
-      data.status === "published" ? "publish" : data.status === "scheduled" ? "schedule" : "create",
-    targetType: "article",
-    targetId: created._id.toString(),
-    summary: `${data.status.toUpperCase()}: "${created.title}"`,
-  });
+  try {
+    await recordAuditLog({
+      actor,
+      action:
+        data.status === "published"
+          ? "publish"
+          : data.status === "scheduled"
+            ? "schedule"
+            : "create",
+      targetType: "article",
+      targetId: created._id.toString(),
+      summary: `${data.status.toUpperCase()}: "${created.title}"`,
+    });
+  } catch (auditErr) {
+    console.error(
+      "[articles:create] Audit log failed (article saved):",
+      auditErr instanceof Error ? auditErr.message : String(auditErr)
+    );
+  }
 
-  invalidateContentTags({ slug: created.slug, category: created.category, tags: allTags });
+  try {
+    invalidateContentTags({ slug: created.slug, category: created.category, tags: allTags });
+  } catch (revalErr) {
+    console.error(
+      "[articles:create] Cache invalidation failed (article saved):",
+      revalErr instanceof Error ? revalErr.message : String(revalErr)
+    );
+  }
   return {
     id: created._id.toString(),
     slug: created.slug,
@@ -1097,22 +1125,36 @@ export async function updateAdminArticle(actor: UserDto, articleId: string, rawI
     `Edited (${nextStatus})`
   );
 
-  await recordAuditLog({
-    actor,
-    action:
-      nextStatus === "published" ? "publish" : nextStatus === "archived" ? "archive" : "update",
-    targetType: "article",
-    targetId: existing._id.toString(),
-    summary: `Updated "${existing.title}" (${nextStatus})`,
-  });
+  try {
+    await recordAuditLog({
+      actor,
+      action:
+        nextStatus === "published" ? "publish" : nextStatus === "archived" ? "archive" : "update",
+      targetType: "article",
+      targetId: existing._id.toString(),
+      summary: `Updated "${existing.title}" (${nextStatus})`,
+    });
+  } catch (auditErr) {
+    console.error(
+      "[articles:update] Audit log failed (article saved):",
+      auditErr instanceof Error ? auditErr.message : String(auditErr)
+    );
+  }
 
-  invalidateContentTags({
-    slug: existing.slug,
-    previousSlug,
-    category: existing.category,
-    previousCategory,
-    tags: existing.tags,
-  });
+  try {
+    invalidateContentTags({
+      slug: existing.slug,
+      previousSlug,
+      category: existing.category,
+      previousCategory,
+      tags: existing.tags,
+    });
+  } catch (revalErr) {
+    console.error(
+      "[articles:update] Cache invalidation failed (article saved):",
+      revalErr instanceof Error ? revalErr.message : String(revalErr)
+    );
+  }
 
   return {
     id: existing._id.toString(),

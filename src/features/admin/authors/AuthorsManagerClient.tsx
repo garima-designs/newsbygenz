@@ -84,6 +84,7 @@ export function AuthorsManagerClient({
   const [publicEmail, setPublicEmail] = useState("");
   const [role, setRole] = useState<"super_admin" | "editor" | "author">("author");
   const [status, setStatus] = useState<"active" | "pending" | "inactive">("active");
+  const [authorTitle, setAuthorTitle] = useState("Correspondent");
   const [avatar, setAvatar] = useState("");
   const [bio, setBio] = useState("");
   const [bioHi, setBioHi] = useState("");
@@ -114,6 +115,7 @@ export function AuthorsManagerClient({
     setPublicEmail("");
     setRole("author");
     setStatus("active");
+    setAuthorTitle("Correspondent");
     setAvatar("");
     setBio("");
     setBioHi("");
@@ -137,6 +139,7 @@ export function AuthorsManagerClient({
     setPublicEmail(author.publicEmail || "");
     setRole(author.role);
     setStatus(author.status);
+    setAuthorTitle(author.authorTitle?.trim() || "Correspondent");
     setAvatar(author.avatar || "");
     setBio(author.bio || "");
     setBioHi(author.bioHi || "");
@@ -210,6 +213,7 @@ export function AuthorsManagerClient({
           publicEmail: publicEmail.trim(),
           role,
           status,
+          authorTitle: authorTitle.trim() || "Correspondent",
           avatar,
           bio: bio.trim(),
           bioHi: bioHi.trim(),
@@ -280,8 +284,7 @@ export function AuthorsManagerClient({
         <div>
           <h1 className="font-heading text-2xl font-bold text-text md:text-3xl">Authors</h1>
           <p className="mt-0.5 text-sm text-muted">
-            Manage newsroom journalists and contributors. Public articles show Name + Khabar By
-            GenZ.
+            Manage newsroom journalists, contributors, and public editorial designations.
           </p>
         </div>
 
@@ -404,6 +407,9 @@ export function AuthorsManagerClient({
                       <span className="inline-flex rounded-pill bg-[var(--admin-status-blue-bg)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--admin-status-blue-text)] capitalize">
                         {author.role.replace("_", " ")}
                       </span>
+                      <p className="mt-1 text-[11px] font-medium text-muted">
+                        {author.authorTitle?.trim() || "Correspondent"}
+                      </p>
                     </td>
                     <td className="px-4 py-3 font-semibold text-text">{author.articleCount}</td>
                     <td className="px-4 py-3 text-xs font-semibold text-text">
@@ -646,6 +652,34 @@ export function AuthorsManagerClient({
                         <option value="inactive">Inactive</option>
                       </select>
                     </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="author-designation"
+                      className="mb-1 block text-xs font-semibold text-text"
+                    >
+                      Designation
+                    </label>
+                    <input
+                      id="author-designation"
+                      list="author-designation-presets"
+                      maxLength={80}
+                      value={authorTitle}
+                      onChange={(e) => {
+                        setAuthorTitle(e.target.value);
+                        setDirty(true);
+                      }}
+                      placeholder="Correspondent"
+                      className="w-full rounded-xl border border-border bg-[var(--admin-card-subtle)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
+                    />
+                    <datalist id="author-designation-presets">
+                      <option value="Correspondent" />
+                      <option value="Senior Correspondent" />
+                      <option value="Editor" />
+                      <option value="Senior Editor" />
+                      <option value="Chief Correspondent" />
+                    </datalist>
                   </div>
 
                   <ProfilePhotoUploader

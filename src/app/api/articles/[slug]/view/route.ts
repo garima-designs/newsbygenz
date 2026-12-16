@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
-import { rateLimiter } from "@/server/auth/rateLimit";
+import { extractClientIp, rateLimiter } from "@/server/auth/rateLimit";
 import { SESSION_COOKIE_NAME, verifySessionToken } from "@/server/auth/session";
 import { connectToDatabase, isDatabaseConfigured } from "@/server/db/connect";
 import { ArticleModel, ViewLogModel } from "@/server/models";
@@ -8,15 +8,6 @@ import { ArticleModel, ViewLogModel } from "@/server/models";
 const VISITOR_COOKIE_NAME = "kbg_visitor";
 const BOT_REGEX =
   /(bot\b|crawler|spider|slurp|googlebot|bingbot|yandexbot|baiduspider|duckduckbot|applebot|facebookexternalhit|twitterbot|slackbot|linkedinbot|whatsapp|discordbot|telegrambot|pinterest|bytespider|gptbot|claudebot|ccbot|ahrefsbot|semrushbot|mj12bot|dotbot|petalbot|headlesschrome|phantomjs|lighthouse|pagespeed|curl\/|wget\/|python-requests|axios\/|node-fetch|postmanruntime)/i;
-
-function extractClientIp(request: Request): string {
-  const fwd = request.headers.get("x-forwarded-for");
-  if (fwd) {
-    const first = fwd.split(",")[0]?.trim();
-    if (first) return first;
-  }
-  return request.headers.get("x-real-ip")?.trim() || "unknown";
-}
 
 function isPrefetchRequest(request: Request): boolean {
   const purpose = (request.headers.get("purpose") || "").toLowerCase();
@@ -50,7 +41,7 @@ export async function POST(request: Request, context: { params: Promise<{ slug: 
     }
   }
 
-  const ip = extractClientIp(request);
+  const ip = extractClientIp(request.headers);
   const { slug } = await context.params;
   const rl = await rateLimiter.consume(`view:${ip}:${slug}`, 60, 60_000);
   if (!rl.allowed) {
