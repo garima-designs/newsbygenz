@@ -1,9 +1,17 @@
 import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 import { slugify } from "@/lib/editorial";
+import { ApiAuthError } from "@/server/auth/guards";
 import { toUserDto, type UserDto } from "@/server/auth/session";
-import { connectToDatabase } from "@/server/db/connect";
-import { ArticleModel, CategoryModel, TagModel, UserModel } from "@/server/models";
+import { connectToDatabase, withDatabaseRetry } from "@/server/db/connect";
+import {
+  ArticleModel,
+  AuditLogModel,
+  CategoryModel,
+  MediaModel,
+  TagModel,
+  UserModel,
+} from "@/server/models";
 import { recordAuditLog } from "@/server/services/audit.service";
 import { invalidateContentTags } from "@/server/services/revalidate";
 import {
@@ -246,42 +254,80 @@ export async function listAdminAuthors(params?: {
   search?: string;
   status?: "all" | "active" | "pending" | "inactive";
 }) {
-  await connectToDatabase();
-  const [users, agg] = await Promise.all([
-    UserModel.find().sort({ joinedAt: 1, createdAt: 1 }).lean(),
-    ArticleModel.aggregate([
-      { $group: { _id: "$author", count: { $sum: 1 }, views: { $sum: "$views" } } },
-    ]),
-  ]);
+  return withDatabaseRetry(async () => {
+    const [users, agg] = await Promise.all([
+      UserModel.find().sort({ joinedAt: 1, createdAt: 1 }).lean(),
+      ArticleModel.aggregate([
+        {
+          $group: {
+            _id: "$author",
+            count: { $sum: 1 },
+            views: { $sum: "$views" },
+            publishedCount: { $sum: { $cond: [{ $eq: ["$status", "published"] }, 1, 0] } },
+            draftCount: { $sum: { $cond: [{ $eq: ["$status", "draft"] }, 1, 0] } },
+            scheduledCount: { $sum: { $cond: [{ $eq: ["$status", "scheduled"] }, 1, 0] } },
+          },
+        },
+      ]),
+    ]);
 
-  const metricsMap = new Map<string, { count: number; views: number }>();
-  for (const row of agg) {
-    metricsMap.set(String(row._id), { count: Number(row.count), views: Number(row.views) });
-  }
+    const metricsMap = new Map<
+      string,
+      {
+        count: number;
+        views: number;
+        publishedCount: number;
+        draftCount: number;
+        scheduledCount: number;
+      }
+    >();
+    for (const row of agg) {
+      metricsMap.set(String(row._id), {
+        count: Number(row.count),
+        views: Number(row.views),
+        publishedCount: Number(row.publishedCount ?? 0),
+        draftCount: Number(row.draftCount ?? 0),
+        scheduledCount: Number(row.scheduledCount ?? 0),
+      });
+    }
 
-  const allItems = users.map((u) => {
-    const dto = toUserDto(u);
-    const m = metricsMap.get(dto.id) ?? { count: 0, views: 0 };
-    return { ...dto, articleCount: m.count, totalViews: m.views };
+    const allItems = users.map((u) => {
+      const dto = toUserDto(u);
+      const m = metricsMap.get(dto.id) ?? {
+        count: 0,
+        views: 0,
+        publishedCount: 0,
+        draftCount: 0,
+        scheduledCount: 0,
+      };
+      return {
+        ...dto,
+        articleCount: m.count,
+        totalViews: m.views,
+        publishedCount: m.publishedCount,
+        draftCount: m.draftCount,
+        scheduledCount: m.scheduledCount,
+      };
+    });
+
+    const q = params?.search?.trim().toLowerCase() ?? "";
+    const filtered = allItems.filter((item) => {
+      if (params?.status && params.status !== "all" && item.status !== params.status) return false;
+      if (q && !item.name.toLowerCase().includes(q) && !item.email.toLowerCase().includes(q))
+        return false;
+      return true;
+    });
+
+    return {
+      items: filtered,
+      stats: {
+        totalAuthors: allItems.length,
+        activeAuthors: allItems.filter((u) => u.status === "active").length,
+        pendingAuthors: allItems.filter((u) => u.status === "pending").length,
+        inactiveAuthors: allItems.filter((u) => u.status === "inactive").length,
+      },
+    };
   });
-
-  const q = params?.search?.trim().toLowerCase() ?? "";
-  const filtered = allItems.filter((item) => {
-    if (params?.status && params.status !== "all" && item.status !== params.status) return false;
-    if (q && !item.name.toLowerCase().includes(q) && !item.email.toLowerCase().includes(q))
-      return false;
-    return true;
-  });
-
-  return {
-    items: filtered,
-    stats: {
-      totalAuthors: allItems.length,
-      activeAuthors: allItems.filter((u) => u.status === "active").length,
-      pendingAuthors: allItems.filter((u) => u.status === "pending").length,
-      inactiveAuthors: allItems.filter((u) => u.status === "inactive").length,
-    },
-  };
 }
 
 export async function createAdminAuthor(actor: UserDto, rawInput: unknown) {
@@ -320,6 +366,7 @@ export async function createAdminAuthor(actor: UserDto, rawInput: unknown) {
     nameHi: data.nameHi || "",
     slug,
     email: data.email,
+    publicEmail: data.publicEmail ?? "",
     passwordHash,
     role: data.role,
     status: data.status,
@@ -329,7 +376,12 @@ export async function createAdminAuthor(actor: UserDto, rawInput: unknown) {
     bio: data.bio,
     bioHi: data.bioHi || "",
     avatar: data.avatar,
-    socials: data.socials ?? { x: "", instagram: "", linkedin: "" },
+    socials: {
+      x: data.socials?.x ?? "",
+      instagram: data.socials?.instagram ?? "",
+      linkedin: data.socials?.linkedin ?? "",
+      facebook: data.socials?.facebook ?? "",
+    },
     mustChangePassword: data.mustChangePassword ?? !data.password,
     joinedAt: new Date(),
   });
@@ -383,6 +435,9 @@ export async function updateAdminAuthor(actor: UserDto, userId: string, rawInput
     if (dup) throw new Error("Email already in use.");
     existing.email = data.email;
   }
+  if (data.publicEmail !== undefined) {
+    (existing as { publicEmail?: string }).publicEmail = data.publicEmail;
+  }
   if (data.name !== undefined) existing.name = data.name;
   if (data.nameHi !== undefined) existing.nameHi = data.nameHi;
   if (data.slug && data.slug !== existing.slug) {
@@ -397,19 +452,33 @@ export async function updateAdminAuthor(actor: UserDto, userId: string, rawInput
     existing.authorTitleHi = data.authorTitleHi;
     (existing as { roleHi?: string }).roleHi = data.authorTitleHi;
   }
+  const bioChanged = data.bio !== undefined && data.bio !== existing.bio;
   if (data.bio !== undefined) existing.bio = data.bio;
-  if (data.bioHi !== undefined) existing.bioHi = data.bioHi;
+  if (data.bioHi !== undefined) {
+    existing.bioHi = data.bioHi;
+  } else if (bioChanged) {
+    // Clear stale auto-translated bioHi when English bio changes so translation regenerates cleanly
+    existing.bioHi = "";
+  }
   if (data.avatar !== undefined) existing.avatar = data.avatar;
   if (data.socials !== undefined) {
+    const prevSocials = (existing.socials as Record<string, string> | undefined) ?? {};
     existing.socials = {
-      x: data.socials.x ?? existing.socials?.x ?? "",
-      instagram: data.socials.instagram ?? existing.socials?.instagram ?? "",
-      linkedin: data.socials.linkedin ?? existing.socials?.linkedin ?? "",
+      x: data.socials.x ?? prevSocials.x ?? "",
+      instagram: data.socials.instagram ?? prevSocials.instagram ?? "",
+      linkedin: data.socials.linkedin ?? prevSocials.linkedin ?? "",
+      facebook: data.socials.facebook ?? prevSocials.facebook ?? "",
     };
   }
   if (data.mustChangePassword !== undefined) existing.mustChangePassword = data.mustChangePassword;
   if (data.password) {
     existing.passwordHash = await bcrypt.hash(data.password, 12);
+    (existing as { tokenVersion?: number }).tokenVersion =
+      ((existing as { tokenVersion?: number }).tokenVersion ?? 0) + 1;
+  }
+  if (deactivatingSuperAdmin || data.status === "inactive" || data.role !== undefined) {
+    (existing as { tokenVersion?: number }).tokenVersion =
+      ((existing as { tokenVersion?: number }).tokenVersion ?? 0) + 1;
   }
 
   await existing.save();
@@ -442,8 +511,196 @@ export async function updateAdminAuthor(actor: UserDto, userId: string, rawInput
     targetId: existing._id.toString(),
     summary: `Updated author "${existing.name}" (${existing.status})`,
   });
-  invalidateContentTags({ authorSlug: existing.slug });
+  invalidateContentTags({ authorSlug: existing.slug, tags: ["team", "articles"] });
   return { user: toUserDto(existing) };
+}
+
+export interface AccountDeletionImpact {
+  id: string;
+  name: string;
+  email: string;
+  slug: string;
+  role: "super_admin" | "editor" | "author";
+  status: "active" | "pending" | "inactive";
+  publishedArticles: number;
+  draftArticles: number;
+  scheduledArticles: number;
+  archivedArticles: number;
+  totalPrimaryArticles: number;
+  coAuthorArticles: number;
+  mediaCount: number;
+  auditCount: number;
+  isLastActiveSuperAdmin: boolean;
+  eligibleReassignTargets: Array<{ id: string; name: string; email: string }>;
+}
+
+export async function getAdminUserDeletionImpact(userId: string): Promise<AccountDeletionImpact> {
+  return withDatabaseRetry(async () => {
+    const target = await UserModel.findById(userId).lean();
+    if (!target) throw new Error("Account not found.");
+
+    const [
+      publishedArticles,
+      draftArticles,
+      scheduledArticles,
+      archivedArticles,
+      coAuthorArticles,
+      mediaCount,
+      auditCount,
+      otherActiveAdmins,
+      reassignCandidates,
+    ] = await Promise.all([
+      ArticleModel.countDocuments({ author: target._id, status: "published" }),
+      ArticleModel.countDocuments({ author: target._id, status: "draft" }),
+      ArticleModel.countDocuments({ author: target._id, status: "scheduled" }),
+      ArticleModel.countDocuments({ author: target._id, status: "archived" }),
+      ArticleModel.countDocuments({ coAuthors: target._id }),
+      MediaModel.countDocuments({ uploadedBy: target._id }),
+      AuditLogModel.countDocuments({ actorId: target._id }),
+      UserModel.countDocuments({
+        role: "super_admin",
+        status: "active",
+        _id: { $ne: target._id },
+      }),
+      UserModel.find({ _id: { $ne: target._id }, status: "active" })
+        .select("name email")
+        .sort({ name: 1 })
+        .lean(),
+    ]);
+
+    const totalPrimaryArticles =
+      publishedArticles + draftArticles + scheduledArticles + archivedArticles;
+
+    return {
+      id: target._id.toString(),
+      name: target.name,
+      email: target.email,
+      slug: target.slug,
+      role: target.role,
+      status: target.status,
+      publishedArticles,
+      draftArticles,
+      scheduledArticles,
+      archivedArticles,
+      totalPrimaryArticles,
+      coAuthorArticles,
+      mediaCount,
+      auditCount,
+      isLastActiveSuperAdmin:
+        target.role === "super_admin" && target.status === "active" && otherActiveAdmins === 0,
+      eligibleReassignTargets: reassignCandidates.map((u) => ({
+        id: u._id.toString(),
+        name: u.name,
+        email: u.email,
+      })),
+    };
+  });
+}
+
+export async function deleteAdminAccountSafely(
+  actor: UserDto,
+  targetId: string,
+  options?: { reassignToAuthorId?: string; resourceType?: "author" | "user" }
+) {
+  if (actor.role !== "super_admin") {
+    throw new ApiAuthError("Only Super Admin may permanently delete accounts.", 403);
+  }
+  await connectToDatabase();
+
+  const target = await UserModel.findById(targetId);
+  if (!target) throw new Error("Account not found.");
+  if (target._id.toString() === actor.id) {
+    throw new Error("You cannot delete your own active account.");
+  }
+
+  if (target.role === "super_admin" && target.status === "active") {
+    const otherActiveAdmins = await UserModel.countDocuments({
+      role: "super_admin",
+      status: "active",
+      _id: { $ne: target._id },
+    });
+    if (otherActiveAdmins === 0) {
+      throw new Error("Cannot delete the last active Super Admin.");
+    }
+  }
+
+  const [publishedArticles, draftArticles, scheduledArticles, archivedArticles, coAuthorArticles] =
+    await Promise.all([
+      ArticleModel.countDocuments({ author: target._id, status: "published" }),
+      ArticleModel.countDocuments({ author: target._id, status: "draft" }),
+      ArticleModel.countDocuments({ author: target._id, status: "scheduled" }),
+      ArticleModel.countDocuments({ author: target._id, status: "archived" }),
+      ArticleModel.countDocuments({ coAuthors: target._id }),
+    ]);
+
+  const totalPrimaryArticles =
+    publishedArticles + draftArticles + scheduledArticles + archivedArticles;
+
+  let reassignedTo: { id: string; name: string; slug: string } | null = null;
+  if (totalPrimaryArticles > 0) {
+    const reassignId = options?.reassignToAuthorId?.trim();
+    if (!reassignId) {
+      throw new Error(
+        `Cannot delete "${target.name}" while ${totalPrimaryArticles} article(s) depend on this author (${publishedArticles} published, ${draftArticles} draft, ${scheduledArticles} scheduled). Reassign article ownership first.`
+      );
+    }
+    if (reassignId === target._id.toString()) {
+      throw new Error("Reassignment target must be a different author account.");
+    }
+    const replacement = await UserModel.findById(reassignId).select("name slug").lean();
+    if (!replacement) {
+      throw new Error("Selected reassignment author does not exist.");
+    }
+    await ArticleModel.updateMany({ author: target._id }, { $set: { author: replacement._id } });
+    reassignedTo = {
+      id: replacement._id.toString(),
+      name: replacement.name,
+      slug: replacement.slug,
+    };
+  }
+
+  if (coAuthorArticles > 0) {
+    await ArticleModel.updateMany({ coAuthors: target._id }, { $pull: { coAuthors: target._id } });
+  }
+
+  // Keep shared media files & Media records intact while clearing dead user reference
+  await MediaModel.updateMany({ uploadedBy: target._id }, { $set: { uploadedBy: null } });
+
+  const deletedSnapshot = {
+    id: target._id.toString(),
+    name: target.name,
+    email: target.email,
+    slug: target.slug,
+    role: target.role,
+  };
+
+  await UserModel.deleteOne({ _id: target._id });
+
+  const targetType = options?.resourceType === "user" ? "user" : "author";
+  await recordAuditLog({
+    actor,
+    action: "delete",
+    targetType,
+    targetId: deletedSnapshot.id,
+    summary: reassignedTo
+      ? `Permanently deleted ${targetType} "${deletedSnapshot.name}" (${deletedSnapshot.email}); reassigned ${totalPrimaryArticles} article(s) to "${reassignedTo.name}"`
+      : `Permanently deleted ${targetType} "${deletedSnapshot.name}" (${deletedSnapshot.email})`,
+  });
+
+  invalidateContentTags({
+    authorSlug: deletedSnapshot.slug,
+    tags: ["team", "articles"],
+  });
+  if (reassignedTo) {
+    invalidateContentTags({ authorSlug: reassignedTo.slug });
+  }
+
+  return {
+    ok: true,
+    deletedId: deletedSnapshot.id,
+    reassignedArticles: totalPrimaryArticles,
+    removedCoAuthorRefs: coAuthorArticles,
+  };
 }
 
 export async function resetAdminUserPassword(

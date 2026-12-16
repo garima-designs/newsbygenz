@@ -44,8 +44,8 @@ describe("Reveal & reduced-motion guarantees", () => {
 
   it("ensures core brand assets exist and public/mock demo assets are completely removed", () => {
     const publicDir = path.join(process.cwd(), "public");
+    expect(fs.existsSync(path.join(publicDir, "brand", "khabar-by-genz-logo.png"))).toBe(true);
     expect(fs.existsSync(path.join(publicDir, "brand", "logo-app-icon.png"))).toBe(true);
-    expect(fs.existsSync(path.join(publicDir, "brand", "logo-horizontal.png"))).toBe(true);
     expect(fs.existsSync(path.join(publicDir, "mock"))).toBe(false);
   });
 });

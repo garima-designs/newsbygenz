@@ -101,9 +101,25 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
     const editAuthorDialog = page.getByRole("dialog");
     await expect(editAuthorDialog.getByRole("button", { name: "Save Changes" })).toBeInViewport();
     await expect(editAuthorDialog.getByRole("button", { name: "Close modal" })).toBeInViewport();
+    await editAuthorDialog.getByRole("button", { name: /Profile Details/i }).click();
+    await expect(editAuthorDialog.locator("#author-bio-en")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(editAuthorDialog).not.toBeVisible();
     await page.setViewportSize({ width: 1440, height: 900 });
+
+    // Create & permanently delete a disposable user via AccountDeleteDialog
+    const disposableEmail = `e2e-delete-${Date.now()}@khabarbygenz.in`;
+    await page.getByRole("button", { name: /Add Author/i }).click();
+    const disposeCreate = page.getByRole("dialog");
+    await disposeCreate.locator('input[required]:not([type="email"])').fill("E2E Disposable User");
+    await disposeCreate.locator('input[type="email"]').fill(disposableEmail);
+    await disposeCreate.getByRole("button", { name: "Invite Author" }).click();
+    await disposeCreate.getByRole("button", { name: "Done" }).click();
+    await page.getByLabel("Delete E2E Disposable User").first().click();
+    const deleteDialog = page.getByRole("dialog");
+    await expect(deleteDialog.getByRole("heading", { name: "Delete Author" })).toBeVisible();
+    await deleteDialog.getByRole("button", { name: "Delete Author" }).click();
+    await expect(page.getByText(/deleted permanently/i)).toBeVisible();
 
     // 3. Verify scheduled/unpublished article guard returns 404 publicly
     await page.goto("/admin/articles/new");
@@ -886,12 +902,26 @@ test.describe("Khabar By GenZ Phase 5 Full Regression E2E", () => {
     await expect(publicPage.getByRole("heading", { level: 1 })).toContainText("Geo Tea");
     await expect(publicPage.getByText(/Stories are coming soon/i)).toBeVisible();
 
-    // 301 redirect check for legacy slugs
+    // 301 redirect check for legacy slugs + Our Team / contact email / new logo verification
     const legacyResp = await publicCtx.request.get(`${APP_ORIGIN}/category/private-patrachar`, {
       maxRedirects: 0,
     });
     expect(legacyResp.status()).toBe(301);
     expect(legacyResp.headers()["location"]).toContain("/category/private-patrachaar");
+
+    await publicPage.goto("/staff");
+    await expect(publicPage).toHaveURL(/\/our-team$/);
+    await expect(publicPage.getByRole("heading", { level: 1 })).toContainText("Our Team");
+    await expect(publicPage.getByRole("link", { name: "Prabhat Dwivedi" }).first()).toBeVisible();
+    await expect(
+      publicPage.locator('section[aria-labelledby="team-grid-heading"] article')
+    ).toHaveCount(7);
+    await expect(
+      publicPage.locator('a[href="mailto:hello@khabarbygenz.com"]').first()
+    ).toBeVisible();
+    await expect(
+      publicPage.locator('header img[src*="khabar-by-genz-logo"]:visible').first()
+    ).toBeVisible();
 
     // Admin adds an Original video using 11-char YouTube ID -> appears on homepage with auto YouTube thumbnail
     await page.goto("/admin/shows");

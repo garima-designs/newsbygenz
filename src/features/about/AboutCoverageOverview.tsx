@@ -109,7 +109,7 @@ export function AboutCoverageOverview({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <Link href="/staff" className={getPillClassName("blue", "md", "min-h-11 font-bold")}>
+            <Link href="/our-team" className={getPillClassName("blue", "md", "min-h-11 font-bold")}>
               {messages.footer.staff}
             </Link>
             <Link href="/contact" className={getPillClassName("red", "md", "min-h-11 font-bold")}>

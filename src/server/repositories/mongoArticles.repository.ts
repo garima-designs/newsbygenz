@@ -4,7 +4,12 @@ import { isArticleAvailableInLocale } from "@/i18n/localized";
 import { normalizeBodyToParagraphs } from "@/lib/editorial";
 import { filterArticlesByQuery, type SearchFilterOptions } from "@/features/search/search.utils";
 import { HERO_FEATURED_SLOTS, HERO_SIDE_CARD_COUNT, SECTION_CAROUSEL_LIMIT } from "@/lib/constants";
-import { connectToDatabase, isDatabaseConfigured } from "@/server/db/connect";
+import {
+  APPROVED_TEAM_ORDER_MAP,
+  APPROVED_TEAM_ROSTER,
+  APPROVED_TEAM_SLUGS,
+} from "@/lib/team.config";
+import { connectToDatabase, isDatabaseConfigured, withDatabaseRetry } from "@/server/db/connect";
 import {
   ArticleModel,
   AuditLogModel,
@@ -454,8 +459,7 @@ export class MongoArticleRepository implements ArticleRepository {
       return emptyValue;
     }
     try {
-      await connectToDatabase();
-      return await dbFn();
+      return await withDatabaseRetry(dbFn);
     } catch (error) {
       const msg = error instanceof Error ? error.message : "Database unavailable";
       console.error(`[Khabar By GenZ] MongoDB query "${label}" failed: ${msg}`);
@@ -972,9 +976,15 @@ export async function getAuthorBySlugWithArticles(
         avatar: user.avatar,
         bio: user.bio,
         bioHi: (user as { bioHi?: string }).bioHi || "",
+        publicEmail: (user as { publicEmail?: string }).publicEmail || "",
         title: user.authorTitle,
         titleHi: (user as { authorTitleHi?: string }).authorTitleHi || "",
-        socials: user.socials || {},
+        socials: {
+          x: user.socials?.x || "",
+          instagram: user.socials?.instagram || "",
+          linkedin: user.socials?.linkedin || "",
+          facebook: (user.socials as { facebook?: string } | undefined)?.facebook || "",
+        },
       },
       articles: matched.slice(offset, offset + limit),
       total: matched.length,
@@ -982,6 +992,103 @@ export async function getAuthorBySlugWithArticles(
   } catch (error) {
     console.error("[Khabar By GenZ] Failed loading author archive:", error);
     return null;
+  }
+}
+
+export interface ApprovedTeamMemberDto {
+  id: string;
+  name: string;
+  nameHi: string;
+  slug: string;
+  avatar: string;
+  bio: string;
+  bioHi: string;
+  publicEmail: string;
+  socials: {
+    x?: string;
+    instagram?: string;
+    linkedin?: string;
+    facebook?: string;
+  };
+}
+
+/** Returns only the seven approved editorial journalists in canonical order. */
+export async function getApprovedTeamMembers(): Promise<ApprovedTeamMemberDto[]> {
+  if (!isDatabaseConfigured()) {
+    return APPROVED_TEAM_ROSTER.map((m) => ({
+      id: m.slug,
+      name: m.name,
+      nameHi: m.nameHi || "",
+      slug: m.slug,
+      avatar: "",
+      bio: m.bio,
+      bioHi: "",
+      publicEmail: m.publicEmail,
+      socials: { ...m.socials },
+    }));
+  }
+
+  try {
+    return await withDatabaseRetry(async () => {
+      const docs = await UserModel.find({
+        slug: { $in: [...APPROVED_TEAM_SLUGS] },
+        status: { $ne: "inactive" },
+      })
+        .select("name nameHi slug avatar bio bioHi publicEmail socials")
+        .lean();
+
+      const bySlug = new Map(docs.map((d) => [d.slug, d]));
+
+      return APPROVED_TEAM_ROSTER.map((fallback) => {
+        const doc = bySlug.get(fallback.slug);
+        if (!doc) {
+          return {
+            id: fallback.slug,
+            name: fallback.name,
+            nameHi: fallback.nameHi || "",
+            slug: fallback.slug,
+            avatar: "",
+            bio: fallback.bio,
+            bioHi: "",
+            publicEmail: fallback.publicEmail,
+            socials: { ...fallback.socials },
+          };
+        }
+        const socials = (doc.socials as Record<string, string> | undefined) ?? {};
+        const docPublicEmail = (doc as { publicEmail?: string }).publicEmail?.trim() || "";
+        return {
+          id: doc._id.toString(),
+          name: doc.name || fallback.name,
+          nameHi: (doc as { nameHi?: string }).nameHi || fallback.nameHi || "",
+          slug: doc.slug,
+          avatar: doc.avatar || "",
+          bio: doc.bio?.trim() || fallback.bio,
+          bioHi: (doc as { bioHi?: string }).bioHi?.trim() || "",
+          publicEmail: docPublicEmail,
+          socials: {
+            x: socials.x || "",
+            instagram: socials.instagram || "",
+            linkedin: socials.linkedin || "",
+            facebook: socials.facebook || "",
+          },
+        };
+      }).sort(
+        (a, b) => (APPROVED_TEAM_ORDER_MAP[a.slug] ?? 99) - (APPROVED_TEAM_ORDER_MAP[b.slug] ?? 99)
+      );
+    });
+  } catch (error) {
+    console.error("[Khabar By GenZ] Failed loading approved team members:", error);
+    return APPROVED_TEAM_ROSTER.map((m) => ({
+      id: m.slug,
+      name: m.name,
+      nameHi: m.nameHi || "",
+      slug: m.slug,
+      avatar: "",
+      bio: m.bio,
+      bioHi: "",
+      publicEmail: m.publicEmail,
+      socials: { ...m.socials },
+    }));
   }
 }
 

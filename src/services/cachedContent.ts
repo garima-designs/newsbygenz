@@ -16,11 +16,13 @@ import { getHomepageConfig, type HomepageConfig } from "@/server/repositories/ho
 import {
   doesPublicTagExist,
   findCanonicalSlugForLegacyCategory,
+  getApprovedTeamMembers,
   getAuthorBySlugWithArticles,
   getCachedPublicCategoryMeta,
   getTrendingArticles,
   mapMongoDocToArticle,
   rankRelatedArticles,
+  type ApprovedTeamMemberDto,
 } from "@/server/repositories/mongoArticles.repository";
 import { articlesRepository } from "@/services/articles.repository";
 import type { Article, CategoryConfig, CategorySlug, Show, Video } from "@/types";
@@ -403,6 +405,12 @@ export async function getCachedAuthorProfile(
   "use cache";
   tagCache("minutes", "articles", `author:${slug}`);
   return getAuthorBySlugWithArticles(slug, articlesRepository, page, limit, locale, sort);
+}
+
+export async function getCachedApprovedTeamMembers(): Promise<ApprovedTeamMemberDto[]> {
+  "use cache";
+  tagCache("minutes", "articles", "team");
+  return getApprovedTeamMembers();
 }
 
 export async function getCachedAdjacentCategoryArticles(

@@ -7,10 +7,10 @@ import type { CategoryConfig } from "@/types";
 export const FALLBACK_PUBLIC_SETTINGS: SiteSettingsDto = {
   siteName: "Khabar By GenZ",
   tagline: "Fresh facts. Real voices. Youth-first journalism.",
-  contactEmail: "contact@khabarbygenz.in",
+  contactEmail: "hello@khabarbygenz.com",
   featuredCount: 4,
-  logoLightUrl: "/brand/logo-horizontal.png?v=3",
-  logoDarkUrl: "/brand/logo-horizontal.png?v=3",
+  logoLightUrl: "/brand/khabar-by-genz-logo.png",
+  logoDarkUrl: "/brand/khabar-by-genz-logo.png",
   faviconUrl: "/brand/logo-app-icon.png",
   subscribeText: "Subscribe now",
   subscribeUrl: "/contact",

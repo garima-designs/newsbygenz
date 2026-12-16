@@ -1,8 +1,9 @@
 "use client";
 
+import { AuthorAvatar } from "@/components/ui/AuthorAvatar";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Container } from "@/components/ui/Container";
-import { AuthorAvatar } from "@/components/ui/AuthorAvatar";
+import { ProfileSocialLinks } from "@/components/ui/ProfileSocialLinks";
 import { useLocale } from "@/i18n/context";
 import { filterArticlesForLocale, localizedAuthor } from "@/i18n/localized";
 import type { Article } from "@/types";
@@ -16,12 +17,14 @@ interface AuthorArchiveProfile {
   avatar: string;
   bio: string;
   bioHi?: string;
+  publicEmail?: string;
   title: string;
   titleHi?: string;
   socials?: {
     x?: string;
     instagram?: string;
     linkedin?: string;
+    facebook?: string;
   };
 }
 
@@ -73,6 +76,45 @@ export function AuthorArchiveView({
             <p className="mt-1 font-heading text-sm font-bold text-brand-red">Khabar By GenZ</p>
           </div>
         </header>
+
+        {/* Separate Readable About & Verified Social Section */}
+        {((locale === "hi" ? author.bioHi?.trim() || author.bio?.trim() : author.bio?.trim()) ||
+          author.publicEmail?.trim() ||
+          author.socials?.instagram ||
+          author.socials?.x ||
+          author.socials?.linkedin ||
+          author.socials?.facebook) && (
+          <section
+            aria-label={locale === "hi" ? "लेखक परिचय" : "About author"}
+            className="mt-6 rounded-[var(--radius-card)] border border-border bg-surface p-5 shadow-card sm:p-6 dark:bg-surface-glass"
+          >
+            <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+              <div className="max-w-3xl space-y-2">
+                <h2 className="font-heading text-sm font-bold tracking-[0.06em] text-[var(--heading)] uppercase">
+                  {locale === "hi" ? "परिचय" : "About"}
+                </h2>
+                {displayAuthor.bio ? (
+                  <p className="font-sans text-[15px] leading-[1.7] text-[var(--text-body)]">
+                    {displayAuthor.bio}
+                  </p>
+                ) : (
+                  author.bio?.trim() && (
+                    <p className="font-sans text-[15px] leading-[1.7] text-[var(--text-body)]">
+                      {author.bio.trim()}
+                    </p>
+                  )
+                )}
+              </div>
+
+              <ProfileSocialLinks
+                name={displayAuthor.name}
+                socials={author.socials}
+                publicEmail={author.publicEmail}
+                className="shrink-0"
+              />
+            </div>
+          </section>
+        )}
 
         {/* Published Stories Collection Heading + Real Count */}
         <div className="mt-8 flex flex-wrap items-end justify-between gap-4">

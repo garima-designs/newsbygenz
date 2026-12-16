@@ -150,7 +150,7 @@ async function SiteChrome({ children }: { children: ReactNode }) {
                   href="/admin"
                   className="inline-flex rounded-pill border border-border bg-bg px-4 py-2 text-xs font-semibold text-muted hover:text-brand-blue"
                 >
-                  {locale === "hi" ? "स्टाफ लॉगिन →" : "Staff Login →"}
+                  {locale === "hi" ? "संपादकीय लॉगिन →" : "Newsroom Login →"}
                 </Link>
               </div>
             </main>

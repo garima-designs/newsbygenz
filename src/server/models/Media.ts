@@ -24,7 +24,7 @@ const mediaSchema = new Schema(
     alt: { type: String, default: "" },
     caption: { type: String, default: "" },
     credit: { type: String, default: "" },
-    uploadedBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    uploadedBy: { type: Schema.Types.ObjectId, ref: "User", required: false, default: null },
   },
   { timestamps: true }
 );

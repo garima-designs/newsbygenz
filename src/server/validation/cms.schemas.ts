@@ -27,18 +27,26 @@ export const createUserSchema = z.object({
   nameHi: z.string().trim().max(100).optional().default(""),
   slug: z.string().trim().regex(slugPattern).max(80).optional(),
   email: z.string().trim().email("Valid email required.").toLowerCase(),
+  publicEmail: z
+    .string()
+    .trim()
+    .email("Valid public contact email required.")
+    .toLowerCase()
+    .optional()
+    .or(z.literal("")),
   role: z.enum(USER_ROLES),
   status: z.enum(USER_STATUSES).default("active"),
   authorTitle: z.string().trim().max(80).default("Contributor"),
   authorTitleHi: z.string().trim().max(100).optional().default(""),
-  bio: z.string().trim().max(500).default(""),
-  bioHi: z.string().trim().max(650).optional().default(""),
+  bio: z.string().trim().max(2000).default(""),
+  bioHi: z.string().trim().max(3000).optional().default(""),
   avatar: z.string().trim().max(500).default(""),
   socials: z
     .object({
       x: z.string().trim().max(300).optional().or(z.literal("")),
       instagram: z.string().trim().max(300).optional().or(z.literal("")),
       linkedin: z.string().trim().max(300).optional().or(z.literal("")),
+      facebook: z.string().trim().max(300).optional().or(z.literal("")),
     })
     .optional(),
   mustChangePassword: z.boolean().optional(),
@@ -50,18 +58,26 @@ export const updateUserSchema = z.object({
   nameHi: z.string().trim().max(100).optional(),
   slug: z.string().trim().regex(slugPattern).max(80).optional(),
   email: z.string().trim().email().toLowerCase().optional(),
+  publicEmail: z
+    .string()
+    .trim()
+    .email("Valid public contact email required.")
+    .toLowerCase()
+    .optional()
+    .or(z.literal("")),
   role: z.enum(USER_ROLES).optional(),
   status: z.enum(USER_STATUSES).optional(),
   authorTitle: z.string().trim().max(80).optional(),
   authorTitleHi: z.string().trim().max(100).optional(),
-  bio: z.string().trim().max(500).optional(),
-  bioHi: z.string().trim().max(650).optional(),
+  bio: z.string().trim().max(2000).optional(),
+  bioHi: z.string().trim().max(3000).optional(),
   avatar: z.string().trim().max(500).optional(),
   socials: z
     .object({
       x: z.string().trim().max(300).optional().or(z.literal("")),
       instagram: z.string().trim().max(300).optional().or(z.literal("")),
       linkedin: z.string().trim().max(300).optional().or(z.literal("")),
+      facebook: z.string().trim().max(300).optional().or(z.literal("")),
     })
     .optional(),
   mustChangePassword: z.boolean().optional(),
@@ -417,8 +433,8 @@ export const siteSettingsSchema = z.object({
   tagline: z.string().trim().min(4).max(160),
   contactEmail: z.string().trim().email(),
   featuredCount: z.number().int().min(1).max(6).default(4),
-  logoLightUrl: z.string().trim().max(300).optional().default("/brand/logo-horizontal.png?v=3"),
-  logoDarkUrl: z.string().trim().max(300).optional().default("/brand/logo-horizontal.png?v=3"),
+  logoLightUrl: z.string().trim().max(300).optional().default("/brand/khabar-by-genz-logo.png"),
+  logoDarkUrl: z.string().trim().max(300).optional().default("/brand/khabar-by-genz-logo.png"),
   faviconUrl: z.string().trim().max(300).optional().default("/brand/logo-app-icon.png"),
   subscribeText: z.string().trim().max(40).optional().default("Subscribe now"),
   subscribeUrl: z.string().trim().max(300).optional().default("/contact"),

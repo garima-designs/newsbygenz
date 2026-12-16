@@ -41,6 +41,13 @@ export async function getAuthenticatedUser(request?: Request): Promise<UserDto |
   if (!user || user.status !== "active") {
     return null;
   }
+  const currentVersion =
+    typeof (user as { tokenVersion?: number }).tokenVersion === "number"
+      ? (user as { tokenVersion?: number }).tokenVersion
+      : 0;
+  if (typeof claims.tv === "number" && claims.tv !== currentVersion) {
+    return null;
+  }
 
   return toUserDto(user);
 }

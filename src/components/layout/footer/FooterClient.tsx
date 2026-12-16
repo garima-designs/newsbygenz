@@ -62,7 +62,7 @@ export function FooterClient({ initialLocale, siteSettings, navCategories }: Foo
 
   const brandLinks = [
     { href: "/about", label: footer.aboutUs },
-    { href: "/staff", label: footer.staff },
+    { href: "/our-team", label: footer.staff },
     { href: "/careers", label: footer.career },
     { href: "/tips", label: footer.tipsForUs },
     { href: "/contact", label: footer.contact },

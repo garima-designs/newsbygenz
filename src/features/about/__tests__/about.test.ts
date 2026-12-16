@@ -97,9 +97,9 @@ describe("About Us assets & sitemap routes", () => {
     }
   });
 
-  it("includes /about, /tips, /staff, /careers, /privacy, and /terms in sitemap", async () => {
+  it("includes /about, /tips, /our-team, /careers, /privacy, and /terms in sitemap", async () => {
     const entries = await sitemap();
-    for (const route of ["/about", "/tips", "/staff", "/careers", "/privacy", "/terms"]) {
+    for (const route of ["/about", "/tips", "/our-team", "/careers", "/privacy", "/terms"]) {
       expect(
         entries.some((entry) => entry.url.endsWith(route)),
         `${route} in sitemap`
@@ -155,7 +155,7 @@ describe("About, Footer, and Info Page SSR rendering", () => {
       expect(html).toContain("text-footer-text");
       expect(html).toContain(`mailto:${SITE_CONFIG.contactEmail}`);
       expect(html).toContain('href="/tips"');
-      expect(html).toContain('href="/staff"');
+      expect(html).toContain('href="/our-team"');
       expect(html).toContain('href="/careers"');
       expect(html).toContain('href="/about"');
     }

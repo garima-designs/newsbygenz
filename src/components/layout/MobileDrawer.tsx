@@ -344,8 +344,8 @@ export function MobileDrawer({
           >
             <Logo
               variant="horizontal"
-              width={160}
-              darkSurface="glow"
+              width={92}
+              darkSurface="none"
               customSrc={settings.logoLightUrl}
               customDarkSrc={settings.logoDarkUrl}
             />
@@ -767,7 +767,7 @@ export function MobileDrawer({
                 <span className="min-w-0 truncate leading-snug">{messages.nav.aboutUs}</span>
               </Link>
               <Link
-                href="/staff"
+                href="/our-team"
                 onClick={onClose}
                 className="flex min-h-9 items-center gap-2 rounded-[12px] border border-border bg-[var(--site-control-glass)] px-3 py-1.5 text-xs font-semibold text-text transition-colors duration-150 hover:border-border-strong hover:bg-[var(--site-control-glass-hover)]"
               >

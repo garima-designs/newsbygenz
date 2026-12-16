@@ -263,13 +263,16 @@ export async function runCleanupTestUsers({
         );
     }
 
-    // Clean coAuthors references (stored as ObjectId array)
+    // Clean coAuthors references and unlink media.uploadedBy without deleting media records
     await db
       .collection("articles")
       .updateMany(
         { coAuthors: { $in: candidateObjectIds } },
         { $pull: { coAuthors: { $in: candidateObjectIds } } }
       );
+    await db
+      .collection("media")
+      .updateMany({ uploadedBy: { $in: candidateObjectIds } }, { $set: { uploadedBy: null } });
 
     const delRes = await db.collection("users").deleteMany({ _id: { $in: candidateObjectIds } });
 

@@ -31,7 +31,7 @@ export function FooterBrand({
       <Link href="/" aria-label={homeAria} className="inline-flex min-h-11 items-center">
         <Logo
           variant="horizontal"
-          width={190}
+          width={120}
           darkSurface="none"
           customSrc={logoLightUrl}
           customDarkSrc={logoDarkUrl}

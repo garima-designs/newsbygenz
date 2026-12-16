@@ -52,7 +52,7 @@ export function AdminLoginForm() {
 
       <div className="w-full max-w-md rounded-2xl border border-border bg-[var(--admin-card)] p-7 shadow-glass md:p-8">
         <div className="mb-6 flex flex-col items-center text-center">
-          <Logo priority className="h-12 w-auto" />
+          <Logo priority width={112} darkSurface="none" />
           <h1 className="mt-4 font-heading text-2xl font-bold text-text">Newsroom CMS Sign In</h1>
           <p className="mt-1 text-sm text-muted">
             Sign in with your Khabar By GenZ editorial account.

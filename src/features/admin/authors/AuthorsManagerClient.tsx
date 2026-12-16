@@ -7,15 +7,19 @@ import {
   Clock,
   Copy,
   Edit3,
+  ExternalLink,
   Plus,
   Search,
+  Trash2,
   UserCheck,
   UserX,
   Users,
   X,
 } from "lucide-react";
+import Link from "next/link";
 import { AuthorAvatar } from "@/components/ui/AuthorAvatar";
 import { cn } from "@/lib/utils";
+import { AccountDeleteDialog } from "../components/AccountDeleteDialog";
 import { AdminStatCard, AdminStatusBadge } from "../components/AdminBadges";
 import { useAdminFeedback } from "../components/AdminToast";
 import { ProfilePhotoUploader } from "../components/ProfilePhotoUploader";
@@ -26,6 +30,7 @@ interface AuthorRow {
   nameHi?: string;
   slug: string;
   email: string;
+  publicEmail?: string;
   role: "super_admin" | "editor" | "author";
   status: "active" | "pending" | "inactive";
   avatar: string;
@@ -37,6 +42,7 @@ interface AuthorRow {
     x?: string;
     instagram?: string;
     linkedin?: string;
+    facebook?: string;
   };
   joinedAt: string;
   articleCount: number;
@@ -56,9 +62,11 @@ interface AuthorsPayload {
 export function AuthorsManagerClient({
   initialData,
   canEditUsers,
+  currentUserId = "",
 }: {
   initialData: AuthorsPayload;
   canEditUsers: boolean;
+  currentUserId?: string;
 }) {
   const { notify, confirmAction } = useAdminFeedback();
   const [data, setData] = useState<AuthorsPayload>(initialData);
@@ -66,18 +74,31 @@ export function AuthorsManagerClient({
   const [search, setSearch] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<AuthorRow | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<AuthorRow | null>(null);
   const [tempPasswordShown, setTempPasswordShown] = useState<string | null>(null);
 
   const [name, setName] = useState("");
   const [nameHi, setNameHi] = useState("");
   const [slug, setSlug] = useState("");
   const [email, setEmail] = useState("");
+  const [publicEmail, setPublicEmail] = useState("");
   const [role, setRole] = useState<"super_admin" | "editor" | "author">("author");
   const [status, setStatus] = useState<"active" | "pending" | "inactive">("active");
   const [avatar, setAvatar] = useState("");
+  const [bio, setBio] = useState("");
+  const [bioHi, setBioHi] = useState("");
+  const [socialInstagram, setSocialInstagram] = useState("");
+  const [socialX, setSocialX] = useState("");
+  const [socialLinkedin, setSocialLinkedin] = useState("");
+  const [socialFacebook, setSocialFacebook] = useState("");
+  const [profileDetailsOpen, setProfileDetailsOpen] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  const activeSuperAdminCount = data.items.filter(
+    (u) => u.role === "super_admin" && u.status === "active"
+  ).length;
 
   async function refresh() {
     const res = await fetch("/api/admin/authors");
@@ -90,9 +111,17 @@ export function AuthorsManagerClient({
     setNameHi("");
     setSlug("");
     setEmail("");
+    setPublicEmail("");
     setRole("author");
     setStatus("active");
     setAvatar("");
+    setBio("");
+    setBioHi("");
+    setSocialInstagram("");
+    setSocialX("");
+    setSocialLinkedin("");
+    setSocialFacebook("");
+    setProfileDetailsOpen(false);
     setAdvancedOpen(false);
     setDirty(false);
     setTempPasswordShown(null);
@@ -105,9 +134,27 @@ export function AuthorsManagerClient({
     setNameHi(author.nameHi || "");
     setSlug(author.slug);
     setEmail(author.email);
+    setPublicEmail(author.publicEmail || "");
     setRole(author.role);
     setStatus(author.status);
     setAvatar(author.avatar || "");
+    setBio(author.bio || "");
+    setBioHi(author.bioHi || "");
+    setSocialInstagram(author.socials?.instagram || "");
+    setSocialX(author.socials?.x || "");
+    setSocialLinkedin(author.socials?.linkedin || "");
+    setSocialFacebook(author.socials?.facebook || "");
+    setProfileDetailsOpen(
+      Boolean(
+        author.bio?.trim() ||
+        author.bioHi?.trim() ||
+        author.publicEmail?.trim() ||
+        author.socials?.instagram ||
+        author.socials?.x ||
+        author.socials?.linkedin ||
+        author.socials?.facebook
+      )
+    );
     setAdvancedOpen(false);
     setDirty(false);
     setTempPasswordShown(null);
@@ -160,9 +207,18 @@ export function AuthorsManagerClient({
           nameHi: nameHi.trim(),
           ...(slug.trim() ? { slug: slug.trim() } : {}),
           email: email.trim(),
+          publicEmail: publicEmail.trim(),
           role,
           status,
           avatar,
+          bio: bio.trim(),
+          bioHi: bioHi.trim(),
+          socials: {
+            instagram: socialInstagram.trim(),
+            x: socialX.trim(),
+            linkedin: socialLinkedin.trim(),
+            facebook: socialFacebook.trim(),
+          },
         }),
       });
       const json = (await res.json()) as {
@@ -366,6 +422,16 @@ export function AuthorsManagerClient({
                     {canEditUsers && (
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-1.5">
+                          <Link
+                            href={`/author/${author.slug}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="View public profile"
+                            aria-label={`View profile for ${author.name}`}
+                            className="rounded-lg p-1.5 text-muted hover:bg-[var(--admin-card-subtle)] hover:text-text"
+                          >
+                            <ExternalLink className="h-4 w-4" />
+                          </Link>
                           <button
                             type="button"
                             onClick={() => openEdit(author)}
@@ -392,6 +458,22 @@ export function AuthorsManagerClient({
                               <UserX className="h-4 w-4 text-brand-red" />
                             )}
                           </button>
+                          {author.id !== currentUserId &&
+                            !(
+                              author.role === "super_admin" &&
+                              author.status === "active" &&
+                              activeSuperAdminCount <= 1
+                            ) && (
+                              <button
+                                type="button"
+                                onClick={() => setDeleteTarget(author)}
+                                title="Delete author"
+                                aria-label={`Delete ${author.name}`}
+                                className="rounded-lg p-1.5 text-muted hover:bg-brand-red/10 hover:text-brand-red"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            )}
                         </div>
                       </td>
                     )}
@@ -580,6 +662,163 @@ export function AuthorsManagerClient({
                   <div className="border-t border-border pt-2">
                     <button
                       type="button"
+                      aria-expanded={profileDetailsOpen}
+                      onClick={() => setProfileDetailsOpen((v) => !v)}
+                      className="flex w-full items-center justify-between text-xs font-semibold text-text hover:text-brand-blue"
+                    >
+                      <span>Profile Details (About Author, Public Email &amp; Socials)</span>
+                      <ChevronDown
+                        className={cn(
+                          "h-3.5 w-3.5 transition-transform",
+                          profileDetailsOpen && "rotate-180"
+                        )}
+                      />
+                    </button>
+                    {profileDetailsOpen && (
+                      <div className="mt-3 space-y-3 rounded-xl border border-border bg-[var(--admin-card-subtle)]/50 p-3.5">
+                        <div>
+                          <label
+                            htmlFor="author-bio-en"
+                            className="mb-1 block text-[11px] font-semibold text-text"
+                          >
+                            About Author (English)
+                          </label>
+                          <textarea
+                            id="author-bio-en"
+                            rows={4}
+                            value={bio}
+                            onChange={(e) => {
+                              setBio(e.target.value);
+                              setDirty(true);
+                            }}
+                            placeholder="Optional editorial biography displayed in the author profile About section..."
+                            className="w-full rounded-xl border border-border bg-[var(--admin-card)] px-3 py-2 text-xs leading-relaxed text-text focus:border-brand-blue focus:outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label
+                            htmlFor="author-bio-hi"
+                            className="mb-1 block text-[11px] font-semibold text-text"
+                          >
+                            About Author (Hindi / हिन्दी)
+                          </label>
+                          <textarea
+                            id="author-bio-hi"
+                            lang="hi"
+                            rows={3}
+                            value={bioHi}
+                            onChange={(e) => {
+                              setBioHi(e.target.value);
+                              setDirty(true);
+                            }}
+                            placeholder="हिन्दी परिचय (खाली छोड़ने पर ऑटो-अनुवाद प्रयास किया जाएगा)"
+                            className="font-devanagari w-full rounded-xl border border-border bg-[var(--admin-card)] px-3 py-2 text-xs leading-relaxed text-text focus:border-brand-blue focus:outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label
+                            htmlFor="author-public-email"
+                            className="mb-1 block text-[11px] font-semibold text-text"
+                          >
+                            Public Contact Email (Optional — separate from login email)
+                          </label>
+                          <input
+                            id="author-public-email"
+                            type="email"
+                            value={publicEmail}
+                            onChange={(e) => {
+                              setPublicEmail(e.target.value);
+                              setDirty(true);
+                            }}
+                            placeholder="Optional public contact email"
+                            className="w-full rounded-xl border border-border bg-[var(--admin-card)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
+                          />
+                        </div>
+                        <div className="grid gap-2.5 sm:grid-cols-2">
+                          <div>
+                            <label
+                              htmlFor="author-social-instagram"
+                              className="mb-1 block text-[11px] font-semibold text-text"
+                            >
+                              Instagram URL
+                            </label>
+                            <input
+                              id="author-social-instagram"
+                              type="url"
+                              value={socialInstagram}
+                              onChange={(e) => {
+                                setSocialInstagram(e.target.value);
+                                setDirty(true);
+                              }}
+                              placeholder="https://www.instagram.com/..."
+                              className="w-full rounded-xl border border-border bg-[var(--admin-card)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
+                            />
+                          </div>
+                          <div>
+                            <label
+                              htmlFor="author-social-x"
+                              className="mb-1 block text-[11px] font-semibold text-text"
+                            >
+                              X URL
+                            </label>
+                            <input
+                              id="author-social-x"
+                              type="url"
+                              value={socialX}
+                              onChange={(e) => {
+                                setSocialX(e.target.value);
+                                setDirty(true);
+                              }}
+                              placeholder="https://x.com/..."
+                              className="w-full rounded-xl border border-border bg-[var(--admin-card)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
+                            />
+                          </div>
+                          <div>
+                            <label
+                              htmlFor="author-social-linkedin"
+                              className="mb-1 block text-[11px] font-semibold text-text"
+                            >
+                              LinkedIn URL
+                            </label>
+                            <input
+                              id="author-social-linkedin"
+                              type="url"
+                              value={socialLinkedin}
+                              onChange={(e) => {
+                                setSocialLinkedin(e.target.value);
+                                setDirty(true);
+                              }}
+                              placeholder="https://www.linkedin.com/in/..."
+                              className="w-full rounded-xl border border-border bg-[var(--admin-card)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
+                            />
+                          </div>
+                          <div>
+                            <label
+                              htmlFor="author-social-facebook"
+                              className="mb-1 block text-[11px] font-semibold text-text"
+                            >
+                              Facebook URL
+                            </label>
+                            <input
+                              id="author-social-facebook"
+                              type="url"
+                              value={socialFacebook}
+                              onChange={(e) => {
+                                setSocialFacebook(e.target.value);
+                                setDirty(true);
+                              }}
+                              placeholder="https://www.facebook.com/..."
+                              className="w-full rounded-xl border border-border bg-[var(--admin-card)] px-3 py-2 text-xs text-text focus:border-brand-blue focus:outline-none"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="border-t border-border pt-2">
+                    <button
+                      type="button"
                       aria-expanded={advancedOpen}
                       onClick={() => setAdvancedOpen((v) => !v)}
                       className="flex w-full items-center justify-between text-xs font-semibold text-muted hover:text-text"
@@ -638,6 +877,25 @@ export function AuthorsManagerClient({
           </div>
         </div>
       )}
+
+      <AccountDeleteDialog
+        open={Boolean(deleteTarget)}
+        mode="author"
+        targetSummary={deleteTarget}
+        endpointBase="/api/admin/authors"
+        onClose={() => setDeleteTarget(null)}
+        onDeleted={async (_id, reassignedCount) => {
+          const deletedName = deleteTarget?.name || "Author";
+          setDeleteTarget(null);
+          notify(
+            reassignedCount > 0
+              ? `Deleted ${deletedName} and reassigned ${reassignedCount} article(s).`
+              : `Author ${deletedName} deleted permanently.`,
+            "success"
+          );
+          await refresh();
+        }}
+      />
     </div>
   );
 }

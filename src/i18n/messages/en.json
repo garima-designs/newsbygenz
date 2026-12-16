@@ -261,7 +261,7 @@
     "aboutUs": "About Us",
     "career": "Careers",
     "tipsForUs": "Tips for Us",
-    "staff": "Our Staff",
+    "staff": "Our Team",
     "coverageLinks": {
       "politiq": "PolitiQ",
       "social-samaaj": "Social Samaaj",
@@ -417,12 +417,12 @@
       "emailCta": "Email a news tip"
     },
     "staff": {
-      "metaTitle": "Staff",
-      "metaDescription": "Meet the editors, reporters, producers, and visual journalists behind Khabar By GenZ.",
-      "breadcrumb": "Staff",
-      "title": "Our Staff",
-      "lead": "Khabar By GenZ is powered by young journalists, editors, fact-checkers, video producers, and designers across India.",
-      "body": "Full editorial masthead profiles and beat reporter directories will be published here shortly."
+      "metaTitle": "Our Team",
+      "metaDescription": "Meet the journalists, editors, producers, and storytellers behind Khabar By GenZ.",
+      "breadcrumb": "Our Team",
+      "title": "Our Team",
+      "lead": "Meet the voices behind Khabar By GenZ.",
+      "body": "Independent youth-first journalism powered by reporters, editors, and digital storytellers covering politics, society, culture, and ground reality across India."
     },
     "careers": {
       "metaTitle": "Careers",

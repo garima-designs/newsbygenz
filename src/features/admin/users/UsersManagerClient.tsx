@@ -8,12 +8,14 @@ import {
   Search,
   ShieldAlert,
   ShieldCheck,
+  Trash2,
   UserCheck,
   UserX,
   X,
 } from "lucide-react";
 import { AuthorAvatar } from "@/components/ui/AuthorAvatar";
 import { cn } from "@/lib/utils";
+import { AccountDeleteDialog } from "../components/AccountDeleteDialog";
 import { AdminStatusBadge } from "../components/AdminBadges";
 import { useAdminFeedback } from "../components/AdminToast";
 
@@ -48,6 +50,7 @@ export function UsersManagerClient({
   const [role, setRole] = useState<"super_admin" | "editor" | "author">("editor");
   const [tempPassword, setTempPassword] = useState<string | null>(null);
   const [tempPasswordTitle, setTempPasswordTitle] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState<UserRow | null>(null);
   const [saving, setSaving] = useState(false);
 
   const activeSuperAdminCount = users.filter(
@@ -222,7 +225,7 @@ export function UsersManagerClient({
           className="inline-flex items-center gap-2 rounded-xl bg-brand-blue px-4 py-2.5 text-sm font-semibold text-on-brand shadow-card hover:opacity-95"
         >
           <Plus className="h-4 w-4" />
-          <span>Invite Staff User</span>
+          <span>Invite User</span>
         </button>
       </div>
 
@@ -367,23 +370,34 @@ export function UsersManagerClient({
                             </span>
                           </button>
                           {!isSelf && !isLastActiveSuperAdmin && (
-                            <button
-                              type="button"
-                              onClick={() => void handleToggleStatus(u)}
-                              title={u.status === "inactive" ? "Activate" : "Deactivate"}
-                              aria-label={
-                                u.status === "inactive"
-                                  ? `Activate ${u.name}`
-                                  : `Deactivate ${u.name}`
-                              }
-                              className="rounded-lg p-1.5 text-muted hover:bg-[var(--admin-card-subtle)]"
-                            >
-                              {u.status === "inactive" ? (
-                                <UserCheck className="h-4 w-4 text-[var(--admin-status-green-text)]" />
-                              ) : (
-                                <UserX className="h-4 w-4 text-brand-red" />
-                              )}
-                            </button>
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => void handleToggleStatus(u)}
+                                title={u.status === "inactive" ? "Activate" : "Deactivate"}
+                                aria-label={
+                                  u.status === "inactive"
+                                    ? `Activate ${u.name}`
+                                    : `Deactivate ${u.name}`
+                                }
+                                className="rounded-lg p-1.5 text-muted hover:bg-[var(--admin-card-subtle)]"
+                              >
+                                {u.status === "inactive" ? (
+                                  <UserCheck className="h-4 w-4 text-[var(--admin-status-green-text)]" />
+                                ) : (
+                                  <UserX className="h-4 w-4 text-brand-red" />
+                                )}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setDeleteTarget(u)}
+                                title="Delete user"
+                                aria-label={`Delete ${u.name}`}
+                                className="rounded-lg p-1.5 text-muted hover:bg-brand-red/10 hover:text-brand-red"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </>
                           )}
                         </div>
                       </td>
@@ -400,7 +414,7 @@ export function UsersManagerClient({
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Invite Staff User"
+          aria-label="Invite User"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget && !saving) setModalOpen(false);
           }}
@@ -411,7 +425,7 @@ export function UsersManagerClient({
             className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-border bg-[var(--admin-card)] shadow-glass"
           >
             <div className="flex shrink-0 items-center justify-between border-b border-border px-6 py-4">
-              <h2 className="font-heading text-lg font-bold text-text">Invite Staff User</h2>
+              <h2 className="font-heading text-lg font-bold text-text">Invite User</h2>
               <button
                 type="button"
                 aria-label="Close modal"
@@ -523,6 +537,25 @@ export function UsersManagerClient({
           </div>
         </div>
       )}
+
+      <AccountDeleteDialog
+        open={Boolean(deleteTarget)}
+        mode="user"
+        targetSummary={deleteTarget}
+        endpointBase="/api/admin/users"
+        onClose={() => setDeleteTarget(null)}
+        onDeleted={async (_id, reassignedCount) => {
+          const deletedName = deleteTarget?.name || "User";
+          setDeleteTarget(null);
+          notify(
+            reassignedCount > 0
+              ? `Deleted ${deletedName} and reassigned ${reassignedCount} article(s).`
+              : `User ${deletedName} deleted permanently.`,
+            "success"
+          );
+          await refresh();
+        }}
+      />
     </div>
   );
 }

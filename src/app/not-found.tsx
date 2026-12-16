@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Logo } from "@/components/brand/Logo";
 import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
 import { Container } from "@/components/ui/Container";
 import { HomeIcon } from "@/components/ui/HomeIcon";
@@ -17,6 +18,9 @@ export default function NotFoundPage() {
   return (
     <Container as="section" className="py-14 md:py-20">
       <div className="mx-auto max-w-2xl rounded-card border border-border bg-surface p-8 text-center shadow-card md:p-12">
+        <div className="mb-5 flex justify-center">
+          <Logo variant="horizontal" width={104} priority />
+        </div>
         <span className="inline-flex rounded-pill bg-pill-red-bg px-4 py-1 font-heading text-xs font-bold tracking-[0.08em] text-pill-red-text uppercase">
           {messages.errors.notFoundCode}
         </span>

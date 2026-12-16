@@ -9,6 +9,7 @@ export interface SessionPayload {
   email: string;
   role: SessionRole;
   name: string;
+  tv?: number;
 }
 
 function getSessionSecretBytes(): Uint8Array {
@@ -34,6 +35,7 @@ export async function signSessionToken(payload: SessionPayload): Promise<string>
     email: payload.email,
     role: payload.role,
     name: payload.name,
+    ...(typeof payload.tv === "number" ? { tv: payload.tv } : {}),
   })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(payload.sub)
@@ -58,6 +60,7 @@ export async function verifySessionToken(token: string): Promise<SessionPayload 
       email: payload.email,
       role: payload.role as SessionRole,
       name: typeof payload.name === "string" ? payload.name : payload.email,
+      ...(typeof payload.tv === "number" ? { tv: payload.tv } : {}),
     };
   } catch {
     return null;
@@ -111,6 +114,7 @@ export interface UserSocialLinks {
   x?: string;
   instagram?: string;
   linkedin?: string;
+  facebook?: string;
 }
 
 export interface UserDto {
@@ -119,6 +123,7 @@ export interface UserDto {
   nameHi?: string;
   slug: string;
   email: string;
+  publicEmail?: string;
   role: SessionRole;
   status: "active" | "pending" | "inactive";
   avatar: string;
@@ -137,6 +142,7 @@ export function toUserDto(doc: {
   nameHi?: string | null;
   slug: string;
   email: string;
+  publicEmail?: string | null;
   role: SessionRole;
   status: "active" | "pending" | "inactive";
   avatar?: string | null;
@@ -148,6 +154,7 @@ export function toUserDto(doc: {
     x?: string | null;
     instagram?: string | null;
     linkedin?: string | null;
+    facebook?: string | null;
   } | null;
   mustChangePassword?: boolean | null;
   joinedAt?: Date | string | null;
@@ -158,6 +165,7 @@ export function toUserDto(doc: {
     nameHi: doc.nameHi || "",
     slug: doc.slug,
     email: doc.email,
+    publicEmail: doc.publicEmail || "",
     role: doc.role,
     status: doc.status,
     avatar: doc.avatar || "/brand/logo-app-icon.png",
@@ -169,6 +177,7 @@ export function toUserDto(doc: {
       x: doc.socials?.x || "",
       instagram: doc.socials?.instagram || "",
       linkedin: doc.socials?.linkedin || "",
+      facebook: doc.socials?.facebook || "",
     },
     mustChangePassword: Boolean(doc.mustChangePassword),
     joinedAt: doc.joinedAt ? new Date(doc.joinedAt).toISOString() : new Date().toISOString(),

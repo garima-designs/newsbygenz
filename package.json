@@ -23,6 +23,7 @@
     "db:seed-hindi": "node scripts/seed-hindi-names.mjs",
     "db:dedupe-authors": "node scripts/dedupe-authors.mjs",
     "db:cleanup-test-users": "node scripts/cleanup-test-users.mjs",
+    "db:sync-editorial-team": "node scripts/sync-editorial-team.mjs",
     "db:translate-taxonomy": "node scripts/translate-taxonomy.mjs",
     "test:api": "vitest run src/server",
     "test:e2e": "playwright test",

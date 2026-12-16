@@ -9,7 +9,13 @@ async function AdminAuthorsContent() {
   await connection();
   const user = await requireRole(["super_admin", "editor"]);
   const data = await listAdminAuthors();
-  return <AuthorsManagerClient initialData={data} canEditUsers={user.role === "super_admin"} />;
+  return (
+    <AuthorsManagerClient
+      initialData={data}
+      canEditUsers={user.role === "super_admin"}
+      currentUserId={user.id}
+    />
+  );
 }
 
 export default function AdminAuthorsPage() {

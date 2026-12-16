@@ -24,7 +24,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
     <Container as="section" className="py-14 md:py-20">
       <div className="mx-auto max-w-xl rounded-card border border-border bg-surface p-8 text-center shadow-card md:p-10">
         <div className="mb-5 flex justify-center">
-          <Logo variant="horizontal" width={168} priority />
+          <Logo variant="horizontal" width={104} priority />
         </div>
         <h1 className="text-section-title text-[var(--heading)]">{messages.errors.errorTitle}</h1>
         <div className="mx-auto mt-2.5 h-1 w-14 rounded-full bg-brand-red" />

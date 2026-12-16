@@ -148,7 +148,7 @@ export function AdminShell({ user, newEnquiriesCount, children }: AdminShellProp
       <div>
         <div className="mb-6 flex items-center justify-between px-3">
           <Link href="/admin" className="block" onClick={() => setDrawerOpen(false)}>
-            <Logo priority className="h-10 w-auto drop-shadow-[0_2px_8px_rgba(255,255,255,0.2)]" />
+            <Logo priority width={84} darkSurface="none" />
           </Link>
           <button
             type="button"

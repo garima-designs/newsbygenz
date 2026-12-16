@@ -202,9 +202,9 @@ export function Header() {
                 >
                   <Logo
                     variant="horizontal"
-                    width={106}
+                    width={78}
                     priority
-                    darkSurface="glow"
+                    darkSurface="none"
                     customSrc={settings.logoLightUrl}
                     customDarkSrc={settings.logoDarkUrl}
                   />
@@ -268,9 +268,9 @@ export function Header() {
                   <span className="hidden xl:inline-flex">
                     <Logo
                       variant="horizontal"
-                      width={202}
+                      width={92}
                       priority
-                      darkSurface="glow"
+                      darkSurface="none"
                       customSrc={settings.logoLightUrl}
                       customDarkSrc={settings.logoDarkUrl}
                     />
@@ -278,9 +278,9 @@ export function Header() {
                   <span className="hidden lg:inline-flex xl:hidden">
                     <Logo
                       variant="horizontal"
-                      width={182}
+                      width={84}
                       priority
-                      darkSurface="glow"
+                      darkSurface="none"
                       customSrc={settings.logoLightUrl}
                       customDarkSrc={settings.logoDarkUrl}
                     />
@@ -288,9 +288,9 @@ export function Header() {
                   <span className="inline-flex lg:hidden">
                     <Logo
                       variant="horizontal"
-                      width={136}
+                      width={76}
                       priority
-                      darkSurface="glow"
+                      darkSurface="none"
                       customSrc={settings.logoLightUrl}
                       customDarkSrc={settings.logoDarkUrl}
                     />

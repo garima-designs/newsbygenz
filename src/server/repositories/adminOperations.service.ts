@@ -566,10 +566,10 @@ export type { SiteSettingsDto };
 export const DEFAULT_SITE_SETTINGS: SiteSettingsDto = {
   siteName: "Khabar By GenZ",
   tagline: "Fresh facts. Real voices. Youth-first journalism.",
-  contactEmail: "contact@khabarbygenz.in",
+  contactEmail: "hello@khabarbygenz.com",
   featuredCount: 4,
-  logoLightUrl: "/brand/logo-horizontal.png?v=3",
-  logoDarkUrl: "/brand/logo-horizontal.png?v=3",
+  logoLightUrl: "/brand/khabar-by-genz-logo.png",
+  logoDarkUrl: "/brand/khabar-by-genz-logo.png",
   faviconUrl: "/brand/logo-app-icon.png",
   subscribeText: "Subscribe now",
   subscribeUrl: "/contact",
@@ -608,9 +608,24 @@ export async function getSiteSettings(): Promise<SiteSettingsDto> {
   const doc = await SettingModel.findOne({ key: "site" }).lean();
   const raw = (doc?.value as Record<string, unknown> | undefined) ?? {};
   const rawTranslation = (raw.translation as Record<string, unknown> | undefined) ?? {};
+  const rawEmail = typeof raw.contactEmail === "string" ? raw.contactEmail.trim() : "";
+  const rawLightLogo = typeof raw.logoLightUrl === "string" ? raw.logoLightUrl.trim() : "";
+  const rawDarkLogo = typeof raw.logoDarkUrl === "string" ? raw.logoDarkUrl.trim() : "";
   return {
     ...DEFAULT_SITE_SETTINGS,
     ...raw,
+    contactEmail:
+      !rawEmail || rawEmail.toLowerCase() === "contact@khabarbygenz.in"
+        ? DEFAULT_SITE_SETTINGS.contactEmail
+        : rawEmail,
+    logoLightUrl:
+      !rawLightLogo || /^\/brand\/logo-(horizontal|primary)\.png/i.test(rawLightLogo)
+        ? DEFAULT_SITE_SETTINGS.logoLightUrl
+        : rawLightLogo,
+    logoDarkUrl:
+      !rawDarkLogo || /^\/brand\/logo-(horizontal|primary)\.png/i.test(rawDarkLogo)
+        ? DEFAULT_SITE_SETTINGS.logoDarkUrl
+        : rawDarkLogo,
     defaultLanguage: raw.defaultLanguage === "hi" ? "hi" : "en",
     navItems: Array.isArray(raw.navItems) ? raw.navItems : DEFAULT_SITE_SETTINGS.navItems,
     footerLinks: Array.isArray(raw.footerLinks)

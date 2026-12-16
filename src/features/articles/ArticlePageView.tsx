@@ -221,7 +221,7 @@ export function ArticlePageView({
       {isPreview && (
         <div className="border-b border-brand-yellow/50 bg-brand-yellow/15 px-4 py-2.5 text-center text-xs font-bold text-text">
           Editorial Preview Mode ({article.status.toUpperCase()}) — visible only to signed-in
-          newsroom staff.{" "}
+          newsroom editors.{" "}
           <Link href="/admin/articles" className="underline hover:text-brand-blue">
             Back to CMS
           </Link>

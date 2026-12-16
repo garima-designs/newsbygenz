@@ -90,6 +90,10 @@ export async function POST(request: Request) {
         email: user.email,
         role: user.role,
         name: user.name,
+        tv:
+          typeof (user as { tokenVersion?: number }).tokenVersion === "number"
+            ? (user as { tokenVersion?: number }).tokenVersion
+            : 0,
       });
     } catch (secretError) {
       console.error(

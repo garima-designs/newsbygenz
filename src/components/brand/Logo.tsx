@@ -13,20 +13,22 @@ interface VariantSpec {
   imageClassName: string;
 }
 
+const MASTER_LOGO_ASPECT_RATIO = 884 / 558;
+
 const VARIANT_SPECS: Record<LogoVariant, VariantSpec> = {
   horizontal: {
     src: SITE_CONFIG.brandAssets.logoHorizontal,
-    defaultWidth: 172,
-    aspectRatio: 3.5,
-    frameClassName: "overflow-hidden",
-    imageClassName: "object-cover object-[50%_47.5%] scale-[1.06]",
+    defaultWidth: 96,
+    aspectRatio: MASTER_LOGO_ASPECT_RATIO,
+    frameClassName: "",
+    imageClassName: "object-contain object-center",
   },
   primary: {
     src: SITE_CONFIG.brandAssets.logoPrimary,
-    defaultWidth: 176,
-    aspectRatio: 1.55,
-    frameClassName: "overflow-hidden",
-    imageClassName: "object-cover object-[50%_44.5%] scale-[1.18]",
+    defaultWidth: 120,
+    aspectRatio: MASTER_LOGO_ASPECT_RATIO,
+    frameClassName: "",
+    imageClassName: "object-contain object-center",
   },
   "app-icon": {
     src: SITE_CONFIG.brandAssets.logoAppIcon,
@@ -65,11 +67,7 @@ export interface LogoProps {
   /** Alias for `width` in pixels. */
   size?: number;
   priority?: boolean;
-  /**
-   * Controls dark-theme legibility treatment without any background box/chip:
-   * - "glow" (default for "horizontal"): subtle white drop-shadow filter in dark mode only
-   * - "none" (default for other variants): no dark filter
-   */
+  /** Kept for backward compatibility; unused so logo renders cleanly without glow/borders. */
   darkSurface?: LogoDarkSurface;
   customSrc?: string;
   customDarkSrc?: string;
@@ -81,7 +79,6 @@ export function Logo({
   width,
   size,
   priority = false,
-  darkSurface,
   customSrc,
   customDarkSrc,
   className,
@@ -89,22 +86,24 @@ export function Logo({
   const spec = VARIANT_SPECS[variant];
   const resolvedWidth = width ?? size ?? spec.defaultWidth;
   const resolvedHeight = Math.round(resolvedWidth / spec.aspectRatio);
-  const resolvedDarkSurface: LogoDarkSurface =
-    darkSurface ?? (variant === "horizontal" ? "glow" : "none");
 
-  const applyDarkDropShadow = resolvedDarkSurface === "glow";
-  const lightSrc = customSrc?.trim() || spec.src;
-  const darkSrc = customDarkSrc?.trim() || lightSrc;
+  const normalizeLogoSrc = (raw?: string): string => {
+    const clean = raw?.trim() || "";
+    if (!clean) return "";
+    if (/^\/brand\/logo-(horizontal|primary)\.png/i.test(clean)) {
+      return spec.src;
+    }
+    return clean;
+  };
+
+  const lightSrc = normalizeLogoSrc(customSrc) || spec.src;
+  const darkSrc = normalizeLogoSrc(customDarkSrc) || lightSrc;
   const hasDistinctDark = Boolean(customDarkSrc?.trim() && darkSrc !== lightSrc);
   const usesCustom = lightSrc !== spec.src || darkSrc !== spec.src;
 
   return (
     <span
-      className={cn(
-        "relative inline-flex shrink-0 items-center justify-center",
-        applyDarkDropShadow && !hasDistinctDark && "dark:[filter:var(--filter-logo-dark)]",
-        className
-      )}
+      className={cn("relative inline-flex shrink-0 items-center justify-center", className)}
       style={{ width: resolvedWidth, height: resolvedHeight }}
     >
       <span className={cn("relative block h-full w-full", !usesCustom && spec.frameClassName)}>

@@ -31,6 +31,15 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "img.youtube.com" },
     ],
   },
+  async redirects() {
+    return [
+      {
+        source: "/staff",
+        destination: "/our-team",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {

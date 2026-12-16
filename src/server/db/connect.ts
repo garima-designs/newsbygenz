@@ -4,6 +4,7 @@ interface MongooseCache {
   conn: Mongoose | null;
   promise: Promise<Mongoose> | null;
   uri: string | null;
+  listenersBound?: boolean;
 }
 
 declare global {
@@ -14,10 +15,38 @@ const cache: MongooseCache = globalThis.__kbgMongooseCache ?? {
   conn: null,
   promise: null,
   uri: null,
+  listenersBound: false,
 };
 
 if (!globalThis.__kbgMongooseCache) {
   globalThis.__kbgMongooseCache = cache;
+}
+
+function bindConnectionResetListeners(): void {
+  if (cache.listenersBound) return;
+  cache.listenersBound = true;
+  mongoose.connection.on("error", () => {
+    cache.conn = null;
+    cache.promise = null;
+  });
+  mongoose.connection.on("disconnected", () => {
+    cache.conn = null;
+    cache.promise = null;
+  });
+}
+
+export function isDatabaseConnectivityError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const name = "name" in error ? String(error.name) : "";
+  const msg = "message" in error ? String(error.message) : "";
+  return (
+    /MongoNetworkError|MongoServerSelectionError|MongoNotConnectedError|MongoWaitQueueTimeoutError/i.test(
+      name
+    ) ||
+    /getaddrinfo ENOTFOUND|EAI_AGAIN|ETIMEDOUT|ECONNRESET|ECONNREFUSED|Topology is closed/i.test(
+      msg
+    )
+  );
 }
 
 /** Extracts database name cleanly from a MongoDB URI without logging credentials. */
@@ -78,14 +107,22 @@ export async function connectToDatabase(uriOverride?: string): Promise<Mongoose>
     cache.promise = null;
   }
 
+  bindConnectionResetListeners();
+
   if (!cache.promise) {
     cache.uri = uri;
+    const isSrv = uri.startsWith("mongodb+srv://");
     cache.promise = mongoose
       .connect(uri, {
         dbName,
+        ...(isSrv ? { family: 4 } : {}),
         serverSelectionTimeoutMS: 8000,
         connectTimeoutMS: 10000,
+        socketTimeoutMS: 20000,
+        heartbeatFrequencyMS: 10000,
         maxPoolSize: 10,
+        retryReads: true,
+        retryWrites: true,
       })
       .catch((error: unknown) => {
         cache.promise = null;
@@ -98,6 +135,24 @@ export async function connectToDatabase(uriOverride?: string): Promise<Mongoose>
 
   cache.conn = await cache.promise;
   return cache.conn;
+}
+
+/** Runs an operation with one clean connection reset + retry if transient DNS/network drops occur. */
+export async function withDatabaseRetry<T>(operation: () => Promise<T>): Promise<T> {
+  try {
+    await connectToDatabase();
+    return await operation();
+  } catch (error) {
+    if (!isDatabaseConnectivityError(error)) {
+      throw error;
+    }
+    cache.conn = null;
+    cache.promise = null;
+    await mongoose.disconnect().catch(() => {});
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    await connectToDatabase();
+    return await operation();
+  }
 }
 
 export async function disconnectFromDatabase(): Promise<void> {
