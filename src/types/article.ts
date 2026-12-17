@@ -27,6 +27,8 @@ export interface ArticleHeroImage {
   credit?: string;
   focalPoint: FocalPoint;
   blurDataURL?: string;
+  width?: number;
+  height?: number;
 }
 
 export interface ArticleThumbnail {

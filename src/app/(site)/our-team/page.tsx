@@ -4,14 +4,26 @@ import { Container } from "@/components/ui/Container";
 import { OurTeamPageView } from "@/features/team/OurTeamPageView";
 import { getMessages } from "@/i18n/messages";
 import { getRequestLocale } from "@/i18n/server";
+import { buildStaticPageMetadata, resolveMetadataLocale } from "@/lib/seo";
 import { getCachedApprovedTeamMembers } from "@/services/cachedContent";
 
 const enCopy = getMessages("en").staticPages.staff;
 
-export const metadata: Metadata = {
-  title: enCopy.metaTitle,
-  description: enCopy.metaDescription,
-};
+interface OurTeamPageProps {
+  searchParams?: Promise<{ lang?: string }>;
+}
+
+export async function generateMetadata({ searchParams }: OurTeamPageProps): Promise<Metadata> {
+  const resolved = searchParams ? await searchParams : {};
+  const lang = resolveMetadataLocale(resolved.lang);
+  const copy = getMessages(lang).staticPages.staff;
+  return buildStaticPageMetadata({
+    pathname: "/our-team",
+    title: copy.metaTitle,
+    description: copy.metaDescription,
+    lang,
+  });
+}
 
 async function OurTeamDirectoryBody() {
   const [locale, members] = await Promise.all([getRequestLocale(), getCachedApprovedTeamMembers()]);

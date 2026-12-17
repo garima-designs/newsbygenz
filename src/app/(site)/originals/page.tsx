@@ -7,23 +7,25 @@ import { VideoCard } from "@/features/originals/VideoCard";
 import { resolvePublicOriginalsCatalog } from "@/features/originals/originals.catalog";
 import { getMessages } from "@/i18n/messages";
 import { getRequestLocale } from "@/i18n/server";
+import { buildStaticPageMetadata, resolveMetadataLocale, serializeJsonLd } from "@/lib/seo";
 import { SITE_CONFIG } from "@/lib/site.config";
 import { getCachedOriginals, getCachedSiteSettings } from "@/services/cachedContent";
 
-const enMessages = getMessages("en");
+interface OriginalsPageProps {
+  searchParams?: Promise<{ lang?: string }>;
+}
 
-export const metadata: Metadata = {
-  title: enMessages.originals.metaTitle,
-  description: enMessages.originals.metaDescription,
-  alternates: {
-    canonical: `${SITE_CONFIG.url}/originals`,
-    languages: {
-      "en-IN": `${SITE_CONFIG.url}/originals`,
-      "hi-IN": `${SITE_CONFIG.url}/originals?lang=hi`,
-      "x-default": `${SITE_CONFIG.url}/originals`,
-    },
-  },
-};
+export async function generateMetadata({ searchParams }: OriginalsPageProps): Promise<Metadata> {
+  const resolved = searchParams ? await searchParams : {};
+  const lang = resolveMetadataLocale(resolved.lang);
+  const copy = getMessages(lang).originals;
+  return buildStaticPageMetadata({
+    pathname: "/originals",
+    title: copy.metaTitle,
+    description: copy.metaDescription,
+    lang,
+  });
+}
 
 async function OriginalsArchiveBody() {
   const [locale, dbVideos, settings] = await Promise.all([
@@ -36,8 +38,39 @@ async function OriginalsArchiveBody() {
   const youtubeChannelUrl = settings.socialLinks.youtube?.trim() || "";
   const validYoutubeChannelUrl = /^https?:\/\//i.test(youtubeChannelUrl) ? youtubeChannelUrl : "";
 
+  const publishedYoutubeVideos = catalog.hasPublishedYoutube
+    ? catalog.videos.filter((item) => !item.isPreview && /^https?:\/\//i.test(item.youtubeUrl))
+    : [];
+  const videoObjectsLd = publishedYoutubeVideos.map((video) => {
+    const thumb = video.thumbnail.startsWith("http")
+      ? video.thumbnail
+      : `${SITE_CONFIG.url}${video.thumbnail}`;
+    return {
+      "@context": "https://schema.org",
+      "@type": "VideoObject",
+      name: locale === "hi" ? video.titleHi?.trim() || video.title : video.title,
+      description: locale === "hi" ? video.titleHi?.trim() || video.title : video.title,
+      thumbnailUrl: [thumb],
+      contentUrl: video.youtubeUrl,
+      embedUrl: video.youtubeUrl,
+      publisher: {
+        "@type": "NewsMediaOrganization",
+        name: SITE_CONFIG.name,
+        url: SITE_CONFIG.url,
+      },
+    };
+  });
+
   return (
     <div className="bg-bg pt-6 pb-16 text-text md:pt-8">
+      {videoObjectsLd.length > 0 && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: serializeJsonLd(videoObjectsLd),
+          }}
+        />
+      )}
       <Container>
         <PageIntroHeader
           breadcrumbs={[{ label: messages.originals.breadcrumb }]}

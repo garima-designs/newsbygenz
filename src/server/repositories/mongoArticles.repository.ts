@@ -14,6 +14,7 @@ import {
   ArticleModel,
   AuditLogModel,
   CategoryModel,
+  MediaModel,
   ShowModel,
   TagModel,
   UserModel,
@@ -40,32 +41,103 @@ function warnDbUnavailableOnce(reason: string) {
 }
 
 const AUTHOR_PUBLIC_SELECT = "name nameHi slug avatar bio bioHi authorTitle authorTitleHi";
+const AUTHOR_CARD_SELECT = "name nameHi slug avatar authorTitle authorTitleHi";
 
-async function enrichArticlesWithTagHi(articles: Article[]): Promise<Article[]> {
-  const allNames = Array.from(
-    new Set(
-      articles
-        .flatMap((a) => [a.tag, ...(a.tags ?? [])])
-        .map((t) => (t || "").trim())
-        .filter(Boolean)
-    )
-  );
-  if (allNames.length === 0) return articles;
+/**
+ * Lightweight MongoDB projection for card/list queries: excludes multi-kilobyte HTML
+ * bodies (`body`, `bodyHi`, `translations.*.body`) while computing a compact non-empty
+ * marker (`"<p>1</p>"` or `""`) so locale-availability filters stay 100% accurate.
+ */
+const ARTICLE_CARD_PROJECTION: Record<string, unknown> = {
+  title: 1,
+  titleHi: 1,
+  titleHighlight: 1,
+  titleHighlightHi: 1,
+  slug: 1,
+  excerpt: 1,
+  excerptHi: 1,
+  language: 1,
+  displayMode: 1,
+  category: 1,
+  tag: 1,
+  tagHi: 1,
+  tags: 1,
+  author: 1,
+  heroImage: 1,
+  heroImageStyle: 1,
+  thumbnail: 1,
+  status: 1,
+  publishedAt: 1,
+  updatedAt: 1,
+  isFeatured: 1,
+  featuredOrder: 1,
+  latestOrder: 1,
+  readTimeMinutes: 1,
+  views: 1,
+  likes: 1,
+  shares: 1,
+  "translations.en.title": 1,
+  "translations.en.standfirst": 1,
+  "translations.en.status": 1,
+  "translations.en.source": 1,
+  "translations.en.reviewed": 1,
+  "translations.en.readTimeMinutes": 1,
+  "translations.en.heroHighlight": 1,
+  "translations.hi.title": 1,
+  "translations.hi.standfirst": 1,
+  "translations.hi.status": 1,
+  "translations.hi.source": 1,
+  "translations.hi.reviewed": 1,
+  "translations.hi.readTimeMinutes": 1,
+  "translations.hi.heroHighlight": 1,
+  body: { $cond: [{ $gt: [{ $strLenCP: { $ifNull: ["$body", ""] } }, 0] }, "<p>1</p>", ""] },
+  bodyHi: { $cond: [{ $gt: [{ $strLenCP: { $ifNull: ["$bodyHi", ""] } }, 0] }, "<p>1</p>", ""] },
+  "translations.en.body": {
+    $cond: [
+      { $gt: [{ $strLenCP: { $ifNull: ["$translations.en.body", ""] } }, 0] },
+      "<p>1</p>",
+      "",
+    ],
+  },
+  "translations.hi.body": {
+    $cond: [
+      { $gt: [{ $strLenCP: { $ifNull: ["$translations.hi.body", ""] } }, 0] },
+      "<p>1</p>",
+      "",
+    ],
+  },
+};
 
+let tagHiCache: { map: Map<string, string>; expiresAt: number } | null = null;
+
+export function invalidateTagHiCache(): void {
+  tagHiCache = null;
+}
+
+async function getCachedTagHiMap(): Promise<Map<string, string>> {
+  const now = Date.now();
+  if (process.env.NODE_ENV !== "test" && tagHiCache && tagHiCache.expiresAt > now) {
+    return tagHiCache.map;
+  }
   const tagDocs = await TagModel.find({
-    name: { $in: allNames },
     nameHi: { $exists: true, $ne: "" },
   })
     .select("name nameHi")
     .lean();
+  const byLowerName = new Map<string, string>();
+  for (const t of tagDocs) {
+    const hi = (t as { nameHi?: string }).nameHi?.trim() || "";
+    if (hi) byLowerName.set(t.name.toLowerCase(), hi);
+  }
+  if (process.env.NODE_ENV !== "test") {
+    tagHiCache = { map: byLowerName, expiresAt: now + 60_000 };
+  }
+  return byLowerName;
+}
 
-  if (tagDocs.length === 0) return articles;
-
-  const byLowerName = new Map(
-    tagDocs
-      .map((t) => [t.name.toLowerCase(), (t as { nameHi?: string }).nameHi?.trim() || ""] as const)
-      .filter(([, hi]) => Boolean(hi))
-  );
+async function enrichArticlesWithTagHi(articles: Article[]): Promise<Article[]> {
+  if (articles.length === 0) return articles;
+  const byLowerName = await getCachedTagHiMap();
   if (byLowerName.size === 0) return articles;
 
   return articles.map((a) => {
@@ -470,15 +542,18 @@ export class MongoArticleRepository implements ArticleRepository {
   async getHeroArticles(locale?: Locale): Promise<Article[]> {
     return this.withDbOrEmpty(
       async () => {
-        const docs = await ArticleModel.find({
-          status: "published",
-          publishedAt: { $lte: new Date() },
-          isFeatured: true,
-          ...buildLocaleMongoFilter(locale),
-        })
+        const docs = await ArticleModel.find(
+          {
+            status: "published",
+            publishedAt: { $lte: new Date() },
+            isFeatured: true,
+            ...buildLocaleMongoFilter(locale),
+          },
+          ARTICLE_CARD_PROJECTION
+        )
           .sort({ featuredOrder: 1, publishedAt: -1 })
           .limit(HERO_FEATURED_SLOTS * 2)
-          .populate("author", AUTHOR_PUBLIC_SELECT)
+          .populate("author", AUTHOR_CARD_SELECT)
           .lean();
         const mapped = docs.map((d) =>
           mapMongoDocToArticle(d as unknown as Record<string, unknown>)
@@ -498,15 +573,18 @@ export class MongoArticleRepository implements ArticleRepository {
       async () => {
         const hero = await this.getHeroArticles(locale);
         const heroSlugs = hero.map((a) => a.slug);
-        const docs = await ArticleModel.find({
-          status: "published",
-          publishedAt: { $lte: new Date() },
-          slug: { $nin: heroSlugs },
-          ...buildLocaleMongoFilter(locale),
-        })
+        const docs = await ArticleModel.find(
+          {
+            status: "published",
+            publishedAt: { $lte: new Date() },
+            slug: { $nin: heroSlugs },
+            ...buildLocaleMongoFilter(locale),
+          },
+          ARTICLE_CARD_PROJECTION
+        )
           .sort({ publishedAt: -1 })
           .limit(HERO_SIDE_CARD_COUNT * 2)
-          .populate("author", AUTHOR_PUBLIC_SELECT)
+          .populate("author", AUTHOR_CARD_SELECT)
           .lean();
         const mapped = docs.map((d) =>
           mapMongoDocToArticle(d as unknown as Record<string, unknown>)
@@ -533,18 +611,21 @@ export class MongoArticleRepository implements ArticleRepository {
         };
         const fetchLimit = Math.max(safeLimit * 2, safeLimit + 8);
         const [pinnedDocs, recentDocs] = await Promise.all([
-          ArticleModel.find({ ...baseFilter, latestOrder: { $ne: null } })
+          ArticleModel.find({ ...baseFilter, latestOrder: { $ne: null } }, ARTICLE_CARD_PROJECTION)
             .sort({ latestOrder: 1, publishedAt: -1, _id: -1 })
             .limit(safeLimit)
-            .populate("author", AUTHOR_PUBLIC_SELECT)
+            .populate("author", AUTHOR_CARD_SELECT)
             .lean(),
-          ArticleModel.find({
-            ...baseFilter,
-            $or: [{ latestOrder: null }, { latestOrder: { $exists: false } }],
-          })
+          ArticleModel.find(
+            {
+              ...baseFilter,
+              $or: [{ latestOrder: null }, { latestOrder: { $exists: false } }],
+            },
+            ARTICLE_CARD_PROJECTION
+          )
             .sort({ publishedAt: -1, _id: -1 })
             .limit(fetchLimit)
-            .populate("author", AUTHOR_PUBLIC_SELECT)
+            .populate("author", AUTHOR_CARD_SELECT)
             .lean(),
         ]);
 
@@ -585,14 +666,17 @@ export class MongoArticleRepository implements ArticleRepository {
       options.sort === "popular" ? { views: -1, publishedAt: -1 } : { publishedAt: -1 };
     return this.withDbOrEmpty(
       async () => {
-        const query = ArticleModel.find({
-          status: "published",
-          publishedAt: { $lte: new Date() },
-          category: slug,
-          ...buildLocaleMongoFilter(locale),
-        })
+        const query = ArticleModel.find(
+          {
+            status: "published",
+            publishedAt: { $lte: new Date() },
+            category: slug,
+            ...buildLocaleMongoFilter(locale),
+          },
+          ARTICLE_CARD_PROJECTION
+        )
           .sort(sortSpec)
-          .populate("author", AUTHOR_PUBLIC_SELECT);
+          .populate("author", AUTHOR_CARD_SELECT);
         if (limit !== undefined) {
           query.limit(offset + Math.max(limit * 2, 16));
         }
@@ -633,10 +717,10 @@ export class MongoArticleRepository implements ArticleRepository {
           ],
         };
         if (category) filter.category = category;
-        const docs = await ArticleModel.find(filter)
+        const docs = await ArticleModel.find(filter, ARTICLE_CARD_PROJECTION)
           .sort({ publishedAt: -1 })
           .limit(safeLimit * 2)
-          .populate("author", AUTHOR_PUBLIC_SELECT)
+          .populate("author", AUTHOR_CARD_SELECT)
           .lean();
         const mapped = docs
           .map((d) => mapMongoDocToArticle(d as unknown as Record<string, unknown>))
@@ -661,9 +745,27 @@ export class MongoArticleRepository implements ArticleRepository {
           .populate("coAuthors", AUTHOR_PUBLIC_SELECT)
           .lean();
         if (!doc) return null;
-        const [enriched] = await enrichArticlesWithTagHi([
-          mapMongoDocToArticle(doc as unknown as Record<string, unknown>),
-        ]);
+        const article = mapMongoDocToArticle(doc as unknown as Record<string, unknown>);
+        if (article.heroImage?.src && (!article.heroImage.width || !article.heroImage.height)) {
+          const media = await MediaModel.findOne({ url: article.heroImage.src })
+            .select("width height")
+            .lean()
+            .catch(() => null);
+          if (
+            media &&
+            typeof media.width === "number" &&
+            typeof media.height === "number" &&
+            media.width > 0 &&
+            media.height > 0
+          ) {
+            article.heroImage = {
+              ...article.heroImage,
+              width: media.width,
+              height: media.height,
+            };
+          }
+        }
+        const [enriched] = await enrichArticlesWithTagHi([article]);
         return enriched ?? null;
       },
       null,
@@ -921,14 +1023,17 @@ export async function getTrendingArticles(
     await connectToDatabase();
     const now = new Date();
     const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-    const recent = await ArticleModel.find({
-      status: "published",
-      publishedAt: { $gte: sevenDaysAgo, $lte: now },
-      ...buildLocaleMongoFilter(locale),
-    })
+    const recent = await ArticleModel.find(
+      {
+        status: "published",
+        publishedAt: { $gte: sevenDaysAgo, $lte: now },
+        ...buildLocaleMongoFilter(locale),
+      },
+      ARTICLE_CARD_PROJECTION
+    )
       .sort({ views: -1, publishedAt: -1 })
       .limit(limit * 2)
-      .populate("author", AUTHOR_PUBLIC_SELECT)
+      .populate("author", AUTHOR_CARD_SELECT)
       .lean();
 
     const mappedRecent = recent
@@ -936,24 +1041,27 @@ export async function getTrendingArticles(
       .filter((a) => !locale || isArticleAvailableInLocale(a, locale))
       .slice(0, limit);
     if (mappedRecent.length > 0) {
-      return mappedRecent;
+      return enrichArticlesWithTagHi(mappedRecent);
     }
 
-    const topEver = await ArticleModel.find({
-      status: "published",
-      publishedAt: { $lte: now },
-      ...buildLocaleMongoFilter(locale),
-    })
+    const topEver = await ArticleModel.find(
+      {
+        status: "published",
+        publishedAt: { $lte: now },
+        ...buildLocaleMongoFilter(locale),
+      },
+      ARTICLE_CARD_PROJECTION
+    )
       .sort({ views: -1, publishedAt: -1 })
       .limit(limit * 2)
-      .populate("author", AUTHOR_PUBLIC_SELECT)
+      .populate("author", AUTHOR_CARD_SELECT)
       .lean();
     const mappedTop = topEver
       .map((d) => mapMongoDocToArticle(d as unknown as Record<string, unknown>))
       .filter((a) => !locale || isArticleAvailableInLocale(a, locale))
       .slice(0, limit);
     if (mappedTop.length > 0) {
-      return mappedTop;
+      return enrichArticlesWithTagHi(mappedTop);
     }
     return [];
   } catch (error) {
@@ -978,20 +1086,28 @@ export async function getAuthorBySlugWithArticles(
     const nowFilter = { $lte: new Date() };
     const sortSpec: Record<string, 1 | -1> =
       sort === "popular" ? { views: -1, publishedAt: -1 } : { publishedAt: -1 };
-    const docs = await ArticleModel.find({
+    const offset = Math.max(0, (page - 1) * limit);
+    const baseFilter = {
       author: user._id,
-      status: "published",
+      status: "published" as const,
       publishedAt: nowFilter,
       ...buildLocaleMongoFilter(locale),
-    })
-      .sort(sortSpec)
-      .populate("author", AUTHOR_PUBLIC_SELECT)
-      .lean();
+    };
+    const [total, docs] = await Promise.all([
+      ArticleModel.countDocuments(baseFilter),
+      ArticleModel.find(baseFilter, ARTICLE_CARD_PROJECTION)
+        .sort(sortSpec)
+        .skip(offset)
+        .limit(Math.max(1, limit))
+        .populate("author", AUTHOR_CARD_SELECT)
+        .lean(),
+    ]);
 
-    const matched = docs
-      .map((d) => mapMongoDocToArticle(d as unknown as Record<string, unknown>))
-      .filter((a) => !locale || isArticleAvailableInLocale(a, locale));
-    const offset = Math.max(0, (page - 1) * limit);
+    const matched = await enrichArticlesWithTagHi(
+      docs
+        .map((d) => mapMongoDocToArticle(d as unknown as Record<string, unknown>))
+        .filter((a) => !locale || isArticleAvailableInLocale(a, locale))
+    );
 
     return {
       author: {
@@ -1012,8 +1128,8 @@ export async function getAuthorBySlugWithArticles(
           facebook: (user.socials as { facebook?: string } | undefined)?.facebook || "",
         },
       },
-      articles: matched.slice(offset, offset + limit),
-      total: matched.length,
+      articles: matched,
+      total: Math.max(total, matched.length),
     };
   } catch (error) {
     console.error("[Khabar By GenZ] Failed loading author archive:", error);
@@ -1309,26 +1425,164 @@ export async function getPublishedArchiveArticles(options: {
       });
     }
 
-    const docs = await ArticleModel.find({ $and: andClauses })
-      .sort(sortSpec)
-      .populate("author", AUTHOR_PUBLIC_SELECT)
-      .lean();
+    const filter = { $and: andClauses };
+    const [total, docs] = await Promise.all([
+      ArticleModel.countDocuments(filter),
+      ArticleModel.find(filter, ARTICLE_CARD_PROJECTION)
+        .sort(sortSpec)
+        .skip(offset)
+        .limit(limit)
+        .populate("author", AUTHOR_CARD_SELECT)
+        .lean(),
+    ]);
 
     const matched = docs
       .map((d) => mapMongoDocToArticle(d as unknown as Record<string, unknown>))
       .filter((a) => !options.locale || isArticleAvailableInLocale(a, options.locale));
 
-    const total = matched.length;
-    const sliced = matched.slice(offset, offset + limit);
-    const items = await enrichArticlesWithTagHi(sliced);
+    const items = await enrichArticlesWithTagHi(matched);
+    const effectiveTotal = Math.max(total, offset + items.length);
 
     return {
       items,
-      total,
-      hasMore: offset + items.length < total,
+      total: effectiveTotal,
+      hasMore: offset + items.length < effectiveTotal,
     };
   } catch (error) {
     console.error("[Khabar By GenZ] Failed loading archive articles:", error);
     return { items: [], total: 0, hasMore: false };
+  }
+}
+
+export async function getAdjacentCategoryArticlesQuery(
+  category: string,
+  publishedAtIso: string,
+  currentSlug: string,
+  locale?: Locale
+): Promise<{ prev: Article | null; next: Article | null }> {
+  if (!isDatabaseConfigured()) return { prev: null, next: null };
+  try {
+    await connectToDatabase();
+    const pubDate = new Date(publishedAtIso);
+    const now = new Date();
+    const base = {
+      status: "published" as const,
+      category,
+      slug: { $ne: currentSlug },
+      ...buildLocaleMongoFilter(locale),
+    };
+    const [prevDoc, nextDoc] = await Promise.all([
+      ArticleModel.findOne(
+        { ...base, publishedAt: { $gt: pubDate, $lte: now } },
+        ARTICLE_CARD_PROJECTION
+      )
+        .sort({ publishedAt: 1, _id: 1 })
+        .populate("author", AUTHOR_CARD_SELECT)
+        .lean(),
+      ArticleModel.findOne({ ...base, publishedAt: { $lt: pubDate } }, ARTICLE_CARD_PROJECTION)
+        .sort({ publishedAt: -1, _id: -1 })
+        .populate("author", AUTHOR_CARD_SELECT)
+        .lean(),
+    ]);
+    return {
+      prev: prevDoc ? mapMongoDocToArticle(prevDoc as unknown as Record<string, unknown>) : null,
+      next: nextDoc ? mapMongoDocToArticle(nextDoc as unknown as Record<string, unknown>) : null,
+    };
+  } catch {
+    return { prev: null, next: null };
+  }
+}
+
+export interface SitemapArticleEntry {
+  slug: string;
+  category: string;
+  authorSlug?: string;
+  publishedAt: string;
+  updatedAt: string;
+  title: string;
+  titleHi: string;
+  enIndexable: boolean;
+  hiIndexable: boolean;
+}
+
+export async function getPublishedSitemapEntries(
+  indexAutoTranslated: boolean
+): Promise<SitemapArticleEntry[]> {
+  if (!isDatabaseConfigured()) return [];
+  try {
+    await connectToDatabase();
+    const docs = await ArticleModel.find(
+      { status: "published", publishedAt: { $lte: new Date() } },
+      {
+        slug: 1,
+        category: 1,
+        author: 1,
+        publishedAt: 1,
+        updatedAt: 1,
+        title: 1,
+        titleHi: 1,
+        "translations.en.title": 1,
+        "translations.en.source": 1,
+        "translations.en.reviewed": 1,
+        "translations.hi.title": 1,
+        "translations.hi.source": 1,
+        "translations.hi.reviewed": 1,
+        enHasBody: { $gt: [{ $strLenCP: { $ifNull: ["$body", ""] } }, 0] },
+        hiHasBody: {
+          $or: [
+            { $gt: [{ $strLenCP: { $ifNull: ["$translations.hi.body", ""] } }, 0] },
+            { $gt: [{ $strLenCP: { $ifNull: ["$bodyHi", ""] } }, 0] },
+          ],
+        },
+      }
+    )
+      .populate("author", "slug")
+      .sort({ publishedAt: -1 })
+      .limit(1000)
+      .lean();
+
+    return docs.map((d) => {
+      const raw = d as unknown as {
+        slug: string;
+        category: string;
+        author?: { slug?: string } | string;
+        publishedAt: Date | string;
+        updatedAt?: Date | string;
+        title?: string;
+        titleHi?: string;
+        enHasBody?: boolean;
+        hiHasBody?: boolean;
+        translations?: {
+          en?: { title?: string; source?: string; reviewed?: boolean };
+          hi?: { title?: string; source?: string; reviewed?: boolean };
+        };
+      };
+      const enTitle = (raw.translations?.en?.title || raw.title || "").trim();
+      const hiTitle = (raw.translations?.hi?.title || raw.titleHi || "").trim();
+      const enSource = raw.translations?.en?.source;
+      const hiSource = raw.translations?.hi?.source;
+      const enIndexable =
+        Boolean(enTitle && raw.enHasBody) &&
+        (indexAutoTranslated || enSource !== "auto" || Boolean(raw.translations?.en?.reviewed));
+      const hiIndexable =
+        Boolean(hiTitle && raw.hiHasBody) &&
+        (indexAutoTranslated || hiSource !== "auto" || Boolean(raw.translations?.hi?.reviewed));
+
+      return {
+        slug: raw.slug,
+        category: raw.category,
+        authorSlug:
+          typeof raw.author === "object" && raw.author?.slug ? raw.author.slug : undefined,
+        publishedAt: new Date(raw.publishedAt).toISOString(),
+        updatedAt: new Date(raw.updatedAt || raw.publishedAt).toISOString(),
+        title: enTitle,
+        titleHi: hiTitle,
+        enIndexable,
+        hiIndexable,
+      };
+    });
+  } catch (error) {
+    console.error("[Khabar By GenZ] Failed loading sitemap entries:", error);
+    return [];
   }
 }

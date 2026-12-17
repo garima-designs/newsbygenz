@@ -328,7 +328,7 @@ describe("Permanent Author/User Deletion, RBAC, Our Team Roster & Branding", () 
     );
     expect(hiHtml).toContain("हमारी टीम");
     expect(SITE_CONFIG.contactEmail).toBe("hello@khabarbygenz.com");
-    expect(SITE_CONFIG.url).toBe("https://khabarbygenz.in");
+    expect(SITE_CONFIG.url).toBe("https://khabarbygenz.com");
     expect(SITE_CONFIG.brandAssets.logoHorizontal).toBe("/brand/khabar-by-genz-logo.png");
 
     expect(

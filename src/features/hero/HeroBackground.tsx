@@ -80,9 +80,9 @@ export function HeroBackground({ slides, activeIndex, nextIndex }: HeroBackgroun
     >
       {slides.map((slide, index) => {
         const isActive = index === activeIndex;
-        const isNext = index === nextIndex && nextIndex !== activeIndex;
+        const isNext = index === nextIndex && nextIndex !== activeIndex && activeIndex !== 0;
 
-        if (!isActive && !isNext && index !== 0) {
+        if (!isActive && !isNext) {
           return null;
         }
 
@@ -116,12 +116,12 @@ export function HeroBackground({ slides, activeIndex, nextIndex }: HeroBackgroun
                   src={slide.heroImage.src}
                   alt={slide.heroImage.alt}
                   fill
-                  priority={index === 0}
-                  loading={index === 0 ? "eager" : "lazy"}
-                  fetchPriority={index === 0 ? "high" : undefined}
+                  priority={index === 0 && isActive}
+                  loading={index === 0 && isActive ? "eager" : "lazy"}
+                  fetchPriority={index === 0 && isActive ? "high" : "low"}
                   placeholder={slide.heroImage.blurDataURL ? "blur" : undefined}
                   blurDataURL={slide.heroImage.blurDataURL}
-                  sizes="(max-width: 1279px) 100vw, 56vw"
+                  sizes="(max-width: 767px) 100vw, (max-width: 1279px) 100vw, 56vw"
                   onLoad={(event) => handleImageLoad(slide.id, event)}
                   className="object-cover"
                   style={{ objectPosition }}
@@ -133,12 +133,12 @@ export function HeroBackground({ slides, activeIndex, nextIndex }: HeroBackgroun
                   src={slide.heroImage.src}
                   alt={slide.heroImage.alt}
                   fill
-                  priority={index === 0}
-                  loading={index === 0 ? "eager" : "lazy"}
-                  fetchPriority={index === 0 ? "high" : undefined}
+                  priority={index === 0 && isActive}
+                  loading={index === 0 && isActive ? "eager" : "lazy"}
+                  fetchPriority={index === 0 && isActive ? "high" : "low"}
                   placeholder={slide.heroImage.blurDataURL ? "blur" : undefined}
                   blurDataURL={slide.heroImage.blurDataURL}
-                  sizes="100vw"
+                  sizes="(max-width: 767px) 100vw, (max-width: 1279px) 92vw, 1280px"
                   onLoad={(event) => handleImageLoad(slide.id, event)}
                   className="object-cover"
                   style={{ objectPosition }}

@@ -191,9 +191,22 @@ describe("Phase 1: Strict EN / HI public filtering across all listings", () => {
   it("emits language-specific sitemap entries and RSS feeds without mixing languages", async () => {
     const published = [EN_ONLY, HI_ONLY, BOTH_LANGS];
     vi.resetModules();
+    const { isArticleAvailableInLocale } = await import("@/i18n/localized");
     vi.doMock("@/services/cachedContent", () => ({
       getCachedLatestArticles: async (_limit?: number, loc?: "en" | "hi") =>
         loc ? filterArticlesForLocale(published, loc) : published,
+      getCachedSitemapArticles: async () =>
+        published.map((item) => ({
+          slug: item.slug,
+          category: item.category,
+          title: item.title,
+          titleHi: item.titleHi || item.translations?.hi?.title || "",
+          publishedAt: item.publishedAt,
+          updatedAt: item.updatedAt || item.publishedAt,
+          authorSlug: item.author.slug || "aanya-sharma",
+          enIndexable: isArticleAvailableInLocale(item, "en"),
+          hiIndexable: isArticleAvailableInLocale(item, "hi"),
+        })),
       getCachedActiveCategories: async () => [
         { id: "politiq", slug: "politiq", label: "PolitiQ", description: "desc" },
       ],
@@ -202,17 +215,20 @@ describe("Phase 1: Strict EN / HI public filtering across all listings", () => {
       }),
     }));
 
-    const { default: sitemap } = await import("@/app/sitemap");
+    const { buildArticlesSitemapXml } = await import("@/server/services/sitemaps.service");
     const { GET: getRss } = await import("@/app/rss.xml/route");
 
-    const sm = await sitemap();
-    const smUrls = sm.map((entry) => entry.url);
-    expect(smUrls.some((u) => u.endsWith("/article/english-only-story"))).toBe(true);
-    expect(smUrls.some((u) => u.endsWith("/article/english-only-story?lang=hi"))).toBe(false);
-    expect(smUrls.some((u) => u.endsWith("/article/hindi-only-story"))).toBe(false);
-    expect(smUrls.some((u) => u.endsWith("/article/hindi-only-story?lang=hi"))).toBe(true);
-    expect(smUrls.some((u) => u.endsWith("/article/bilingual-story"))).toBe(true);
-    expect(smUrls.some((u) => u.endsWith("/article/bilingual-story?lang=hi"))).toBe(true);
+    const [enXml, hiXml] = await Promise.all([
+      buildArticlesSitemapXml("en"),
+      buildArticlesSitemapXml("hi"),
+    ]);
+    expect(enXml).toContain("/article/english-only-story</loc>");
+    expect(enXml).not.toContain("/article/hindi-only-story");
+    expect(enXml).toContain("/article/bilingual-story</loc>");
+
+    expect(hiXml).not.toContain("/article/english-only-story");
+    expect(hiXml).toContain("/article/hindi-only-story?lang=hi</loc>");
+    expect(hiXml).toContain("/article/bilingual-story?lang=hi</loc>");
 
     const enRssRes = await getRss(new Request("http://localhost:3000/rss.xml"));
     const enRssXml = await enRssRes.text();

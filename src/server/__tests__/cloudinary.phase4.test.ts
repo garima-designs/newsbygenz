@@ -106,14 +106,14 @@ describe("Phase 4: Cloudinary Storage, Sharp Optimization, Dedupe & Delivery", (
     mockDestroy.mockResolvedValue({ result: "ok" });
   });
 
-  it("builds Cloudinary delivery URLs snapped to [320, 640, 960, 1280, 1600] and 1200x630 OG URLs", () => {
+  it("builds Cloudinary delivery URLs snapped to [320, 480, 640, 800, 960, 1280, 1600] and 1200x630 OG URLs", () => {
     const raw =
       "https://res.cloudinary.com/demo-cloud/image/upload/v1733800000/khabar-by-genz/2026/12/story.webp";
     expect(buildCloudinaryUrl(raw, 300)).toBe(
       "https://res.cloudinary.com/demo-cloud/image/upload/f_auto,q_auto,c_limit,w_320/v1733800000/khabar-by-genz/2026/12/story.webp"
     );
     expect(cloudinaryImageLoader({ src: raw, width: 750 })).toBe(
-      "https://res.cloudinary.com/demo-cloud/image/upload/f_auto,q_auto,c_limit,w_960/v1733800000/khabar-by-genz/2026/12/story.webp"
+      "https://res.cloudinary.com/demo-cloud/image/upload/f_auto,q_auto,c_limit,w_800/v1733800000/khabar-by-genz/2026/12/story.webp"
     );
     expect(buildCloudinaryUrl(raw, 2400)).toBe(
       "https://res.cloudinary.com/demo-cloud/image/upload/f_auto,q_auto,c_limit,w_1600/v1733800000/khabar-by-genz/2026/12/story.webp"

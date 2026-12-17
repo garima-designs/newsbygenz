@@ -6,23 +6,24 @@ import { ArchiveListingBlock } from "@/features/articles/ArchiveListingBlock";
 import { filterArticlesForLocale } from "@/i18n/localized";
 import { getMessages } from "@/i18n/messages";
 import { getRequestLocale } from "@/i18n/server";
-import { SITE_CONFIG } from "@/lib/site.config";
+import { buildStaticPageMetadata, resolveMetadataLocale } from "@/lib/seo";
 import { getCachedLatestArticles } from "@/services/cachedContent";
 
-const enMessages = getMessages("en");
+interface LatestPageProps {
+  searchParams?: Promise<{ page?: string; sort?: string; lang?: string }>;
+}
 
-export const metadata: Metadata = {
-  title: enMessages.sections.latest.title,
-  description: enMessages.sections.latest.pageDescription,
-  alternates: {
-    canonical: `${SITE_CONFIG.url}/latest`,
-    languages: {
-      "en-IN": `${SITE_CONFIG.url}/latest`,
-      "hi-IN": `${SITE_CONFIG.url}/latest?lang=hi`,
-      "x-default": `${SITE_CONFIG.url}/latest`,
-    },
-  },
-};
+export async function generateMetadata({ searchParams }: LatestPageProps): Promise<Metadata> {
+  const resolved = searchParams ? await searchParams : {};
+  const lang = resolveMetadataLocale(resolved.lang);
+  const copy = getMessages(lang).sections.latest;
+  return buildStaticPageMetadata({
+    pathname: "/latest",
+    title: copy.title,
+    description: copy.pageDescription,
+    lang,
+  });
+}
 
 const PAGE_SIZE = 12;
 

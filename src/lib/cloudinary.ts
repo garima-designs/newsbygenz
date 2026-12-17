@@ -1,9 +1,9 @@
 import type { ImageLoaderProps } from "next/image";
 
 /**
- * Fixed delivery widths keep derived Cloudinary assets bounded to at most 5 sizes.
+ * Fixed delivery widths keep derived Cloudinary assets bounded while matching mobile/tablet/desktop viewports.
  */
-export const CLOUDINARY_WIDTHS = [320, 640, 960, 1280, 1600] as const;
+export const CLOUDINARY_WIDTHS = [320, 480, 640, 800, 960, 1280, 1600] as const;
 
 const CLOUDINARY_UPLOAD_MARKER = "/image/upload/";
 

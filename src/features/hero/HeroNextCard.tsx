@@ -36,6 +36,7 @@ export function HeroNextCard({ nextArticle, onSelectNext }: HeroNextCardProps) {
             src={nextArticle.thumbnail.src}
             alt={nextArticle.thumbnail.alt}
             fill
+            loading="lazy"
             placeholder={nextArticle.thumbnail.blurDataURL ? "blur" : undefined}
             blurDataURL={nextArticle.thumbnail.blurDataURL}
             sizes="108px"

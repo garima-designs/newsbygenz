@@ -83,7 +83,16 @@ export function ArticlePageView({
   const hasHindi = Boolean(hiTitle && hasMeaningfulHtmlOrText(hiBody));
   const isStacked = article.displayMode === "stacked" && hasEnglish && hasHindi;
 
-  const [coverRatio, setCoverRatio] = useState<number | null>(null);
+  const knownHeroWidth =
+    article.heroImage.width && article.heroImage.width > 0 ? article.heroImage.width : 1600;
+  const knownHeroHeight =
+    article.heroImage.height && article.heroImage.height > 0 ? article.heroImage.height : 1000;
+  const initialKnownRatio =
+    article.heroImage.width && article.heroImage.height && article.heroImage.height > 0
+      ? article.heroImage.width / article.heroImage.height
+      : null;
+
+  const [coverRatio, setCoverRatio] = useState<number | null>(initialKnownRatio);
   const relatedIds = new Set(filteredRelated.map((item) => item.id));
   const distinctMoreInCategory = filteredMoreInCategory.filter((item) => !relatedIds.has(item.id));
   void moreByAuthor;
@@ -307,28 +316,30 @@ export function ArticlePageView({
           </div>
         </header>
 
-        {/* Full-Image Responsive Cover Display (preserves natural aspect ratio with zero cropping) */}
+        {/* Full-Image Responsive Cover Display (preserves natural aspect ratio with zero cropping or CLS) */}
         <figure className="mt-5 w-full">
           <div
-            className={cn(
-              "mx-auto flex justify-center overflow-hidden rounded-[var(--radius-showcase)] border border-border bg-bg-elevated shadow-card",
-              useTightCoverFrame ? "w-fit max-w-full" : "w-full"
-            )}
+            style={{
+              aspectRatio: `${knownHeroWidth} / ${knownHeroHeight}`,
+              maxHeight: "78svh",
+              width: useTightCoverFrame
+                ? `min(100%, calc(78svh * ${knownHeroWidth} / ${knownHeroHeight}), ${knownHeroWidth}px)`
+                : "100%",
+            }}
+            className="mx-auto flex items-center justify-center overflow-hidden rounded-[var(--radius-showcase)] border border-border bg-bg-elevated shadow-card"
           >
             <SafeImage
               src={article.heroImage.src}
               alt={activeCoverAlt}
-              width={1600}
-              height={1000}
+              width={knownHeroWidth}
+              height={knownHeroHeight}
               priority
+              fetchPriority="high"
               placeholder={article.heroImage.blurDataURL ? "blur" : undefined}
               blurDataURL={article.heroImage.blurDataURL}
               sizes="(max-width: 768px) 100vw, (max-width: 1280px) 94vw, 1360px"
               onLoad={handleCoverLoad}
-              className={cn(
-                "block h-auto max-h-[78svh] object-contain",
-                useTightCoverFrame ? "w-auto max-w-full" : "w-full"
-              )}
+              className="block h-full w-full object-contain"
             />
           </div>
           {(activeCoverCaption || article.heroImage.credit) && (

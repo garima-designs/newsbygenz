@@ -122,7 +122,16 @@ const articleSchema = new Schema(
 );
 
 articleSchema.index({ status: 1, publishedAt: -1 });
+articleSchema.index({ status: 1, publishedAt: -1, _id: -1 });
+articleSchema.index({ status: 1, latestOrder: 1, publishedAt: -1 });
+articleSchema.index({ status: 1, isFeatured: 1, featuredOrder: 1, publishedAt: -1 });
+articleSchema.index({ status: 1, views: -1, publishedAt: -1 });
 articleSchema.index({ category: 1, status: 1, publishedAt: -1 });
+articleSchema.index({ category: 1, status: 1, views: -1, publishedAt: -1 });
+articleSchema.index({ author: 1, status: 1, publishedAt: -1 });
+articleSchema.index({ author: 1, status: 1, views: -1, publishedAt: -1 });
+articleSchema.index({ status: 1, tag: 1, publishedAt: -1 });
+articleSchema.index({ tags: 1, status: 1, publishedAt: -1 });
 articleSchema.index({ tags: 1 });
 articleSchema.index({ status: 1, scheduledAt: 1 });
 articleSchema.index({ author: 1, status: 1 });

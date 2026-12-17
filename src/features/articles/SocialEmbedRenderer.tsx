@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ExternalLink, PlaySquare } from "lucide-react";
+import { ExternalLink, Play, PlaySquare } from "lucide-react";
+import { extractYouTubeVideoId } from "@/lib/youtube";
 import {
   EMBED_PROVIDER_LABELS,
   isAllowedEmbedIframeSrc,
@@ -87,9 +88,15 @@ export function SocialEmbedRenderer({
   const [inView, setInView] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [youtubeActivated, setYoutubeActivated] = useState(false);
 
   const label = EMBED_PROVIDER_LABELS[provider] || "Embed";
   const hasSafeIframe = Boolean(iframeSrc && isAllowedEmbedIframeSrc(iframeSrc));
+  const youtubeId = provider === "youtube" ? extractYouTubeVideoId(url || iframeSrc || id) : null;
+  const resolvedIframeSrc =
+    youtubeActivated && youtubeId && iframeSrc
+      ? `${iframeSrc}${iframeSrc.includes("?") ? "&" : "?"}autoplay=1`
+      : iframeSrc;
 
   useEffect(() => {
     const el = containerRef.current;
@@ -151,29 +158,53 @@ export function SocialEmbedRenderer({
         </div>
 
         {hasSafeIframe && !failed && embedType !== "link-card" ? (
-          <div className={cn("relative w-full bg-surface-muted/30", frameSizeClass)}>
-            {(!inView || !loaded) && (
-              <div
-                aria-hidden="true"
-                className="motion-shimmer absolute inset-0 flex items-center justify-center bg-surface-muted/40 p-4 text-xs text-muted"
-              >
-                Loading {label} embed...
-              </div>
-            )}
-            {inView && iframeSrc && (
-              <iframe
-                src={iframeSrc}
-                title={`${label} embed ${id}`}
+          provider === "youtube" && youtubeId && !youtubeActivated ? (
+            <button
+              type="button"
+              onClick={() => setYoutubeActivated(true)}
+              aria-label={caption ? `Play YouTube video: ${caption}` : "Play YouTube video"}
+              className={cn(
+                "group relative flex w-full items-center justify-center overflow-hidden bg-[#0b1224] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                frameSizeClass
+              )}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={`https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`}
+                alt={caption || "YouTube video thumbnail"}
                 loading="lazy"
-                allowFullScreen
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                sandbox="allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox"
-                className="relative z-10 h-full w-full border-0"
-                onLoad={() => setLoaded(true)}
-                onError={() => setFailed(true)}
+                decoding="async"
+                className="h-full w-full object-cover opacity-90 transition-opacity duration-200 group-hover:opacity-100"
               />
-            )}
-          </div>
+              <span className="absolute inline-flex h-14 w-14 items-center justify-center rounded-full bg-brand-red text-on-brand shadow-lg transition-transform duration-200 group-hover:scale-105">
+                <Play className="ml-0.5 h-6 w-6 fill-current" />
+              </span>
+            </button>
+          ) : (
+            <div className={cn("relative w-full bg-surface-muted/30", frameSizeClass)}>
+              {(!inView || !loaded) && (
+                <div
+                  aria-hidden="true"
+                  className="motion-shimmer absolute inset-0 flex items-center justify-center bg-surface-muted/40 p-4 text-xs text-muted"
+                >
+                  Loading {label} embed...
+                </div>
+              )}
+              {(youtubeActivated || inView) && resolvedIframeSrc && (
+                <iframe
+                  src={resolvedIframeSrc}
+                  title={`${label} embed ${id}`}
+                  loading="lazy"
+                  allowFullScreen
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  sandbox="allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox"
+                  className="relative z-10 h-full w-full border-0"
+                  onLoad={() => setLoaded(true)}
+                  onError={() => setFailed(true)}
+                />
+              )}
+            </div>
+          )
         ) : (
           <a
             href={url || "#"}

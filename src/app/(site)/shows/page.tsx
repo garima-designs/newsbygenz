@@ -6,23 +6,24 @@ import { ShowCard } from "@/features/shows/ShowCard";
 import { resolvePublicShows } from "@/features/shows/shows.catalog";
 import { getMessages } from "@/i18n/messages";
 import { getRequestLocale } from "@/i18n/server";
-import { SITE_CONFIG } from "@/lib/site.config";
+import { buildStaticPageMetadata, resolveMetadataLocale } from "@/lib/seo";
 import { getCachedShows } from "@/services/cachedContent";
 
-const enMessages = getMessages("en");
+interface ShowsPageProps {
+  searchParams?: Promise<{ lang?: string }>;
+}
 
-export const metadata: Metadata = {
-  title: enMessages.shows.metaTitle,
-  description: enMessages.shows.metaDescription,
-  alternates: {
-    canonical: `${SITE_CONFIG.url}/shows`,
-    languages: {
-      "en-IN": `${SITE_CONFIG.url}/shows`,
-      "hi-IN": `${SITE_CONFIG.url}/shows?lang=hi`,
-      "x-default": `${SITE_CONFIG.url}/shows`,
-    },
-  },
-};
+export async function generateMetadata({ searchParams }: ShowsPageProps): Promise<Metadata> {
+  const resolved = searchParams ? await searchParams : {};
+  const lang = resolveMetadataLocale(resolved.lang);
+  const copy = getMessages(lang).shows;
+  return buildStaticPageMetadata({
+    pathname: "/shows",
+    title: copy.metaTitle,
+    description: copy.metaDescription,
+    lang,
+  });
+}
 
 async function ShowsArchiveBody() {
   const [locale, dbShows] = await Promise.all([getRequestLocale(), getCachedShows()]);

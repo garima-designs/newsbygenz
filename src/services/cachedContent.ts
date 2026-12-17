@@ -17,22 +17,21 @@ import { getHomepageConfig, type HomepageConfig } from "@/server/repositories/ho
 import {
   doesPublicTagExist,
   findCanonicalSlugForLegacyCategory,
+  getAdjacentCategoryArticlesQuery,
   getApprovedTeamMembers,
   getAuthorBySlugWithArticles,
   getCachedPublicCategoryMeta,
+  getPublishedSitemapEntries,
   getTrendingArticles,
   mapMongoDocToArticle,
   rankRelatedArticles,
   type ApprovedTeamMemberDto,
+  type SitemapArticleEntry,
 } from "@/server/repositories/mongoArticles.repository";
 import { articlesRepository } from "@/services/articles.repository";
 import type { Article, CategoryConfig, CategorySlug, Show, Video } from "@/types";
 
-function compactBodyMarker(raw?: string | null): string {
-  return hasMeaningfulHtmlOrText(raw) ? "1" : "";
-}
-
-function toArticleCardSummary(article: Article): Article {
+export function toArticleCardSummary(article: Article): Article {
   const enBodyRaw = article.bodyHtml || (article.body ?? []).join(" ");
   const hasEnBody = hasMeaningfulHtmlOrText(enBodyRaw);
   const hiT = article.translations?.hi;
@@ -41,34 +40,82 @@ function toArticleCardSummary(article: Article): Article {
   const enT = article.translations?.en;
 
   return {
-    ...article,
+    id: article.id,
+    slug: article.slug,
+    title: article.title,
+    ...(article.titleHi ? { titleHi: article.titleHi } : {}),
+    ...(article.titleHighlight ? { titleHighlight: article.titleHighlight } : {}),
+    ...(article.titleHighlightHi ? { titleHighlightHi: article.titleHighlightHi } : {}),
+    excerpt: article.excerpt,
+    ...(article.excerptHi ? { excerptHi: article.excerptHi } : {}),
     body: hasEnBody ? ["1"] : [],
-    bodyHtml: hasEnBody ? "1" : "",
-    bodyHi: compactBodyMarker(article.bodyHi),
+    bodyHtml: "",
+    bodyHi: "",
+    category: article.category,
+    ...(article.tag ? { tag: article.tag } : {}),
+    ...(article.tagHi ? { tagHi: article.tagHi } : {}),
+    ...(article.tags?.length ? { tags: article.tags } : {}),
+    ...(article.tagsHi ? { tagsHi: article.tagsHi } : {}),
     author: {
-      ...article.author,
+      id: article.author.id,
+      name: article.author.name,
+      ...(article.author.nameHi ? { nameHi: article.author.nameHi } : {}),
+      slug: article.author.slug,
+      avatar: article.author.avatar,
       bio: "",
-      bioHi: "",
+      title: article.author.title,
+      ...(article.author.titleHi ? { titleHi: article.author.titleHi } : {}),
     },
-    translations: article.translations
-      ? {
-          ...article.translations,
-          en: enT
-            ? {
-                ...enT,
-                body: compactBodyMarker(enT.body),
-                keyTakeaways: undefined,
-              }
-            : undefined,
-          hi: hiT
-            ? {
-                ...hiT,
-                body: hasHiBody ? "1" : "",
-                keyTakeaways: undefined,
-              }
-            : undefined,
-        }
-      : undefined,
+    ...(article.authorHi ? { authorHi: article.authorHi } : {}),
+    readTimeMinutes: article.readTimeMinutes,
+    publishedAt: article.publishedAt,
+    ...(article.updatedAt ? { updatedAt: article.updatedAt } : {}),
+    status: article.status,
+    isFeatured: article.isFeatured,
+    featuredOrder: article.featuredOrder,
+    ...(article.latestOrder !== undefined ? { latestOrder: article.latestOrder } : {}),
+    ...(article.views !== undefined ? { views: article.views } : {}),
+    heroImage: {
+      src: article.heroImage.src,
+      alt: article.heroImage.alt,
+      ...(article.heroImage.blurDataURL ? { blurDataURL: article.heroImage.blurDataURL } : {}),
+      ...(article.heroImage.width ? { width: article.heroImage.width } : {}),
+      ...(article.heroImage.height ? { height: article.heroImage.height } : {}),
+      focalPoint: article.heroImage.focalPoint,
+    },
+    ...(article.heroImageStyle ? { heroImageStyle: article.heroImageStyle } : {}),
+    thumbnail: article.thumbnail,
+    translations:
+      enT || hiT
+        ? {
+            en: enT
+              ? {
+                  title: enT.title,
+                  standfirst: enT.standfirst,
+                  ...(enT.heroHighlight ? { heroHighlight: enT.heroHighlight } : {}),
+                  ...(enT.coverAlt ? { coverAlt: enT.coverAlt } : {}),
+                  body: hasEnBody ? "1" : "",
+                  ...(enT.status ? { status: enT.status } : {}),
+                  ...(enT.readTimeMinutes ? { readTimeMinutes: enT.readTimeMinutes } : {}),
+                  ...(enT.source ? { source: enT.source } : {}),
+                  ...(enT.reviewed !== undefined ? { reviewed: enT.reviewed } : {}),
+                }
+              : undefined,
+            hi: hiT
+              ? {
+                  title: hiT.title,
+                  standfirst: hiT.standfirst,
+                  ...(hiT.heroHighlight ? { heroHighlight: hiT.heroHighlight } : {}),
+                  ...(hiT.coverAlt ? { coverAlt: hiT.coverAlt } : {}),
+                  body: hasHiBody ? "1" : "",
+                  ...(hiT.status ? { status: hiT.status } : {}),
+                  ...(hiT.readTimeMinutes ? { readTimeMinutes: hiT.readTimeMinutes } : {}),
+                  ...(hiT.source ? { source: hiT.source } : {}),
+                  ...(hiT.reviewed !== undefined ? { reviewed: hiT.reviewed } : {}),
+                }
+              : undefined,
+          }
+        : undefined,
   };
 }
 
@@ -430,13 +477,24 @@ export async function getCachedAdjacentCategoryArticles(
 ): Promise<{ prev: Article | null; next: Article | null }> {
   "use cache";
   tagCache("minutes", "articles", `category:${current.category}`);
-  const list = await articlesRepository.getByCategory(current.category, { limit: 40, locale });
-  const idx = list.findIndex((a) => a.slug === current.slug);
-  if (idx === -1) return { prev: null, next: null };
+  const adjacent = await getAdjacentCategoryArticlesQuery(
+    current.category,
+    current.publishedAt,
+    current.slug,
+    locale
+  );
   return {
-    prev: idx > 0 ? toArticleCardSummary(list[idx - 1]) : null,
-    next: idx < list.length - 1 ? toArticleCardSummary(list[idx + 1]) : null,
+    prev: adjacent.prev ? toArticleCardSummary(adjacent.prev) : null,
+    next: adjacent.next ? toArticleCardSummary(adjacent.next) : null,
   };
+}
+
+export async function getCachedSitemapArticles(
+  indexAutoTranslated: boolean
+): Promise<SitemapArticleEntry[]> {
+  "use cache";
+  tagCache("minutes", "sitemaps", "articles");
+  return getPublishedSitemapEntries(indexAutoTranslated);
 }
 
 export const HERO_SIDE_FALLBACK_LIMIT = HERO_SIDE_CARD_COUNT + 1;

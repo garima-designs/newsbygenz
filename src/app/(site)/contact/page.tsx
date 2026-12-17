@@ -5,13 +5,26 @@ import { PageIntroHeader } from "@/components/layout/PageIntroHeader";
 import { Container } from "@/components/ui/Container";
 import { EnquiryForm } from "@/features/contact/EnquiryForm";
 import { getRequestLocale } from "@/i18n/server";
+import { buildStaticPageMetadata, resolveMetadataLocale } from "@/lib/seo";
 import { SITE_CONFIG } from "@/lib/site.config";
 
-export const metadata: Metadata = {
-  title: "Contact Us",
-  description:
-    "Reach the Khabar By GenZ newsroom with story tips, pitches, corrections, press queries, or partnership proposals.",
-};
+interface ContactPageProps {
+  searchParams?: Promise<{ lang?: string }>;
+}
+
+export async function generateMetadata({ searchParams }: ContactPageProps): Promise<Metadata> {
+  const resolved = searchParams ? await searchParams : {};
+  const lang = resolveMetadataLocale(resolved.lang);
+  return buildStaticPageMetadata({
+    pathname: "/contact",
+    title: lang === "hi" ? "संपर्क करें" : "Contact Us",
+    description:
+      lang === "hi"
+        ? "खबर बाय GenZ न्यूज़़रूम से स्टोरी टिप, पिच, सुधार या साझेदारी प्रस्तावों के लिए सीधे संपर्क करें।"
+        : "Reach the Khabar By GenZ newsroom with story tips, pitches, corrections, press queries, or partnership proposals.",
+    lang,
+  });
+}
 
 async function ContactPageBody() {
   const locale = await getRequestLocale();

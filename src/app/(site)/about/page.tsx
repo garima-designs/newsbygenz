@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getRequestLocale } from "@/i18n/server";
 import { getMessages } from "@/i18n/messages";
-import { SITE_CONFIG } from "@/lib/site.config";
+import { buildStaticPageMetadata, resolveMetadataLocale } from "@/lib/seo";
 import { AboutBanner } from "@/features/about/AboutBanner";
 import { AboutCoverageOverview } from "@/features/about/AboutCoverageOverview";
 import { BeliefCards } from "@/features/about/BeliefCards";
@@ -11,20 +11,21 @@ import { WhoWeAre } from "@/features/about/WhoWeAre";
 import { getAboutContent, resolveAboutAssets } from "@/features/about/about.content";
 import { getCachedActiveCategories } from "@/services/cachedContent";
 
-const enMessages = getMessages("en");
+interface AboutPageProps {
+  searchParams?: Promise<{ lang?: string }>;
+}
 
-export const metadata: Metadata = {
-  title: enMessages.about.metaTitle,
-  description: enMessages.about.metaDescription,
-  alternates: {
-    canonical: `${SITE_CONFIG.url}/about`,
-    languages: {
-      "en-IN": `${SITE_CONFIG.url}/about`,
-      "hi-IN": `${SITE_CONFIG.url}/about?lang=hi`,
-      "x-default": `${SITE_CONFIG.url}/about`,
-    },
-  },
-};
+export async function generateMetadata({ searchParams }: AboutPageProps): Promise<Metadata> {
+  const resolved = searchParams ? await searchParams : {};
+  const lang = resolveMetadataLocale(resolved.lang);
+  const copy = getMessages(lang).about;
+  return buildStaticPageMetadata({
+    pathname: "/about",
+    title: copy.metaTitle,
+    description: copy.metaDescription,
+    lang,
+  });
+}
 
 async function AboutPageBody() {
   const [locale, categories] = await Promise.all([getRequestLocale(), getCachedActiveCategories()]);

@@ -10,6 +10,10 @@ import { articlesRepository } from "@/services/articles.repository";
 export const metadata: Metadata = {
   title: "Search",
   description: "Search stories across Khabar By GenZ.",
+  robots: {
+    index: false,
+    follow: true,
+  },
 };
 
 interface SearchPageProps {

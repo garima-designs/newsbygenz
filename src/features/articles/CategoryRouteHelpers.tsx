@@ -4,6 +4,7 @@ import { Container } from "@/components/ui/Container";
 import { CategoryPageView } from "@/features/articles/CategoryPageView";
 import { getRequestLocale } from "@/i18n/server";
 import { getCategoryBySlug, LEGACY_CATEGORY_REDIRECTS } from "@/lib/categories.config";
+import { buildStaticPageMetadata, resolveMetadataLocale } from "@/lib/seo";
 import { SITE_CONFIG } from "@/lib/site.config";
 import {
   getCachedCategoryArticles,
@@ -36,10 +37,7 @@ export function CategoryPageSkeleton() {
   );
 }
 
-export async function buildCategoryMetadata(
-  slug: string,
-  basePrefix: "" | "/category" = ""
-): Promise<Metadata> {
+export async function buildCategoryMetadata(slug: string, rawLang?: string): Promise<Metadata> {
   const normalized = slug.trim().toLowerCase();
   const staticRedirectTarget = LEGACY_CATEGORY_REDIRECTS[normalized];
   const effectiveSlug = staticRedirectTarget ?? normalized;
@@ -47,22 +45,22 @@ export async function buildCategoryMetadata(
   const category = await getCachedCategoryMeta(effectiveSlug, fallback);
 
   if (!category) {
-    return { title: "Section Not Found" };
+    return {
+      title: "Section Not Found",
+      robots: { index: false, follow: false },
+    };
   }
 
-  const pageUrl = `${SITE_CONFIG.url}${basePrefix}/${category.slug}`;
-  return {
-    title: category.label,
-    description: category.description,
-    alternates: {
-      canonical: pageUrl,
-      languages: {
-        "en-IN": pageUrl,
-        "hi-IN": `${pageUrl}?lang=hi`,
-        "x-default": pageUrl,
-      },
-    },
-  };
+  const lang = resolveMetadataLocale(rawLang);
+  const displayName = lang === "hi" ? category.labelHi?.trim() || category.label : category.label;
+  const description = category.description?.trim() || `${displayName} — ${SITE_CONFIG.name}`;
+
+  return buildStaticPageMetadata({
+    pathname: `/${category.slug}`,
+    title: displayName,
+    description,
+    lang,
+  });
 }
 
 export async function CategoryRouteLoader({

@@ -17,7 +17,7 @@ import { filterArticlesForLocale, localized } from "@/i18n/localized";
 import { getMessages } from "@/i18n/messages";
 import { getRequestLocale } from "@/i18n/server";
 import { resolveCategoryDisplayName } from "@/lib/categories.config";
-import { SITE_CONFIG } from "@/lib/site.config";
+import { buildStaticPageMetadata, resolveMetadataLocale } from "@/lib/seo";
 import {
   getCachedActiveCategories,
   getCachedCategoryArticles,
@@ -27,32 +27,39 @@ import type { CategorySlug } from "@/types";
 
 interface ShowDetailPageProps {
   params: Promise<{ slug: string }>;
+  searchParams?: Promise<{ lang?: string }>;
 }
 
-export async function generateMetadata({ params }: ShowDetailPageProps): Promise<Metadata> {
-  const [{ slug }, dbShows] = await Promise.all([params, getCachedShows()]);
+export async function generateMetadata({
+  params,
+  searchParams,
+}: ShowDetailPageProps): Promise<Metadata> {
+  const [{ slug }, query, dbShows] = await Promise.all([
+    params,
+    searchParams ? searchParams : Promise.resolve<{ lang?: string }>({}),
+    getCachedShows(),
+  ]);
   const show = findPublicShowBySlug(slug, dbShows);
   if (!show) {
-    return { title: "Show" };
+    return {
+      title: "Show Not Found",
+      robots: { index: false, follow: false },
+    };
   }
+  const lang = resolveMetadataLocale(query.lang);
   const def = findCuratedShowDefinition(slug);
+  const title = lang === "hi" ? show.titleHi?.trim() || show.title : show.title;
   const description =
     show.description?.trim() ||
     def?.description ||
     "Original video and editorial series on Khabar By GenZ.";
 
-  return {
-    title: show.title,
+  return buildStaticPageMetadata({
+    pathname: `/shows/${slug}`,
+    title,
     description,
-    alternates: {
-      canonical: `${SITE_CONFIG.url}/shows/${slug}`,
-      languages: {
-        "en-IN": `${SITE_CONFIG.url}/shows/${slug}`,
-        "hi-IN": `${SITE_CONFIG.url}/shows/${slug}?lang=hi`,
-        "x-default": `${SITE_CONFIG.url}/shows/${slug}`,
-      },
-    },
-  };
+    lang,
+  });
 }
 
 async function ShowDetailLoader({ params }: ShowDetailPageProps) {

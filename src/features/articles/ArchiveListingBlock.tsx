@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useSiteSettings } from "@/components/providers/SiteSettingsContext";
@@ -51,6 +52,7 @@ export function ArchiveListingBlock({
   defaultBadgeLabel = "",
   emptyState,
 }: ArchiveListingBlockProps) {
+  const pathname = usePathname() || "/latest";
   const { locale } = useLocale();
   const messages = useMessages();
   const { activeCategories } = useSiteSettings();
@@ -160,6 +162,17 @@ export function ArchiveListingBlock({
   const leadArticle = showFeaturedFirst ? articles[0] : undefined;
   const gridArticles = leadArticle ? articles.slice(1) : articles;
   const hasMore = articles.length < total;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const currentPage = Math.max(1, Math.min(page, totalPages));
+
+  function buildPageHref(targetPage: number) {
+    const qs = new URLSearchParams();
+    if (sort === "popular") qs.set("sort", "popular");
+    if (fetchQuery.tag) qs.set("tag", fetchQuery.tag);
+    if (targetPage > 1) qs.set("page", String(targetPage));
+    const queryStr = qs.toString();
+    return queryStr ? `${pathname}?${queryStr}` : pathname;
+  }
 
   return (
     <div className="mt-6 space-y-8">
@@ -291,18 +304,67 @@ export function ArchiveListingBlock({
         </div>
       )}
 
-      {/* Load More Pagination */}
-      {hasMore && (
-        <div className="flex justify-center pt-4">
-          <button
-            type="button"
-            onClick={() => void handleLoadMore()}
-            disabled={loadingMore}
-            className="btn-press inline-flex min-h-11 items-center gap-2 rounded-pill border border-border-strong bg-surface-glass px-7 py-2.5 font-heading text-sm font-bold text-text shadow-card transition-colors hover:border-brand-blue hover:text-brand-blue disabled:opacity-60"
-          >
-            {loadingMore && <Loader2 className="h-4 w-4 animate-spin" />}
-            <span>{messages.article.loadMore}</span>
-          </button>
+      {/* Load More Pagination + Crawlable Page Links */}
+      {(hasMore || totalPages > 1) && (
+        <div className="space-y-4 pt-4">
+          {hasMore && (
+            <div className="flex justify-center">
+              <button
+                type="button"
+                onClick={() => void handleLoadMore()}
+                disabled={loadingMore}
+                className="btn-press inline-flex min-h-11 items-center gap-2 rounded-pill border border-border-strong bg-surface-glass px-7 py-2.5 font-heading text-sm font-bold text-text shadow-card transition-colors hover:border-brand-blue hover:text-brand-blue disabled:opacity-60"
+              >
+                {loadingMore && <Loader2 className="h-4 w-4 animate-spin" />}
+                <span>{messages.article.loadMore}</span>
+              </button>
+            </div>
+          )}
+          {totalPages > 1 && (
+            <nav
+              aria-label={locale === "hi" ? "पृष्ठ नेविगेशन" : "Archive pagination"}
+              className="flex flex-wrap items-center justify-center gap-1.5"
+            >
+              {currentPage > 1 && (
+                <Link
+                  href={buildPageHref(currentPage - 1)}
+                  rel="prev"
+                  prefetch={false}
+                  className="inline-flex min-h-9 items-center rounded-pill border border-border bg-surface px-3 py-1 font-heading text-xs font-bold text-text transition-colors hover:border-brand-blue hover:text-brand-blue"
+                >
+                  {locale === "hi" ? "← पिछला" : "← Prev"}
+                </Link>
+              )}
+              {Array.from({ length: totalPages }, (_, idx) => idx + 1)
+                .filter((p) => p === 1 || p === totalPages || Math.abs(p - currentPage) <= 1)
+                .map((p) => (
+                  <Link
+                    key={p}
+                    href={buildPageHref(p)}
+                    prefetch={false}
+                    aria-current={p === currentPage ? "page" : undefined}
+                    className={cn(
+                      "inline-flex h-9 min-w-9 items-center justify-center rounded-pill border px-2.5 font-heading text-xs font-bold transition-colors",
+                      p === currentPage
+                        ? "border-brand-blue bg-brand-blue text-on-brand"
+                        : "border-border bg-surface text-text hover:border-brand-blue hover:text-brand-blue"
+                    )}
+                  >
+                    {p}
+                  </Link>
+                ))}
+              {currentPage < totalPages && (
+                <Link
+                  href={buildPageHref(currentPage + 1)}
+                  rel="next"
+                  prefetch={false}
+                  className="inline-flex min-h-9 items-center rounded-pill border border-border bg-surface px-3 py-1 font-heading text-xs font-bold text-text transition-colors hover:border-brand-blue hover:text-brand-blue"
+                >
+                  {locale === "hi" ? "अगला →" : "Next →"}
+                </Link>
+              )}
+            </nav>
+          )}
         </div>
       )}
     </div>

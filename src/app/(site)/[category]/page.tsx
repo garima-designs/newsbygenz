@@ -9,7 +9,7 @@ import { CATEGORIES } from "@/lib/categories.config";
 
 interface CategoryPageProps {
   params: Promise<{ category: string }>;
-  searchParams?: Promise<{ page?: string; tag?: string; sort?: string }>;
+  searchParams?: Promise<{ page?: string; tag?: string; sort?: string; lang?: string }>;
 }
 
 export function generateStaticParams() {
@@ -18,9 +18,15 @@ export function generateStaticParams() {
   }));
 }
 
-export async function generateMetadata({ params }: CategoryPageProps): Promise<Metadata> {
-  const { category: slug } = await params;
-  return buildCategoryMetadata(slug, "");
+export async function generateMetadata({
+  params,
+  searchParams,
+}: CategoryPageProps): Promise<Metadata> {
+  const [{ category: slug }, query] = await Promise.all([
+    params,
+    searchParams ? searchParams : Promise.resolve<{ lang?: string }>({}),
+  ]);
+  return buildCategoryMetadata(slug, query.lang);
 }
 
 async function Loader({ params, searchParams }: CategoryPageProps) {

@@ -6,8 +6,10 @@ import { Container } from "@/components/ui/Container";
 import { ArticlePageView } from "@/features/articles/ArticlePageView";
 import { buildSafeArticleHtmlAndToc } from "@/features/articles/articleHtml.utils";
 import { getRequestLocale } from "@/i18n/server";
+import { resolveCategoryDisplayName } from "@/lib/categories.config";
 import { getCloudinaryOgUrl } from "@/lib/cloudinary";
 import { slugify } from "@/lib/editorial";
+import { serializeJsonLd } from "@/lib/seo";
 import { SITE_CONFIG } from "@/lib/site.config";
 import { canAccessArticle, getAuthenticatedUser } from "@/server/auth/guards";
 import {
@@ -21,6 +23,7 @@ import {
   getCachedSiteSettings,
   getCachedTrendingArticles,
   getUncachedArticleForPreview,
+  toArticleCardSummary,
 } from "@/services/cachedContent";
 
 interface ArticlePageProps {
@@ -192,30 +195,56 @@ async function ArticleLoader({ params, searchParams }: ArticlePageProps) {
       : Promise.resolve(null),
   ]);
 
+  const articleCardSummary = toArticleCardSummary(article);
   const [relatedArticles, trendingArticles, categoryArticles, authorData, adjacent, activeCats] =
     await Promise.all([
-      getCachedRelatedArticles(article, 6, siteLocale),
+      getCachedRelatedArticles(articleCardSummary, 6, siteLocale),
       getCachedTrendingArticles(5, siteLocale),
       getCachedCategoryArticles(article.category, 8, 0, siteLocale),
       getCachedAuthorProfile(authorSlug, 1, 4, siteLocale).catch(() => null),
-      getCachedAdjacentCategoryArticles(article, siteLocale),
+      getCachedAdjacentCategoryArticles(articleCardSummary, siteLocale),
       getCachedActiveCategories(),
     ]);
 
   const moreInCategory = categoryArticles.filter((item) => item.slug !== article.slug);
   const moreByAuthor = (authorData?.articles ?? []).filter((item) => item.slug !== article.slug);
 
+  const hasHi = Boolean(
+    (article.translations?.hi?.title || article.titleHi)?.trim() && hiBodySource
+  );
+  const isHindiView =
+    hasHi &&
+    (resolvedSearch?.lang === "hi" || (resolvedSearch?.lang !== "en" && siteLocale === "hi"));
+  const ldLocale = isHindiView ? "hi" : "en";
+  const ldHeadline = isHindiView
+    ? article.translations?.hi?.title || article.titleHi || article.title
+    : article.title;
+  const ldDescription = isHindiView
+    ? article.translations?.hi?.standfirst || article.excerptHi || article.excerpt
+    : article.excerpt;
+  const ldCategoryName = resolveCategoryDisplayName(article.category, ldLocale, activeCats);
+  const ldCanonical = isHindiView
+    ? `${SITE_CONFIG.url}/article/${article.slug}?lang=hi`
+    : article.seo?.canonicalUrl?.trim() || `${SITE_CONFIG.url}/article/${article.slug}`;
+  const ldImage = article.heroImage.src.startsWith("http")
+    ? article.heroImage.src
+    : `${SITE_CONFIG.url}${article.heroImage.src}`;
+
   const articleLd = {
     "@context": "https://schema.org",
     "@type": "NewsArticle",
-    headline: article.title,
-    description: article.excerpt,
+    headline: ldHeadline,
+    description: ldDescription,
+    inLanguage: isHindiView ? "hi-IN" : "en-IN",
+    articleSection: ldCategoryName,
+    isAccessibleForFree: true,
     datePublished: article.publishedAt,
     dateModified: article.updatedAt || article.publishedAt,
-    mainEntityOfPage: `${SITE_CONFIG.url}/article/${article.slug}`,
-    image: article.heroImage.src.startsWith("http")
-      ? article.heroImage.src
-      : `${SITE_CONFIG.url}${article.heroImage.src}`,
+    mainEntityOfPage: {
+      "@type": "WebPage",
+      "@id": ldCanonical,
+    },
+    image: [ldImage],
     author: {
       "@type": "Person",
       name: article.author.name,
@@ -223,9 +252,13 @@ async function ArticleLoader({ params, searchParams }: ArticlePageProps) {
       url: `${SITE_CONFIG.url}/author/${authorSlug}`,
     },
     publisher: {
-      "@type": "Organization",
+      "@type": "NewsMediaOrganization",
       name: SITE_CONFIG.name,
       url: SITE_CONFIG.url,
+      logo: {
+        "@type": "ImageObject",
+        url: `${SITE_CONFIG.url}${SITE_CONFIG.brandAssets.logoHorizontal}`,
+      },
     },
   };
 
@@ -233,18 +266,25 @@ async function ArticleLoader({ params, searchParams }: ArticlePageProps) {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Home", item: SITE_CONFIG.url },
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: isHindiView ? "होम" : "Home",
+        item: isHindiView ? `${SITE_CONFIG.url}?lang=hi` : SITE_CONFIG.url,
+      },
       {
         "@type": "ListItem",
         position: 2,
-        name: article.category,
-        item: `${SITE_CONFIG.url}/${article.category}`,
+        name: ldCategoryName,
+        item: isHindiView
+          ? `${SITE_CONFIG.url}/${article.category}?lang=hi`
+          : `${SITE_CONFIG.url}/${article.category}`,
       },
       {
         "@type": "ListItem",
         position: 3,
-        name: article.title,
-        item: `${SITE_CONFIG.url}/article/${article.slug}`,
+        name: ldHeadline,
+        item: ldCanonical,
       },
     ],
   };
@@ -254,7 +294,7 @@ async function ArticleLoader({ params, searchParams }: ArticlePageProps) {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify([articleLd, breadcrumbLd]).replace(/</g, "\\u003c"),
+          __html: serializeJsonLd([articleLd, breadcrumbLd]),
         }}
       />
       <ArticlePageView

@@ -30,6 +30,7 @@ function CompactSideCard({ article, className }: { article: Article; className?:
           src={article.thumbnail.src}
           alt={article.thumbnail.alt}
           blurDataURL={article.thumbnail.blurDataURL}
+          loading="lazy"
           sizes="112px"
         />
       </span>
@@ -86,6 +87,7 @@ export function HeroSideCards({ articles }: HeroSideCardsProps) {
                 src={leadArticle.thumbnail.src}
                 alt={leadArticle.thumbnail.alt}
                 blurDataURL={leadArticle.thumbnail.blurDataURL}
+                loading="lazy"
                 sizes="(max-width: 1280px) 92vw, 440px"
               />
             </div>

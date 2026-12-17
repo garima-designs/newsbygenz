@@ -158,10 +158,23 @@ export function useWeather(): UseWeatherResult {
         return;
       }
 
-      const canGeolocate =
-        typeof navigator !== "undefined" && "geolocation" in navigator && !hasSessionDenial();
+      let alreadyGranted = false;
+      if (
+        typeof navigator !== "undefined" &&
+        "geolocation" in navigator &&
+        !hasSessionDenial() &&
+        "permissions" in navigator &&
+        typeof navigator.permissions?.query === "function"
+      ) {
+        try {
+          const perm = await navigator.permissions.query({ name: "geolocation" });
+          alreadyGranted = perm.state === "granted";
+        } catch {
+          alreadyGranted = false;
+        }
+      }
 
-      if (!canGeolocate) {
+      if (!alreadyGranted) {
         activeCoordsRef.current = null;
         await fetchWeather(null, controller.signal);
         return;

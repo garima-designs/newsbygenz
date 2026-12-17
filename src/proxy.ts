@@ -36,6 +36,17 @@ function applySecurityHeaders(response: NextResponse, pathname: string): NextRes
 export async function proxy(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl;
 
+  // Canonical host enforcement: consolidate www and legacy .in aliases onto primary .com via 301
+  const rawHost = (request.headers.get("host") || "").split(":")[0]?.trim().toLowerCase();
+  if (
+    rawHost === "www.khabarbygenz.com" ||
+    rawHost === "khabarbygenz.in" ||
+    rawHost === "www.khabarbygenz.in"
+  ) {
+    const canonicalDest = new URL(pathname + request.nextUrl.search, "https://khabarbygenz.com");
+    return applySecurityHeaders(NextResponse.redirect(canonicalDest, 301), pathname);
+  }
+
   // HTTP 301 permanent redirects for legacy category slugs and category-embedded article paths
   const segments = pathname.split("/").filter(Boolean);
   if (segments[0] === "category" && segments.length === 2) {

@@ -10,7 +10,9 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
     return NextResponse.json({ error: "Rate limit exceeded." }, { status: 429 });
   }
 
-  await publishDueScheduledArticles().catch(() => 0);
+  if (process.env.NODE_ENV !== "production" || !process.env.CRON_SECRET?.trim()) {
+    await publishDueScheduledArticles().catch(() => 0);
+  }
 
   const { slug } = await context.params;
   const article = await articlesRepository.getBySlug(slug);
@@ -18,5 +20,8 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
     return NextResponse.json({ error: "Article not found." }, { status: 404 });
   }
 
-  return NextResponse.json({ article });
+  return NextResponse.json(
+    { article },
+    { headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=120" } }
+  );
 }

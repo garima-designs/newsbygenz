@@ -6,6 +6,10 @@ import { SavedArticlesView } from "@/features/articles/SavedArticlesView";
 export const metadata: Metadata = {
   title: "Saved Articles",
   description: "Stories bookmarked in this browser for later reading on Khabar By GenZ.",
+  robots: {
+    index: false,
+    follow: true,
+  },
 };
 
 export default function SavedPage() {

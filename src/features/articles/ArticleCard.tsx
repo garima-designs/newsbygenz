@@ -46,6 +46,7 @@ export function ArticleCard({
   return (
     <Link
       href={`/article/${article.slug}`}
+      prefetch={false}
       lang={effectiveLang}
       className={cn(
         "card-interactive group relative flex h-full w-full min-w-0 flex-col self-stretch overflow-hidden rounded-[var(--radius-card)] border border-border bg-surface shadow-card dark:bg-surface-glass dark:shadow-glass dark:backdrop-blur-glass",
@@ -75,7 +76,7 @@ export function ArticleCard({
           sizes={
             isSpotlight
               ? "(max-width: 768px) 100vw, 48vw"
-              : "(max-width: 639px) 84vw, (max-width: 1023px) 46vw, (max-width: 1439px) 320px, 340px"
+              : "(max-width: 639px) 84vw, (max-width: 1023px) 44vw, (max-width: 1439px) 320px, 340px"
           }
           className="card-interactive-img"
         />

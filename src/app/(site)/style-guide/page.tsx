@@ -8,6 +8,10 @@ export const metadata: Metadata = {
   title: "Style Guide",
   description:
     "Temporary design token, typography, and brand component preview for Khabar By GenZ.",
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 interface ColorSwatch {

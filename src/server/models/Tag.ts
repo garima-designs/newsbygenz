@@ -10,6 +10,8 @@ const tagSchema = new Schema(
   { timestamps: true }
 );
 
+tagSchema.index({ name: 1 });
+
 export type TagDocument = InferSchemaType<typeof tagSchema> & { _id: Types.ObjectId };
 
 export const TagModel =

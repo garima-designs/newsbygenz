@@ -156,13 +156,26 @@ function markSessionDenial() {
   }
 }
 
-function resolveGeolocationOnce(): Promise<WeatherCoordinates | null> {
+async function resolveGeolocationOnce(): Promise<WeatherCoordinates | null> {
   const cached = readCachedLocation();
-  if (cached) return Promise.resolve({ lat: cached.lat, lon: cached.lon });
+  if (cached) return { lat: cached.lat, lon: cached.lon };
 
-  const canGeolocate =
+  const hasGeo =
     typeof navigator !== "undefined" && "geolocation" in navigator && !hasSessionDenial();
-  if (!canGeolocate) return Promise.resolve(null);
+  if (!hasGeo) return null;
+
+  // Only invoke geolocation automatically when permission was already granted by the user
+  // to avoid triggering unsolicited browser prompts on initial load.
+  let alreadyGranted = false;
+  if ("permissions" in navigator && typeof navigator.permissions?.query === "function") {
+    try {
+      const perm = await navigator.permissions.query({ name: "geolocation" });
+      alreadyGranted = perm.state === "granted";
+    } catch {
+      alreadyGranted = false;
+    }
+  }
+  if (!alreadyGranted) return null;
 
   return new Promise((resolve) => {
     navigator.geolocation.getCurrentPosition(

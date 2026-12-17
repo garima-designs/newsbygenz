@@ -3,7 +3,7 @@ import path from "node:path";
 import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import sitemap from "@/app/sitemap";
+import { buildPagesSitemapXml } from "@/server/services/sitemaps.service";
 import { Footer } from "@/components/layout/footer/Footer";
 import { FOOTER_COVERAGE_LINKS } from "@/components/layout/footer/footer.config";
 import { MobileDrawer } from "@/components/layout/MobileDrawer";
@@ -97,13 +97,10 @@ describe("About Us assets & sitemap routes", () => {
     }
   });
 
-  it("includes /about, /tips, /our-team, /careers, /privacy, and /terms in sitemap", async () => {
-    const entries = await sitemap();
+  it("includes /about, /tips, /our-team, /careers, /privacy, and /terms in pages sitemap XML", async () => {
+    const xml = await buildPagesSitemapXml();
     for (const route of ["/about", "/tips", "/our-team", "/careers", "/privacy", "/terms"]) {
-      expect(
-        entries.some((entry) => entry.url.endsWith(route)),
-        `${route} in sitemap`
-      ).toBe(true);
+      expect(xml, `${route} in sitemap`).toContain(`<loc>${SITE_CONFIG.url}${route}</loc>`);
     }
   });
 });
