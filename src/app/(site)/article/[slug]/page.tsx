@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Container } from "@/components/ui/Container";
@@ -12,6 +12,10 @@ import { slugify } from "@/lib/editorial";
 import { serializeJsonLd } from "@/lib/seo";
 import { SITE_CONFIG } from "@/lib/site.config";
 import { canAccessArticle, getAuthenticatedUser } from "@/server/auth/guards";
+import {
+  findRedirectSlugForPreviousSlug,
+  resolveArticleInlineLinksAndBlocks,
+} from "@/server/services/articleLinks.service";
 import {
   getCachedActiveCategories,
   getCachedAdjacentCategoryArticles,
@@ -73,6 +77,12 @@ export async function generateMetadata({
   const ogDescription = isHindiView
     ? hiT?.seoDescription || hiT?.standfirst || article.excerptHi || article.excerpt
     : enT?.seoDescription || article.seo?.description || article.excerpt;
+  const socialTitle = isHindiView
+    ? hiT?.seoOgTitle || ogTitle
+    : enT?.seoOgTitle || article.seo?.ogTitle || ogTitle;
+  const socialDescription = isHindiView
+    ? hiT?.seoOgDescription || ogDescription
+    : enT?.seoOgDescription || article.seo?.ogDescription || ogDescription;
   const rawOgImage = article.seo?.ogImage || article.heroImage.src;
   const ogImage = rawOgImage ? getCloudinaryOgUrl(rawOgImage) : "";
 
@@ -101,8 +111,8 @@ export async function generateMetadata({
       url: canonical,
       locale: isHindiView ? "hi_IN" : "en_IN",
       alternateLocale: hasEn && hasHi ? [isHindiView ? "en_IN" : "hi_IN"] : undefined,
-      title: ogTitle,
-      description: ogDescription,
+      title: socialTitle,
+      description: socialDescription,
       publishedTime: article.publishedAt,
       modifiedTime: article.updatedAt || article.publishedAt,
       authors: [article.author.name],
@@ -117,8 +127,8 @@ export async function generateMetadata({
     },
     twitter: {
       card: "summary_large_image",
-      title: ogTitle,
-      description: ogDescription,
+      title: socialTitle,
+      description: socialDescription,
       images: ogImage ? [ogImage] : undefined,
     },
   };
@@ -179,12 +189,20 @@ async function ArticleLoader({ params, searchParams }: ArticlePageProps) {
   }
 
   if (!article) {
+    const redirectSlug = await findRedirectSlugForPreviousSlug(slug);
+    if (redirectSlug) {
+      permanentRedirect(
+        resolvedSearch?.lang === "hi"
+          ? `/article/${redirectSlug}?lang=hi`
+          : `/article/${redirectSlug}`
+      );
+    }
     notFound();
   }
 
   const authorSlug = article.author.slug || slugify(article.author.name);
   const hiBodySource = article.translations?.hi?.body?.trim() || article.bodyHi?.trim() || "";
-  const [{ html: safeBodyHtml, toc }, hiParsed] = await Promise.all([
+  const [enParsedRaw, hiParsedRaw] = await Promise.all([
     isPreview
       ? Promise.resolve(buildSafeArticleHtmlAndToc(article.bodyHtml, article.body))
       : getCachedSafeArticleHtmlAndToc(article.slug, article.bodyHtml, article.body),
@@ -194,6 +212,13 @@ async function ArticleLoader({ params, searchParams }: ArticlePageProps) {
         : getCachedSafeArticleHtmlAndToc(`${article.slug}:hi`, hiBodySource, [])
       : Promise.resolve(null),
   ]);
+
+  const [safeBodyHtml, resolvedHiHtml] = await Promise.all([
+    resolveArticleInlineLinksAndBlocks(enParsedRaw.html, "en"),
+    hiParsedRaw ? resolveArticleInlineLinksAndBlocks(hiParsedRaw.html, "hi") : Promise.resolve(""),
+  ]);
+  const toc = enParsedRaw.toc;
+  const hiParsed = hiParsedRaw ? { html: resolvedHiHtml, toc: hiParsedRaw.toc } : null;
 
   const articleCardSummary = toArticleCardSummary(article);
   const [relatedArticles, trendingArticles, categoryArticles, authorData, adjacent, activeCats] =

@@ -1,4 +1,5 @@
 import sanitizeHtml from "sanitize-html";
+import { isInternalHref, sanitizeLinkHref } from "@/lib/editorialLinks";
 import { isAllowedEmbedIframeSrc } from "@/lib/embeds";
 
 const ALLOWED_HTML_TAGS = [
@@ -66,6 +67,12 @@ const BLOCK_DATA_ATTRS = [
   "data-title",
   "data-subtitle",
   "data-slug",
+  "data-article-id",
+  "data-link-type",
+  "data-custom-title",
+  "data-custom-label",
+  "data-title-hi",
+  "data-has-hi",
   "data-category",
   "data-image",
   "data-rows",
@@ -84,7 +91,7 @@ export function sanitizeArticleHtml(dirtyHtml: string): string {
   return sanitizeHtml(dirtyHtml, {
     allowedTags: ALLOWED_HTML_TAGS,
     allowedAttributes: {
-      a: ["href", "target", "rel"],
+      a: ["href", "target", "rel", "title", "data-article-id", "data-slug", "data-link-type"],
       img: [
         "src",
         "alt",
@@ -152,9 +159,48 @@ export function sanitizeArticleHtml(dirtyHtml: string): string {
         tagName: "span",
         attribs: {},
       }),
-      a: sanitizeHtml.simpleTransform("a", {
-        rel: "noopener noreferrer nofollow",
-      }),
+      a: (tagName, attribs) => {
+        const safeHref = sanitizeLinkHref(attribs.href || "");
+        const nextAttribs: Record<string, string> = {};
+        if (safeHref) nextAttribs.href = safeHref;
+        if (attribs.title) nextAttribs.title = attribs.title;
+        if (attribs["data-article-id"] && /^[a-f0-9]{24}$/i.test(attribs["data-article-id"])) {
+          nextAttribs["data-article-id"] = attribs["data-article-id"];
+        }
+        if (attribs["data-slug"] && /^[a-z0-9-]+$/i.test(attribs["data-slug"])) {
+          nextAttribs["data-slug"] = attribs["data-slug"].toLowerCase();
+        }
+        if (attribs["data-link-type"] === "internal" || attribs["data-link-type"] === "external") {
+          nextAttribs["data-link-type"] = attribs["data-link-type"];
+        }
+
+        const isInternal =
+          nextAttribs["data-link-type"] === "internal" ||
+          Boolean(nextAttribs["data-article-id"]) ||
+          (safeHref ? isInternalHref(safeHref) : false);
+
+        const openNewTab = attribs.target === "_blank";
+        if (openNewTab) nextAttribs.target = "_blank";
+
+        const rawRelTokens = new Set(
+          String(attribs.rel || "")
+            .toLowerCase()
+            .split(/\s+/)
+            .filter((t) => ["noopener", "noreferrer", "nofollow", "sponsored", "ugc"].includes(t))
+        );
+        if (openNewTab && !isInternal) {
+          rawRelTokens.add("noopener");
+          rawRelTokens.add("noreferrer");
+        }
+        if (rawRelTokens.size > 0) {
+          nextAttribs.rel = Array.from(rawRelTokens).join(" ");
+        }
+
+        return {
+          tagName,
+          attribs: nextAttribs,
+        };
+      },
       iframe: (tagName, attribs) => ({
         tagName,
         attribs: {

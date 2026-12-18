@@ -10,6 +10,10 @@ const translationBundleFields = {
   coverCaption: { type: String, trim: true, default: "" },
   seoTitle: { type: String, trim: true, default: "" },
   seoDescription: { type: String, trim: true, default: "" },
+  seoOgTitle: { type: String, trim: true, default: "" },
+  seoOgDescription: { type: String, trim: true, default: "" },
+  focusKeyword: { type: String, trim: true, default: "" },
+  keywords: { type: [String], default: [] },
   heroHighlight: { type: String, trim: true, default: "" },
   status: { type: String, enum: ["empty", "draft", "ready"], default: "empty" },
   readTimeMinutes: { type: Number, min: 1, default: 1 },
@@ -39,6 +43,7 @@ const articleSchema = new Schema(
     titleHighlight: { type: String, trim: true },
     titleHighlightHi: { type: String, trim: true },
     slug: { type: String, required: true, unique: true, trim: true, lowercase: true },
+    previousSlugs: { type: [String], default: [] },
     excerpt: { type: String, trim: true, default: "" },
     excerptHi: { type: String, trim: true },
     body: { type: String, default: "" },
@@ -114,12 +119,18 @@ const articleSchema = new Schema(
     seo: {
       title: { type: String, trim: true, default: "" },
       description: { type: String, trim: true, default: "" },
+      ogTitle: { type: String, trim: true, default: "" },
+      ogDescription: { type: String, trim: true, default: "" },
       ogImage: { type: String, trim: true, default: "" },
+      focusKeyword: { type: String, trim: true, default: "" },
+      keywords: { type: [String], default: [] },
       canonicalUrl: { type: String, trim: true, default: "" },
     },
   },
   { timestamps: true }
 );
+
+articleSchema.index({ previousSlugs: 1 });
 
 articleSchema.index({ status: 1, publishedAt: -1 });
 articleSchema.index({ status: 1, publishedAt: -1, _id: -1 });

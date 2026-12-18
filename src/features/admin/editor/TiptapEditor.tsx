@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
-import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
 import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
@@ -36,6 +35,7 @@ import {
   List,
   ListOrdered,
   Minus,
+  Newspaper,
   Palette,
   PlaySquare,
   Plus,
@@ -53,10 +53,14 @@ import {
   X,
 } from "lucide-react";
 import { deriveImageAltText } from "@/lib/editorial";
+import { isInternalHref, parseLinkRelFlags } from "@/lib/editorialLinks";
 import { cn } from "@/lib/utils";
+import { AlsoReadDialog, type AlsoReadInsertPayload } from "./AlsoReadDialog";
 import { AudioDialog, RelatedArticleDialog } from "./AudioAndRelatedDialogs";
+import { LinkDialog, type LinkDialogApplyPayload } from "./LinkDialog";
 import { EmbedDialog, GalleryDialog, VideoDialog } from "./RichBlockDialogs";
 import { uploadImageFileWithProgress } from "./uploadMedia";
+import { createEditorialLinkExtension } from "./extensions/EditorialLink";
 import { EDITORIAL_TONES, EditorialTone, type EditorialToneId } from "./extensions/EditorialTone";
 import {
   AudioBlockNode,
@@ -67,6 +71,7 @@ import {
   VideoBlockNode,
 } from "./extensions/MediaBlocks";
 import {
+  AlsoReadEditorContext,
   CalloutBlockNode,
   EditorialIndent,
   FaqBlockNode,
@@ -80,15 +85,42 @@ import {
   TimelineBlockNode,
 } from "./extensions/RichEditorialBlocks";
 
+export interface TiptapEditorHandle {
+  insertInternalLink: (payload: {
+    articleId: string;
+    slug: string;
+    title: string;
+    hasHi?: boolean;
+  }) => void;
+  insertAlsoRead: (payload: AlsoReadInsertPayload) => void;
+}
+
 interface TiptapEditorProps {
   value: string;
   onChange: (html: string) => void;
   onPickMediaImage: (insertImageUrl: (url: string, alt?: string) => void) => void;
   lang?: "en" | "hi";
   headline?: string;
+  currentArticleId?: string;
+  editorHandleRef?: React.MutableRefObject<TiptapEditorHandle | null>;
 }
 
-type ModalKind = "embed" | "video" | "gallery" | "audio" | "related" | "link" | null;
+type ModalKind = "embed" | "video" | "gallery" | "audio" | "related" | "also-read" | "link" | null;
+
+interface SavedLinkState {
+  from: number;
+  to: number;
+  text: string;
+  href: string;
+  isInternal: boolean;
+  articleId: string;
+  slug: string;
+  openNewTab: boolean;
+  nofollow: boolean;
+  sponsored: boolean;
+  ugc: boolean;
+  isEditingExisting: boolean;
+}
 
 interface SlashItem {
   id: string;
@@ -103,11 +135,15 @@ export function TiptapEditor({
   onPickMediaImage,
   lang = "en",
   headline = "",
+  currentArticleId,
+  editorHandleRef,
 }: TiptapEditorProps) {
   const [modal, setModal] = useState<ModalKind>(null);
-  const [linkUrl, setLinkUrl] = useState("https://");
-  const [linkNewTab, setLinkNewTab] = useState(true);
-  const [linkNofollow, setLinkNofollow] = useState(false);
+  const [savedLinkState, setSavedLinkState] = useState<SavedLinkState | null>(null);
+  const [editingAlsoRead, setEditingAlsoRead] = useState<{
+    pos: number;
+    attrs: Partial<AlsoReadInsertPayload>;
+  } | null>(null);
 
   const [showFindReplace, setShowFindReplace] = useState(false);
   const [findQuery, setFindQuery] = useState("");
@@ -135,10 +171,7 @@ export function TiptapEditor({
       StarterKit.configure({
         heading: { levels: [2, 3, 4] },
       }),
-      Link.configure({
-        openOnClick: false,
-        HTMLAttributes: { class: "text-link underline" },
-      }),
+      createEditorialLinkExtension(),
       EditorialTone,
       Subscript,
       Superscript,
@@ -247,6 +280,134 @@ export function TiptapEditor({
       editor.commands.setContent(value, { emitUpdate: false });
     }
   }, [editor, value]);
+
+  const openLinkDialog = useCallback(() => {
+    if (!editor) return;
+    const isLinkActive = editor.isActive("link");
+    const attrs = editor.getAttributes("link") as Record<string, string | undefined>;
+    const { from, to } = editor.state.selection;
+    const selectedText = editor.state.doc.textBetween(from, to, " ");
+    const href = String(attrs.href || "");
+    const articleId = String(attrs["data-article-id"] || "");
+    const slug = String(attrs["data-slug"] || "");
+    const linkType = attrs["data-link-type"];
+    const isInternal =
+      linkType === "internal" || Boolean(articleId) || (href ? isInternalHref(href) : false);
+    const relFlags = parseLinkRelFlags(attrs.rel);
+
+    setSavedLinkState({
+      from,
+      to,
+      text: selectedText,
+      href,
+      isInternal: isLinkActive ? isInternal : true,
+      articleId,
+      slug,
+      openNewTab: attrs.target === "_blank",
+      nofollow: relFlags.nofollow,
+      sponsored: relFlags.sponsored,
+      ugc: relFlags.ugc,
+      isEditingExisting: isLinkActive,
+    });
+    setModal("link");
+  }, [editor]);
+
+  useEffect(() => {
+    if (!editorHandleRef || !editor) return;
+    editorHandleRef.current = {
+      insertInternalLink: ({ articleId, slug, title, hasHi }) => {
+        const href =
+          lang === "hi" && hasHi !== false ? `/article/${slug}?lang=hi` : `/article/${slug}`;
+        const { from, to } = editor.state.selection;
+        const hasSelection = to > from;
+        if (hasSelection) {
+          editor
+            .chain()
+            .focus()
+            .setLink({
+              href,
+              target: null,
+              rel: null,
+              ...({
+                "data-article-id": articleId,
+                "data-slug": slug,
+                "data-link-type": "internal",
+              } as Record<string, string>),
+            })
+            .run();
+        } else {
+          editor
+            .chain()
+            .focus()
+            .insertContent({
+              type: "text",
+              text: title,
+              marks: [
+                {
+                  type: "link",
+                  attrs: {
+                    href,
+                    target: null,
+                    rel: null,
+                    "data-article-id": articleId,
+                    "data-slug": slug,
+                    "data-link-type": "internal",
+                  },
+                },
+              ],
+            })
+            .run();
+        }
+      },
+      insertAlsoRead: (payload) => {
+        editor
+          .chain()
+          .focus()
+          .insertContent({
+            type: "readAlsoBlock",
+            attrs: {
+              articleId: payload.articleId,
+              slug: payload.slug,
+              url: payload.url,
+              title: payload.title,
+              titleHi: payload.titleHi,
+              customTitle: payload.customTitle,
+              customLabel: payload.customLabel,
+              category: payload.category,
+              hasHi: payload.hasHi ? "1" : "0",
+            },
+          })
+          .run();
+      },
+    };
+    return () => {
+      editorHandleRef.current = null;
+    };
+  }, [editor, editorHandleRef, lang]);
+
+  const alsoReadCtxValue = useMemo(
+    () => ({
+      lang,
+      onEditAlsoRead: (pos: number, attrs: Record<string, unknown>) => {
+        setEditingAlsoRead({
+          pos,
+          attrs: {
+            articleId: String(attrs.articleId || ""),
+            slug: String(attrs.slug || ""),
+            url: String(attrs.url || ""),
+            title: String(attrs.title || ""),
+            titleHi: String(attrs.titleHi || ""),
+            customTitle: String(attrs.customTitle || ""),
+            customLabel: String(attrs.customLabel || ""),
+            category: String(attrs.category || ""),
+            hasHi: attrs.hasHi === "1" || attrs.hasHi === true,
+          },
+        });
+        setModal("also-read");
+      },
+    }),
+    [lang]
+  );
 
   const handleComputerFiles = useCallback(
     async (files: File[]) => {
@@ -472,12 +633,13 @@ export function TiptapEditor({
       },
       {
         id: "readalso",
-        label: "Read Also Link",
-        hint: "Inline story pointer",
+        label: "Also Read Block",
+        hint: "Pick an article for inline Also Read",
         run: () =>
-          clearSlashAnd(() =>
-            editor.chain().focus().insertContent({ type: "readAlsoBlock" }).run()
-          ),
+          clearSlashAnd(() => {
+            setEditingAlsoRead(null);
+            setModal("also-read");
+          }),
       },
       {
         id: "footnote",
@@ -564,707 +726,759 @@ export function TiptapEditor({
   const charCount = charStorage?.characters ? charStorage.characters() : 0;
 
   return (
-    <EditorialImagePickerContext.Provider value={pickImageForNodeView}>
-      <div
-        className="relative overflow-hidden rounded-xl border border-border bg-[var(--admin-card-subtle)]"
-        onKeyDown={(e) => {
-          if (slashQuery !== null && filteredSlashItems.length > 0) {
-            if (e.key === "ArrowDown") {
+    <AlsoReadEditorContext.Provider value={alsoReadCtxValue}>
+      <EditorialImagePickerContext.Provider value={pickImageForNodeView}>
+        <div
+          className="relative overflow-hidden rounded-xl border border-border bg-[var(--admin-card-subtle)]"
+          onKeyDown={(e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
               e.preventDefault();
-              setSlashIndex((i) => (i + 1) % filteredSlashItems.length);
-            } else if (e.key === "ArrowUp") {
-              e.preventDefault();
-              setSlashIndex((i) => (i - 1 + filteredSlashItems.length) % filteredSlashItems.length);
-            } else if (e.key === "Enter") {
-              e.preventDefault();
-              filteredSlashItems[slashIndex]?.run();
-            } else if (e.key === "Escape") {
-              setSlashQuery(null);
+              openLinkDialog();
+              return;
             }
-          }
-        }}
-      >
-        <input
-          id={uploadInputId}
-          type="file"
-          multiple
-          accept="image/jpeg,image/png,image/webp,image/avif,image/gif,image/heic,image/heif,.heic,.heif"
-          className="sr-only"
-          onChange={(e) => {
-            if (e.target.files?.length) {
-              void handleComputerFiles(Array.from(e.target.files));
-              e.target.value = "";
+            if (slashQuery !== null && filteredSlashItems.length > 0) {
+              if (e.key === "ArrowDown") {
+                e.preventDefault();
+                setSlashIndex((i) => (i + 1) % filteredSlashItems.length);
+              } else if (e.key === "ArrowUp") {
+                e.preventDefault();
+                setSlashIndex(
+                  (i) => (i - 1 + filteredSlashItems.length) % filteredSlashItems.length
+                );
+              } else if (e.key === "Enter") {
+                e.preventDefault();
+                filteredSlashItems[slashIndex]?.run();
+              } else if (e.key === "Escape") {
+                setSlashQuery(null);
+              }
             }
           }}
-        />
+        >
+          <input
+            id={uploadInputId}
+            type="file"
+            multiple
+            accept="image/jpeg,image/png,image/webp,image/avif,image/gif,image/heic,image/heif,.heic,.heif"
+            className="sr-only"
+            onChange={(e) => {
+              if (e.target.files?.length) {
+                void handleComputerFiles(Array.from(e.target.files));
+                e.target.value = "";
+              }
+            }}
+          />
 
-        {/* Comprehensive Toolbar */}
-        <div className="flex flex-wrap items-center gap-0.5 border-b border-border bg-[var(--admin-card)] p-2">
-          {/* Headings & Formatting */}
-          <ToolbarBtn
-            label="Heading 2"
-            active={editor.isActive("heading", { level: 2 })}
-            onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
-            icon={<Heading2 className="h-3.5 w-3.5" />}
-          />
-          <ToolbarBtn
-            label="Heading 3"
-            active={editor.isActive("heading", { level: 3 })}
-            onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
-            icon={<Heading3 className="h-3.5 w-3.5" />}
-          />
-          <ToolbarBtn
-            label="Heading 4"
-            active={editor.isActive("heading", { level: 4 })}
-            onClick={() => editor.chain().focus().toggleHeading({ level: 4 }).run()}
-            icon={<Heading4 className="h-3.5 w-3.5" />}
-          />
-          <ToolbarSep />
-          <ToolbarBtn
-            label="Bold"
-            active={editor.isActive("bold")}
-            onClick={() => editor.chain().focus().toggleBold().run()}
-            icon={<Bold className="h-3.5 w-3.5" />}
-          />
-          <ToolbarBtn
-            label="Italic"
-            active={editor.isActive("italic")}
-            onClick={() => editor.chain().focus().toggleItalic().run()}
-            icon={<Italic className="h-3.5 w-3.5" />}
-          />
-          <ToolbarBtn
-            label="Underline"
-            active={editor.isActive("underline")}
-            onClick={() => editor.chain().focus().toggleUnderline().run()}
-            icon={<UnderlineIcon className="h-3.5 w-3.5" />}
-          />
-          <ToolbarBtn
-            label="Strikethrough"
-            active={editor.isActive("strike")}
-            onClick={() => editor.chain().focus().toggleStrike().run()}
-            icon={<Strikethrough className="h-3.5 w-3.5" />}
-          />
-          <div className="relative">
+          {/* Comprehensive Toolbar */}
+          <div className="flex flex-wrap items-center gap-0.5 border-b border-border bg-[var(--admin-card)] p-2">
+            {/* Headings & Formatting */}
             <ToolbarBtn
-              label="Theme-Aware Text Tone & Highlight"
-              active={editor.isActive("editorialTone")}
-              onClick={() => setShowToneMenu((v) => !v)}
-              icon={<Palette className="h-3.5 w-3.5" />}
+              label="Heading 2"
+              active={editor.isActive("heading", { level: 2 })}
+              onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
+              icon={<Heading2 className="h-3.5 w-3.5" />}
             />
-            {showToneMenu && (
-              <div
-                role="menu"
-                aria-label="Theme-aware editorial palette"
-                className="absolute top-9 left-0 z-30 w-44 rounded-xl border border-border bg-[var(--admin-card)] p-1.5 shadow-xl"
+            <ToolbarBtn
+              label="Heading 3"
+              active={editor.isActive("heading", { level: 3 })}
+              onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
+              icon={<Heading3 className="h-3.5 w-3.5" />}
+            />
+            <ToolbarBtn
+              label="Heading 4"
+              active={editor.isActive("heading", { level: 4 })}
+              onClick={() => editor.chain().focus().toggleHeading({ level: 4 }).run()}
+              icon={<Heading4 className="h-3.5 w-3.5" />}
+            />
+            <ToolbarSep />
+            <ToolbarBtn
+              label="Bold"
+              active={editor.isActive("bold")}
+              onClick={() => editor.chain().focus().toggleBold().run()}
+              icon={<Bold className="h-3.5 w-3.5" />}
+            />
+            <ToolbarBtn
+              label="Italic"
+              active={editor.isActive("italic")}
+              onClick={() => editor.chain().focus().toggleItalic().run()}
+              icon={<Italic className="h-3.5 w-3.5" />}
+            />
+            <ToolbarBtn
+              label="Underline"
+              active={editor.isActive("underline")}
+              onClick={() => editor.chain().focus().toggleUnderline().run()}
+              icon={<UnderlineIcon className="h-3.5 w-3.5" />}
+            />
+            <ToolbarBtn
+              label="Strikethrough"
+              active={editor.isActive("strike")}
+              onClick={() => editor.chain().focus().toggleStrike().run()}
+              icon={<Strikethrough className="h-3.5 w-3.5" />}
+            />
+            <div className="relative">
+              <ToolbarBtn
+                label="Theme-Aware Text Tone & Highlight"
+                active={editor.isActive("editorialTone")}
+                onClick={() => setShowToneMenu((v) => !v)}
+                icon={<Palette className="h-3.5 w-3.5" />}
+              />
+              {showToneMenu && (
+                <div
+                  role="menu"
+                  aria-label="Theme-aware editorial palette"
+                  className="absolute top-9 left-0 z-30 w-44 rounded-xl border border-border bg-[var(--admin-card)] p-1.5 shadow-xl"
+                >
+                  {EDITORIAL_TONES.map((tone) => (
+                    <button
+                      key={tone.id}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        if (tone.id === "default") {
+                          editor.chain().focus().unsetEditorialTone().run();
+                        } else {
+                          editor
+                            .chain()
+                            .focus()
+                            .setEditorialTone(tone.id as EditorialToneId)
+                            .run();
+                        }
+                        setShowToneMenu(false);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-text hover:bg-surface-muted/50"
+                    >
+                      <span
+                        className={cn(
+                          "h-3 w-3 shrink-0 rounded-full border border-border",
+                          tone.swatchClass
+                        )}
+                      />
+                      <span>{tone.label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <ToolbarBtn
+              label="Subscript"
+              active={editor.isActive("subscript")}
+              onClick={() => editor.chain().focus().toggleSubscript().run()}
+              icon={<SubscriptIcon className="h-3.5 w-3.5" />}
+            />
+            <ToolbarBtn
+              label="Superscript"
+              active={editor.isActive("superscript")}
+              onClick={() => editor.chain().focus().toggleSuperscript().run()}
+              icon={<SuperscriptIcon className="h-3.5 w-3.5" />}
+            />
+
+            <ToolbarSep />
+
+            {/* Lists, Alignment, Indent */}
+            <ToolbarBtn
+              label="Bullet List"
+              active={editor.isActive("bulletList")}
+              onClick={() => editor.chain().focus().toggleBulletList().run()}
+              icon={<List className="h-3.5 w-3.5" />}
+            />
+            <ToolbarBtn
+              label="Ordered List"
+              active={editor.isActive("orderedList")}
+              onClick={() => editor.chain().focus().toggleOrderedList().run()}
+              icon={<ListOrdered className="h-3.5 w-3.5" />}
+            />
+            <ToolbarBtn
+              label="Checklist"
+              active={editor.isActive("taskList")}
+              onClick={() => editor.chain().focus().toggleTaskList().run()}
+              icon={<CheckSquare className="h-3.5 w-3.5" />}
+            />
+            <ToolbarBtn
+              label="Align Left"
+              active={editor.isActive({ textAlign: "left" })}
+              onClick={() => editor.chain().focus().setTextAlign("left").run()}
+              icon={<AlignLeft className="h-3.5 w-3.5" />}
+            />
+            <ToolbarBtn
+              label="Align Center"
+              active={editor.isActive({ textAlign: "center" })}
+              onClick={() => editor.chain().focus().setTextAlign("center").run()}
+              icon={<AlignCenter className="h-3.5 w-3.5" />}
+            />
+            <ToolbarBtn
+              label="Align Right"
+              active={editor.isActive({ textAlign: "right" })}
+              onClick={() => editor.chain().focus().setTextAlign("right").run()}
+              icon={<AlignRight className="h-3.5 w-3.5" />}
+            />
+            <ToolbarBtn
+              label="Justify"
+              active={editor.isActive({ textAlign: "justify" })}
+              onClick={() => editor.chain().focus().setTextAlign("justify").run()}
+              icon={<AlignJustify className="h-3.5 w-3.5" />}
+            />
+            <ToolbarBtn
+              label="Increase Indent"
+              active={false}
+              onClick={() => editor.chain().focus().increaseIndent().run()}
+              icon={<IndentIncrease className="h-3.5 w-3.5" />}
+            />
+            <ToolbarBtn
+              label="Decrease Indent"
+              active={false}
+              onClick={() => editor.chain().focus().decreaseIndent().run()}
+              icon={<IndentDecrease className="h-3.5 w-3.5" />}
+            />
+
+            <ToolbarSep />
+
+            {/* Structure & Media */}
+            <ToolbarBtn
+              label="Blockquote"
+              active={editor.isActive("blockquote")}
+              onClick={() => editor.chain().focus().toggleBlockquote().run()}
+              icon={<Quote className="h-3.5 w-3.5" />}
+            />
+            <ToolbarBtn
+              label="Code Block"
+              active={editor.isActive("codeBlock")}
+              onClick={() => editor.chain().focus().toggleCodeBlock().run()}
+              icon={<Code2 className="h-3.5 w-3.5" />}
+            />
+            <ToolbarBtn
+              label="Divider"
+              active={false}
+              onClick={() => editor.chain().focus().setHorizontalRule().run()}
+              icon={<Minus className="h-3.5 w-3.5" />}
+            />
+            <ToolbarBtn
+              label="Insert Link (Ctrl+K)"
+              active={editor.isActive("link")}
+              onClick={openLinkDialog}
+              icon={<Link2 className="h-3.5 w-3.5" />}
+            />
+            <ToolbarBtn
+              label="Insert Also Read Block"
+              active={false}
+              onClick={() => {
+                setEditingAlsoRead(null);
+                setModal("also-read");
+              }}
+              icon={<Newspaper className="h-3.5 w-3.5 text-brand-red" />}
+            />
+            <ToolbarBtn
+              label="Insert Table"
+              active={editor.isActive("table")}
+              onClick={() =>
+                editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
+              }
+              icon={<TableIcon className="h-3.5 w-3.5" />}
+            />
+
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setShowImageMenu((v) => !v)}
+                title="Insert Image (Upload new or Choose from Media library)"
+                aria-expanded={showImageMenu}
+                className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-text hover:bg-[var(--admin-card-subtle)]"
               >
-                {EDITORIAL_TONES.map((tone) => (
+                <ImagePlus className="h-3.5 w-3.5 text-brand-blue" />
+                <span className="hidden md:inline">Insert Image</span>
+              </button>
+              {showImageMenu && (
+                <div className="absolute top-9 left-0 z-30 w-52 rounded-xl border border-border bg-[var(--admin-card)] p-1.5 shadow-xl">
+                  <label
+                    htmlFor={uploadInputId}
+                    onClick={() => setShowImageMenu(false)}
+                    className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-text hover:bg-[var(--admin-card-subtle)]"
+                  >
+                    <Upload className="h-3.5 w-3.5 text-brand-blue" />
+                    <span>Upload new</span>
+                  </label>
                   <button
-                    key={tone.id}
                     type="button"
-                    role="menuitem"
                     onClick={() => {
-                      if (tone.id === "default") {
-                        editor.chain().focus().unsetEditorialTone().run();
-                      } else {
+                      setShowImageMenu(false);
+                      onPickMediaImage((url, alt) => {
+                        setUploadError("");
+                        setFailedFiles([]);
                         editor
                           .chain()
                           .focus()
-                          .setEditorialTone(tone.id as EditorialToneId)
+                          .setImage({
+                            src: url,
+                            alt: deriveImageAltText({
+                              headline: headline || alt,
+                              fallback: "Editorial photograph",
+                            }),
+                          })
                           .run();
-                      }
-                      setShowToneMenu(false);
+                      });
                     }}
-                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-text hover:bg-surface-muted/50"
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-text hover:bg-[var(--admin-card-subtle)]"
                   >
-                    <span
-                      className={cn(
-                        "h-3 w-3 shrink-0 rounded-full border border-border",
-                        tone.swatchClass
-                      )}
-                    />
-                    <span>{tone.label}</span>
+                    <ImagePlus className="h-3.5 w-3.5 text-brand-blue" />
+                    <span>Choose from Media library</span>
                   </button>
-                ))}
-              </div>
+                </div>
+              )}
+            </div>
+            <label
+              htmlFor={uploadInputId}
+              title="Upload Image from Computer"
+              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg px-2 text-xs font-semibold text-muted hover:bg-[var(--admin-card-subtle)] hover:text-text"
+            >
+              <Upload className="h-3.5 w-3.5" />
+              <span className="sr-only">Upload image</span>
+            </label>
+            <ToolbarBtn
+              label="Image Gallery"
+              active={false}
+              onClick={() => setModal("gallery")}
+              icon={<Images className="h-3.5 w-3.5" />}
+            />
+            <ToolbarBtn
+              label="Social / Map Embed"
+              active={false}
+              onClick={() => setModal("embed")}
+              icon={<PlaySquare className="h-3.5 w-3.5" />}
+            />
+            <ToolbarBtn
+              label="Video Block"
+              active={false}
+              onClick={() => setModal("video")}
+              icon={<Film className="h-3.5 w-3.5" />}
+            />
+            <ToolbarBtn
+              label="Audio Clip"
+              active={false}
+              onClick={() => setModal("audio")}
+              icon={<Volume2 className="h-3.5 w-3.5" />}
+            />
+            <ToolbarBtn
+              label="Related Article Card"
+              active={false}
+              onClick={() => setModal("related")}
+              icon={<BookOpen className="h-3.5 w-3.5" />}
+            />
+
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setShowInsertMenu((v) => !v)}
+                className="inline-flex h-8 items-center gap-1 rounded-lg border border-border px-2 text-xs font-semibold text-text hover:bg-[var(--admin-card-subtle)]"
+              >
+                <Plus className="h-3.5 w-3.5 text-brand-red" />
+                <span>Blocks</span>
+              </button>
+              {showInsertMenu && (
+                <div className="absolute top-9 right-0 z-30 w-56 rounded-xl border border-border bg-[var(--admin-card)] p-1.5 shadow-xl">
+                  {[
+                    { label: "Also Read Block", type: "readAlsoBlock" },
+                    { label: "Key Takeaways Box", type: "keyTakeawaysBlock" },
+                    { label: "Pull-Quote Spotlight", type: "pullQuoteBlock" },
+                    { label: "Callout / Info Box", type: "calloutBlock" },
+                    { label: "Stat / Number Highlight", type: "statBlock" },
+                    { label: "FAQ Accordion", type: "faqBlock" },
+                    { label: "Event Timeline", type: "timelineBlock" },
+                    { label: "Footnote", type: "footnoteBlock" },
+                    { label: "Newsletter / Subscribe CTA", type: "newsletterCtaBlock" },
+                  ].map((block) => (
+                    <button
+                      key={block.type}
+                      type="button"
+                      onClick={() => {
+                        if (block.type === "readAlsoBlock") {
+                          setEditingAlsoRead(null);
+                          setModal("also-read");
+                        } else {
+                          editor.chain().focus().insertContent({ type: block.type }).run();
+                        }
+                        setShowInsertMenu(false);
+                      }}
+                      className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-text hover:bg-surface-muted/50"
+                    >
+                      <span>{block.label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <ToolbarSep />
+            <ToolbarBtn
+              label="Find & Replace"
+              active={showFindReplace}
+              onClick={() => setShowFindReplace((v) => !v)}
+              icon={<Replace className="h-3.5 w-3.5" />}
+            />
+            <ToolbarBtn
+              label="Clear Formatting"
+              active={false}
+              onClick={() => editor.chain().focus().unsetAllMarks().clearNodes().run()}
+              icon={<Eraser className="h-3.5 w-3.5" />}
+            />
+            <ToolbarBtn
+              label="Undo"
+              active={false}
+              onClick={() => editor.chain().focus().undo().run()}
+              icon={<Undo2 className="h-3.5 w-3.5" />}
+            />
+            <ToolbarBtn
+              label="Redo"
+              active={false}
+              onClick={() => editor.chain().focus().redo().run()}
+              icon={<Redo2 className="h-3.5 w-3.5" />}
+            />
+
+            {uploadPercent !== null && (
+              <span className="ml-auto rounded-full bg-brand-blue/10 px-3 py-1 text-xs font-bold text-brand-blue">
+                {uploadStage === "optimizing"
+                  ? "Optimizing image..."
+                  : `Uploading... ${uploadPercent}%`}
+              </span>
             )}
           </div>
-          <ToolbarBtn
-            label="Subscript"
-            active={editor.isActive("subscript")}
-            onClick={() => editor.chain().focus().toggleSubscript().run()}
-            icon={<SubscriptIcon className="h-3.5 w-3.5" />}
-          />
-          <ToolbarBtn
-            label="Superscript"
-            active={editor.isActive("superscript")}
-            onClick={() => editor.chain().focus().toggleSuperscript().run()}
-            icon={<SuperscriptIcon className="h-3.5 w-3.5" />}
-          />
 
-          <ToolbarSep />
+          {/* Find & Replace Drawer */}
+          {showFindReplace && (
+            <div className="flex flex-wrap items-center gap-2 border-b border-border bg-[var(--admin-card)] px-3 py-2 text-xs">
+              <input
+                type="text"
+                value={findQuery}
+                onChange={(e) => setFindQuery(e.target.value)}
+                placeholder="Find text..."
+                className="rounded-lg border border-border bg-bg px-2.5 py-1 text-text"
+              />
+              <input
+                type="text"
+                value={replaceQuery}
+                onChange={(e) => setReplaceQuery(e.target.value)}
+                placeholder="Replace with..."
+                className="rounded-lg border border-border bg-bg px-2.5 py-1 text-text"
+              />
+              <label className="inline-flex items-center gap-1 text-muted">
+                <input
+                  type="checkbox"
+                  checked={matchCase}
+                  onChange={(e) => setMatchCase(e.target.checked)}
+                />
+                Match case
+              </label>
+              <button
+                type="button"
+                onClick={handleReplaceAll}
+                disabled={!findQuery}
+                className="rounded-lg bg-brand-blue px-3 py-1 font-bold text-on-brand disabled:opacity-40"
+              >
+                Replace All
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowFindReplace(false)}
+                className="ml-auto rounded p-1 text-muted hover:text-text"
+                aria-label="Close find and replace"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
 
-          {/* Lists, Alignment, Indent */}
-          <ToolbarBtn
-            label="Bullet List"
-            active={editor.isActive("bulletList")}
-            onClick={() => editor.chain().focus().toggleBulletList().run()}
-            icon={<List className="h-3.5 w-3.5" />}
-          />
-          <ToolbarBtn
-            label="Ordered List"
-            active={editor.isActive("orderedList")}
-            onClick={() => editor.chain().focus().toggleOrderedList().run()}
-            icon={<ListOrdered className="h-3.5 w-3.5" />}
-          />
-          <ToolbarBtn
-            label="Checklist"
-            active={editor.isActive("taskList")}
-            onClick={() => editor.chain().focus().toggleTaskList().run()}
-            icon={<CheckSquare className="h-3.5 w-3.5" />}
-          />
-          <ToolbarBtn
-            label="Align Left"
-            active={editor.isActive({ textAlign: "left" })}
-            onClick={() => editor.chain().focus().setTextAlign("left").run()}
-            icon={<AlignLeft className="h-3.5 w-3.5" />}
-          />
-          <ToolbarBtn
-            label="Align Center"
-            active={editor.isActive({ textAlign: "center" })}
-            onClick={() => editor.chain().focus().setTextAlign("center").run()}
-            icon={<AlignCenter className="h-3.5 w-3.5" />}
-          />
-          <ToolbarBtn
-            label="Align Right"
-            active={editor.isActive({ textAlign: "right" })}
-            onClick={() => editor.chain().focus().setTextAlign("right").run()}
-            icon={<AlignRight className="h-3.5 w-3.5" />}
-          />
-          <ToolbarBtn
-            label="Justify"
-            active={editor.isActive({ textAlign: "justify" })}
-            onClick={() => editor.chain().focus().setTextAlign("justify").run()}
-            icon={<AlignJustify className="h-3.5 w-3.5" />}
-          />
-          <ToolbarBtn
-            label="Increase Indent"
-            active={false}
-            onClick={() => editor.chain().focus().increaseIndent().run()}
-            icon={<IndentIncrease className="h-3.5 w-3.5" />}
-          />
-          <ToolbarBtn
-            label="Decrease Indent"
-            active={false}
-            onClick={() => editor.chain().focus().decreaseIndent().run()}
-            icon={<IndentDecrease className="h-3.5 w-3.5" />}
-          />
-
-          <ToolbarSep />
-
-          {/* Structure & Media */}
-          <ToolbarBtn
-            label="Blockquote"
-            active={editor.isActive("blockquote")}
-            onClick={() => editor.chain().focus().toggleBlockquote().run()}
-            icon={<Quote className="h-3.5 w-3.5" />}
-          />
-          <ToolbarBtn
-            label="Code Block"
-            active={editor.isActive("codeBlock")}
-            onClick={() => editor.chain().focus().toggleCodeBlock().run()}
-            icon={<Code2 className="h-3.5 w-3.5" />}
-          />
-          <ToolbarBtn
-            label="Divider"
-            active={false}
-            onClick={() => editor.chain().focus().setHorizontalRule().run()}
-            icon={<Minus className="h-3.5 w-3.5" />}
-          />
-          <ToolbarBtn
-            label="Insert Link"
-            active={editor.isActive("link")}
-            onClick={() => {
-              const attrs = editor.getAttributes("link");
-              setLinkUrl((attrs.href as string) || "https://");
-              setLinkNewTab(attrs.target === "_blank" || !attrs.href);
-              setLinkNofollow(String(attrs.rel || "").includes("nofollow"));
-              setModal("link");
-            }}
-            icon={<Link2 className="h-3.5 w-3.5" />}
-          />
-          <ToolbarBtn
-            label="Insert Table"
-            active={editor.isActive("table")}
-            onClick={() =>
-              editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
-            }
-            icon={<TableIcon className="h-3.5 w-3.5" />}
-          />
-
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setShowImageMenu((v) => !v)}
-              title="Insert Image (Upload new or Choose from Media library)"
-              aria-expanded={showImageMenu}
-              className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-text hover:bg-[var(--admin-card-subtle)]"
+          {uploadError && (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-2 border-b border-brand-red/30 bg-brand-red/10 px-4 py-2 text-xs font-semibold text-brand-red"
             >
-              <ImagePlus className="h-3.5 w-3.5 text-brand-blue" />
-              <span className="hidden md:inline">Insert Image</span>
-            </button>
-            {showImageMenu && (
-              <div className="absolute top-9 left-0 z-30 w-52 rounded-xl border border-border bg-[var(--admin-card)] p-1.5 shadow-xl">
-                <label
-                  htmlFor={uploadInputId}
-                  onClick={() => setShowImageMenu(false)}
-                  className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-text hover:bg-[var(--admin-card-subtle)]"
-                >
-                  <Upload className="h-3.5 w-3.5 text-brand-blue" />
-                  <span>Upload new</span>
-                </label>
+              <span>{uploadError}</span>
+              <div className="flex items-center gap-2">
+                {failedFiles.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => void handleComputerFiles(failedFiles)}
+                    className="rounded-lg bg-brand-red px-2.5 py-1 text-[11px] font-bold text-on-brand"
+                  >
+                    Retry
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => {
-                    setShowImageMenu(false);
-                    onPickMediaImage((url, alt) => {
-                      setUploadError("");
-                      setFailedFiles([]);
-                      editor
-                        .chain()
-                        .focus()
-                        .setImage({
-                          src: url,
-                          alt: deriveImageAltText({
-                            headline: headline || alt,
-                            fallback: "Editorial photograph",
-                          }),
-                        })
-                        .run();
-                    });
+                    setUploadError("");
+                    setFailedFiles([]);
                   }}
-                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-text hover:bg-[var(--admin-card-subtle)]"
+                  className="underline"
                 >
-                  <ImagePlus className="h-3.5 w-3.5 text-brand-blue" />
-                  <span>Choose from Media library</span>
+                  Dismiss
                 </button>
               </div>
-            )}
-          </div>
-          <label
-            htmlFor={uploadInputId}
-            title="Upload Image from Computer"
-            className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg px-2 text-xs font-semibold text-muted hover:bg-[var(--admin-card-subtle)] hover:text-text"
-          >
-            <Upload className="h-3.5 w-3.5" />
-            <span className="sr-only">Upload image</span>
-          </label>
-          <ToolbarBtn
-            label="Image Gallery"
-            active={false}
-            onClick={() => setModal("gallery")}
-            icon={<Images className="h-3.5 w-3.5" />}
-          />
-          <ToolbarBtn
-            label="Social / Map Embed"
-            active={false}
-            onClick={() => setModal("embed")}
-            icon={<PlaySquare className="h-3.5 w-3.5" />}
-          />
-          <ToolbarBtn
-            label="Video Block"
-            active={false}
-            onClick={() => setModal("video")}
-            icon={<Film className="h-3.5 w-3.5" />}
-          />
-          <ToolbarBtn
-            label="Audio Clip"
-            active={false}
-            onClick={() => setModal("audio")}
-            icon={<Volume2 className="h-3.5 w-3.5" />}
-          />
-          <ToolbarBtn
-            label="Related Article Card"
-            active={false}
-            onClick={() => setModal("related")}
-            icon={<BookOpen className="h-3.5 w-3.5" />}
-          />
-
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setShowInsertMenu((v) => !v)}
-              className="inline-flex h-8 items-center gap-1 rounded-lg border border-border px-2 text-xs font-semibold text-text hover:bg-[var(--admin-card-subtle)]"
-            >
-              <Plus className="h-3.5 w-3.5 text-brand-red" />
-              <span>Blocks</span>
-            </button>
-            {showInsertMenu && (
-              <div className="absolute top-9 right-0 z-30 w-56 rounded-xl border border-border bg-[var(--admin-card)] p-1.5 shadow-xl">
-                {[
-                  { label: "Key Takeaways Box", type: "keyTakeawaysBlock" },
-                  { label: "Pull-Quote Spotlight", type: "pullQuoteBlock" },
-                  { label: "Callout / Info Box", type: "calloutBlock" },
-                  { label: "Read Also Link", type: "readAlsoBlock" },
-                  { label: "Stat / Number Highlight", type: "statBlock" },
-                  { label: "FAQ Accordion", type: "faqBlock" },
-                  { label: "Event Timeline", type: "timelineBlock" },
-                  { label: "Footnote", type: "footnoteBlock" },
-                  { label: "Newsletter / Subscribe CTA", type: "newsletterCtaBlock" },
-                ].map((block) => (
-                  <button
-                    key={block.type}
-                    type="button"
-                    onClick={() => {
-                      editor.chain().focus().insertContent({ type: block.type }).run();
-                      setShowInsertMenu(false);
-                    }}
-                    className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-text hover:bg-surface-muted/50"
-                  >
-                    <span>{block.label}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <ToolbarSep />
-          <ToolbarBtn
-            label="Find & Replace"
-            active={showFindReplace}
-            onClick={() => setShowFindReplace((v) => !v)}
-            icon={<Replace className="h-3.5 w-3.5" />}
-          />
-          <ToolbarBtn
-            label="Clear Formatting"
-            active={false}
-            onClick={() => editor.chain().focus().unsetAllMarks().clearNodes().run()}
-            icon={<Eraser className="h-3.5 w-3.5" />}
-          />
-          <ToolbarBtn
-            label="Undo"
-            active={false}
-            onClick={() => editor.chain().focus().undo().run()}
-            icon={<Undo2 className="h-3.5 w-3.5" />}
-          />
-          <ToolbarBtn
-            label="Redo"
-            active={false}
-            onClick={() => editor.chain().focus().redo().run()}
-            icon={<Redo2 className="h-3.5 w-3.5" />}
-          />
-
-          {uploadPercent !== null && (
-            <span className="ml-auto rounded-full bg-brand-blue/10 px-3 py-1 text-xs font-bold text-brand-blue">
-              {uploadStage === "optimizing"
-                ? "Optimizing image..."
-                : `Uploading... ${uploadPercent}%`}
-            </span>
-          )}
-        </div>
-
-        {/* Find & Replace Drawer */}
-        {showFindReplace && (
-          <div className="flex flex-wrap items-center gap-2 border-b border-border bg-[var(--admin-card)] px-3 py-2 text-xs">
-            <input
-              type="text"
-              value={findQuery}
-              onChange={(e) => setFindQuery(e.target.value)}
-              placeholder="Find text..."
-              className="rounded-lg border border-border bg-bg px-2.5 py-1 text-text"
-            />
-            <input
-              type="text"
-              value={replaceQuery}
-              onChange={(e) => setReplaceQuery(e.target.value)}
-              placeholder="Replace with..."
-              className="rounded-lg border border-border bg-bg px-2.5 py-1 text-text"
-            />
-            <label className="inline-flex items-center gap-1 text-muted">
-              <input
-                type="checkbox"
-                checked={matchCase}
-                onChange={(e) => setMatchCase(e.target.checked)}
-              />
-              Match case
-            </label>
-            <button
-              type="button"
-              onClick={handleReplaceAll}
-              disabled={!findQuery}
-              className="rounded-lg bg-brand-blue px-3 py-1 font-bold text-on-brand disabled:opacity-40"
-            >
-              Replace All
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowFindReplace(false)}
-              className="ml-auto rounded p-1 text-muted hover:text-text"
-              aria-label="Close find and replace"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        )}
-
-        {uploadError && (
-          <div
-            role="alert"
-            className="flex flex-wrap items-center justify-between gap-2 border-b border-brand-red/30 bg-brand-red/10 px-4 py-2 text-xs font-semibold text-brand-red"
-          >
-            <span>{uploadError}</span>
-            <div className="flex items-center gap-2">
-              {failedFiles.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => void handleComputerFiles(failedFiles)}
-                  className="rounded-lg bg-brand-red px-2.5 py-1 text-[11px] font-bold text-on-brand"
-                >
-                  Retry
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  setUploadError("");
-                  setFailedFiles([]);
-                }}
-                className="underline"
-              >
-                Dismiss
-              </button>
             </div>
-          </div>
-        )}
+          )}
 
-        <EditorContent editor={editor} />
+          <EditorContent editor={editor} />
 
-        {/* Slash Command Menu ("/") */}
-        {slashQuery !== null && filteredSlashItems.length > 0 && (
-          <div
-            role="listbox"
-            aria-label="Slash command blocks"
-            className="mx-3 mb-3 max-h-60 overflow-y-auto rounded-xl border border-border bg-[var(--admin-card)] p-1.5 shadow-xl"
-          >
-            <p className="px-2.5 py-1 text-[10px] font-bold tracking-wider text-muted uppercase">
-              Insert Block ({filteredSlashItems.length} match)
-            </p>
-            {filteredSlashItems.map((item, idx) => (
-              <button
-                key={item.id}
-                type="button"
-                role="option"
-                aria-selected={idx === slashIndex}
-                onClick={item.run}
-                className={cn(
-                  "flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs",
-                  idx === slashIndex
-                    ? "bg-brand-blue text-on-brand"
-                    : "text-text hover:bg-surface-muted/50"
-                )}
-              >
-                <span className="font-semibold">{item.label}</span>
-                <span
+          {/* Slash Command Menu ("/") */}
+          {slashQuery !== null && filteredSlashItems.length > 0 && (
+            <div
+              role="listbox"
+              aria-label="Slash command blocks"
+              className="mx-3 mb-3 max-h-60 overflow-y-auto rounded-xl border border-border bg-[var(--admin-card)] p-1.5 shadow-xl"
+            >
+              <p className="px-2.5 py-1 text-[10px] font-bold tracking-wider text-muted uppercase">
+                Insert Block ({filteredSlashItems.length} match)
+              </p>
+              {filteredSlashItems.map((item, idx) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="option"
+                  aria-selected={idx === slashIndex}
+                  onClick={item.run}
                   className={cn(
-                    "text-[11px]",
-                    idx === slashIndex ? "text-on-brand/80" : "text-muted"
+                    "flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs",
+                    idx === slashIndex
+                      ? "bg-brand-blue text-on-brand"
+                      : "text-text hover:bg-surface-muted/50"
                   )}
                 >
-                  {item.hint}
-                </span>
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* Word & Character Footer (Unlimited length) */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-[var(--admin-card)] px-3.5 py-1.5 text-[11px] text-muted">
-          <span>
-            {wordCount.toLocaleString()} words · {charCount.toLocaleString()} characters · Unlimited
-          </span>
-          <span>
-            Shortcuts: Ctrl+B/I/U · Type &ldquo;/&rdquo; for blocks · Drop images directly
-          </span>
-        </div>
-
-        {/* Link Modal */}
-        {modal === "link" && (
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Edit Link"
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
-          >
-            <div className="w-full max-w-sm rounded-2xl border border-border bg-[var(--admin-card)] p-5 shadow-2xl">
-              <h3 className="font-heading text-sm font-bold text-text">Insert / Edit Link</h3>
-              <div className="mt-3 space-y-2.5 text-xs">
-                <input
-                  type="url"
-                  value={linkUrl}
-                  onChange={(e) => setLinkUrl(e.target.value)}
-                  placeholder="https://..."
-                  className="w-full rounded-xl border border-border bg-bg px-3 py-2 text-text"
-                />
-                <label className="flex items-center gap-2 text-text">
-                  <input
-                    type="checkbox"
-                    checked={linkNewTab}
-                    onChange={(e) => setLinkNewTab(e.target.checked)}
-                  />
-                  Open in new tab (`target=&quot;_blank&quot;`)
-                </label>
-                <label className="flex items-center gap-2 text-text">
-                  <input
-                    type="checkbox"
-                    checked={linkNofollow}
-                    onChange={(e) => setLinkNofollow(e.target.checked)}
-                  />
-                  Add `rel=&quot;nofollow&quot;`
-                </label>
-              </div>
-              <div className="mt-4 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    editor.chain().focus().unsetLink().run();
-                    setModal(null);
-                  }}
-                  className="rounded-xl border border-border px-3 py-1.5 text-xs text-brand-red"
-                >
-                  Remove Link
+                  <span className="font-semibold">{item.label}</span>
+                  <span
+                    className={cn(
+                      "text-[11px]",
+                      idx === slashIndex ? "text-on-brand/80" : "text-muted"
+                    )}
+                  >
+                    {item.hint}
+                  </span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setModal(null)}
-                  className="rounded-xl border border-border px-3 py-1.5 text-xs text-text"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const clean = linkUrl.trim();
-                    if (clean) {
-                      editor
-                        .chain()
-                        .focus()
-                        .extendMarkRange("link")
-                        .setLink({
-                          href: clean,
-                          target: linkNewTab ? "_blank" : null,
-                          rel: linkNofollow
-                            ? "noopener noreferrer nofollow"
-                            : "noopener noreferrer",
-                        })
-                        .run();
-                    }
-                    setModal(null);
-                  }}
-                  className="rounded-xl bg-brand-blue px-3.5 py-1.5 text-xs font-bold text-on-brand"
-                >
-                  Apply
-                </button>
-              </div>
+              ))}
             </div>
+          )}
+
+          {/* Word & Character Footer (Unlimited length) */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-[var(--admin-card)] px-3.5 py-1.5 text-[11px] text-muted">
+            <span>
+              {wordCount.toLocaleString()} words · {charCount.toLocaleString()} characters ·
+              Unlimited
+            </span>
+            <span>
+              Shortcuts: Ctrl+B/I/U · Ctrl+K Link · Type &ldquo;/&rdquo; for blocks · Drop images
+            </span>
           </div>
-        )}
 
-        {modal === "embed" && (
-          <EmbedDialog
-            onClose={() => setModal(null)}
-            onInsert={({ embed, caption, align, width }) => {
-              editor
-                .chain()
-                .focus()
-                .insertContent({
-                  type: "embedBlock",
-                  attrs: {
-                    provider: embed.provider,
-                    url: embed.url,
-                    id: embed.id,
-                    iframeSrc: embed.iframeSrc || "",
-                    embedType: embed.embedType,
-                    aspectRatio: embed.aspectRatio,
-                    caption,
-                    align,
-                    width,
-                  },
-                })
-                .run();
-              setModal(null);
-            }}
-          />
-        )}
+          {/* Enhanced Link Dialog (Internal Article Picker + External URL) */}
+          {modal === "link" && savedLinkState && (
+            <LinkDialog
+              initialText={savedLinkState.text}
+              initialHref={savedLinkState.href}
+              initialIsInternal={savedLinkState.isInternal}
+              initialArticleId={savedLinkState.articleId || undefined}
+              initialSlug={savedLinkState.slug || undefined}
+              initialOpenNewTab={savedLinkState.openNewTab}
+              initialNofollow={savedLinkState.nofollow}
+              initialSponsored={savedLinkState.sponsored}
+              initialUgc={savedLinkState.ugc}
+              isEditingExisting={savedLinkState.isEditingExisting}
+              excludeArticleId={currentArticleId}
+              activeLang={lang}
+              onClose={() => {
+                setModal(null);
+                editor
+                  .chain()
+                  .focus()
+                  .setTextSelection({ from: savedLinkState.from, to: savedLinkState.to })
+                  .run();
+              }}
+              onRemove={() => {
+                editor
+                  .chain()
+                  .focus()
+                  .setTextSelection({ from: savedLinkState.from, to: savedLinkState.to })
+                  .extendMarkRange("link")
+                  .unsetLink()
+                  .run();
+                setModal(null);
+              }}
+              onApply={(payload: LinkDialogApplyPayload) => {
+                const linkAttrs = {
+                  href: payload.href,
+                  target: payload.target,
+                  rel: payload.rel,
+                  "data-article-id": payload.isInternal ? payload.articleId || null : null,
+                  "data-slug": payload.isInternal ? payload.slug || null : null,
+                  "data-link-type": payload.isInternal ? "internal" : "external",
+                } as Parameters<ReturnType<typeof editor.chain>["setLink"]>[0];
 
-        {modal === "video" && (
-          <VideoDialog
-            onClose={() => setModal(null)}
-            onInsert={({ url, caption, width }) => {
-              editor
-                .chain()
-                .focus()
-                .insertContent({
-                  type: "videoBlock",
-                  attrs: { url, caption, align: "center", width },
-                })
-                .run();
-              setModal(null);
-            }}
-          />
-        )}
+                const textChanged = payload.text !== savedLinkState.text;
+                if (textChanged || savedLinkState.from === savedLinkState.to) {
+                  editor
+                    .chain()
+                    .focus()
+                    .setTextSelection({ from: savedLinkState.from, to: savedLinkState.to })
+                    .insertContent({
+                      type: "text",
+                      text: payload.text,
+                      marks: [{ type: "link", attrs: linkAttrs }],
+                    })
+                    .run();
+                } else {
+                  editor
+                    .chain()
+                    .focus()
+                    .setTextSelection({ from: savedLinkState.from, to: savedLinkState.to })
+                    .extendMarkRange("link")
+                    .setLink(linkAttrs)
+                    .run();
+                }
+                setModal(null);
+              }}
+            />
+          )}
 
-        {modal === "gallery" && (
-          <GalleryDialog
-            onClose={() => setModal(null)}
-            onPickMediaImage={onPickMediaImage}
-            onInsert={({ items, layout, caption }) => {
-              editor
-                .chain()
-                .focus()
-                .insertContent({
-                  type: "galleryBlock",
-                  attrs: { layout, caption, items: JSON.stringify(items) },
-                })
-                .run();
-              setModal(null);
-            }}
-          />
-        )}
+          {/* Also Read Block Dialog (Insert / Edit) */}
+          {modal === "also-read" && (
+            <AlsoReadDialog
+              excludeArticleId={currentArticleId}
+              activeLang={lang}
+              mode={editingAlsoRead ? "edit" : "insert"}
+              initialValue={editingAlsoRead?.attrs}
+              onClose={() => {
+                setEditingAlsoRead(null);
+                setModal(null);
+              }}
+              onSave={(payload) => {
+                const nodeAttrs = {
+                  articleId: payload.articleId,
+                  slug: payload.slug,
+                  url: payload.url,
+                  title: payload.title,
+                  titleHi: payload.titleHi,
+                  customTitle: payload.customTitle,
+                  customLabel: payload.customLabel,
+                  category: payload.category,
+                  hasHi: payload.hasHi ? "1" : "0",
+                };
+                if (editingAlsoRead) {
+                  const { state } = editor;
+                  const targetNode = state.doc.nodeAt(editingAlsoRead.pos);
+                  if (targetNode) {
+                    editor.view.dispatch(
+                      state.tr.setNodeMarkup(editingAlsoRead.pos, undefined, nodeAttrs)
+                    );
+                  }
+                } else {
+                  editor
+                    .chain()
+                    .focus()
+                    .insertContent({
+                      type: "readAlsoBlock",
+                      attrs: nodeAttrs,
+                    })
+                    .run();
+                }
+                setEditingAlsoRead(null);
+                setModal(null);
+              }}
+            />
+          )}
 
-        {modal === "audio" && (
-          <AudioDialog
-            onClose={() => setModal(null)}
-            onInsert={({ url, title, caption }) => {
-              editor
-                .chain()
-                .focus()
-                .insertContent({
-                  type: "audioBlock",
-                  attrs: { url, title, caption },
-                })
-                .run();
-              setModal(null);
-            }}
-          />
-        )}
+          {modal === "embed" && (
+            <EmbedDialog
+              onClose={() => setModal(null)}
+              onInsert={({ embed, caption, align, width }) => {
+                editor
+                  .chain()
+                  .focus()
+                  .insertContent({
+                    type: "embedBlock",
+                    attrs: {
+                      provider: embed.provider,
+                      url: embed.url,
+                      id: embed.id,
+                      iframeSrc: embed.iframeSrc || "",
+                      embedType: embed.embedType,
+                      aspectRatio: embed.aspectRatio,
+                      caption,
+                      align,
+                      width,
+                    },
+                  })
+                  .run();
+                setModal(null);
+              }}
+            />
+          )}
 
-        {modal === "related" && (
-          <RelatedArticleDialog
-            onClose={() => setModal(null)}
-            onInsert={({ slug, title, category, image }) => {
-              editor
-                .chain()
-                .focus()
-                .insertContent({
-                  type: "relatedArticleBlock",
-                  attrs: { slug, title, category, image },
-                })
-                .run();
-              setModal(null);
-            }}
-          />
-        )}
-      </div>
-    </EditorialImagePickerContext.Provider>
+          {modal === "video" && (
+            <VideoDialog
+              onClose={() => setModal(null)}
+              onInsert={({ url, caption, width }) => {
+                editor
+                  .chain()
+                  .focus()
+                  .insertContent({
+                    type: "videoBlock",
+                    attrs: { url, caption, align: "center", width },
+                  })
+                  .run();
+                setModal(null);
+              }}
+            />
+          )}
+
+          {modal === "gallery" && (
+            <GalleryDialog
+              onClose={() => setModal(null)}
+              onPickMediaImage={onPickMediaImage}
+              onInsert={({ items, layout, caption }) => {
+                editor
+                  .chain()
+                  .focus()
+                  .insertContent({
+                    type: "galleryBlock",
+                    attrs: { layout, caption, items: JSON.stringify(items) },
+                  })
+                  .run();
+                setModal(null);
+              }}
+            />
+          )}
+
+          {modal === "audio" && (
+            <AudioDialog
+              onClose={() => setModal(null)}
+              onInsert={({ url, title, caption }) => {
+                editor
+                  .chain()
+                  .focus()
+                  .insertContent({
+                    type: "audioBlock",
+                    attrs: { url, title, caption },
+                  })
+                  .run();
+                setModal(null);
+              }}
+            />
+          )}
+
+          {modal === "related" && (
+            <RelatedArticleDialog
+              onClose={() => setModal(null)}
+              onInsert={({ slug, title, category, image }) => {
+                editor
+                  .chain()
+                  .focus()
+                  .insertContent({
+                    type: "relatedArticleBlock",
+                    attrs: { slug, title, category, image },
+                  })
+                  .run();
+                setModal(null);
+              }}
+            />
+          )}
+        </div>
+      </EditorialImagePickerContext.Provider>
+    </AlsoReadEditorContext.Provider>
   );
 }
 

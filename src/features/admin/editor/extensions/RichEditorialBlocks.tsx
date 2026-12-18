@@ -1,8 +1,12 @@
 "use client";
 
+import { createContext, useContext } from "react";
 import { Extension, mergeAttributes, Node } from "@tiptap/core";
 import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from "@tiptap/react";
 import {
+  ArrowDown,
+  ArrowRight,
+  ArrowUp,
   BarChart3,
   BookOpen,
   Clock,
@@ -11,11 +15,22 @@ import {
   Link as LinkIcon,
   Mail,
   MessageSquareQuote,
+  Pencil,
   Sparkles,
   StickyNote,
   Trash2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+
+export interface AlsoReadEditorContextValue {
+  onEditAlsoRead: (pos: number, attrs: Record<string, unknown>) => void;
+  lang: "en" | "hi";
+}
+
+export const AlsoReadEditorContext = createContext<AlsoReadEditorContextValue>({
+  onEditAlsoRead: () => {},
+  lang: "en",
+});
 
 /* -------------------------------------------------------------------------- */
 /* Indent Extension (Tab / Toolbar Indent & Outdent via safe margin-left px)  */
@@ -469,31 +484,111 @@ export const RelatedArticleBlockNode = Node.create({
   },
 });
 
-function ReadAlsoNodeView({ node, updateAttributes, deleteNode, selected }: NodeViewProps) {
+function ReadAlsoNodeView({ node, getPos, editor, deleteNode, selected }: NodeViewProps) {
+  const { onEditAlsoRead, lang } = useContext(AlsoReadEditorContext);
+  const customLabel = String(node.attrs.customLabel || "").trim();
+  const customTitle = String(node.attrs.customTitle || "").trim();
+  const title = String(node.attrs.title || "").trim();
+  const titleHi = String(node.attrs.titleHi || "").trim();
+  const slug = String(node.attrs.slug || "").trim();
+  const url = String(node.attrs.url || (slug ? `/article/${slug}` : "")).trim();
+  const displayLabel = customLabel || (lang === "hi" ? "यह भी पढ़ें" : "ALSO READ");
+  const displayTitle =
+    customTitle || (lang === "hi" && titleHi ? titleHi : title) || "Select a published article";
+
+  function moveBlock(direction: -1 | 1) {
+    if (typeof getPos !== "function") return;
+    const pos = getPos();
+    if (typeof pos !== "number") return;
+    const { state } = editor;
+    const $pos = state.doc.resolve(pos);
+    const index = $pos.index();
+    const parent = $pos.parent;
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= parent.childCount) return;
+
+    const currentNode = state.doc.nodeAt(pos);
+    if (!currentNode) return;
+    const siblingNode = parent.child(targetIndex);
+
+    let tr = state.tr;
+    if (direction === -1) {
+      const siblingStart = pos - siblingNode.nodeSize;
+      tr = tr.delete(pos, pos + currentNode.nodeSize).insert(siblingStart, currentNode);
+    } else {
+      const afterSibling = pos + currentNode.nodeSize + siblingNode.nodeSize;
+      tr = tr.insert(afterSibling, currentNode).delete(pos, pos + currentNode.nodeSize);
+    }
+    editor.view.dispatch(tr);
+  }
+
   return (
-    <BlockChrome
-      title="Read Also Link Block"
-      icon={<LinkIcon className="h-3.5 w-3.5 text-brand-blue" />}
-      selected={selected}
-      onDelete={deleteNode}
+    <NodeViewWrapper
+      className={cn(
+        "my-4 overflow-hidden rounded-xl border border-l-[3px] border-border border-l-brand-red bg-[var(--admin-card)] shadow-sm transition",
+        selected && "ring-2 ring-brand-blue/35"
+      )}
     >
-      <div className="grid gap-2 sm:grid-cols-2">
-        <input
-          type="text"
-          value={String(node.attrs.title || "")}
-          onChange={(e) => updateAttributes({ title: e.target.value })}
-          placeholder="Story headline"
-          className="rounded-lg border border-border bg-bg px-2.5 py-1.5 text-text"
-        />
-        <input
-          type="text"
-          value={String(node.attrs.url || "")}
-          onChange={(e) => updateAttributes({ url: e.target.value })}
-          placeholder="/article/..."
-          className="rounded-lg border border-border bg-bg px-2.5 py-1.5 text-text"
-        />
+      <div
+        contentEditable={false}
+        className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 bg-surface-muted/40 px-3 py-1.5 text-[11px]"
+      >
+        <span className="inline-flex items-center gap-1.5 font-extrabold tracking-wider text-brand-red uppercase">
+          <LinkIcon className="h-3 w-3" />
+          {displayLabel}
+        </span>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => moveBlock(-1)}
+            title="Move block up"
+            aria-label="Move Also Read block up"
+            className="rounded p-1 text-muted hover:bg-surface-muted hover:text-text"
+          >
+            <ArrowUp className="h-3 w-3" />
+          </button>
+          <button
+            type="button"
+            onClick={() => moveBlock(1)}
+            title="Move block down"
+            aria-label="Move Also Read block down"
+            className="rounded p-1 text-muted hover:bg-surface-muted hover:text-text"
+          >
+            <ArrowDown className="h-3 w-3" />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const pos = typeof getPos === "function" ? getPos() : undefined;
+              if (typeof pos === "number") {
+                onEditAlsoRead(pos, { ...node.attrs });
+              }
+            }}
+            className="inline-flex items-center gap-1 rounded px-2 py-0.5 font-semibold text-brand-blue hover:bg-brand-blue/10"
+          >
+            <Pencil className="h-3 w-3" />
+            Edit
+          </button>
+          <button
+            type="button"
+            onClick={deleteNode}
+            className="inline-flex items-center gap-1 rounded px-2 py-0.5 font-semibold text-brand-red hover:bg-brand-red/10"
+          >
+            <Trash2 className="h-3 w-3" />
+            Remove
+          </button>
+        </div>
       </div>
-    </BlockChrome>
+      <div contentEditable={false} className="flex items-center justify-between gap-3 px-4 py-3">
+        <div className="min-w-0">
+          <p className="font-heading text-sm leading-snug font-bold text-text">{displayTitle}</p>
+          <p className="mt-0.5 truncate font-mono text-[10px] text-muted">
+            {url || "No article linked"}
+          </p>
+        </div>
+        <ArrowRight className="h-4 w-4 shrink-0 text-brand-red" />
+      </div>
+    </NodeViewWrapper>
   );
 }
 
@@ -501,24 +596,70 @@ export const ReadAlsoBlockNode = Node.create({
   name: "readAlsoBlock",
   group: "block",
   atom: true,
+  draggable: true,
   addAttributes() {
     return {
-      url: { default: "/article/", parseHTML: (el) => el.getAttribute("data-url") || "/article/" },
-      title: { default: "", parseHTML: (el) => el.getAttribute("data-title") || "" },
+      articleId: {
+        default: "",
+        parseHTML: (el) => el.getAttribute("data-article-id") || "",
+      },
+      slug: {
+        default: "",
+        parseHTML: (el) => el.getAttribute("data-slug") || "",
+      },
+      url: {
+        default: "",
+        parseHTML: (el) => el.getAttribute("data-url") || "",
+      },
+      title: {
+        default: "",
+        parseHTML: (el) => el.getAttribute("data-title") || "",
+      },
+      titleHi: {
+        default: "",
+        parseHTML: (el) => el.getAttribute("data-title-hi") || "",
+      },
+      customTitle: {
+        default: "",
+        parseHTML: (el) => el.getAttribute("data-custom-title") || "",
+      },
+      customLabel: {
+        default: "",
+        parseHTML: (el) => el.getAttribute("data-custom-label") || "",
+      },
+      category: {
+        default: "",
+        parseHTML: (el) => el.getAttribute("data-category") || "",
+      },
+      hasHi: {
+        default: "0",
+        parseHTML: (el) => el.getAttribute("data-has-hi") || "0",
+      },
     };
   },
   parseHTML() {
     return [{ tag: 'div[data-kbg-block="read-also"]' }];
   },
   renderHTML({ HTMLAttributes }) {
+    const slug = String(HTMLAttributes.slug || "");
+    const title = String(HTMLAttributes.title || "");
+    const customTitle = String(HTMLAttributes.customTitle || "");
+    const url = String(HTMLAttributes.url || (slug ? `/article/${slug}` : ""));
     return [
       "div",
       mergeAttributes({
         "data-kbg-block": "read-also",
-        "data-url": HTMLAttributes.url || "",
-        "data-title": HTMLAttributes.title || "",
+        "data-article-id": HTMLAttributes.articleId || "",
+        "data-slug": slug,
+        "data-url": url,
+        "data-title": title,
+        "data-title-hi": HTMLAttributes.titleHi || "",
+        "data-custom-title": customTitle,
+        "data-custom-label": HTMLAttributes.customLabel || "",
+        "data-category": HTMLAttributes.category || "",
+        "data-has-hi": HTMLAttributes.hasHi === true || HTMLAttributes.hasHi === "1" ? "1" : "0",
       }),
-      `Read Also: ${HTMLAttributes.title || ""}`,
+      `Also Read: ${customTitle || title}`,
     ];
   },
   addNodeView() {

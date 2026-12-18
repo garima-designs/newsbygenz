@@ -54,7 +54,10 @@ function isEmbedOrProtectedElement(el: HTMLElement): boolean {
   if (!tag) return false;
   if (SKIP_ELEMENT_TAGS.has(tag)) return true;
 
+  const blockKind = (el.getAttribute("data-kbg-block") || "").toLowerCase();
   if (
+    blockKind === "read-also" ||
+    blockKind === "related-article" ||
     el.getAttribute("data-embed-provider") ||
     el.getAttribute("data-youtube-video") !== undefined ||
     el.getAttribute("translate") === "no"

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { parseEmbedInput } from "@/lib/embeds";
 import { cn } from "@/lib/utils";
 import { splitArticleHtmlBlocks } from "./articleRichBody.utils";
@@ -218,14 +219,20 @@ export function ArticleRichBody({ html, locale = "en", className }: ArticleRichB
         }
 
         if (b === "related-article") {
+          if (seg.attrs["data-hidden"] === "1") return null;
           const slug = seg.attrs["data-slug"] || "";
-          const title = seg.attrs["data-title"] || "Related Story";
+          const url = seg.attrs["data-url"] || (slug ? `/article/${slug}` : "");
+          if (!url) return null;
+          const title =
+            (locale === "hi" && seg.attrs["data-title-hi"]) ||
+            seg.attrs["data-title"] ||
+            "Related Story";
           const category = seg.attrs["data-category"] || "";
           const imgSrc = seg.attrs["data-image"] || "";
           return (
             <Link
               key={`rel-${idx}`}
-              href={slug ? `/article/${slug}` : "#"}
+              href={url}
               className="my-6 flex items-center gap-4 overflow-hidden rounded-2xl border border-border bg-surface p-3.5 no-underline shadow-card transition hover:border-brand-blue"
             >
               {imgSrc && (
@@ -235,12 +242,13 @@ export function ArticleRichBody({ html, locale = "en", className }: ArticleRichB
                   alt={title}
                   width={112}
                   height={76}
+                  loading="lazy"
                   className="h-20 w-28 shrink-0 rounded-xl object-cover"
                 />
               )}
               <div className="min-w-0 flex-1">
                 <span className="text-[11px] font-bold tracking-wider text-brand-red uppercase">
-                  {category || "Related Story"}
+                  {category || (locale === "hi" ? "संबंधित खबर" : "Related Story")}
                 </span>
                 <p className="mt-0.5 line-clamp-2 font-heading text-base font-bold text-text">
                   {title}
@@ -251,20 +259,50 @@ export function ArticleRichBody({ html, locale = "en", className }: ArticleRichB
         }
 
         if (b === "read-also") {
-          const url = seg.attrs["data-url"] || "#";
-          const title = seg.attrs["data-title"] || "Read Also";
+          if (seg.attrs["data-hidden"] === "1") return null;
+          const slug = seg.attrs["data-slug"] || "";
+          const rawUrl = seg.attrs["data-url"] || (slug ? `/article/${slug}` : "");
+          if (!rawUrl || rawUrl === "#") return null;
+
+          const isHi = locale === "hi";
+          const label = seg.attrs["data-custom-label"]?.trim() || (isHi ? "यह भी पढ़ें" : "ALSO READ");
+          const title =
+            seg.attrs["data-custom-title"]?.trim() ||
+            (isHi && seg.attrs["data-title-hi"]?.trim()
+              ? seg.attrs["data-title-hi"].trim()
+              : seg.attrs["data-title"]?.trim()) ||
+            "";
+          if (!title) return null;
+
           return (
-            <div
+            <aside
               key={`ra-${idx}`}
-              className="my-5 flex items-center gap-3 rounded-xl border-l-4 border-brand-blue bg-surface px-4 py-3 text-sm"
+              aria-label={label}
+              className="my-6 rounded-r-xl border border-l-[3px] border-border border-l-brand-red bg-surface px-4 py-3.5 transition-colors hover:border-border-strong sm:px-5"
             >
-              <span className="shrink-0 font-bold tracking-wider text-brand-blue uppercase">
-                Read Also:
-              </span>
-              <Link href={url} className="font-semibold text-text hover:text-brand-blue">
-                {title}
+              <Link
+                href={rawUrl}
+                className="group flex items-center justify-between gap-4 no-underline"
+              >
+                <div className="min-w-0">
+                  <span className="block text-[10px] font-extrabold tracking-[0.14em] text-brand-red uppercase sm:text-[11px]">
+                    {label}
+                  </span>
+                  <span
+                    className={cn(
+                      "mt-1 block font-heading text-[16px] leading-snug font-bold text-text transition-colors group-hover:text-brand-red sm:text-[17px]",
+                      isHi && "leading-[1.48]"
+                    )}
+                  >
+                    {title}
+                  </span>
+                </div>
+                <ArrowRight
+                  aria-hidden="true"
+                  className="h-4 w-4 shrink-0 text-brand-red transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transform-none"
+                />
               </Link>
-            </div>
+            </aside>
           );
         }
 

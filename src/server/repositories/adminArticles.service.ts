@@ -672,7 +672,11 @@ export async function createAdminArticle(actor: UserDto, rawInput: unknown) {
     seo: {
       title: data.seo?.title?.trim() || autoEnSeo.seoTitle || effectiveTitle,
       description: data.seo?.description?.trim() || autoEnSeo.seoDescription || effectiveExcerpt,
+      ogTitle: data.seo?.ogTitle?.trim() || "",
+      ogDescription: data.seo?.ogDescription?.trim() || "",
       ogImage: data.seo?.ogImage || data.heroImage.src,
+      focusKeyword: data.seo?.focusKeyword?.trim() || "",
+      keywords: Array.isArray(data.seo?.keywords) ? data.seo.keywords : [],
       canonicalUrl: data.seo?.canonicalUrl || "",
     },
   });
@@ -881,7 +885,36 @@ export async function updateAdminArticle(actor: UserDto, articleId: string, rawI
   if (data.titleHighlightHi !== undefined)
     existing.titleHighlightHi = data.titleHighlightHi || undefined;
   if (data.slug && data.slug.trim() && data.slug.trim() !== existing.slug) {
-    existing.slug = data.slug.trim();
+    const nextSlug = data.slug.trim().toLowerCase();
+    if (existing.status === "published" && existing.slug) {
+      const prevList = Array.isArray((existing as { previousSlugs?: string[] }).previousSlugs)
+        ? ((existing as { previousSlugs?: string[] }).previousSlugs as string[])
+        : [];
+      if (!prevList.includes(existing.slug)) {
+        existing.set("previousSlugs", [...prevList, existing.slug].slice(-10));
+      }
+    }
+    existing.slug = nextSlug;
+  }
+  if (data.seo !== undefined) {
+    const curSeo = (existing.seo ?? {}) as Record<string, unknown>;
+    existing.set("seo", {
+      ...curSeo,
+      ...(data.seo.title !== undefined ? { title: data.seo.title.trim() } : {}),
+      ...(data.seo.description !== undefined ? { description: data.seo.description.trim() } : {}),
+      ...(data.seo.ogTitle !== undefined ? { ogTitle: data.seo.ogTitle.trim() } : {}),
+      ...(data.seo.ogDescription !== undefined
+        ? { ogDescription: data.seo.ogDescription.trim() }
+        : {}),
+      ...(data.seo.ogImage !== undefined ? { ogImage: data.seo.ogImage.trim() } : {}),
+      ...(data.seo.focusKeyword !== undefined
+        ? { focusKeyword: data.seo.focusKeyword.trim() }
+        : {}),
+      ...(data.seo.keywords !== undefined ? { keywords: data.seo.keywords } : {}),
+      ...(data.seo.canonicalUrl !== undefined
+        ? { canonicalUrl: data.seo.canonicalUrl.trim() }
+        : {}),
+    });
   }
   if (data.excerpt !== undefined) existing.excerpt = data.excerpt;
   if (data.excerptHi !== undefined) existing.excerptHi = data.excerptHi || undefined;
@@ -1021,12 +1054,42 @@ export async function updateAdminArticle(actor: UserDto, articleId: string, rawI
       standfirst: existing.excerpt || hiBundle.standfirst,
       body: existing.body || hiBundle.body,
     });
+    const prevSeo = existing.seo as {
+      title?: string;
+      description?: string;
+      ogTitle?: string;
+      ogDescription?: string;
+      ogImage?: string;
+      focusKeyword?: string;
+      keywords?: string[];
+      canonicalUrl?: string;
+    };
     existing.seo = {
-      title: data.seo.title?.trim() || existing.seo?.title || fallbackAutoSeo.seoTitle,
+      title:
+        data.seo.title !== undefined
+          ? data.seo.title.trim() || fallbackAutoSeo.seoTitle
+          : prevSeo?.title || fallbackAutoSeo.seoTitle,
       description:
-        data.seo.description?.trim() || existing.seo?.description || fallbackAutoSeo.seoDescription,
-      ogImage: data.seo.ogImage ?? existing.seo?.ogImage ?? "",
-      canonicalUrl: data.seo.canonicalUrl ?? existing.seo?.canonicalUrl ?? "",
+        data.seo.description !== undefined
+          ? data.seo.description.trim() || fallbackAutoSeo.seoDescription
+          : prevSeo?.description || fallbackAutoSeo.seoDescription,
+      ogTitle: data.seo.ogTitle !== undefined ? data.seo.ogTitle.trim() : (prevSeo?.ogTitle ?? ""),
+      ogDescription:
+        data.seo.ogDescription !== undefined
+          ? data.seo.ogDescription.trim()
+          : (prevSeo?.ogDescription ?? ""),
+      ogImage: data.seo.ogImage ?? prevSeo?.ogImage ?? "",
+      focusKeyword:
+        data.seo.focusKeyword !== undefined
+          ? data.seo.focusKeyword.trim()
+          : (prevSeo?.focusKeyword ?? ""),
+      keywords:
+        data.seo.keywords !== undefined
+          ? data.seo.keywords
+          : Array.isArray(prevSeo?.keywords)
+            ? prevSeo.keywords
+            : [],
+      canonicalUrl: data.seo.canonicalUrl ?? prevSeo?.canonicalUrl ?? "",
     };
   } else if (!existing.seo?.title || !existing.seo?.description) {
     const fallbackAutoSeo = generateAutoSeoMeta({
@@ -1034,11 +1097,25 @@ export async function updateAdminArticle(actor: UserDto, articleId: string, rawI
       standfirst: existing.excerpt || hiBundle.standfirst,
       body: existing.body || hiBundle.body,
     });
+    const prevSeo = existing.seo as {
+      title?: string;
+      description?: string;
+      ogTitle?: string;
+      ogDescription?: string;
+      ogImage?: string;
+      focusKeyword?: string;
+      keywords?: string[];
+      canonicalUrl?: string;
+    };
     existing.seo = {
-      title: existing.seo?.title || fallbackAutoSeo.seoTitle,
-      description: existing.seo?.description || fallbackAutoSeo.seoDescription,
-      ogImage: existing.seo?.ogImage ?? existing.heroImage?.src ?? "",
-      canonicalUrl: existing.seo?.canonicalUrl ?? "",
+      title: prevSeo?.title || fallbackAutoSeo.seoTitle,
+      description: prevSeo?.description || fallbackAutoSeo.seoDescription,
+      ogTitle: prevSeo?.ogTitle ?? "",
+      ogDescription: prevSeo?.ogDescription ?? "",
+      ogImage: prevSeo?.ogImage ?? existing.heroImage?.src ?? "",
+      focusKeyword: prevSeo?.focusKeyword ?? "",
+      keywords: Array.isArray(prevSeo?.keywords) ? prevSeo.keywords : [],
+      canonicalUrl: prevSeo?.canonicalUrl ?? "",
     };
   }
 

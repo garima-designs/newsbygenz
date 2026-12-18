@@ -40,7 +40,11 @@ export interface ArticleThumbnail {
 export interface ArticleSeo {
   title?: string;
   description?: string;
+  ogTitle?: string;
+  ogDescription?: string;
   ogImage?: string;
+  focusKeyword?: string;
+  keywords?: string[];
   canonicalUrl?: string;
 }
 
@@ -74,6 +78,10 @@ export interface ArticleLanguageBundle extends ArticleLanguageMeta {
   coverCaption?: string;
   seoTitle?: string;
   seoDescription?: string;
+  seoOgTitle?: string;
+  seoOgDescription?: string;
+  focusKeyword?: string;
+  keywords?: string[];
   heroHighlight?: string;
   highlightWord?: string;
   status?: ArticleTranslationStatus;

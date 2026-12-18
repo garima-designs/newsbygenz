@@ -109,6 +109,10 @@ const languageTranslationSchema = z.object({
   coverCaption: z.string().trim().max(320).optional().or(z.literal("")),
   seoTitle: z.string().trim().max(180).optional().or(z.literal("")),
   seoDescription: z.string().trim().max(360).optional().or(z.literal("")),
+  seoOgTitle: z.string().trim().max(180).optional().or(z.literal("")),
+  seoOgDescription: z.string().trim().max(360).optional().or(z.literal("")),
+  focusKeyword: z.string().trim().max(120).optional().or(z.literal("")),
+  keywords: z.array(z.string().trim().min(1).max(60)).max(20).optional(),
   heroHighlight: z.string().trim().max(80).optional().or(z.literal("")),
   status: z.enum(["empty", "draft", "ready"]).default("empty").optional(),
   source: z.enum(["manual", "auto"]).optional(),
@@ -180,7 +184,11 @@ const articleCoreFields = {
     .object({
       title: z.string().trim().max(160).optional().or(z.literal("")),
       description: z.string().trim().max(320).optional().or(z.literal("")),
+      ogTitle: z.string().trim().max(160).optional().or(z.literal("")),
+      ogDescription: z.string().trim().max(320).optional().or(z.literal("")),
       ogImage: z.string().trim().max(500).optional().or(z.literal("")),
+      focusKeyword: z.string().trim().max(120).optional().or(z.literal("")),
+      keywords: z.array(z.string().trim().min(1).max(60)).max(20).optional(),
       canonicalUrl: z.string().trim().max(500).optional().or(z.literal("")),
     })
     .optional(),

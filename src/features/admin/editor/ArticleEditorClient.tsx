@@ -41,9 +41,11 @@ import {
 } from "@/lib/editorial";
 import { cn } from "@/lib/utils";
 import { useAdminFeedback } from "../components/AdminToast";
+import { AdvancedSeoPanel } from "./AdvancedSeoPanel";
 import { LivePreviewModal, RevisionHistoryModal } from "./EditorWorkflowModals";
+import { InternalLinksPanel } from "./InternalLinksPanel";
 import { MediaPickerModal } from "./MediaPickerModal";
-import { TiptapEditor } from "./TiptapEditor";
+import { TiptapEditor, type TiptapEditorHandle } from "./TiptapEditor";
 import { uploadImageFileWithProgress } from "./uploadMedia";
 
 export interface EditorCategoryOption {
@@ -73,6 +75,10 @@ export interface EditorHindiTranslation {
   coverCaption: string;
   seoTitle: string;
   seoDescription: string;
+  seoOgTitle?: string;
+  seoOgDescription?: string;
+  focusKeyword?: string;
+  keywords?: string[];
 }
 
 export interface EditorTranslationLangMeta {
@@ -129,7 +135,11 @@ export interface EditorInitialArticle {
   seo: {
     title: string;
     description: string;
+    ogTitle?: string;
+    ogDescription?: string;
     ogImage?: string;
+    focusKeyword?: string;
+    keywords?: string[];
     canonicalUrl?: string;
   };
   autoTranslate?: boolean | null;
@@ -226,6 +236,8 @@ export function ArticleEditorClient({
   const autosaveInFlightRef = useRef(false);
   const autosaveAbortRef = useRef<AbortController | null>(null);
   const focalBoxRef = useRef<HTMLDivElement>(null);
+  const enEditorHandleRef = useRef<TiptapEditorHandle | null>(null);
+  const hiEditorHandleRef = useRef<TiptapEditorHandle | null>(null);
 
   const defaultHiMeta: EditorHindiTranslation = {
     heroHighlight: "",
@@ -285,16 +297,20 @@ export function ArticleEditorClient({
           ? cleanExplicitSlug || autoSlug
           : "";
 
-    const enDerivedAlt = deriveImageAltText({
-      caption: form.heroImage.caption,
-      headline: form.title.trim() || form.titleHi.trim(),
-      fallback: "Khabar By GenZ article cover",
-    });
-    const hiDerivedAlt = deriveImageAltText({
-      caption: defaultHiMeta.coverCaption,
-      headline: form.titleHi.trim() || form.title.trim(),
-      fallback: enDerivedAlt,
-    });
+    const enDerivedAlt =
+      form.heroImage.alt?.trim() ||
+      deriveImageAltText({
+        caption: form.heroImage.caption,
+        headline: form.title.trim() || form.titleHi.trim(),
+        fallback: "Khabar By GenZ article cover",
+      });
+    const hiDerivedAlt =
+      defaultHiMeta.coverAlt?.trim() ||
+      deriveImageAltText({
+        caption: defaultHiMeta.coverCaption,
+        headline: form.titleHi.trim() || form.title.trim(),
+        fallback: enDerivedAlt,
+      });
 
     return {
       ...form,
@@ -322,6 +338,10 @@ export function ArticleEditorClient({
           coverCaption: form.heroImage.caption || "",
           seoTitle: form.seo.title || "",
           seoDescription: form.seo.description || "",
+          seoOgTitle: form.seo.ogTitle || "",
+          seoOgDescription: form.seo.ogDescription || "",
+          focusKeyword: form.seo.focusKeyword || "",
+          keywords: form.seo.keywords || [],
         },
         hi: {
           title: form.titleHi || "",
@@ -334,6 +354,10 @@ export function ArticleEditorClient({
           coverCaption: defaultHiMeta.coverCaption || "",
           seoTitle: defaultHiMeta.seoTitle || "",
           seoDescription: defaultHiMeta.seoDescription || "",
+          seoOgTitle: defaultHiMeta.seoOgTitle || "",
+          seoOgDescription: defaultHiMeta.seoOgDescription || "",
+          focusKeyword: defaultHiMeta.focusKeyword || "",
+          keywords: defaultHiMeta.keywords || [],
         },
       },
       status: effectiveStatus,
@@ -634,8 +658,9 @@ export function ArticleEditorClient({
   }
 
   function addTagByName(rawTag: string) {
-    const clean = rawTag.trim().replace(/^#+/, "");
-    if (!clean) return;
+    const clean = rawTag.trim().replace(/^#+/, "").replace(/\s+/g, " ");
+    if (!clean || clean.length < 2) return;
+    if (form.tags.length >= 12) return;
     if (!tagsPool.some((t) => t.toLowerCase() === clean.toLowerCase())) {
       setTagsPool((prev) => [...prev, clean]);
     }
@@ -1198,6 +1223,8 @@ export function ArticleEditorClient({
                   lang="en"
                   headline={form.title}
                   value={form.body}
+                  currentArticleId={form.id}
+                  editorHandleRef={enEditorHandleRef}
                   onChange={(html) => updateField("body", html)}
                   onPickMediaImage={(cb) => setMediaModalCallback(() => cb)}
                 />
@@ -1273,6 +1300,8 @@ export function ArticleEditorClient({
                   lang="hi"
                   headline={form.titleHi || form.title}
                   value={form.bodyHi || ""}
+                  currentArticleId={form.id}
+                  editorHandleRef={hiEditorHandleRef}
                   onChange={(html) => updateField("bodyHi", html)}
                   onPickMediaImage={(cb) => setMediaModalCallback(() => cb)}
                 />
@@ -2048,6 +2077,87 @@ export function ArticleEditorClient({
               />
             </div>
           </div>
+
+          {/* Optional Internal Link Suggestions */}
+          <InternalLinksPanel
+            currentArticleId={form.id}
+            category={form.category}
+            tags={form.tags}
+            bodyHtml={writingLang === "hi" ? form.bodyHi || "" : form.body}
+            activeLang={writingLang}
+            onInsertLink={(payload) => {
+              const handle =
+                writingLang === "hi" ? hiEditorHandleRef.current : enEditorHandleRef.current;
+              if (handle) {
+                handle.insertInternalLink(payload);
+                notify("Internal link inserted into article.", "success");
+              }
+            }}
+            onInsertAlsoRead={(payload) => {
+              const handle =
+                writingLang === "hi" ? hiEditorHandleRef.current : enEditorHandleRef.current;
+              if (handle) {
+                handle.insertAlsoRead(payload);
+                notify("Also Read block inserted into article.", "success");
+              }
+            }}
+          />
+
+          {/* Optional Advanced SEO Panel (Auto SEO remains default) */}
+          <AdvancedSeoPanel
+            mode={mode}
+            articleStatus={form.status}
+            currentUserRole={currentUserRole}
+            activeLang={writingLang}
+            headlineEn={form.title}
+            headlineHi={form.titleHi}
+            excerptEn={form.excerpt}
+            excerptHi={form.excerptHi}
+            bodyEn={form.body}
+            bodyHi={form.bodyHi || ""}
+            slug={form.slug}
+            category={form.category}
+            tags={form.tags}
+            readTimeMinutes={
+              writingLang === "hi"
+                ? computeReadTimeMinutes(form.bodyHi || "", "hi")
+                : computeReadTimeMinutes(form.body || "", "en")
+            }
+            heroImageSrc={form.heroImage.src}
+            heroImageAltEn={form.heroImage.alt}
+            heroImageAltHi={defaultHiMeta.coverAlt}
+            seoEn={form.seo}
+            seoHi={defaultHiMeta}
+            onChangeSlug={(nextSlug) => {
+              setSlugLocked(true);
+              updateField("slug", nextSlug);
+            }}
+            onChangeHeroAlt={(targetLang, val) => {
+              if (targetLang === "hi") {
+                updateHiMeta("coverAlt", val);
+              } else {
+                setForm((prev) => ({ ...prev, heroImage: { ...prev.heroImage, alt: val } }));
+                setDirty(true);
+              }
+            }}
+            onChangeSeoEn={(patch) => updateField("seo", { ...form.seo, ...patch })}
+            onChangeSeoHi={(patch) => {
+              setForm((prev) => ({
+                ...prev,
+                translationsHi: {
+                  heroHighlight: prev.translationsHi?.heroHighlight ?? "",
+                  keyPoints: prev.translationsHi?.keyPoints ?? [],
+                  coverAlt: prev.translationsHi?.coverAlt ?? "",
+                  coverCaption: prev.translationsHi?.coverCaption ?? "",
+                  seoTitle: prev.translationsHi?.seoTitle ?? "",
+                  seoDescription: prev.translationsHi?.seoDescription ?? "",
+                  ...(prev.translationsHi ?? {}),
+                  ...patch,
+                },
+              }));
+              setDirty(true);
+            }}
+          />
 
           {/* Super Admin ONLY Collapsed Advanced Overrides */}
           {currentUserRole === "super_admin" && (

@@ -74,6 +74,10 @@ async function EditArticleContent({ params }: { params: Promise<{ id: string }> 
         coverCaption?: string;
         seoTitle?: string;
         seoDescription?: string;
+        seoOgTitle?: string;
+        seoOgDescription?: string;
+        focusKeyword?: string;
+        keywords?: string[];
         source?: "manual" | "auto";
         sourceLang?: "en" | "hi";
         translatedAt?: Date | string | null;
@@ -114,6 +118,10 @@ async function EditArticleContent({ params }: { params: Promise<{ id: string }> 
           coverCaption: hiDoc?.coverCaption || "",
           seoTitle: hiDoc?.seoTitle || "",
           seoDescription: hiDoc?.seoDescription || "",
+          seoOgTitle: hiDoc?.seoOgTitle || "",
+          seoOgDescription: hiDoc?.seoOgDescription || "",
+          focusKeyword: hiDoc?.focusKeyword || "",
+          keywords: Array.isArray(hiDoc?.keywords) ? hiDoc.keywords : [],
         },
         category: doc.category,
         tag: doc.tag ?? "",
@@ -150,7 +158,13 @@ async function EditArticleContent({ params }: { params: Promise<{ id: string }> 
         seo: {
           title: doc.seo?.title ?? "",
           description: doc.seo?.description ?? "",
+          ogTitle: (doc.seo as { ogTitle?: string } | undefined)?.ogTitle ?? "",
+          ogDescription: (doc.seo as { ogDescription?: string } | undefined)?.ogDescription ?? "",
           ogImage: doc.seo?.ogImage ?? "",
+          focusKeyword: (doc.seo as { focusKeyword?: string } | undefined)?.focusKeyword ?? "",
+          keywords: Array.isArray((doc.seo as { keywords?: string[] } | undefined)?.keywords)
+            ? ((doc.seo as { keywords?: string[] }).keywords as string[])
+            : [],
           canonicalUrl: doc.seo?.canonicalUrl ?? "",
         },
         autoTranslate: rawDocAny.autoTranslate ?? null,
